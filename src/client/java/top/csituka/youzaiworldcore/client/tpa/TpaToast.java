@@ -11,11 +11,10 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
+import top.csituka.youzaiworldcore.client.render.YzuiLineIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.network.TpaResponsePayload;
 import top.csituka.youzaiworldcore.util.DebugLogger;
-
-import java.util.Locale;
 
 /**
  * 传送请求确认条：图标从上飞入，随后向右侧展开内容，整组始终水平居中。
@@ -27,12 +26,13 @@ import java.util.Locale;
 public final class TpaToast {
 
     private static final long FLY_MS = 240L;
-    private static final long EXPAND_DELAY_MS = 110L;
+    private static final long EXPAND_DELAY_MS = FLY_MS + 100L;
     private static final long EXPAND_MS = 200L;
     private static final long HIDE_MS = 160L;
     private static final long TTL_MS = 60_000L;
 
     private static final int ICON = 22;
+    private static final int GLYPH = 16;
     private static final int GAP = 6;
     private static final int PANEL_H = 34;
     private static final int TOP = 10;
@@ -110,20 +110,32 @@ public final class TpaToast {
         int left = (g.guiWidth() - total) / 2;
         int iconY = Math.round(Mth.lerp(fly, -ICON - 8f, TOP + (PANEL_H - ICON) / 2f) - hide * 10f);
 
-        icon(g, font, left, iconY, alpha);
+        icon(g, left, iconY, alpha);
         if (panelWidth > 0)
-            panel(g, font, left + ICON + GAP, TOP, panelWidth, fullWidth, alpha * Math.min(1f, expand * 2f));
+            panel(g, font, left + ICON + GAP, TOP, panelWidth, fullWidth, alpha * Math.min(1f, expand * 2f),
+                    Math.clamp(1f - (now - shownAt) / (float) TTL_MS, 0f, 1f));
     }
 
-    private static void icon(GuiGraphicsExtractor g, Font font, int x, int y, float alpha) {
+    /** 双向箭头：一端表示请求者，一端表示被请求者，与地图按钮同一套线条描边。 */
+    private static void icon(GuiGraphicsExtractor g, int x, int y, float alpha) {
         RoundedRect.fill(g, x, y, ICON, ICON, 7, YzuiTheme.alpha(YzuiTheme.primary(), alpha));
-        String initial = requester.isEmpty() ? "?" : requester.substring(0, 1).toUpperCase(Locale.ROOT);
-        g.text(font, initial, x + (ICON - font.width(initial)) / 2, y + (ICON - font.lineHeight) / 2 + 1,
-                YzuiTheme.alpha(YzuiTheme.onPrimary(), alpha), false);
+        int color = YzuiTheme.alpha(YzuiTheme.onPrimary(), alpha);
+        g.pose().pushMatrix();
+        g.pose().translate(x + (ICON - GLYPH) / 2f, y + (ICON - GLYPH) / 2f);
+        try {
+            YzuiLineIcon.line(g, 3, 4, 11, 4, color);
+            YzuiLineIcon.line(g, 11, 4, 8, 1, color);
+            YzuiLineIcon.line(g, 11, 4, 8, 7, color);
+            YzuiLineIcon.line(g, 5, 12, 13, 12, color);
+            YzuiLineIcon.line(g, 5, 12, 8, 9, color);
+            YzuiLineIcon.line(g, 5, 12, 8, 15, color);
+        } finally {
+            g.pose().popMatrix();
+        }
     }
 
     private static void panel(GuiGraphicsExtractor g, Font font, int x, int y, int width, int fullWidth,
-            float alpha) {
+            float alpha, float remaining) {
         RoundedRect.fill(g, x, y, width, PANEL_H, 10, YzuiTheme.multiplyAlpha(YzuiTheme.surface(), alpha));
         g.enableScissor(x, y, x + width, y + PANEL_H);
         try {
@@ -131,6 +143,10 @@ public final class TpaToast {
                     YzuiTheme.alpha(YzuiTheme.text(), alpha), false);
             g.text(font, font.plainSubstrByWidth(hint.getString(), fullWidth - 20), x + 10, y + 19,
                     YzuiTheme.alpha(YzuiTheme.primary(), alpha), false);
+            // 剩余时间条：左端固定，右端随时间向左收缩。
+            int track = Math.max(0, width - 20);
+            RoundedRect.fill(g, x + 10, y + PANEL_H - 4, Math.round(track * remaining), 2, 1,
+                    YzuiTheme.alpha(YzuiTheme.primary(), alpha * 0.7f));
         } finally {
             g.disableScissor();
         }

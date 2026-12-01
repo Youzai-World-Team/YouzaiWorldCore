@@ -723,7 +723,6 @@
   "youzaiworldcore.message.command.tpa.denied": "§eTeleport-Anfrage von %s abgelehnt.",
   "youzaiworldcore.message.command.tpa.denied_notify": "§e%s hat deine Teleport-Anfrage abgelehnt.",
   "youzaiworldcore.message.command.tpa.requester_offline": "§c%s ist offline, die Anfrage wurde verworfen.",
-  "youzaiworldcore.message.command.tpa.self": "§cDu kannst keine Teleport-Anfrage an dich selbst senden.",
   "youzaiworldcore.message.command.tpa.sent": "§aTeleport-Anfrage an %s gesendet.",
   "youzaiworldcore.message.command.tpa.superseded": "§eDeine Teleport-Anfrage wurde durch eine neue von %s ersetzt.",
   "youzaiworldcore.message.command.unknown_menu": "Unbekanntes Menü: %s. Gültig: main, switch_world, settings, about_me",

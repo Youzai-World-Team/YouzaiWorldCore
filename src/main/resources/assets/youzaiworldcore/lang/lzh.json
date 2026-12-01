@@ -723,7 +723,6 @@
   "youzaiworldcore.message.command.tpa.denied": "§e已拒 %s 之請。",
   "youzaiworldcore.message.command.tpa.denied_notify": "§e%s 拒爾之請。",
   "youzaiworldcore.message.command.tpa.requester_offline": "§c%s 已去，請廢。",
-  "youzaiworldcore.message.command.tpa.self": "§c不可自請。",
   "youzaiworldcore.message.command.tpa.sent": "§a已致傳送之請於 %s，候其允。",
   "youzaiworldcore.message.command.tpa.superseded": "§e爾之請已為 %s 之新請所代。",
   "youzaiworldcore.message.command.unknown_menu": "未知菜單：%s。有效值：main, switch_world, settings, about_me",

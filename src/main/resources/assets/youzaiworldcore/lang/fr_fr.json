@@ -723,7 +723,6 @@
   "youzaiworldcore.message.command.tpa.denied": "§eDemande de %s refusée.",
   "youzaiworldcore.message.command.tpa.denied_notify": "§e%s a refusé votre demande de téléportation.",
   "youzaiworldcore.message.command.tpa.requester_offline": "§c%s s'est déconnecté, la demande est annulée.",
-  "youzaiworldcore.message.command.tpa.self": "§cVous ne pouvez pas vous envoyer une demande.",
   "youzaiworldcore.message.command.tpa.sent": "§aDemande de téléportation envoyée à %s.",
   "youzaiworldcore.message.command.tpa.superseded": "§eVotre demande a été remplacée par une nouvelle de %s.",
   "youzaiworldcore.message.command.unknown_menu": "Menu inconnu : %s. Valides : main, switch_world, settings, about_me",

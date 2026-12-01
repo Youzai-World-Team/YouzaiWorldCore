@@ -723,7 +723,6 @@
   "youzaiworldcore.message.command.tpa.denied": "§eЗапрос от %s отклонён.",
   "youzaiworldcore.message.command.tpa.denied_notify": "§e%s отклонил ваш запрос на телепортацию.",
   "youzaiworldcore.message.command.tpa.requester_offline": "§c%s вышел из игры, запрос отменён.",
-  "youzaiworldcore.message.command.tpa.self": "§cНельзя отправить запрос самому себе.",
   "youzaiworldcore.message.command.tpa.sent": "§aЗапрос на телепортацию отправлен игроку %s.",
   "youzaiworldcore.message.command.tpa.superseded": "§eВаш запрос заменён новым запросом от %s.",
   "youzaiworldcore.message.command.unknown_menu": "Неизвестное меню: %s. Допустимые: main, switch_world, settings, about_me",

@@ -19,6 +19,7 @@ public class CheckboxButton extends AbstractWidget {
     private float externalAlpha = 1f;
     private boolean wrapMessage;
     private boolean labelVisible = true;
+    private boolean barePage;
 
     public CheckboxButton(int x, int y, int width, int height, Component message, boolean checked, Runnable onToggle) {
         super(x, y, width, height, message);
@@ -37,6 +38,12 @@ public class CheckboxButton extends AbstractWidget {
 
     public void setExternalAlpha(float alpha) {
         externalAlpha = Math.clamp(alpha, 0f, 1f);
+    }
+
+    /** 页面没有底板时改用亮色轨道、高对比滑块与页面正文色，避免压在暗化背景上看不清。 */
+    public CheckboxButton setBarePage(boolean value) {
+        barePage = value;
+        return this;
     }
 
     public CheckboxButton setWrapMessage(boolean value) {
@@ -65,20 +72,22 @@ public class CheckboxButton extends AbstractWidget {
         // 滑块位置与轨道颜色按同一进度过渡，关闭↔开启不再瞬切；悬停与焦点只提亮轨道，不再新增底板。
         float on = switchState.sample(checked);
         float highlight = active ? (isFocused() ? 0.35f : hovered ? 0.18f : 0f) : 0f;
-        int track = YzuiTheme.mix(YzuiTheme.mix(YzuiTheme.outlineVariant(), YzuiTheme.primary(), on),
-                YzuiTheme.primary(), highlight);
+        int trackOn = YzuiTheme.switchTrack(true, barePage);
+        int track = YzuiTheme.mix(YzuiTheme.switchTrack(false, barePage), trackOn, on);
+        track = YzuiTheme.mix(track, trackOn, highlight);
         RoundedRect.fill(g, trackX, trackY, trackW, trackH, trackH / 2, YzuiTheme.alpha(track, opacity));
         int thumb = Math.max(2, trackH - 4);
         int travel = Math.max(0, trackW - thumb - 4);
         int thumbX = trackX + 2 + Math.round(travel * on);
-        int thumbColor = YzuiTheme.mix(YzuiTheme.textMuted(), YzuiTheme.onPrimary(), on);
+        int thumbColor = YzuiTheme.mix(YzuiTheme.switchThumb(false, barePage),
+                YzuiTheme.switchThumb(true, barePage), on);
         RoundedRect.fill(g, thumbX, trackY + 2, thumb, thumb, thumb / 2, YzuiTheme.alpha(thumbColor, opacity));
 
         if (!labelVisible)
             return;
         var font = Minecraft.getInstance().font;
         int available = Math.max(1, trackX - x - 14);
-        int textColor = YzuiTheme.alpha(YzuiTheme.text(), opacity);
+        int textColor = YzuiTheme.alpha(YzuiTheme.switchText(barePage), opacity);
         if (wrapMessage) {
             var lines = font.split(getMessage(), available);
             int lineHeight = font.lineHeight + 2;

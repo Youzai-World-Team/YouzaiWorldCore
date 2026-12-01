@@ -744,7 +744,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     devModeEnabled = !devModeEnabled;
                     rebuildWidgets();
                 }
-        ).setWrapMessage(true);
+        ).setBarePage(true).setWrapMessage(true);
         addRenderableWidget(devModeToggle);
         y += devModeHeight + 6;
 
@@ -759,7 +759,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     ClientExternalSettings.setAutoSkipExperimentalWarning(newVal);
                     DebugLogger.CLIENT.debug("SettingsScreen", "自动跳过实验性设置警告已" + (newVal ? "启用" : "禁用"));
                 }
-        ).setWrapMessage(true);
+        ).setBarePage(true).setWrapMessage(true);
         addRenderableWidget(autoSkipExperimentalToggle);
         y += autoSkipHeight + 10;
 
@@ -893,7 +893,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     ClientExternalSettings.setYzuiEnabled(newVal);
                     DebugLogger.CLIENT.debug("SettingsScreen", "YZUI 已" + (newVal ? "启用" : "禁用"));
                 }
-        ).setWrapMessage(true);
+        ).setBarePage(true).setWrapMessage(true);
         addRenderableWidget(yzuiToggle);
         y += toggleHeight + 6;
 
@@ -932,7 +932,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     CustomFontResourcePack.setEnabled(newVal);
                     DebugLogger.CLIENT.debug("SettingsScreen", "自定义字体资源包已" + (newVal ? "启用" : "禁用"));
                 }
-        ).setWrapMessage(true);
+        ).setBarePage(true).setWrapMessage(true);
         addRenderableWidget(customFontToggle);
         maxContentY = y + fontToggleHeight + 6;
     }
@@ -948,7 +948,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     leftHudEnabled = !leftHudEnabled;
                     ClientExternalSettings.setLeftHudEnabled(leftHudEnabled);
                     DebugLogger.CLIENT.debug("SettingsScreen", "YZHUD 已" + (leftHudEnabled ? "启用" : "禁用"));
-                }).setWrapMessage(true));
+                }).setBarePage(true).setWrapMessage(true));
         y += toggleHeight + 6;
         addRenderableWidget(new TransparentButton(contentLeft, y, contentWidth, 22,
                 Component.translatable("screen.youzaiworldcore.settings.yzhud_customize"),

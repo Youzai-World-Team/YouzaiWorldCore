@@ -68,6 +68,25 @@ public final class YzuiTheme {
         return vanilla() ? 0xFFE4C46C : warning();
     }
 
+    /** 开关轨道：无底板页面改亮色，深灰主色压在暗化背景上会看不见。 */
+    public static int switchTrack(boolean on, boolean barePage) {
+        if (vanilla() && barePage)
+            return on ? 0xFFA8E6CF : 0xFF9E9E9E;
+        return on ? primary() : outlineVariant();
+    }
+
+    /** 开关滑块：与轨道保持足够对比。 */
+    public static int switchThumb(boolean on, boolean barePage) {
+        if (vanilla() && barePage)
+            return on ? 0xFF12382C : 0xFFFFFFFF;
+        return on ? onPrimary() : textMuted();
+    }
+
+    /** 开关名称：无底板页面用页面正文色。 */
+    public static int switchText(boolean barePage) {
+        return barePage ? pageText() : text();
+    }
+
     /** 保留有色文本的色相，并使其在当前提示卡片上具备足够对比度。 */
     public static int tooltipText(int color) {
         int rgb = color & 0xFFFFFF;

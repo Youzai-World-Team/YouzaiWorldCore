@@ -36,7 +36,7 @@ public final class TpaManager {
     }
 
     public enum RequestResult {
-        SENT, SELF, COOLDOWN
+        SENT, COOLDOWN
     }
 
     public enum ResponseResult {
@@ -45,9 +45,6 @@ public final class TpaManager {
 
     /** 记录请求并把确认条推给目标玩家；旧请求会被新请求替换并通知原发起者。 */
     public static RequestResult request(ServerPlayer requester, ServerPlayer target) {
-        if (requester.getUUID().equals(target.getUUID()))
-            return RequestResult.SELF;
-
         long now = System.currentTimeMillis();
         Long last = COOLDOWN.get(requester.getUUID());
         if (last != null && now - last < COOLDOWN_MILLIS)
@@ -85,21 +82,26 @@ public final class TpaManager {
             return ResponseResult.REQUESTER_OFFLINE;
         }
 
+        // 允许对自己发起请求，此时只回一条结果，避免同一玩家收到两条镜像消息。
+        boolean self = requester.getUUID().equals(target.getUUID());
+
         if (accept) {
             requester.teleportTo(target.level(), target.getX(), target.getY(), target.getZ(), Set.of(),
                     target.getYRot(), target.getXRot(), true);
             target.sendSystemMessage(Component.translatable(
                     "youzaiworldcore.message.command.tpa.accepted", requester.getDisplayName()));
-            requester.sendSystemMessage(Component.translatable(
-                    "youzaiworldcore.message.command.tpa.accepted_notify", target.getDisplayName()));
+            if (!self)
+                requester.sendSystemMessage(Component.translatable(
+                        "youzaiworldcore.message.command.tpa.accepted_notify", target.getDisplayName()));
             LOG.debug("{} 同意 {} 的传送请求", target.getName().getString(), pending.requesterName());
             return ResponseResult.ACCEPTED;
         }
 
         target.sendSystemMessage(Component.translatable(
                 "youzaiworldcore.message.command.tpa.denied", requester.getDisplayName()));
-        requester.sendSystemMessage(Component.translatable(
-                "youzaiworldcore.message.command.tpa.denied_notify", target.getDisplayName()));
+        if (!self)
+            requester.sendSystemMessage(Component.translatable(
+                    "youzaiworldcore.message.command.tpa.denied_notify", target.getDisplayName()));
         return ResponseResult.DENIED;
     }
 

@@ -723,7 +723,6 @@
   "youzaiworldcore.message.command.tpa.denied": "§e已拒絕 %s 的傳送請求。",
   "youzaiworldcore.message.command.tpa.denied_notify": "§e%s 拒絕了你的傳送請求。",
   "youzaiworldcore.message.command.tpa.requester_offline": "§c%s 已離線，傳送請求作廢。",
-  "youzaiworldcore.message.command.tpa.self": "§c不能向自己送出傳送請求。",
   "youzaiworldcore.message.command.tpa.sent": "§a已向 %s 送出傳送請求，等待對方確認。",
   "youzaiworldcore.message.command.tpa.superseded": "§e你的傳送請求已被 %s 的新請求取代。",
   "youzaiworldcore.message.command.unknown_menu": "未知的選單名稱: %s。有效值: main, switch_world, settings, about_me",

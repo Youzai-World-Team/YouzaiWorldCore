@@ -46,10 +46,6 @@ public final class TpaCommand {
                         "youzaiworldcore.message.command.tpa.sent", target.getDisplayName()), false);
                 yield 1;
             }
-            case SELF -> {
-                source.sendFailure(Component.translatable("youzaiworldcore.message.command.tpa.self"));
-                yield 0;
-            }
             case COOLDOWN -> {
                 source.sendFailure(Component.translatable("youzaiworldcore.message.command.tpa.cooldown"));
                 yield 0;
