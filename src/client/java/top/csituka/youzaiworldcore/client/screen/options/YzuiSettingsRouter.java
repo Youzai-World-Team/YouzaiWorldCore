@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.WorldOptionsScreen;
 import net.minecraft.client.gui.screens.options.UnsupportedGraphicsWarningScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 /** 在 Gui 屏幕切换入口选择独立的设置界面；不向原版设置屏幕注入新布局。 */
@@ -39,6 +40,22 @@ public final class YzuiSettingsRouter {
     public static Screen resolve(Screen target) {
         if (target == null)
             return null;
+        // 关闭 YZUI 时不注入设置页：原版选项页原样显示，仅在表头补上本模组设置入口。
+        if (!ClientExternalSettings.isYzuiEnabled()) {
+            if (target instanceof YzuiOptionsScreen settings)
+                return settings.legacyScreen();
+            if (target instanceof YzuiGameRulesScreen rules)
+                return rules.parent().legacyScreen();
+            if (target.getClass() == OptionsScreen.class
+                    && (HOSTS.containsKey(target) || COMPATIBILITY.containsKey(target))) {
+                OptionsScreen options = (OptionsScreen) target;
+                Screen parent = options.getLastScreen();
+                if (parent instanceof YzuiOptionsScreen settings)
+                    parent = settings.origin();
+                return new OptionsScreen(parent, Minecraft.getInstance().options);
+            }
+            return target;
+        }
         if (target instanceof YzuiOptionsScreen || target instanceof YzuiGameRulesScreen)
             return target;
         Screen current = Minecraft.getInstance().gui.screen();

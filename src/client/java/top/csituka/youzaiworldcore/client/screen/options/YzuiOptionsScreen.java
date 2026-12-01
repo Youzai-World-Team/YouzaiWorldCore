@@ -41,6 +41,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.Music;
 import net.minecraft.util.FormattedCharSequence;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.CoreSettingsSection;
 import top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen;
@@ -77,6 +78,7 @@ public final class YzuiOptionsScreen extends Screen
     private boolean rebuilding;
     private boolean updatingPermissions;
     private boolean showingGraphicsWarning;
+    private boolean leavingForLegacy;
 
     YzuiOptionsScreen(Screen source, Screen origin, boolean inWorld) {
         this(source, origin, inWorld, null, -1);
@@ -138,6 +140,11 @@ public final class YzuiOptionsScreen extends Screen
 
     void reveal(String anchor) {
         pendingAnchor = anchor;
+    }
+
+    /** 关闭 YZUI 时改用的原版设置页，保留同一父屏幕与选项实例。 */
+    Screen legacyScreen() {
+        return new OptionsScreen(origin, minecraft.options);
     }
 
     private VideoSettingsScreen videoPage() {
@@ -556,6 +563,15 @@ public final class YzuiOptionsScreen extends Screen
 
     @Override
     public void tick() {
+        // 关闭 YZUI 后本页面不再自绘，立即换回原版设置页。
+        if (!ClientExternalSettings.isYzuiEnabled()) {
+            if (!leavingForLegacy) {
+                leavingForLegacy = true;
+                minecraft.gui.setScreen(legacyScreen());
+            }
+            return;
+        }
+        leavingForLegacy = false;
         if (source != null)
             source.tick();
         if (unified != null)
