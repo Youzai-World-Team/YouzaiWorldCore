@@ -643,7 +643,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 
 纯客户端的整体界面重绘方案，将原版物品栏、HUD、配方书与上下文栏统一替换为 **YZUI 风格**（半透明白色圆角面板 + 圆角填充条）。由**全局开关**控制：客户端设置「视觉」分栏中的「启用 YZUI」复选框（`screen.youzaiworldcore.settings.toggle_yzui`），持久化于 `yzwc/client/global_settings.json` 的 `core_module.yzui_enabled` 字段（默认开启）。
 
-**关闭后进入「原版风格」，而不是退回原版页面**：页面注入、布局和交互全部保留，只把外观换成原版——按钮、滑条、输入框、多行输入框、提示框交还 `AbstractButton` / `AbstractSliderButton` / `EditBox` / `MultiLineEditBox` 等原版控件绘制（使用 `widget/button` 等原版九宫格纹理），面板改为 `YzuiPalette.VANILLA` 的不透明灰底 + 1 像素黑框，所有界面圆角归零。地图圆点、玩家头像圆环、小地图轮廓属于图形而非控件，保留自身形状。标题页与暂停页在关闭 YZUI 后仍由本模组绘制；**设置页回到原版选项页**，只在表头补上「YouzaiWorldCore 设置」与「已安装的模组」两个入口，并在视频设置页追加「视觉」分组（主题、效果、界面外观、模组设置），模组新增功能的配置项全部收在「YouzaiWorldCore 设置」的视觉 / HUD / 地图 / 配置导入导出 / 关于 / 开发者分区里。**玩家物品栏／创造物品栏、侧边栏计分板，以及箱子、潜影盒、漏斗、发射器、合成器、铁砧、锻造台、工作台、酿造台、熔炉、附魔台、织布机、制图台、切石机、砂轮与信标则不接管**，直接使用原版界面与原版位置，资源包可继续替换这些贴图。HUD 其余组件仍由独立的「YZHUD」开关控制。模组自有的设置页（界面外观、YouzaiWorldCore 设置）在这一模式下不铺整页底板：内容直接浮在暗化后的世界上，文字用白字，行底色只在悬停时出现。
+**关闭后进入「原版风格」**：原版已有的页面（标题、暂停、设置、容器、物品栏、侧边栏计分板）直接交还原版，只在原版页面上补本模组入口；没有原版对应的自有页面保留布局，只把外观换成原版——按钮、滑条、输入框、多行输入框、提示框交还 `AbstractButton` / `AbstractSliderButton` / `EditBox` / `MultiLineEditBox` 等原版控件绘制（使用 `widget/button` 等原版九宫格纹理），面板改为 `YzuiPalette.VANILLA` 的不透明灰底 + 1 像素黑框，所有界面圆角归零。地图圆点、玩家头像圆环、小地图轮廓属于图形而非控件，保留自身形状。标题页保留原版全景、标志、闪屏语与按钮列，只在列尾追加「加入服务器」「测试页」（开发者模式）与「下载更新」「忽略此版本」（有更新时）；暂停页保留原版按钮布局，只在列尾追加「账户管理」；**设置页回到原版选项页**，只在表头补上「YouzaiWorldCore 设置」与「已安装的模组」两个入口，并在视频设置页追加「视觉」分组（主题、效果、界面外观、模组设置），模组新增功能的配置项全部收在「YouzaiWorldCore 设置」的视觉 / HUD / 地图 / 配置导入导出 / 关于 / 开发者分区里。**资源重载的启动遮罩、玩家物品栏／创造物品栏、侧边栏计分板，以及箱子、潜影盒、漏斗、发射器、合成器、铁砧、锻造台、工作台、酿造台、熔炉、附魔台、织布机、制图台、切石机、砂轮与信标则不接管**，直接使用原版界面与原版位置，资源包可继续替换这些贴图。HUD 其余组件仍由独立的「YZHUD」开关控制。模组自有的设置页（界面外观、YouzaiWorldCore 设置）在这一模式下不铺整页底板：内容直接浮在暗化后的世界上，文字用白字，行底色只在悬停时出现。
 
 #### 37.1 物品栏屏幕
 
@@ -753,6 +753,16 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 默认快捷键：`M` 地图、`H` 小地图开关、`N` 建点、`U` 路径点、`J` 路径点显隐、`Y` 图层、`[`/`]` 缩放、`,` 设置、`F9` 刷新、`F10` 世界内标点显隐，均可在控制设置中重绑。
 
 客户端显示、布局、私人记录与地形使用 `yzwc/client/map_module/map.db`。服务端配置使用 `yzwc/server/data/map_module/map.db`，世界地形使用 `<world>/data/yzwc/data/map_module/map.db`。游戏内地形共享启用时，服务端从已有区块文件生成地表、顶板与地下切片。YZApi 后台地图和在线玩家位置由 ElementsPanel 提供。详见[悠哉地图说明](docs/YZMAP.md)。
+
+### 45. 玩家传送请求（/tpa）★新增
+
+`/tpa <玩家名>` 向在线玩家发起一次传送请求，对方确认后发起者被传送到其身边。
+
+- **确认条**：被请求玩家的界面顶部居中弹出确认条——图标先从屏幕上方飞入，随后内容在图标右侧展开，整组保持水平居中；图标内显示发起者名字首字母，内容为「某某请求传送到你身边」与「按 Y 同意 · 按 N 拒绝」。确认条绘制在原版 Toast 层，打开任何界面时都位于最上方。
+- **按键**：`Y` 同意、`N` 拒绝，按键被消费后不会再触发同名快捷键（`Y` 图层、`N` 建点）；聊天框等输入界面打开时不响应，避免吞掉输入。
+- **规则**：请求有效期 60 秒，超时后确认条自动收起、服务端按过期处理；同一发起者 5 秒冷却；同一目标只保留最新一条请求，旧请求的发起者会收到替换提示；发起者掉线时请求作废。
+- **权限**：`youzaiworldcore.command.tpa`，LuckPerms 未设置该节点时回退为所有玩家可用。
+- **实现**：服务端 `TpaManager` 在内存中保存请求，`TpaRequestPayload`（S2C）/ `TpaResponsePayload`（C2S）传递请求与结果，同意后调用 `ServerPlayer#teleportTo` 跨维度传送；客户端 `TpaToast` 负责动画与按键，结果通过聊天栏告知双方。
 
 ---
 
@@ -901,6 +911,8 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
     └── 检查模组更新（拉取远程版本信息，反馈普通/强制更新与下载链接）
 ```
 
+> **根命令 `/tpa`**：`/tpa <玩家>` 与 `/yzwc` 并列注册，向在线玩家发起传送请求（权限 `youzaiworldcore.command.tpa`，未设置时所有玩家可用）；对方在界面顶部确认条按 `Y` 同意、`N` 拒绝，同意后发起者传送到对方身边。
+
 > **客户端命令说明**：`/yzwc chat_style` 直接修改本机显示配置并刷新聊天记录。`/yzwc pet`、`/yzwc mail`、`/yzwc function invisibility`、`/yzwc function double_doors` 均在客户端注册，仅负责解析参数并通过对应 C→S 数据包（`PetCommandPayload` / `MailComposeOpenPayload` 等邮件包 / `InvisibilityPayload` / `DoubleDoorsTogglePayload`）转发；服务端持有权威状态与权限判定。`/yzwc function damage_numbers` 及其他 `FunctionCommand` 子项是服务端命令，由客户端占位镜像原样转发。
 
 ### 权限节点一览
@@ -913,6 +925,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | `youzaiworldcore.command.backup.admin`                      | 查看和还原玩家数据备份                 | 原版管理员              |
 | `youzaiworldcore.command.world_pool`                        | 维度池管理                             | OP 4                    |
 | `youzaiworldcore.command.teleport_anchor`                   | 传送锚点管理                           | OP 4                    |
+| `youzaiworldcore.command.tpa`                               | 玩家传送请求 `/tpa`                    | 所有玩家                |
 | `youzaiworldcore.command.map.teleport` | 地图坐标传送 | OP 4，且配置开启 |
 | `youzaiworldcore.command.function.invisibility`             | 隐身功能                               | OP 4                    |
 | `youzaiworldcore.command.function.double_doors`             | 双开门功能（自身开关 / 查询）          | 所有人（仅自身）        |

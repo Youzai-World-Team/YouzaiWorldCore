@@ -55,7 +55,7 @@ HUD 保留原有布局、位置、排列及用户透明度设置。大底板与�
 
 ## 原版风格（关闭 YZUI）
 
-关闭「启用 YZUI」不再退回原版页面，而是切到**原版风格**：注入点和布局全部保留，只替换外观。
+关闭「启用 YZUI」即切到**原版风格**：原版已有的页面直接交还原版并在其上补模组入口，没有原版对应的自有页面保留布局、只替换外观。
 
 | 部位 | 原版风格的行为 |
 | --- | --- |
@@ -67,9 +67,11 @@ HUD 保留原有布局、位置、排列及用户透明度设置。大底板与�
 | 提示框 | 工具提示交还原版深色底与紫色边框 |
 | 阴影/模糊 | `card` 不提交阴影，`YzuiBackdrop` 不做背景模糊 |
 | 设置与配置页 | 不铺整页底板：`SettingsFrame` 在关闭 YZUI 时不再画页面卡片与左侧分区色块，`YzuiTheme.screenCard` 跳过模组配置页，外观设置页也不画面板；正文改用 `YzuiTheme.pageText()` / `pageTextMuted()`（白字 / 浅灰），设置行只在悬停时有一层淡淡白光 |
+| 标题与暂停 | 直接使用原版页面，不重排按钮、不画主题卡片与玩家模型；`VanillaTitleMenu` 只在原版按钮列尾部追加模组入口 |
+| 启动遮罩 | `LoadingOverlayMixin` 的背景、清除色、标志绘制与进度条取消全部放行，资源重载保持原版外观 |
 | 例外 | 地图圆点、玩家头像圆环、小地图轮廓用 `RoundedRect.fillRound` / `clippedRound` / `YzuiTheme.borderRound` 保持圆形，不受界面风格影响 |
 
-注入不再被总开关跳过的地方：标题页（`TitleScreenMixin`）、暂停页（`PauseScreenMixin`）。设置页相反：关闭 YZUI 后 `YzuiSettingsRouter` 直接放行原版选项页，`YzuiOptionsScreen` 若被打开会立刻换回原版页（`legacyScreen()`），原版页由 `OptionsScreenMixin` 补上模组入口、`VideoSettingsScreenMixin` 在视频页追加「视觉」分组，保证新增功能的配置项仍可到达。
+菜单与设置页都不再注入：`TitleScreenMixin` 关闭 YZUI 时不建 `YzuiTitleMenu`，原版全景、标志、闪屏语与按钮列原样保留，由 `VanillaTitleMenu` 在列尾追加「加入服务器」「测试页」（开发者）以及「下载更新」「忽略此版本」；`PauseScreenMixin` 关闭时不做紧凑重排、不画玩家模型与主题卡片，由 `youzaiworldcore$addAccountButtonToVanilla` 在原版按钮列下方追加「账户管理」；`YzuiSettingsRouter` 直接放行原版选项页，`YzuiOptionsScreen` 若被打开会立刻换回原版页（`legacyScreen()`），原版页由 `OptionsScreenMixin` 补上模组入口、`VideoSettingsScreenMixin` 在视频页追加「视觉」分组，保证新增功能的配置项仍可到达。
 
 容器与功能方块屏幕是例外：`YzuContainerScreenSwitchMixin` 在关闭 YZUI 时直接放行，箱子、潜影盒、漏斗／发射器／投掷器、合成器、铁砧、锻造台、工作台、酿造台、熔炉系、附魔台、织布机、制图台、切石机、砂轮和信标都保持原版屏幕与贴图；容器内的主题标记（合成器箭头、制图台帧、附魔文案、信标按钮）只在 YZUI 版屏幕里生效，回退后同样走原版绘制。玩家物品栏与创造物品栏同理（`InventoryScreenSwitchMixin` 关闭时放行，原版物品栏与创造页原样显示），侧边栏计分板也只在「使用 YZUI」开启时接管（`ScoreboardSidebarRenderer.isYzuiStyleEnabled()`），关闭后回原版记分板、原版位置，YZHUD 编辑器里的记分板随之锁定。模组自有方块（分解台、飞行信标、传送锚点）没有原版对应页面，仍使用 YZUI 布局。HUD 其余组件由「YZHUD」开关单独控制，配方书与上下文栏保持原版皮肤。
 

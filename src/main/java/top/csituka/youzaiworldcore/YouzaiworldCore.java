@@ -663,6 +663,9 @@ public class YouzaiworldCore implements ModInitializer {
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: TeleportAnchorCommand");
         TeleportAnchorCommand.register(dispatcher);
 
+        DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: TpaCommand");
+        top.csituka.youzaiworldcore.command.TpaCommand.register(dispatcher);
+
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: EventCommand");
         EventCommand.register(dispatcher);
 

@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.network;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.commands.Commands;
@@ -72,6 +73,9 @@ public class ModNetworking {
     
     public static void initialize() {
         DebugLogger.SERVER.entering("ModNetworking", "initialize");
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                top.csituka.youzaiworldcore.tpa.TpaManager.clear(handler.getPlayer().getUUID()));
 
         ServerPlayNetworking.registerGlobalReceiver(MapViewRequestPayload.ID, (payload, context) -> {
             var player = context.player(); var server = player.level().getServer();
@@ -224,6 +228,12 @@ public class ModNetworking {
             var player = context.player();
             player.level().getServer().execute(() -> InPlaceRespawnManager.handleRequest(player));
             DebugLogger.SERVER.exiting("ModNetworking", "InPlaceRespawnRequestPayload handler");
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(TpaResponsePayload.ID, (payload, context) -> {
+            var player = context.player();
+            player.level().getServer().execute(() -> top.csituka.youzaiworldcore.tpa.TpaManager
+                    .respond(player, payload.accept()));
         });
 
         // ===== 维度池传送处理器 =====

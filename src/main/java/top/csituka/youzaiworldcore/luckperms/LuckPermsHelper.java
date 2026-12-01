@@ -67,6 +67,9 @@ public final class LuckPermsHelper {
     /** 打开管理菜单命令 {@code /yzwc open_menu} */
     public static final String PERMISSION_OPEN_MENU = "youzaiworldcore.command.open_menu";
 
+    /** 玩家传送请求 {@code /tpa <玩家>}（默认所有玩家可用） */
+    public static final String PERMISSION_TPA = "youzaiworldcore.command.tpa";
+
     /** 模组重载命令 {@code /yzwc reload} */
     public static final String PERMISSION_RELOAD = "youzaiworldcore.command.reload";
 

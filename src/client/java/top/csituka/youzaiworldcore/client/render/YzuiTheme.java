@@ -39,7 +39,7 @@ public final class YzuiTheme {
         return !vanilla();
     }
 
-    /** 关闭 YZUI 即进入原版风格：页面仍由本模组注入，但改用原版控件、配色与直角。 */
+    /** 关闭 YZUI 即进入原版风格：原版已有的页面交还原版，自有页面改用原版控件、配色与直角。 */
     public static boolean vanilla() {
         return !ClientExternalSettings.isYzuiEnabled();
     }

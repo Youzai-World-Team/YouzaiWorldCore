@@ -52,6 +52,8 @@ public final class ModPayloadTypes {
                                 WorldPoolTeleportPayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(
                                 InPlaceRespawnRequestPayload.ID, InPlaceRespawnRequestPayload.STREAM_CODEC);
+                PayloadTypeRegistry.serverboundPlay().register(
+                                TpaResponsePayload.ID, TpaResponsePayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(LargeSignSetTextPayload.TYPE,
                                 LargeSignSetTextPayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(
@@ -128,6 +130,8 @@ public final class ModPayloadTypes {
                                 InPlaceRespawnInfoPayload.ID, InPlaceRespawnInfoPayload.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(
                                 InPlaceRespawnResultPayload.ID, InPlaceRespawnResultPayload.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(
+                                TpaRequestPayload.ID, TpaRequestPayload.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(
                                 TeleportAnchorListPayload.TYPE, TeleportAnchorListPayload.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(

@@ -49,7 +49,10 @@ public class ClientNetworking {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
                 client -> MailNavigationRequests.tick());
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
-                (handler, client) -> MailNavigationRequests.clear());
+                (handler, client) -> {
+                    MailNavigationRequests.clear();
+                    top.csituka.youzaiworldcore.client.tpa.TpaToast.clear();
+                });
         ClientPlayNetworking.registerGlobalReceiver(WorldPoolMenuStatePayload.ID, (payload, context) ->
                 context.client().execute(() -> {
                     if (context.client().gui.screen() instanceof MenuScreen menu) menu.applyWorldPoolState(payload);
@@ -112,6 +115,11 @@ public class ClientNetworking {
                 context.client().execute(() ->
                         top.csituka.youzaiworldcore.client.afk.AfkClientState.apply(payload)));
         DebugLogger.CLIENT.debug("ClientNetworking", "Registered receiver: AfkStatePayload");
+
+        ClientPlayNetworking.registerGlobalReceiver(TpaRequestPayload.ID, (payload, context) ->
+                context.client().execute(() -> top.csituka.youzaiworldcore.client.tpa.TpaToast
+                        .show(payload.requesterName())));
+        DebugLogger.CLIENT.debug("ClientNetworking", "Registered receiver: TpaRequestPayload");
 
         ClientPlayNetworking.registerGlobalReceiver(InPlaceRespawnInfoPayload.ID, (payload, context) ->
                 context.client().execute(() -> InPlaceRespawnClientState.updateInfo(

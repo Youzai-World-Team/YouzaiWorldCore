@@ -31,7 +31,8 @@ import java.util.List;
 
 /**
  * 修改 ESC 暂停菜单（{@link PauseScreen}）：
- * <p>开启 YZUI 时由 {@link YzuiPauseMenu} 提供响应式主题卡片；下述紧凑布局用于关闭 YZUI 后的既有外观。</p>
+ * <p>开启 YZUI 时由 {@link YzuiPauseMenu} 提供响应式主题卡片；关闭 YZUI 时原版暂停菜单原样保留，
+ * 仅在按钮列下方补一个账户管理入口，下述紧凑布局不再使用。</p>
  * <ol>
  *   <li>保留以下按钮，其余全部移除（含模组注册的）：
  *     <ul>
@@ -145,8 +146,14 @@ public abstract class PauseScreenMixin extends Screen {
         ScreenAccessor accessor = (ScreenAccessor) screen;
         String previousFocus = youzaiworldcore$pauseMenu == null ? null : youzaiworldcore$pauseMenu.focusedKey();
         youzaiworldcore$pauseMenu = null;
+        youzaiworldcore$modelReady = false;
+        // 关闭 YZUI：原版暂停菜单原样保留，只在按钮列下方补一个账户管理入口。
+        if (!ClientExternalSettings.isYzuiEnabled()) {
+            if (screen.showsPauseMenu() && !youzaiworldcore$isDeveloperSingleplayerPlayer())
+                youzaiworldcore$addAccountButtonToVanilla(screen, accessor);
+            return;
+        }
         if (screen.showsPauseMenu()) {
-            youzaiworldcore$modelReady = false;
             youzaiworldcore$pauseMenu = new YzuiPauseMenu(screen, previousFocus);
             return;
         }
@@ -294,6 +301,19 @@ public abstract class PauseScreenMixin extends Screen {
             youzaiworldcore$LOGGER.debug("Re-paused pause menu: removed {} unwanted buttons, kept 7, shift={}px, model={}",
                     toRemove.size(), MODEL_SHIFT, this.youzaiworldcore$modelReady);
         }
+    }
+
+    /** 原版暂停菜单不改布局，账户管理入口接在原版按钮列正下方并保持居中。 */
+    @Unique
+    private void youzaiworldcore$addAccountButtonToVanilla(PauseScreen screen, ScreenAccessor accessor) {
+        int bottom = 0;
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof AbstractWidget widget && widget.visible)
+                bottom = Math.max(bottom, widget.getY() + widget.getHeight());
+        }
+        int x = screen.width / 2 - FULL_W / 2;
+        int y = Math.min(bottom + GAP, screen.height - BTN_H - 4);
+        youzaiworldcore$addAccountManagementButton(screen, accessor, x, y, FULL_W);
     }
 
     @Unique

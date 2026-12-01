@@ -28,6 +28,7 @@
     "ScreenAccessor",
     "GuiAnimationScreenMixin",
     "GuiAnimationGuiMixin",
+    "TpaToastMixin",
     "GuiAnimationGuiGraphicsExtractorMixin",
     "GuiRenderStateYzuiOpacityMixin",
     "PictureInPictureYzuiOpacityMixin",
