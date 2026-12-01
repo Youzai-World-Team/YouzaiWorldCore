@@ -126,8 +126,7 @@ public final class ClientExternalSettings {
     }
 
     /**
-     * 记分板侧边栏样式由本开关与 {@link #isLeftHudEnabled()} 共同决定，任一开启即使用
-     * YZUI 样式，详见
+     * 该开关同时决定记分板侧边栏是否接管：关闭后使用原版记分板，详见
      * {@code ScoreboardSidebarRenderer.isYzuiStyleEnabled()}。
      *
      * @return 是否启用 YZUI 自定义 UI 样式

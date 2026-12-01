@@ -35,6 +35,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.screen.YzuAnvilScreen;
 import top.csituka.youzaiworldcore.client.screen.YzuBeaconScreen;
 import top.csituka.youzaiworldcore.client.screen.YzuBrewingStandScreen;
@@ -157,6 +158,9 @@ public abstract class YzuContainerScreenSwitchMixin {
         if (newScreen instanceof YzuiWorkstationScreen)
             return;
         if (newScreen == null)
+            return;
+        // 关闭 YZUI 时不接管容器与功能方块屏幕，交还原版（含资源包）绘制。
+        if (!ClientExternalSettings.isYzuiEnabled())
             return;
         if (!(newScreen instanceof ContainerScreen || newScreen instanceof ShulkerBoxScreen
                 || newScreen instanceof HopperScreen || newScreen instanceof DispenserScreen

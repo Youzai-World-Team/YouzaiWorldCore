@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.screen.YzuCreativeInventoryScreen;
 import top.csituka.youzaiworldcore.client.screen.YzuInventoryScreen;
 
@@ -38,6 +39,9 @@ public abstract class InventoryScreenSwitchMixin {
         if (yzwc$switchingScreen)
             return;
         if (newScreen == null)
+            return;
+        // 关闭 YZUI 时不接管物品栏与创造物品栏，交还原版（含资源包）绘制。
+        if (!ClientExternalSettings.isYzuiEnabled())
             return;
 
         // ───── 物品栏 ─────

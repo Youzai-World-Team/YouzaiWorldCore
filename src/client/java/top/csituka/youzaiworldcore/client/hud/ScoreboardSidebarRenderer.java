@@ -33,8 +33,8 @@ import java.util.List;
  * 均沿用原版逻辑。面板采用 YZUI 半透明白色圆角容器，标题和每条记分板项目使用
  * 独立的圆角行背景，以便在不同世界背景上保持可读性。</p>
  *
- * <p>是否启用由 {@link #isYzuiStyleEnabled()} 决定：「使用 YZUI」和「显示 YZHUD」
- * 任一开启即采用本渲染器，两者都关闭时回退到原版记分板。</p>
+ * <p>是否启用由 {@link #isYzuiStyleEnabled()} 决定：只有「使用 YZUI」开启才采用本渲染器，
+ * 关闭后回退到原版记分板与原版固定位置。</p>
  */
 @SuppressWarnings("null")
 public final class ScoreboardSidebarRenderer {
@@ -81,15 +81,14 @@ public final class ScoreboardSidebarRenderer {
     /**
      * 判断记分板侧边栏当前是否使用 YZUI 样式。
      *
-     * <p>「使用 YZUI」或「显示 YZHUD」任一开启时采用 YZUI 圆角面板，位置也可在
-     * YZHUD 自定义页面中调整；两者都关闭时保留原版记分板，位置固定为原版布局
-     * 且不可更改。</p>
+     * <p>只有「使用 YZUI」开启时才接管记分板：面板样式、位置与透明度由 YZHUD
+     * 设置控制。关闭 YZUI 后保留原版记分板与原版固定位置，不再读取 YZHUD 的
+     * 记分板组件设置，避免与资源包替换的原版 HUD 冲突。</p>
      *
      * @return YZUI 记分板样式生效时返回 {@code true}
      */
     public static boolean isYzuiStyleEnabled() {
-        return ClientExternalSettings.isYzuiEnabled()
-                || ClientExternalSettings.isLeftHudEnabled();
+        return ClientExternalSettings.isYzuiEnabled();
     }
 
     /**
