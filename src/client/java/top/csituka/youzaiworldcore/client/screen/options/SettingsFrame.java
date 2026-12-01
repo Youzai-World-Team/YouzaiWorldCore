@@ -183,20 +183,23 @@ final class SettingsFrame {
     void render(GuiGraphicsExtractor g) {
         // 统一读取滚动后的布局，覆盖滚轮、拖动滚动条、键盘导航、搜索和页面恢复。
         updateNavigation();
-        YzuiTheme.card(g, x, y, width, height);
+        // 原版风格不铺整页底板，设置项直接落在暗化后的世界上。
+        if (!YzuiTheme.vanilla())
+            YzuiTheme.card(g, x, y, width, height);
         var font = Minecraft.getInstance().font;
         if (compactDialog) {
             YzuiTheme.wrapped(g, font, screen.getTitle(), x + 24, y + 24, width - 48,
-                    Math.max(1, (bodyY - y - 36) / (font.lineHeight + 2)), YzuiTheme.text());
+                    Math.max(1, (bodyY - y - 36) / (font.lineHeight + 2)), YzuiTheme.pageText());
         } else
-            YzuiTheme.label(g, font, screen.getTitle(), x + 48, y + 19, width - 64, YzuiTheme.text(), false);
+            YzuiTheme.label(g, font, screen.getTitle(), x + 48, y + 19, width - 64, YzuiTheme.pageText(), false);
         if (navigationWidth > 0) {
-            g.text(font, YzuiOptionsScreen.text("sections"), x + 20, y + 49, YzuiTheme.textMuted(), false);
-            RoundedRect.fill(g, x + 12, bodyY, navigationWidth, bodyHeight, 10, YzuiTheme.surfaceLow());
+            g.text(font, YzuiOptionsScreen.text("sections"), x + 20, y + 49, YzuiTheme.pageTextMuted(), false);
+            if (!YzuiTheme.vanilla())
+                RoundedRect.fill(g, x + 12, bodyY, navigationWidth, bodyHeight, 10, YzuiTheme.surfaceLow());
         }
         if (content.children().isEmpty() && content.visible) {
             YzuiTheme.label(g, font, YzuiOptionsScreen.text("empty"), bodyX + 12, bodyY + 20,
-                    bodyWidth - 24, YzuiTheme.textMuted(), true);
+                    bodyWidth - 24, YzuiTheme.pageTextMuted(), true);
         }
     }
 

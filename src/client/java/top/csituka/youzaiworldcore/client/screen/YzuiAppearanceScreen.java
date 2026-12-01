@@ -65,23 +65,29 @@ public final class YzuiAppearanceScreen extends Screen implements YzuiMenuScreen
     @Override
     public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
             float partialTick) {
-        if (usesMenuOverlay())
-            YzuiMenuPanel.card(g, panelX, panelY, panelWidth, panelHeight);
-        else
-            YzuiTheme.card(g, panelX, panelY, panelWidth, panelHeight);
-        YzuiTheme.label(g, font, getTitle(), panelX + 16, panelY + 16, panelWidth - 68, YzuiTheme.text(), false);
-        g.text(font, text("theme"), panelX + 16, panelY + 34, YzuiTheme.textMuted(), false);
-        g.text(font, text("effects"), panelX + 16, panelY + 81, YzuiTheme.textMuted(), false);
+        // 原版风格不铺面板，标题与选项直接浮在暗化后的世界上。
+        if (!YzuiTheme.vanilla()) {
+            if (usesMenuOverlay())
+                YzuiMenuPanel.card(g, panelX, panelY, panelWidth, panelHeight);
+            else
+                YzuiTheme.card(g, panelX, panelY, panelWidth, panelHeight);
+        }
+        YzuiTheme.label(g, font, getTitle(), panelX + 16, panelY + 16, panelWidth - 68, YzuiTheme.pageText(), false);
+        g.text(font, text("theme"), panelX + 16, panelY + 34, YzuiTheme.pageTextMuted(), false);
+        g.text(font, text("effects"), panelX + 16, panelY + 81, YzuiTheme.pageTextMuted(), false);
         String selected = ClientExternalSettings.getYzuiVisualStyle().name().toLowerCase(java.util.Locale.ROOT);
         int descriptionY = panelY + 188;
         @SuppressWarnings("null")
         var lines = font.split(text("style." + selected + ".description"), panelWidth - 32);
         for (int i = 0; i < Math.min(3, lines.size()); i++) {
-            g.text(font, lines.get(i), panelX + 16, descriptionY + i * 11, YzuiTheme.textMuted(), false);
+            g.text(font, lines.get(i), panelX + 16, descriptionY + i * 11, YzuiTheme.pageTextMuted(), false);
         }
-        int[] colors = { YzuiTheme.primary(), YzuiTheme.primaryContainer(), YzuiTheme.secondaryContainer() };
-        for (int i = 0; i < colors.length; i++) {
-            RoundedRect.fill(g, panelX + 16 + i * 22, panelY + panelHeight - 33, 18, 18, 9, colors[i]);
+        // 原版风格没有主题色可图例，也不应再画出三个灰色方块。
+        if (!YzuiTheme.vanilla()) {
+            int[] colors = { YzuiTheme.primary(), YzuiTheme.primaryContainer(), YzuiTheme.secondaryContainer() };
+            for (int i = 0; i < colors.length; i++) {
+                RoundedRect.fill(g, panelX + 16 + i * 22, panelY + panelHeight - 33, 18, 18, 9, colors[i]);
+            }
         }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     }

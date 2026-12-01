@@ -434,7 +434,7 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                 text.setMaxWidth(Math.max(1, getWidth() - 24));
                 text.setX(getX() + 10);
                 text.setY(getY() + 9 + breadcrumbHeight(getWidth()));
-                int color = YzuiTheme.text() & 0xFFFFFF;
+                int color = YzuiTheme.pageText() & 0xFFFFFF;
                 var currentColor = text.getMessage().getStyle().getColor();
                 if (currentColor == null || currentColor.getValue() != color) {
                     text.setMessage(text.getMessage().copy().withColor(color));
@@ -486,11 +486,18 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
             var font = Minecraft.getInstance().font;
             int x = getX(), y = getY(), width = getWidth();
             if (heading) {
-                YzuiTheme.label(g, font, label, x + 10, y + 10, width - 20, YzuiTheme.primary(), false);
+                YzuiTheme.label(g, font, label, x + 10, y + 10, width - 20,
+                        YzuiTheme.vanilla() ? YzuiTheme.pageText() : YzuiTheme.primary(), false);
                 return;
             }
-            RoundedRect.fill(g, x, y + 1, width, getHeight() - 5, 10,
-                    hovered ? YzuiTheme.surfaceHigh() : YzuiTheme.surfaceLow());
+            // 原版风格没有整页底板，行底色只在悬停时给一层很淡的白光。
+            if (YzuiTheme.vanilla()) {
+                if (hovered)
+                    g.fill(x, y + 1, x + width, y + getHeight() - 5, 0x28FFFFFF);
+            } else {
+                RoundedRect.fill(g, x, y + 1, width, getHeight() - 5, 10,
+                        hovered ? YzuiTheme.surfaceHigh() : YzuiTheme.surfaceLow());
+            }
             int textX = x + 10, textWidth = choice ? choiceTextWidth(width) : width - 20;
             if (icon != null) {
                 g.blit(RenderPipelines.GUI_TEXTURED, icon, textX, y + 9, 0, 0, 32, 32, 32, 32);
@@ -500,20 +507,20 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
             int textY = y + 9;
             if (!breadcrumb.getString().isEmpty()) {
                 for (var line : font.split(breadcrumb, Math.max(1, width - 20))) {
-                    g.text(font, line, x + 10, textY, YzuiTheme.textMuted(), false);
+                    g.text(font, line, x + 10, textY, YzuiTheme.pageTextMuted(), false);
                     textY += 12;
                 }
                 textY += 4;
             }
             if (!label.getString().isEmpty()) {
                 for (var line : font.split(label, Math.max(1, textWidth))) {
-                    g.text(font, line, textX, textY, YzuiTheme.text(), false);
+                    g.text(font, line, textX, textY, YzuiTheme.pageText(), false);
                     textY += 12;
                 }
             }
             if (!detail.getString().isEmpty()) {
                 for (var line : font.split(detail, Math.max(1, textWidth))) {
-                    g.text(font, line, textX, textY, YzuiTheme.textMuted(), false);
+                    g.text(font, line, textX, textY, YzuiTheme.pageTextMuted(), false);
                     textY += 12;
                 }
             }

@@ -66,6 +66,7 @@ HUD 保留原有布局、位置、排列及用户透明度设置。大底板与�
 | 输入框 | `YzuiTheme.field` 画纯黑底 + 1 像素描边；`EditBox` / `MultiLineEditBox` 保留原版光标、滚动条与背景 |
 | 提示框 | 工具提示交还原版深色底与紫色边框 |
 | 阴影/模糊 | `card` 不提交阴影，`YzuiBackdrop` 不做背景模糊 |
+| 设置与配置页 | 不铺整页底板：`SettingsFrame` 在关闭 YZUI 时不再画页面卡片与左侧分区色块，`YzuiTheme.screenCard` 跳过模组配置页，外观设置页也不画面板；正文改用 `YzuiTheme.pageText()` / `pageTextMuted()`（白字 / 浅灰），设置行只在悬停时有一层淡淡白光 |
 | 例外 | 地图圆点、玩家头像圆环、小地图轮廓用 `RoundedRect.fillRound` / `clippedRound` / `YzuiTheme.borderRound` 保持圆形，不受界面风格影响 |
 
 注入不再被总开关跳过的地方：标题页（`TitleScreenMixin`）、暂停页（`PauseScreenMixin`）、设置路由（`YzuiSettingsRouter`）。

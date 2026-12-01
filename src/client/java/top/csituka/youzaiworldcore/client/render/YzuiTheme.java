@@ -49,6 +49,15 @@ public final class YzuiTheme {
         return vanilla() ? 0 : radius;
     }
 
+    /** 无底板页面（设置、配置）的正文色：原版风格不铺面板，改用白字贴在暗化后的世界上。 */
+    public static int pageText() {
+        return vanilla() ? 0xFFFFFFFF : text();
+    }
+
+    public static int pageTextMuted() {
+        return vanilla() ? 0xFFC6C6C6 : textMuted();
+    }
+
     /** 保留有色文本的色相，并使其在当前提示卡片上具备足够对比度。 */
     public static int tooltipText(int color) {
         int rgb = color & 0xFFFFFF;
@@ -281,6 +290,9 @@ public final class YzuiTheme {
         if (!isCustomScreen(screen))
             return;
         if (screen instanceof top.csituka.youzaiworldcore.client.screen.YzHudSettingsScreen)
+            return;
+        // 原版风格下配置页不再铺整页卡片，内容直接浮在暗化后的世界上。
+        if (vanilla() && screen instanceof top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen)
             return;
         if (screen.getClass().getPackageName().equals("top.csituka.youzaiworldcore.client.screen.map"))
             return;

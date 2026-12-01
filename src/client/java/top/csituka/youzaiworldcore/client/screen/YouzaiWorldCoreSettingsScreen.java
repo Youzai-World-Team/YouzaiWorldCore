@@ -504,7 +504,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 this::onClose
         );
         closeButton.setBackgroundVisible(false);
-        closeButton.setTextColor(YzuiTheme.text());
+        closeButton.setTextColor(YzuiTheme.pageText());
         closeButton.setTextLeftAligned(true);
         addRenderableWidget(closeButton);
 
@@ -574,7 +574,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 this::onConfigExport
         );
         configExportButton.active = !configOpActive;
-        configExportButton.setTextColor(YzuiTheme.text());
+        configExportButton.setTextColor(YzuiTheme.pageText());
         addRenderableWidget(configExportButton);
         y += 24;
 
@@ -595,7 +595,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 this::onConfigImport
         );
         configImportButton.active = !configOpActive;
-        configImportButton.setTextColor(YzuiTheme.text());
+        configImportButton.setTextColor(YzuiTheme.pageText());
         addRenderableWidget(configImportButton);
         y += 24;
 
@@ -1030,8 +1030,11 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 iconX, iconY, 0, 0,
                 ABOUT_ICON_SIZE, ABOUT_ICON_SIZE,
                 ABOUT_ICON_SIZE, ABOUT_ICON_SIZE);
-        clipRoundedCorners(guiGraphics, iconX, iconY,
-                ABOUT_ICON_SIZE, ABOUT_ICON_SIZE, ICON_CORNER_RADIUS);
+        // 原版风格没有页面底板，圆角裁切用的底色方块会漏在世界上，直接保持直角图标。
+        if (!YzuiTheme.vanilla()) {
+            clipRoundedCorners(guiGraphics, iconX, iconY,
+                    ABOUT_ICON_SIZE, ABOUT_ICON_SIZE, ICON_CORNER_RADIUS);
+        }
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().scale(ABOUT_TITLE_SCALE, ABOUT_TITLE_SCALE);
@@ -1043,47 +1046,47 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
 
         guiGraphics.text(this.font, Component.translatable(
                         "screen.youzaiworldcore.settings.about_version", version),
-                textX, contentTop + 18, YzuiTheme.text(), false);
+                textX, contentTop + 18, YzuiTheme.pageText(), false);
 
         int y = contentTop + 30;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_desc_line1"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_desc_line2"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_website"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_authors"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_license"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 20;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_why"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_byzzdemy"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_zhongend"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_testers"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
         y += 20;
         drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_oss"),
-                textX, y, wrapWidth, YzuiTheme.text(), false);
+                textX, y, wrapWidth, YzuiTheme.pageText(), false);
     }
 
     private int drawAboutWrappedText(GuiGraphicsExtractor guiGraphics, Component text,
@@ -1153,11 +1156,11 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
             int cx = this.width / 2;
             var titleText = Component.translatable("screen.youzaiworldcore.settings.title");
             int titleWidth = this.font.width(titleText);
-            guiGraphics.text(this.font, titleText, cx - titleWidth / 2, 12, YzuiTheme.text(), false);
+            guiGraphics.text(this.font, titleText, cx - titleWidth / 2, 12, YzuiTheme.pageText(), false);
 
             var desc = Component.translatable("screen.youzaiworldcore.settings.desc_line1");
             var desc2 = Component.translatable("screen.youzaiworldcore.settings.desc_line2");
-            int descColor = YzuiTheme.text();
+            int descColor = YzuiTheme.pageText();
             int headerWidth = Math.max(1, this.width - PAGE_MARGIN * 2);
             drawCenteredWrappedText(guiGraphics, desc, headerDesc1Y, headerWidth, descColor, false);
             drawCenteredWrappedText(guiGraphics, desc2, headerDesc2Y, headerWidth, descColor, false);
@@ -1184,15 +1187,15 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
             Component developerTitle = Component.translatable(
                     "screen.youzaiworldcore.settings.sidebar_developer");
             drawWrappedText(guiGraphics, developerTitle,
-                    contentLeft, contentTop, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, contentTop, contentWidth, YzuiTheme.pageText(), false);
             int warningY = contentTop + wrappedTextHeight(developerTitle, contentWidth) + 4;
             drawWrappedText(guiGraphics, Component.translatable("screen.youzaiworldcore.settings.dev_warning"),
-                    contentLeft, warningY, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, warningY, contentWidth, YzuiTheme.pageText(), false);
 
             if (devModeEnabled) {
                 var applyHint = Component.translatable("screen.youzaiworldcore.settings.log_level_apply_hint");
                 drawWrappedText(guiGraphics, applyHint,
-                        contentLeft, logLevelHintY, contentWidth, YzuiTheme.text(), false);
+                        contentLeft, logLevelHintY, contentWidth, YzuiTheme.pageText(), false);
 
                 if ("dedicated".equals(debugModeType)) {
                     drawWrappedText(guiGraphics,
@@ -1200,40 +1203,40 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                             contentLeft, debugSectionLabelY, contentWidth, YzuiTheme.warning(), false);
                     drawWrappedText(guiGraphics,
                             Component.translatable("screen.youzaiworldcore.settings.label_address"),
-                            contentLeft, debugAddrLabelY, contentWidth, YzuiTheme.text(), false);
+                            contentLeft, debugAddrLabelY, contentWidth, YzuiTheme.pageText(), false);
                     drawWrappedText(guiGraphics,
                             Component.translatable("screen.youzaiworldcore.settings.label_port"),
-                            contentLeft, debugPortLabelY, contentWidth, YzuiTheme.text(), false);
+                            contentLeft, debugPortLabelY, contentWidth, YzuiTheme.pageText(), false);
                 }
             }
         } else if (selectedSection == 1) {
             drawWrappedText(guiGraphics,
                     Component.translatable("screen.youzaiworldcore.settings.sidebar_config_io"),
-                    contentLeft, contentTop, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, contentTop, contentWidth, YzuiTheme.pageText(), false);
 
             String exportHintKey = isAndroidPlatform
                     ? "screen.youzaiworldcore.settings.config_io_export_hint_android"
                     : "screen.youzaiworldcore.settings.config_io_export_hint_pc";
             drawWrappedText(guiGraphics, Component.translatable(exportHintKey),
-                    contentLeft, configExportHintY, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, configExportHintY, contentWidth, YzuiTheme.pageText(), false);
 
             drawWrappedText(guiGraphics,
                     Component.translatable("screen.youzaiworldcore.settings.config_io_import_hint"),
-                    contentLeft, configImportHintY, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, configImportHintY, contentWidth, YzuiTheme.pageText(), false);
 
             Component bottomLine1 = Component.translatable(
                     "screen.youzaiworldcore.settings.config_io_bottom_hint_line1");
             drawWrappedText(guiGraphics, bottomLine1,
-                    contentLeft, configBottomHintY, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, configBottomHintY, contentWidth, YzuiTheme.pageText(), false);
             int bottomLine2Y = configBottomHintY + wrappedTextHeight(bottomLine1, contentWidth) + 2;
             drawWrappedText(guiGraphics,
                     Component.translatable("screen.youzaiworldcore.settings.config_io_bottom_hint_line2"),
-                    contentLeft, bottomLine2Y, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, bottomLine2Y, contentWidth, YzuiTheme.pageText(), false);
         } else if (selectedSection == 2) {
             renderAboutContent(guiGraphics);
         } else {
             drawWrappedText(guiGraphics, CoreSettingsSection.fromId(selectedSection).title(),
-                    contentLeft, contentTop, contentWidth, YzuiTheme.text(), false);
+                    contentLeft, contentTop, contentWidth, YzuiTheme.pageText(), false);
         }
 
         super.extractRenderState(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick);
@@ -1301,12 +1304,12 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                         : Component.translatable("screen.youzaiworldcore.settings.config_io_exporting_mask").getString();
                 int opLabelWidth = this.font.width(opLabel);
                 guiGraphics.text(this.font, opLabel,
-                        (this.width - opLabelWidth) / 2, barY - 16, YzuiTheme.text(), false);
+                        (this.width - opLabelWidth) / 2, barY - 16, YzuiTheme.pageText(), false);
 
                 if (configOpProgressText != null && !configOpProgressText.isEmpty()) {
                     int progWidth = this.font.width(configOpProgressText);
                     guiGraphics.text(this.font, configOpProgressText,
-                            (this.width - progWidth) / 2, barY + barHeight + 6, YzuiTheme.text(), false);
+                            (this.width - progWidth) / 2, barY + barHeight + 6, YzuiTheme.pageText(), false);
                 }
             }
         }
