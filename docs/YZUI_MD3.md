@@ -68,7 +68,7 @@ HUD 保留原有布局、位置、排列及用户透明度设置。大底板与�
 | 阴影/模糊 | `card` 不提交阴影，`YzuiBackdrop` 不做背景模糊 |
 | 设置与配置页 | 不铺整页底板：`SettingsFrame` 在关闭 YZUI 时不再画页面卡片与左侧分区色块，`YzuiTheme.screenCard` 跳过模组配置页，外观设置页也不画面板；正文改用 `YzuiTheme.pageText()` / `pageTextMuted()`（白字 / 浅灰），标题与警示色改用 `pageAccent()` / `pageWarning()`（亮薄荷 / 亮琥珀），开关走 `switchTrack()` / `switchThumb()` / `switchText()`（亮轨道 + 高对比滑块 + 白字），设置行只在悬停时有一层淡淡白光 |
 | 页面遮罩 | 不铺底板后正文直接压在世界上，原版风格遮罩由 `0x60101010` 加深到 `0x90101010`，明亮地形上白字也能保持对比度 |
-| 标题与暂停 | 直接使用原版页面，不重排按钮、不画主题卡片与玩家模型；`VanillaTitleMenu` 只在原版按钮列尾部追加模组入口 |
+| 标题与暂停 | 直接使用原版页面，不重排按钮、不画主题卡片与玩家模型；`VanillaTitleMenu` 只在原版按钮列尾部追加模组入口；暂停菜单移除自定义卡片没有的社交／举报／世界选项并上移填行，账户管理与选项并排 |
 | 启动遮罩 | `LoadingOverlayMixin` 的背景、清除色、标志绘制与进度条取消全部放行，资源重载保持原版外观 |
 | 例外 | 地图圆点、玩家头像圆环、小地图轮廓用 `RoundedRect.fillRound` / `clippedRound` / `YzuiTheme.borderRound` 保持圆形，不受界面风格影响 |
 

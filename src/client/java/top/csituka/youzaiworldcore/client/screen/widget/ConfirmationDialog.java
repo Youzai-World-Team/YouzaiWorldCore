@@ -57,22 +57,22 @@ public class ConfirmationDialog {
         canvasWidth = screenWidth;
         canvasHeight = screenHeight;
         var font = Minecraft.getInstance().font;
-        dialogWidth = Math.max(160, Math.min(440, screenWidth - 40));
+        dialogWidth = Math.max(150, Math.min(400, screenWidth - 40));
         List<FormattedCharSequence> wrapped = new ArrayList<>();
         for (String message : messages) {
-            wrapped.addAll(font.split(Component.literal(message == null ? "" : message), dialogWidth - 48));
+            wrapped.addAll(font.split(Component.literal(message == null ? "" : message), dialogWidth - 40));
         }
         lines = List.copyOf(wrapped);
-        dialogHeight = Math.min(screenHeight - 32, Math.max(168, lines.size() * (font.lineHeight + 3) + 102));
-        messageHeight = Math.max(font.lineHeight + 3, dialogHeight - 102);
+        dialogHeight = Math.min(screenHeight - 28, Math.max(148, lines.size() * (font.lineHeight + 3) + 84));
+        messageHeight = Math.max(font.lineHeight + 3, dialogHeight - 84);
         scrollLine = Math.clamp(scrollLine, 0, maxScrollLine());
         dialogX = (screenWidth - dialogWidth) / 2;
         dialogY = (screenHeight - dialogHeight) / 2;
-        int buttonWidth = Math.min(156, (dialogWidth - 56) / 2);
-        int buttonY = dialogY + dialogHeight - 48;
+        int buttonWidth = Math.min(140, (dialogWidth - 46) / 2);
+        int buttonY = dialogY + dialogHeight - 38;
         int firstX = singleButtonMode ? dialogX + (dialogWidth - buttonWidth) / 2
-                : dialogX + dialogWidth - 24 - buttonWidth * 2 - 8;
-        confirmButton = new TransparentButton(firstX, buttonY, buttonWidth, 28, Component.literal(confirmButtonText),
+                : dialogX + dialogWidth - 20 - buttonWidth * 2 - 6;
+        confirmButton = new TransparentButton(firstX, buttonY, buttonWidth, 24, Component.literal(confirmButtonText),
                 () -> {
                     hide();
                     if (onConfirm != null)
@@ -83,7 +83,7 @@ public class ConfirmationDialog {
             cancelButton = null;
             confirmButton.setFocused(true);
         } else {
-            cancelButton = new TransparentButton(firstX + buttonWidth + 8, buttonY, buttonWidth, 28,
+            cancelButton = new TransparentButton(firstX + buttonWidth + 6, buttonY, buttonWidth, 24,
                     Component.literal(cancelButtonText), () -> {
                         hide();
                         if (onCancel != null)
@@ -119,18 +119,18 @@ public class ConfirmationDialog {
         try {
             YzuiTheme.card(g, dialogX, dialogY, dialogWidth, dialogHeight);
             var font = Minecraft.getInstance().font;
-            YzuiTheme.label(g, font, Component.literal(title), dialogX + 24, dialogY + 22,
-                    dialogWidth - 48, YzuiTheme.text(), false);
-            int top = dialogY + 48, lineHeight = font.lineHeight + 3;
-            g.enableScissor(dialogX + 24, top, dialogX + dialogWidth - 24, top + messageHeight);
+            YzuiTheme.label(g, font, Component.literal(title), dialogX + 20, dialogY + 16,
+                    dialogWidth - 40, YzuiTheme.text(), false);
+            int top = dialogY + 36, lineHeight = font.lineHeight + 3;
+            g.enableScissor(dialogX + 20, top, dialogX + dialogWidth - 20, top + messageHeight);
             int count = Math.min(lines.size(), scrollLine + Math.max(1, messageHeight / lineHeight));
             for (int row = scrollLine; row < count; row++) {
-                g.text(font, lines.get(row), dialogX + 24, top + (row - scrollLine) * lineHeight,
+                g.text(font, lines.get(row), dialogX + 20, top + (row - scrollLine) * lineHeight,
                         YzuiTheme.textMuted(), false);
             }
             g.disableScissor();
             if (maxScrollLine() > 0) {
-                int barX = dialogX + dialogWidth - 15;
+                int barX = dialogX + dialogWidth - 12;
                 g.fill(barX, top, barX + 2, top + messageHeight, YzuiTheme.outlineVariant());
                 int thumb = Math.max(12, messageHeight * Math.max(1, messageHeight / lineHeight) / lines.size());
                 int thumbY = top + (messageHeight - thumb) * scrollLine / maxScrollLine();

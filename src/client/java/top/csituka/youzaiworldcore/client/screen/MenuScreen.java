@@ -65,9 +65,9 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         super.init();
         pageButtons.clear();
         var layout = new MenuLayout(width, height);
-        backButton = new TransparentButton(layout.backX(), 18, MenuLayout.NAVIGATION_SIZE, MenuLayout.NAVIGATION_SIZE,
+        backButton = new TransparentButton(layout.backX(), 10, MenuLayout.NAVIGATION_SIZE, MenuLayout.NAVIGATION_SIZE,
                 Component.translatable("gui.back"), this::onClose).setLineIcon(MenuIcon.CHEVRON_LEFT);
-        closeButton = new MenuCloseButton(layout.closeX(), 18, this);
+        closeButton = new MenuCloseButton(layout.closeX(), 10, this);
         backButton.setBackgroundVisible(false);
         closeButton.setBackgroundVisible(false);
         activateCurrentGroup();
@@ -246,11 +246,11 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             offset = (outgoing ? direction : -direction) * (1f - opacity) * distance;
         }
         var layout = new MenuLayout(width, height);
-        YzuiMenuPanel.card(g, layout.shellLeft(), 8, width - layout.shellLeft() * 2, 56);
+        YzuiMenuPanel.card(g, layout.shellLeft(), 6, width - layout.shellLeft() * 2, 50);
         if (!displayedGroup.isRoot() && !(displayedGroup instanceof SwitchWorldMenuElements)
                 && !(displayedGroup instanceof AboutMeMenuElements)) {
-            YzuiMenuPanel.card(g, layout.shellLeft(), 70, width - layout.shellLeft() * 2,
-                    layout.contentBottom() - 70);
+            YzuiMenuPanel.card(g, layout.shellLeft(), 60, width - layout.shellLeft() * 2,
+                    layout.contentBottom() - 60);
         }
         renderPage(g, displayedGroup, opacity, offset, mouseX, mouseY, partialTick, interactive);
         if (!displayedGroup.isRoot())
@@ -280,7 +280,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         try {
             renderTitle(g, group);
             var layout = new MenuLayout(width, height);
-            g.enableScissor(layout.shellLeft() + 12, 68, width - layout.shellLeft() - 12, layout.contentBottom());
+            g.enableScissor(layout.shellLeft() + 12, 58, width - layout.shellLeft() - 12, layout.contentBottom());
             g.pose().pushMatrix();
             try {
                 g.pose().translate(offset, 0f);
@@ -319,13 +319,13 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     private void renderTitle(GuiGraphicsExtractor g, MenuElementGroup group) {
         var layout = new MenuLayout(width, height);
         if (group.isRoot())
-            MenuIcon.WORLD.render(g, layout.backX() + 4, 27, YzuiTheme.primary());
+            MenuIcon.WORLD.render(g, layout.backX() + 4, 19, YzuiTheme.primary());
         YzuiTheme.label(g, font, Component.literal(group.getTitleText()),
-                layout.titleX(), 24, layout.titleWidth(), YzuiTheme.text(), false);
+                layout.titleX(), 16, layout.titleWidth(), YzuiTheme.text(), false);
         String subtitle = group.getSubtitleText();
         if (subtitle != null) {
             YzuiTheme.label(g, font, Component.literal(subtitle),
-                    layout.titleX(), 43, layout.titleWidth(), YzuiTheme.textMuted(), false);
+                    layout.titleX(), 31, layout.titleWidth(), YzuiTheme.textMuted(), false);
         }
     }
 

@@ -2,11 +2,11 @@ package top.csituka.youzaiworldcore.client.screen.element;
 
 /** Shift+F 菜单共用的内容边界与整图网格；不依赖游戏类，便于验证缩放后的布局。 */
 public record MenuLayout(int width, int height) {
-    public static final int CONTENT_TOP = 76;
-    public static final int FOOTER_MARGIN = 28;
+    public static final int CONTENT_TOP = 66;
+    public static final int FOOTER_MARGIN = 22;
     public static final int NAVIGATION_SIZE = 28;
     public static final int TILE_ASPECT = 2;
-    private static final int GRID_GAP = 10;
+    private static final int GRID_GAP = 8;
 
     public int shellLeft() { return (width - Math.min(720, width - 20)) / 2; }
     public int backX() { return shellLeft() + 14; }
@@ -24,25 +24,25 @@ public record MenuLayout(int width, int height) {
     /** 首页两组常用入口与独立页脚；小视口保留名称和状态的行距。 */
     public Dashboard dashboard() {
         int tileWidth = (contentWidth(640) - GRID_GAP * 2) / 3;
-        int tileHeight = Math.min(76, Math.max(1, (contentHeight() - 88) / 2));
-        int totalHeight = tileHeight * 2 + 88;
+        int tileHeight = Math.min(70, Math.max(1, (contentHeight() - 76) / 2));
+        int totalHeight = tileHeight * 2 + 76;
         return new Dashboard((width - tileWidth * 3 - GRID_GAP * 2) / 2,
                 centeredTop(totalHeight), tileWidth, tileHeight);
     }
 
     public record Dashboard(int left, int top, int tileWidth, int tileHeight) {
-        public int headingY(int group) { return top + group * (tileHeight + 32); }
+        public int headingY(int group) { return top + group * (tileHeight + 26); }
         public Rect tile(int index) {
             return new Rect(left + index % 3 * (tileWidth + GRID_GAP),
-                    headingY(index / 3) + 18, tileWidth, tileHeight);
+                    headingY(index / 3) + 16, tileWidth, tileHeight);
         }
         public Rect shortcut(int index) {
             int width = (tileWidth * 3 + GRID_GAP * 2 - 24) / 4;
-            return new Rect(left + index * (width + 8), top + tileHeight * 2 + 62, width, 26);
+            return new Rect(left + index * (width + 8), top + tileHeight * 2 + 54, width, 22);
         }
         public Rect footer(int index) {
             int width = (tileWidth * 3 + GRID_GAP * 2 - 8) / 2;
-            return new Rect(left + index * (width + 8), top + tileHeight * 2 + 62, width, 26);
+            return new Rect(left + index * (width + 8), top + tileHeight * 2 + 54, width, 22);
         }
     }
 

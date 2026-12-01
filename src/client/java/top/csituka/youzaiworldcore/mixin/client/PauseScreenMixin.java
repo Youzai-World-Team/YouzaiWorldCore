@@ -5,6 +5,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.FriendsButton;
+import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
@@ -147,10 +149,10 @@ public abstract class PauseScreenMixin extends Screen {
         String previousFocus = youzaiworldcore$pauseMenu == null ? null : youzaiworldcore$pauseMenu.focusedKey();
         youzaiworldcore$pauseMenu = null;
         youzaiworldcore$modelReady = false;
-        // 关闭 YZUI：原版暂停菜单原样保留，只在按钮列下方补一个账户管理入口。
+        // 关闭 YZUI：原版暂停菜单只保留自定义卡片提供的入口。
         if (!ClientExternalSettings.isYzuiEnabled()) {
-            if (screen.showsPauseMenu() && !youzaiworldcore$isDeveloperSingleplayerPlayer())
-                youzaiworldcore$addAccountButtonToVanilla(screen, accessor);
+            if (screen.showsPauseMenu())
+                youzaiworldcore$matchCustomPauseButtons(screen, accessor);
             return;
         }
         if (screen.showsPauseMenu()) {
@@ -303,17 +305,54 @@ public abstract class PauseScreenMixin extends Screen {
         }
     }
 
-    /** 原版暂停菜单不改布局，账户管理入口接在原版按钮列正下方并保持居中。 */
+    /**
+     * 原版暂停菜单与自定义卡片对齐：移除卡片没有的社交、举报与世界选项，
+     * 上移后续行填掉空行，账户入口与选项并排。
+     */
     @Unique
-    private void youzaiworldcore$addAccountButtonToVanilla(PauseScreen screen, ScreenAccessor accessor) {
-        int bottom = 0;
-        for (GuiEventListener child : screen.children()) {
-            if (child instanceof AbstractWidget widget && widget.visible)
-                bottom = Math.max(bottom, widget.getY() + widget.getHeight());
+    private void youzaiworldcore$matchCustomPauseButtons(PauseScreen screen, ScreenAccessor accessor) {
+        List<GuiEventListener> removed = new ArrayList<>();
+        int iconRowY = Integer.MAX_VALUE;
+        for (GuiEventListener child : List.copyOf(screen.children())) {
+            if (!(child instanceof AbstractWidget widget))
+                continue;
+            boolean icon = widget instanceof SpriteIconButton || widget instanceof FriendsButton;
+            if (!icon && !"options.worldOptions.button".equals(extractTranslationKey(widget.getMessage())))
+                continue;
+            removed.add(child);
+            if (icon)
+                iconRowY = Math.min(iconRowY, widget.getY());
         }
-        int x = screen.width / 2 - FULL_W / 2;
-        int y = Math.min(bottom + GAP, screen.height - BTN_H - 4);
-        youzaiworldcore$addAccountManagementButton(screen, accessor, x, y, FULL_W);
+        List<Renderable> renderables = accessor.youzaiworldcore$getRenderables();
+        List<NarratableEntry> narratables = accessor.youzaiworldcore$getNarratables();
+        List<GuiEventListener> children = accessor.youzaiworldcore$getChildren();
+        for (GuiEventListener child : removed) {
+            children.remove(child);
+            renderables.remove((Object) child);
+            narratables.remove((Object) child);
+        }
+
+        int shift = iconRowY == Integer.MAX_VALUE ? 0 : BTN_H + GAP;
+        AbstractWidget options = null;
+        int bottom = 0;
+        for (GuiEventListener child : children) {
+            if (!(child instanceof AbstractWidget widget))
+                continue;
+            if (shift > 0 && widget.getY() > iconRowY)
+                widget.setY(widget.getY() - shift);
+            if (widget.visible)
+                bottom = Math.max(bottom, widget.getY() + widget.getHeight());
+            if ("menu.options".equals(extractTranslationKey(widget.getMessage())))
+                options = widget;
+        }
+        if (youzaiworldcore$isDeveloperSingleplayerPlayer())
+            return;
+        if (options != null)
+            youzaiworldcore$addAccountManagementButton(screen, accessor,
+                    options.getX() + options.getWidth() + GAP, options.getY(), options.getWidth());
+        else
+            youzaiworldcore$addAccountManagementButton(screen, accessor,
+                    screen.width / 2 - FULL_W / 2, Math.min(bottom + GAP, screen.height - BTN_H - 4), FULL_W);
     }
 
     @Unique
