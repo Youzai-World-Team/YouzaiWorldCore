@@ -63,7 +63,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     /** 图标边长（像素） */
     private static final int ABOUT_ICON_SIZE = 64;
     private static final float ABOUT_TITLE_SCALE = 1.5f;
-    private static int aboutTitleColor() { return YzuiTheme.primary(); }
+    private static int aboutTitleColor() { return YzuiTheme.pageAccent(); }
     /** 图标圆角半径（像素） */
     private static final int ICON_CORNER_RADIUS = 6;
 
@@ -1200,7 +1200,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 if ("dedicated".equals(debugModeType)) {
                     drawWrappedText(guiGraphics,
                             Component.translatable("screen.youzaiworldcore.settings.label_debug_section"),
-                            contentLeft, debugSectionLabelY, contentWidth, YzuiTheme.warning(), false);
+                            contentLeft, debugSectionLabelY, contentWidth, YzuiTheme.pageWarning(), false);
                     drawWrappedText(guiGraphics,
                             Component.translatable("screen.youzaiworldcore.settings.label_address"),
                             contentLeft, debugAddrLabelY, contentWidth, YzuiTheme.pageText(), false);

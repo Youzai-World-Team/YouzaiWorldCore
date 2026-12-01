@@ -60,13 +60,14 @@ HUD 保留原有布局、位置、排列及用户透明度设置。大底板与�
 | 部位 | 原版风格的行为 |
 | --- | --- |
 | 配色 | `YzuiTheme.palette()` 固定返回 `YzuiPalette.VANILLA`：灰底 `#C6C6C6`、黑色描边、正文 `#404040`、禁用文字 `#A0A0A0` |
-| 透明度 | 面板、槽位、菜单底板改为不透明（原版窗口没有半透明白底）；遮罩用 `0x60101010` 暗色 |
+| 透明度 | 面板、槽位、菜单底板改为不透明（原版窗口没有半透明白底）；遮罩用更重的 `0x90101010` 暗色 |
 | 圆角 | `RoundedRect` 与原版风格下的 `YzuiTheme.border` 把所有半径归零；卡片、按钮、槽位、HUD 底板、设置列表全部直角 |
 | 按钮 | `AbstractButtonMixin` 让原版绘制 `widget/button` / `button_highlighted` / `button_disabled` 九宫格；自有控件经 `YzuiTheme.button` 时同样绘制这三个原版纹理 |
 | 输入框 | `YzuiTheme.field` 画纯黑底 + 1 像素描边；`EditBox` / `MultiLineEditBox` 保留原版光标、滚动条与背景 |
 | 提示框 | 工具提示交还原版深色底与紫色边框 |
 | 阴影/模糊 | `card` 不提交阴影，`YzuiBackdrop` 不做背景模糊 |
-| 设置与配置页 | 不铺整页底板：`SettingsFrame` 在关闭 YZUI 时不再画页面卡片与左侧分区色块，`YzuiTheme.screenCard` 跳过模组配置页，外观设置页也不画面板；正文改用 `YzuiTheme.pageText()` / `pageTextMuted()`（白字 / 浅灰），设置行只在悬停时有一层淡淡白光 |
+| 设置与配置页 | 不铺整页底板：`SettingsFrame` 在关闭 YZUI 时不再画页面卡片与左侧分区色块，`YzuiTheme.screenCard` 跳过模组配置页，外观设置页也不画面板；正文改用 `YzuiTheme.pageText()` / `pageTextMuted()`（白字 / 浅灰），标题与警示色改用 `pageAccent()` / `pageWarning()`（亮薄荷 / 亮琥珀），设置行只在悬停时有一层淡淡白光 |
+| 页面遮罩 | 不铺底板后正文直接压在世界上，原版风格遮罩由 `0x60101010` 加深到 `0x90101010`，明亮地形上白字也能保持对比度 |
 | 标题与暂停 | 直接使用原版页面，不重排按钮、不画主题卡片与玩家模型；`VanillaTitleMenu` 只在原版按钮列尾部追加模组入口 |
 | 启动遮罩 | `LoadingOverlayMixin` 的背景、清除色、标志绘制与进度条取消全部放行，资源重载保持原版外观 |
 | 例外 | 地图圆点、玩家头像圆环、小地图轮廓用 `RoundedRect.fillRound` / `clippedRound` / `YzuiTheme.borderRound` 保持圆形，不受界面风格影响 |

@@ -39,7 +39,7 @@ public final class YzHudSettingsScreen extends Screen {
     private static int footprintBorder() { return YzuiTheme.outlineVariant(); }
     private static int selectedBorder() { return YzuiTheme.primary(); }
     private static int lockedBorder() { return YzuiTheme.outlineVariant(); }
-    private static int lockedHintColor() { return YzuiTheme.textMuted(); }
+    private static int lockedHintColor() { return YzuiTheme.pageTextMuted(); }
     private static int panelColor() { return YzuiTheme.surface(); }
     private static int slotColor() { return YzuiTheme.slot(); }
 
@@ -158,7 +158,7 @@ public final class YzHudSettingsScreen extends Screen {
 
         YzuiTheme.label(graphics, font, Component.translatable("screen.youzaiworldcore.options.hud.save_hint"),
                 PAGE_MARGIN, Math.max(0, height - BUTTON_HEIGHT * 3 - 14), width - PAGE_MARGIN * 2,
-                YzuiTheme.textMuted(), true);
+                YzuiTheme.pageTextMuted(), true);
 
         if (scoreboardLocked) {
             Component hint = Component.translatable(

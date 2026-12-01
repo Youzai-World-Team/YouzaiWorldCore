@@ -58,6 +58,16 @@ public final class YzuiTheme {
         return vanilla() ? 0xFFC6C6C6 : textMuted();
     }
 
+    /** 无底板页面的强调色/标题色：原版风格取亮色，深色主色压在暗化背景上会看不清。 */
+    public static int pageAccent() {
+        return vanilla() ? 0xFFA8E6CF : primary();
+    }
+
+    /** 无底板页面的警示色；语义色保留色相但提亮，保证在暗化背景上可读。 */
+    public static int pageWarning() {
+        return vanilla() ? 0xFFE4C46C : warning();
+    }
+
     /** 保留有色文本的色相，并使其在当前提示卡片上具备足够对比度。 */
     public static int tooltipText(int color) {
         int rgb = color & 0xFFFFFF;
@@ -226,8 +236,9 @@ public final class YzuiTheme {
     }
 
     public static int scrim() {
+        // 原版风格不铺页面底板，正文直接压在世界上，遮罩要比 YZUI 更重才够对比度。
         if (vanilla())
-            return 0x60101010;
+            return 0x90101010;
         return frosted() ? 0x280B1912 : 0x480B1912;
     }
 
