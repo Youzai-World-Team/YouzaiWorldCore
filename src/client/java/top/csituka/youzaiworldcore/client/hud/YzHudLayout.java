@@ -21,7 +21,9 @@ public final class YzHudLayout {
     private static final Geometry SCOREBOARD = new Geometry(
             180, 221, 4, 0, HorizontalAnchor.RIGHT, VerticalAnchor.CENTER);
 
-    private static final Geometry MUSIC = new Geometry(196, 60, 6, 6, HorizontalAnchor.LEFT, VerticalAnchor.TOP);
+    // 最上方贴着左边装备栏的右侧，窄窗口优先把整张卡片留在屏幕内。
+    private static final Geometry MUSIC = new Geometry(196, 60, ARMOR.horizontalOffset() + ARMOR.width() + 6,
+            6, HorizontalAnchor.LEFT_CLAMPED, VerticalAnchor.TOP);
 
     private YzHudLayout() {
     }
@@ -204,6 +206,8 @@ public final class YzHudLayout {
             Geometry geometry, int guiWidth, int componentWidth) {
         return switch (geometry.horizontalAnchor()) {
             case LEFT -> geometry.horizontalOffset();
+            case LEFT_CLAMPED -> Math.min(geometry.horizontalOffset(),
+                    Math.max(SCREEN_MARGIN, guiWidth - componentWidth - SCREEN_MARGIN));
             case RIGHT -> guiWidth - geometry.horizontalOffset() - componentWidth;
         };
     }
@@ -237,6 +241,7 @@ public final class YzHudLayout {
 
     private enum HorizontalAnchor {
         LEFT,
+        LEFT_CLAMPED,
         RIGHT
     }
 
