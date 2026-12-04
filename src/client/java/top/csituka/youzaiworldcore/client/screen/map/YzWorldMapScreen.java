@@ -46,10 +46,9 @@ public final class YzWorldMapScreen extends Screen {
     private final Screen parent;
     private final MapCanvas canvas = new MapCanvas();
     private String dimension;
-    private double centerX, centerZ, scale = 1;
+    private double centerX, centerZ, scale;
     private boolean follow = true, dragging;
     private int left, top, mapWidth, mapHeight;
-    private MapView displayed;
     private int unit, inset;
     private int zoomTop, zoomBottom, infoX, infoY, infoWidth;
     private boolean zoomDragging, compactZoom;
@@ -73,8 +72,9 @@ public final class YzWorldMapScreen extends Screen {
         var player = Minecraft.getInstance().player;
         if (player != null) { centerX = player.getX(); centerZ = player.getZ(); }
         var previous = MapPersonalData.lastView();
+        scale = MapSettings.worldZoom(previous == null ? MapSettings.DEFAULT_ZOOM : previous.zoom());
         if (MapSettings.enabled(MapSettings.Toggle.REMEMBER_VIEW) && previous != null && MapClient.dimensions().contains(previous.dimension())) {
-            dimension = previous.dimension(); centerX = previous.x(); centerZ = previous.z(); scale = previous.zoom(); follow = false;
+            dimension = previous.dimension(); centerX = previous.x(); centerZ = previous.z(); follow = false;
         }
     }
     public YzWorldMapScreen(Screen parent, String dimension, double x, double z) {
@@ -87,7 +87,7 @@ public final class YzWorldMapScreen extends Screen {
         closeContextMenu();
         panelAnimation.layout(width, height);
         modalAnimation.layout(width, height);
-        clearFocus(); clearWidgets(); controls.clear(); displayed = null;
+        clearFocus(); clearWidgets(); controls.clear();
         dragging = false; zoomDragging = false;
         left = 0; top = 0; mapWidth = Math.max(1, width); mapHeight = Math.max(1, height);
         unit = Math.clamp(Math.min(width / 40, height / 25), 18, 36);
@@ -183,7 +183,7 @@ public final class YzWorldMapScreen extends Screen {
 
     void switchDimension(String target) {
         dimension = target; follow = false; exploredHeight = null;
-        overviewLayer = null; canvas.close(); init();
+        overviewLayer = null; init();
         DebugLogger.CLIENT.debug("WorldMap", "地图切换维度：{}", target);
     }
 
@@ -248,7 +248,7 @@ public final class YzWorldMapScreen extends Screen {
     private boolean modalBlocksInput() { return modalPanel != null || modalAnimation.isClosing(); }
     void locatePoint(top.csituka.youzaiworldcore.map.MapWaypoint point) {
         dimension = point.dimension(); centerX = point.x(); centerZ = point.z(); follow = false; exploredHeight = null; overviewLayer = null;
-        closeOverlay(overlayPanel); canvas.close(); init();
+        closeOverlay(overlayPanel); init();
     }
     /** 展示整片模拟范围；生物种类选择不绑定某个 UUID，也不改变小地图缩放偏好。 */
     void showMobRadar() {
@@ -258,15 +258,15 @@ public final class YzWorldMapScreen extends Screen {
         exploredHeight = null; overviewLayer = null;
         MapClient.track(null);
         double span = (MapMobRadar.radius() * 2 + 1) * 16.0;
-        scale = Math.clamp(Math.min(mapWidth, mapHeight) * 0.8 / span, 0.125, 16.0);
-        status = Component.empty(); closeOverlay(overlayPanel); canvas.close(); init();
+        scale = Math.clamp(Math.min(mapWidth, mapHeight) * 0.8 / span, MapSettings.MIN_WORLD_ZOOM, MapSettings.MAX_WORLD_ZOOM);
+        status = Component.empty(); closeOverlay(overlayPanel); init();
     }
 
     void locateRadar(MapClient.Radar target, boolean track) {
         dimension = target.dimension(); centerX = target.x(); centerZ = target.z(); follow = track; exploredHeight = null; overviewLayer = null;
         MapClient.track(track ? target.id() : null);
         status = track ? MapTexts.text("tracking", target.name()) : Component.empty();
-        closeOverlay(overlayPanel); canvas.close(); init();
+        closeOverlay(overlayPanel); init();
     }
 
     boolean isDetails(MapDetailPanel detail) { return detailPanel == detail; }
@@ -298,12 +298,11 @@ public final class YzWorldMapScreen extends Screen {
         button.setTooltip(Tooltip.create(text)); controls.add(button); return button;
     }
 
-    /** 只在玩家当前区块且地图仍以该区块为中心时提供已探索层。 */
+    /** 高度列表来自玩家所在区块，平移视口不改变列表或选层。 */
     private List<Integer> availableLayers() {
         var player = Minecraft.getInstance().player;
         if (player == null || !dimension.equals(MapClient.dimension())) return List.of();
         int x = Math.floorDiv(player.getBlockX(), 16), z = Math.floorDiv(player.getBlockZ(), 16);
-        if (Math.floorDiv(bounded(centerX), 16) != x || Math.floorDiv(bounded(centerZ), 16) != z) return List.of();
         return MapPersonalData.exploredHeights(dimension, x, z);
     }
 
@@ -322,7 +321,7 @@ public final class YzWorldMapScreen extends Screen {
     private void rebuildLayerControls() {
         for (var control : layerControls) { removeWidget(control); controls.remove(control); }
         layerControls.clear();
-        if (exploredLayers.isEmpty()) return;
+        if (exploredLayers.isEmpty() && exploredHeight == null) return;
         int right = width - inset - unit;
         int visible = Math.max(1, Math.min(5, (height - 2 * inset - 4 * unit - 32) / (unit + 3)));
         int pages = Math.max(1, Math.ceilDiv(exploredLayers.size(), visible));
@@ -330,13 +329,13 @@ public final class YzWorldMapScreen extends Screen {
         int count = Math.min(visible, exploredLayers.size() - layerPage * visible);
         int y = (height - (count + (pages > 1 ? 3 : 1)) * (unit + 3)) / 2;
         addLayerControl(right, y, Component.literal("≋"), MapTexts.text("layer.surface"), exploredHeight == null && currentLayer() == MapLayer.SURFACE,
-                () -> { exploredHeight = null; overviewLayer = MapLayer.SURFACE; canvas.close(); rebuildLayerControls(); });
+                () -> { exploredHeight = null; overviewLayer = MapLayer.SURFACE; rebuildLayerControls(); });
         for (int i = 0; i < count; i++) {
             int index = layerPage * visible + i, elevation = exploredLayers.get(index);
             Component name = MapTexts.text("explored_floor", index + 1, elevation);
             addLayerControl(right, y + (i + 1) * (unit + 3), Component.literal(Integer.toString(elevation)), name,
                     currentLayer() == MapLayer.CAVE && currentHeight(MapLayer.CAVE) == elevation, () -> {
-                        exploredHeight = elevation; overviewLayer = null; canvas.close(); rebuildLayerControls();
+                        exploredHeight = elevation; overviewLayer = null; rebuildLayerControls();
                         DebugLogger.CLIENT.debug("WorldMap", "查看已探索地下层：{} Y={}", dimension, elevation);
                     });
         }
@@ -363,7 +362,6 @@ public final class YzWorldMapScreen extends Screen {
         var available = availableLayers();
         if (!available.equals(exploredLayers)) {
             exploredLayers = available; layerPage = 0;
-            if (exploredHeight != null && !available.contains(exploredHeight)) { exploredHeight = null; canvas.close(); }
             rebuildLayerControls();
         }
     }
@@ -373,7 +371,7 @@ public final class YzWorldMapScreen extends Screen {
         dimension = MapClient.dimension();
         var player = Minecraft.getInstance().player;
         if (player != null) { centerX = player.getX(); centerZ = player.getZ(); }
-        status = Component.empty(); canvas.close(); init();
+        status = Component.empty(); init();
         DebugLogger.CLIENT.debug("WorldMap", "地图返回自身位置");
     }
 
@@ -383,7 +381,11 @@ public final class YzWorldMapScreen extends Screen {
 
     /** 主线程 Tick 读取当前可视区域，服务端只返回已记录的区块。 */
     public MapViewRequestPayload subscription() {
-        var view = view(); var a = view.world(0, 0); var b = view.world(mapWidth, mapHeight); var layer = currentLayer();
+        var view = view();
+        double padX = mapWidth / 8.0, padZ = mapHeight / 8.0;
+        var a = view.world(-padX, -padZ);
+        var b = view.world(mapWidth + padX, mapHeight + padZ);
+        var layer = currentLayer();
         return MapClient.viewRequest(dimension, layer, currentHeight(layer), a.x(), a.y(), b.x(), b.y());
     }
 
@@ -403,13 +405,15 @@ public final class YzWorldMapScreen extends Screen {
             }
         }
         var layer = currentLayer();
-        displayed = canvas.drawInteractive(g, view(), dimension, layer, currentHeight(layer), left, top, Minecraft.getInstance().getWindow().getGuiScale());
-        MapRenderer.overlay(g, displayed, dimension, left, top, 0, 1, true, delta);
+        int layerHeight = currentHeight(layer);
+        var viewport = view();
+        canvas.drawInteractive(g, viewport, dimension, layer, layerHeight, left, top,
+                Minecraft.getInstance().getWindow().getGuiScale());
+        MapRenderer.overlay(g, viewport, dimension, left, top, 0, 1, true, delta);
         g.nextStratum();
         // 信息与工具浮在地形上；鼠标悬停信息不覆盖玩家坐标。
         int positionX = bounded(shown().centerX()), positionZ = bounded(shown().centerZ());
-        var positionTile = MapClient.cache().get(new MapTileKey(dimension, layer, currentHeight(layer),
-                Math.floorDiv(positionX, 16), Math.floorDiv(positionZ, 16)));
+        var positionTile = terrainTile(dimension, layer, layerHeight, positionX, positionZ);
         int positionPixel = MapTileKey.pixelIndex(positionX, positionZ);
         String elevationAtCenter = positionTile == null || positionTile.heights()[positionPixel] == MapTile.VOID_HEIGHT
                 ? "?" : Short.toString(positionTile.heights()[positionPixel]);
@@ -417,7 +421,7 @@ public final class YzWorldMapScreen extends Screen {
         YzuiTheme.card(g, infoX, infoY, infoWidth, 40);
         YzuiTheme.label(g, font, Component.literal(coordinates), infoX + 7, infoY + 7, infoWidth - 14, YzuiTheme.text(), false);
         Component location = MapTexts.text("layer." + layer.name().toLowerCase(Locale.ROOT)).copy()
-                .append(layer.hasHeight() ? " Y " + currentHeight(layer) : "").append(" / ").append(MapTexts.dimension(dimension));
+                .append(layer.hasHeight() ? " Y " + layerHeight : "").append(" / ").append(MapTexts.dimension(dimension));
         if (positionTile != null) location = location.copy().append(" / ").append(MapTexts.biome(positionTile.biome(positionPixel)));
         YzuiTheme.label(g, font, location, infoX + 7, infoY + 24, infoWidth - 14, YzuiTheme.textMuted(), false);
         if (!compactZoom) {
@@ -430,7 +434,7 @@ public final class YzWorldMapScreen extends Screen {
         }
         if (inside(mx, my)) {
             var world = shown().world(mx - left, my - top); int x = bounded(world.x()), z = bounded(world.y());
-            var tile = MapClient.cache().get(new MapTileKey(dimension, layer, currentHeight(layer), Math.floorDiv(x, 16), Math.floorDiv(z, 16)));
+            var tile = terrainTile(dimension, layer, layerHeight, x, z);
             int pixel = MapTileKey.pixelIndex(x, z);
             String elevation = tile == null || tile.heights()[pixel] == MapTile.VOID_HEIGHT ? "?" : Short.toString(tile.heights()[pixel]);
             Component detail = Component.literal("X: " + x + "  Y: " + elevation + "  Z: " + z + " · ")
@@ -464,6 +468,14 @@ public final class YzWorldMapScreen extends Screen {
         modalAnimation.draw(g, mx, my, delta);
     }
 
+    private static MapTile terrainTile(String dimension, MapLayer layer, int height, int x, int z) {
+        int cx = Math.floorDiv(x, 16), cz = Math.floorDiv(z, 16);
+        var cache = MapClient.cache();
+        var tile = cache.get(new MapTileKey(dimension, layer, height, cx, cz));
+        return tile == null && layer == MapLayer.CAVE
+                ? cache.get(new MapTileKey(dimension, MapLayer.SURFACE, 0, cx, cz)) : tile;
+    }
+
     private boolean inside(double x, double y) {
         return MapShapes.contains(shown(), x - left, y - top, 0, 0) && !overControls(x, y);
     }
@@ -484,8 +496,9 @@ public final class YzWorldMapScreen extends Screen {
                 || x >= infoX && x < infoX + infoWidth && y >= infoY && y < infoY + 40;
     }
     private void zoom(double value) {
-        double previous = scale; scale = Math.clamp(value, 0.125, 16); displayed = null;
-        DebugLogger.CLIENT.debug("WorldMap", "地图缩放：{} → {}", LogValues.decimal(previous, 3), LogValues.decimal(scale, 3));
+        double previous = scale; scale = Math.clamp(value, MapSettings.MIN_WORLD_ZOOM, MapSettings.MAX_WORLD_ZOOM);
+        if (previous != scale && DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DETAILED))
+            DebugLogger.CLIENT.debug("WorldMap", "地图缩放：{} → {}", LogValues.decimal(previous, 3), LogValues.decimal(scale, 3));
     }
     private void slideZoom(double y) {
         zoom(0.125 * Math.pow(128, Math.clamp((zoomBottom - y) / (zoomBottom - zoomTop), 0, 1)));
@@ -634,7 +647,7 @@ public final class YzWorldMapScreen extends Screen {
         if (vertical == 0) return false;
         if (overZoom(x, y)) { zoom(scale * Math.pow(1.25, vertical)); return true; }
         if (!inside(x, y)) return super.mouseScrolled(x, y, horizontal, vertical);
-        var zoomed = shown().zoomAt(x - left, y - top, Math.clamp(scale * Math.pow(1.25, vertical), 0.125, 16));
+        var zoomed = shown().zoomAt(x - left, y - top, Math.clamp(scale * Math.pow(1.25, vertical), MapSettings.MIN_WORLD_ZOOM, MapSettings.MAX_WORLD_ZOOM));
         scale = zoomed.scale(); centerX = Math.clamp(zoomed.centerX(), -MapTileKey.WORLD_LIMIT, MapTileKey.WORLD_LIMIT);
         centerZ = Math.clamp(zoomed.centerZ(), -MapTileKey.WORLD_LIMIT, MapTileKey.WORLD_LIMIT); follow = false; return true;
     }
@@ -683,8 +696,16 @@ public final class YzWorldMapScreen extends Screen {
 
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() {
+        rememberZoom();
         if (MapSettings.enabled(MapSettings.Toggle.REMEMBER_VIEW)) MapPersonalData.rememberView(dimension, centerX, centerZ, scale);
         MapClient.suppressShortcuts(); Minecraft.getInstance().gui.setScreen(parent);
     }
-    @Override public void removed() { closeContextMenu(); panelAnimation.finish(); modalAnimation.finish(); canvas.close(); displayed = null; zoomDragging = false; dragging = false; super.removed(); }
+    /** 关闭界面或退出游戏时保留当前全屏缩放。 */
+    public void rememberZoom() { MapSettings.rememberWorldZoom(scale); }
+
+    @Override public void removed() {
+        rememberZoom();
+        closeContextMenu(); panelAnimation.finish(); modalAnimation.finish(); canvas.close();
+        zoomDragging = false; dragging = false; super.removed();
+    }
 }

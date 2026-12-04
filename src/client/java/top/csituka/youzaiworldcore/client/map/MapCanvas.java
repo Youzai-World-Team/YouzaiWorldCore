@@ -3,14 +3,17 @@ package top.csituka.youzaiworldcore.client.map;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import top.csituka.youzaiworldcore.client.config.MapSettings;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.map.MapLayer;
+import top.csituka.youzaiworldcore.map.MapTile;
 import top.csituka.youzaiworldcore.map.MapTileKey;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 import java.util.concurrent.ExecutorService;
@@ -33,8 +36,13 @@ public final class MapCanvas implements AutoCloseable {
     private volatile boolean pending;
     private volatile long epoch;
 
-    private record Frame(MapView view, String dimension, MapLayer layer, int height, long revision,
-            MapRaster.Style style, float pixelScale) {
+    private record Frame(MapView view, String dimension, MapLayer layer, int height, long worldEpoch, long revision,
+            MapRaster.Style style, int viewportWidth, int viewportHeight, float pixelScale) {
+        boolean matches(MapView viewport, String dimension, MapLayer layer, int height, long worldEpoch, float pixelScale) {
+            return this.dimension.equals(dimension) && this.layer == layer && this.height == height
+                    && this.worldEpoch == worldEpoch && viewportWidth == viewport.width()
+                    && viewportHeight == viewport.height() && Float.compare(this.pixelScale, pixelScale) == 0;
+        }
     }
 
     private record Ready(long epoch, Frame frame, int width, int height, byte[] pixels) {
@@ -47,81 +55,77 @@ public final class MapCanvas implements AutoCloseable {
      */
     public MapView draw(GuiGraphicsExtractor graphics, MapView view, String dimension, MapLayer layer, int height,
             int left, int top, int radius, float opacity, float pixelScale) {
-        return drawFrame(graphics, view, dimension, layer, height, left, top, radius, opacity, pixelScale);
+        return drawFrame(graphics, view, dimension, layer, height, left, top, radius, opacity, pixelScale, false);
     }
 
     /** 全屏地图每帧变换已有纹理，交互不等待后台地形重绘；命中和标记使用当前视口。 */
     public MapView drawInteractive(GuiGraphicsExtractor graphics, MapView view, String dimension, MapLayer layer,
             int height,
             int left, int top, float pixelScale) {
-        return draw(graphics, view, dimension, layer, height, left, top, 0, 1, pixelScale);
+        return drawFrame(graphics, view, dimension, layer, height, left, top, 0, 1, pixelScale, true);
     }
 
     @SuppressWarnings("null")
     private MapView drawFrame(GuiGraphicsExtractor graphics, MapView view, String dimension, MapLayer layer, int height,
-            int left, int top, int radius, float opacity, float pixelScale) {
-        double resolution = Math.min(pixelScale, 768.0 / Math.max(view.width(), view.height()));
-        int tw = Math.max(1, (int) Math.ceil(view.width() * resolution));
-        int th = Math.max(1, (int) Math.ceil(view.height() * resolution));
-        if (texture != null && (textureWidth != tw || textureHeight != th
-                || displayed != null && (!displayed.dimension.equals(dimension) || displayed.layer != layer
-                        || displayed.height != height
-                        || displayed.view.width() != view.width() || displayed.view.height() != view.height()
-                        || Float.compare(displayed.pixelScale, pixelScale) != 0)))
+            int left, int top, int radius, float opacity, float pixelScale, boolean interactive) {
+        var cache = MapClient.cache();
+        long worldEpoch = cache.epoch();
+        if (displayed != null && !displayed.matches(view, dimension, layer, height, worldEpoch, pixelScale))
             close();
+        var style = MapClient.rasterStyle(dimension);
+        boolean cave = interactive && layer == MapLayer.CAVE;
+        boolean terrain = style.overlay() != MapSettings.Overlay.LOAD_STATE;
         Ready result = ready;
         if (result != null) {
             ready = null;
-            if (result.epoch == epoch && result.width == tw && result.height == th
-                    && result.frame.dimension.equals(dimension)
-                    && result.frame.layer == layer && result.frame.height == height
-                    && Float.compare(result.frame.pixelScale, pixelScale) == 0) {
-                if (texture == null) {
-                    textureWidth = tw;
-                    textureHeight = th;
-                    // 旧纹理按当前视口逐帧重投影，线性采样才能把位移落在纹素之间而不是整格跳动。
-                    texture = new DynamicTexture("悠哉地图", tw, th, false) {
-                        @Override
-                        public GpuSampler getSampler() {
-                            return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-                        }
-                    };
-                    Minecraft.getInstance().getTextureManager().register(id, texture);
-                }
-                var pixels = texture.getPixels();
-                if (pixels != null) {
-                    // NativeImage 使用 RGBA 字节；颜色转换已在后台完成，主线程只做一次连续复制。
-                    pixels.getPixelBytes().put(result.pixels);
-                    texture.upload();
-                    displayed = result.frame;
-                }
-            }
+            if (result.epoch == epoch && result.frame.matches(view, dimension, layer, height, worldEpoch, pixelScale)
+                    && result.frame.style.overlay() == style.overlay()
+                    && (!interactive || overlaps(result.frame.view, view)))
+                upload(result);
         }
-        var frame = new Frame(view, dimension, layer, height, MapClient.cache().revision(),
-                MapClient.rasterStyle(dimension), pixelScale);
+        var source = interactive ? padded(view) : view;
+        if (interactive && displayed != null && covers(displayed.view, view))
+            source = displayed.view;
+        var region = MapTileCache.Region.of(source);
+        cache.load(dimension, layer, height, region, cave && terrain);
+        long revision = terrain ? cache.revision(dimension, layer, height, region) : 0;
+        if (cave && terrain) revision = Math.max(revision, cache.revision(dimension, MapLayer.SURFACE, 0, region));
+        var frame = new Frame(source, dimension, layer, height, worldEpoch, revision,
+                style, view.width(), view.height(), pixelScale);
         long now = System.nanoTime();
-        if (!pending && !frame.equals(displayed) && (displayed == null || now - lastRequest >= 100_000_000L)) {
-            var tiles = MapClient.cache().snapshot(dimension, layer, height);
+        if (ready == null && !pending && !frame.equals(displayed)
+                && (!terrain || revision != 0 || displayed != null)
+                && (displayed == null || now - lastRequest >= 100_000_000L)) {
+            double resolution = Math.min(pixelScale, (interactive ? 960.0 : 768.0) / Math.max(source.width(), source.height()));
+            int tw = Math.max(1, (int) Math.ceil(source.width() * resolution));
+            int th = Math.max(1, (int) Math.ceil(source.height() * resolution));
+            var tiles = terrain ? cache.snapshot(dimension, layer, height, region) : Long2ObjectMaps.<MapTile>emptyMap();
+            var surface = cave && terrain ? cache.snapshot(dimension, MapLayer.SURFACE, 0, region) : null;
             long ticket = epoch;
             pending = true;
             lastRequest = now;
             RASTER.execute(() -> {
                 try {
+                    var raster = new MapRaster(tiles, surface, frame.style);
                     byte[] pixels = new byte[tw * th * 4];
-                    double cos = Math.cos(view.angle()), sin = Math.sin(view.angle());
+                    MapView sample = frame.view;
+                    double cos = Math.cos(sample.angle()), sin = Math.sin(sample.angle());
+                    double stepX = sample.width() / (tw * sample.scale());
+                    double stepZ = sample.height() / (th * sample.scale());
+                    double outline = Math.clamp(Math.max(stepX, stepZ), 0.5, 4);
+                    int offset = 0;
                     for (int py = 0; py < th && epoch == ticket; py++) {
-                        double dz = ((py + 0.5) / th * view.height() - view.height() / 2.0) / view.scale();
+                        double dz = (py + 0.5 - th / 2.0) * stepZ;
                         for (int px = 0; px < tw; px++) {
-                            double dx = ((px + 0.5) / tw * view.width() - view.width() / 2.0) / view.scale();
-                            double wx = view.centerX() + dx * cos - dz * sin, wz = view.centerZ() + dx * sin + dz * cos;
+                            double dx = (px + 0.5 - tw / 2.0) * stepX;
+                            double wx = sample.centerX() + dx * cos - dz * sin;
+                            double wz = sample.centerZ() + dx * sin + dz * cos;
                             int color = Math.abs(wx) > MapTileKey.WORLD_LIMIT || Math.abs(wz) > MapTileKey.WORLD_LIMIT
-                                    ? frame.style.empty()
-                                    : MapRaster.color(tiles, (int) Math.floor(wx), (int) Math.floor(wz), frame.style);
-                            int offset = (py * tw + px) * 4;
-                            pixels[offset] = (byte) (color >>> 16);
-                            pixels[offset + 1] = (byte) (color >>> 8);
-                            pixels[offset + 2] = (byte) color;
-                            pixels[offset + 3] = (byte) (color >>> 24);
+                                    ? frame.style.empty() : raster.color(wx, wz, outline);
+                            pixels[offset++] = (byte) (color >>> 16);
+                            pixels[offset++] = (byte) (color >>> 8);
+                            pixels[offset++] = (byte) color;
+                            pixels[offset++] = (byte) (color >>> 24);
                         }
                     }
                     if (epoch == ticket)
@@ -133,13 +137,52 @@ public final class MapCanvas implements AutoCloseable {
                 }
             });
         }
-        if (texture != null && displayed != null) {
+        if (texture != null && displayed != null && (!interactive || overlaps(displayed.view, view))) {
             drawTransformed(graphics, view, left, top, radius, opacity);
             return view;
         }
         RoundedRect.fillRound(graphics, left, top, view.width(), view.height(), radius,
-                YzuiTheme.multiplyAlpha(YzuiTheme.surface(), opacity));
+                YzuiTheme.multiplyAlpha(style.unknown(), opacity));
         return view;
+    }
+
+    private static MapView padded(MapView view) {
+        return new MapView(view.centerX(), view.centerZ(), view.scale(), view.angle(),
+                view.width() + 2 * Math.max(1, view.width() / 8),
+                view.height() + 2 * Math.max(1, view.height() / 8));
+    }
+
+    private static boolean covers(MapView source, MapView view) {
+        return source.scale() == view.scale()
+                && Math.abs(source.centerX() - view.centerX()) * view.scale() <= (source.width() - view.width()) / 4.0
+                && Math.abs(source.centerZ() - view.centerZ()) * view.scale() <= (source.height() - view.height()) / 4.0;
+    }
+
+    private static boolean overlaps(MapView source, MapView view) {
+        return Math.abs(source.centerX() - view.centerX()) < source.width() / (2 * source.scale()) + view.width() / (2 * view.scale())
+                && Math.abs(source.centerZ() - view.centerZ()) < source.height() / (2 * source.scale()) + view.height() / (2 * view.scale());
+    }
+
+    @SuppressWarnings("null")
+    private void upload(Ready result) {
+        if (texture == null) {
+            textureWidth = result.width;
+            textureHeight = result.height;
+            // 线性采样让重投影时的位移落在纹素之间，避免整格跳动。
+            texture = new DynamicTexture("悠哉地图", textureWidth, textureHeight, false) {
+                @Override
+                public GpuSampler getSampler() {
+                    return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+                }
+            };
+            Minecraft.getInstance().getTextureManager().register(id, texture);
+        }
+        var pixels = texture.getPixels();
+        if (pixels != null) {
+            pixels.getPixelBytes().put(result.pixels);
+            texture.upload();
+            displayed = result.frame;
+        }
     }
 
     @SuppressWarnings("null")
@@ -147,6 +190,8 @@ public final class MapCanvas implements AutoCloseable {
         // 新露出的区域先铺底色；后台纹理到达后仍按当前视口投影，避免回跳到旧位置。
         RoundedRect.fillRound(graphics, left, top, view.width(), view.height(), radius,
                 YzuiTheme.multiplyAlpha(displayed.style.unknown(), opacity));
+        // 单独一层绘制地形，避免 GUI 批处理将不透明底色盖在纹理上。
+        graphics.nextStratum();
         MapView source = displayed.view;
         MapView.Point center = view.screen(source.centerX(), source.centerZ());
         float zoom = (float) (view.scale() / source.scale());

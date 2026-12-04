@@ -7,58 +7,109 @@ import java.util.concurrent.*;
 
 /** 世界地形 SQLite；区块数据与处理游标在同一事务提交。 */
 public final class MapTerrainStore implements AutoCloseable {
+    private static final int READ_LIMIT = 96;
     private final MapDatabase database;
     private final ExecutorService io = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("yzwc-map-read").factory());
     private final LinkedHashMap<MapTileKey, MapTile> cache = new LinkedHashMap<>(128, .75f, true);
-    private final Map<MapTileKey, Long> missing = new HashMap<>();
+    private final Map<MapTileKey, Miss> missing = new HashMap<>();
     private final Set<MapTileKey> interested = ConcurrentHashMap.newKeySet();
-    private final Set<MapTileKey> reading = ConcurrentHashMap.newKeySet();
+    private final Set<MapTileKey> reading = new HashSet<>();
+    private final List<MapTileKey> scheduled = new ArrayList<>();
     private final ConcurrentHashMap<MapTileKey, ReadResult> completed = new ConcurrentHashMap<>();
     private volatile boolean closed;
-    private record ReadResult(MapTileKey key, MapTile tile) { }
+    private record Miss(long retryAt, boolean confirmed) { }
+    private record ReadResult(MapTileKey key, MapTile tile, boolean read, boolean captured, boolean failed) { }
+    private record StoredTile(MapTileKey key, long revision, byte[] data) { }
+
     public MapTerrainStore(MapDatabase database) { this.database = database; }
-    public void tick() {
+
+    /** 回收后台结果，然后只为已排队的瓦片开启一个批次。 */
+    public List<MapTileKey> tick() {
+        var captured = new ArrayList<MapTileKey>();
+        long now = System.currentTimeMillis();
         for (var entry : completed.entrySet()) {
             if (!completed.remove(entry.getKey(), entry.getValue())) continue;
             var result = entry.getValue();
+            if (result.read()) reading.remove(result.key());
             interested.add(result.key());
-            if (result.tile() == null) { if (!cache.containsKey(result.key())) missing.put(result.key(), System.currentTimeMillis() + 10000); }
-            else {
+            if (result.tile() == null) {
+                if (!cache.containsKey(result.key())) missing.put(result.key(), new Miss(now + 10_000, !result.failed()));
+            } else {
                 missing.remove(result.key());
                 var old = cache.get(result.key());
                 if (old == null || old.revision() <= result.tile().revision()) cache.put(result.key(), result.tile());
+                if (result.captured()) captured.add(result.key());
             }
         }
         while (cache.size() > MapServerSettings.cacheTiles) { var key = cache.keySet().iterator().next(); cache.remove(key); interested.remove(key); }
         if (missing.size() > MapServerSettings.cacheTiles) { missing.keySet().forEach(interested::remove); missing.clear(); }
         missing.entrySet().removeIf(entry -> {
-            if (entry.getValue() > System.currentTimeMillis()) return false;
+            if (entry.getValue().retryAt() > now) return false;
             interested.remove(entry.getKey()); return true;
         });
+        if (!scheduled.isEmpty() && !closed) {
+            var batch = List.copyOf(scheduled);
+            scheduled.clear();
+            io.execute(() -> readBatch(batch));
+        }
+        return captured;
     }
-    /** Tick 不等待磁盘，服务端缓存上限不删除 SQLite 地形。 */
-    public MapTile get(MapTileKey key) {
-        MapTile value = cache.get(key);
-        if (value != null || closed || reading.size() >= 32 || missing.getOrDefault(key, 0L) > System.currentTimeMillis()) return value;
+
+    MapTile cached(MapTileKey key) { return cache.get(key); }
+
+    boolean knownMissing(MapTileKey key) {
+        var miss = missing.get(key);
+        return miss != null && miss.confirmed();
+    }
+
+    /** 缓存未命中时先查 SQLite，后台读取队列有界。 */
+    boolean queueRead(MapTileKey key) {
+        if (reading.contains(key) || missing.containsKey(key)) return true;
+        if (closed || reading.size() >= READ_LIMIT) return false;
+        reading.add(key);
         interested.add(key);
-        if (reading.add(key)) io.execute(() -> {
-            MapTile tile = null;
-            try {
-                tile = database.read(db -> {
-                    try (var sql = db.prepareStatement("SELECT revision,data FROM tiles WHERE dimension=? AND layer=? AND height=? AND x=? AND z=?")) {
-                        bind(sql, key, 1);
-                        try (var rows = sql.executeQuery()) { return rows.next() ? MapBinaryCodec.tile(key, rows.getLong(1), rows.getBytes(2)) : null; }
-                    }
-                });
-            } catch (RuntimeException error) { DebugLogger.SERVER.exception("MapTerrainStore", "读取地图 SQLite", error); }
-            complete(new ReadResult(key, tile));
-            reading.remove(key);
-        });
-        return null;
+        scheduled.add(key);
+        return true;
     }
+
+    private void readBatch(List<MapTileKey> batch) {
+        try {
+            var rows = database.read(db -> {
+                var stored = new ArrayList<StoredTile>();
+                try (var sql = db.prepareStatement(
+                        "SELECT revision,data FROM tiles WHERE dimension=? AND layer=? AND height=? AND x=? AND z=?")) {
+                    for (var key : batch) {
+                        bind(sql, key, 1);
+                        try (var result = sql.executeQuery()) {
+                            stored.add(result.next() ? new StoredTile(key, result.getLong(1), result.getBytes(2))
+                                    : new StoredTile(key, 0, null));
+                        }
+                    }
+                }
+                return stored;
+            });
+            for (var row : rows) {
+                try {
+                    var tile = row.data() == null ? null : MapBinaryCodec.tile(row.key(), row.revision(), row.data());
+                    complete(new ReadResult(row.key(), tile, true, false, false));
+                } catch (RuntimeException error) {
+                    DebugLogger.SERVER.exception("MapTerrainStore", "解码地图瓦片", error);
+                    complete(new ReadResult(row.key(), null, true, false, true));
+                }
+            }
+        } catch (RuntimeException error) {
+            DebugLogger.SERVER.exception("MapTerrainStore", "批量读取地图 SQLite", error);
+            for (var key : batch) complete(new ReadResult(key, null, true, false, true));
+        }
+    }
+
     private void complete(ReadResult result) {
-        completed.merge(result.key(), result, (old, next) -> old.tile() != null
-                && (next.tile() == null || old.tile().revision() > next.tile().revision()) ? old : next);
+        completed.merge(result.key(), result, (old, next) -> {
+            var tile = old.tile() != null && (next.tile() == null || old.tile().revision() > next.tile().revision())
+                    ? old.tile() : next.tile();
+            return new ReadResult(next.key(), tile, old.read() || next.read(),
+                    old.captured() || next.captured(), old.failed() || next.failed());
+        });
     }
     public List<MapTileKey> savedSlices(String dimension, int x, int z) {
         return database.read(db -> {
@@ -79,7 +130,7 @@ public final class MapTerrainStore implements AutoCloseable {
         });
     }
     /** 仅由磁盘区块采集线程调用；失败不推进区块处理标记。 */
-    public void putChunk(String dimension, int x, int z, String stamp, List<MapTile> tiles) {
+    public void putChunk(String dimension, int x, int z, String stamp, List<MapTile> tiles, boolean requested) {
         var changed = database.transaction(db -> {
             var result = new ArrayList<MapTile>();
             long revision;
@@ -99,7 +150,9 @@ public final class MapTerrainStore implements AutoCloseable {
             }
             return result;
         });
-        changed.forEach(tile -> { if (interested.contains(tile.key())) complete(new ReadResult(tile.key(), tile)); });
+        for (var tile : changed) {
+            if (requested || interested.contains(tile.key())) complete(new ReadResult(tile.key(), tile, false, true, false));
+        }
     }
     private static void bind(PreparedStatement sql, MapTileKey key, int index) throws SQLException {
         sql.setString(index, key.dimension()); sql.setString(index + 1, key.layer().name()); sql.setInt(index + 2, key.height());

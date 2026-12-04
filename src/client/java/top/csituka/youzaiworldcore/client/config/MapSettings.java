@@ -47,6 +47,8 @@ public final class MapSettings {
     public static final int DEFAULT_COLUMNS_PER_TICK = 256,
             DEFAULT_WAYPOINT_DISTANCE = 10000;
     public static final double DEFAULT_ZOOM = 1.0;
+    public static final double MIN_WORLD_ZOOM = 0.125, MAX_WORLD_ZOOM = 16.0;
+    private static final String WORLD_ZOOM_KEY = "world_zoom";
     public static final MarkerDisplay DEFAULT_MARKER_DISPLAY = MarkerDisplay.ICONS_AND_LABELS;
     public static final @NonNull Shape DEFAULT_SHAPE = Shape.ROUNDED;
     public static final @NonNull MapLayer DEFAULT_LAYER = MapLayer.AUTO;
@@ -61,6 +63,7 @@ public final class MapSettings {
     }
     private static int waypointDistance = DEFAULT_WAYPOINT_DISTANCE;
     private static double zoom = DEFAULT_ZOOM;
+    private static Double worldZoom;
     private static MarkerDisplay markerDisplay = DEFAULT_MARKER_DISPLAY;
     private static Shape shape = DEFAULT_SHAPE;
     private static MapLayer layer = DEFAULT_LAYER;
@@ -98,6 +101,19 @@ public final class MapSettings {
 
     public static double zoom() {
         return zoom;
+    }
+
+    /** 全屏地图缩放独立于小地图；旧存档首次打开时可以沿用已保存视角。 */
+    public static double worldZoom(double fallback) {
+        double value = worldZoom == null ? fallback : worldZoom;
+        return Double.isFinite(value) ? Math.clamp(value, MIN_WORLD_ZOOM, MAX_WORLD_ZOOM) : DEFAULT_ZOOM;
+    }
+
+    /** 只在全屏地图离开时写入变化的缩放，避免拖动滑块时持续访问 SQLite。 */
+    public static void rememberWorldZoom(double value) {
+        if (worldZoom != null && worldZoom == value) return;
+        database().settings("display", java.util.Map.of(WORLD_ZOOM_KEY, Double.toString(value)));
+        worldZoom = value;
     }
 
     public static MarkerDisplay markerDisplay() { return markerDisplay; }
@@ -183,6 +199,8 @@ public final class MapSettings {
         columnsPerTick = section.getInt("columns_per_tick", DEFAULT_COLUMNS_PER_TICK, 16, 1024);
         waypointDistance = section.getInt("waypoint_distance", DEFAULT_WAYPOINT_DISTANCE, 64, 100000);
         zoom = section.getDouble("zoom", DEFAULT_ZOOM, 0.25, 8);
+        worldZoom = section.getString(WORLD_ZOOM_KEY, null) == null ? null
+                : section.getDouble(WORLD_ZOOM_KEY, DEFAULT_ZOOM, MIN_WORLD_ZOOM, MAX_WORLD_ZOOM);
         markerDisplay = section.getEnum("marker_display", DEFAULT_MARKER_DISPLAY, MarkerDisplay.class);
         shape = section.getEnum("shape", DEFAULT_SHAPE, Shape.class);
         layer = section.getEnum("layer", DEFAULT_LAYER, MapLayer.class);

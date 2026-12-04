@@ -70,6 +70,10 @@ public final class MapClient {
     private static final Map<String, Seen> TRACKED_HISTORY = new HashMap<>();
     private static ClientLevel level;
     private static MapSampler.Job sampling;
+    private static MapLayer sampledLayer, automaticLayer;
+    private static int sampledHeight, automaticLayerTick = -1;
+    private static MapViewRequestPayload lastViewRequest;
+    private static int lastViewRequestTick;
     private static MapSessionPayload session;
     private static List<MapWaypoint> anchors = List.of();
     private static Set<UUID> anchorIds = Set.of();
@@ -134,7 +138,12 @@ public final class MapClient {
         ClientTickEvents.END_CLIENT_TICK.register(MapClient::tick);
         // 断线回调可能来自 Netty 线程，地图状态与 GPU 纹理统一回客户端主线程清理。
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(MapClient::reset));
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { reset(); CACHE.close(); MapSettings.database().close(); });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            if (client.gui.screen() instanceof YzWorldMapScreen map) map.rememberZoom();
+            reset();
+            CACHE.close();
+            MapSettings.database().close();
+        });
         MapClientCommands.register();
         DebugLogger.CLIENT.debug("MapClient", "悠哉地图已初始化：M 打开地图，N 新建路径点，U 查看路径点");
     }
@@ -280,10 +289,14 @@ public final class MapClient {
         var player = Minecraft.getInstance().player;
         if (level == null || player == null || !dimension().equals(dimension))
             return MapLayer.SURFACE;
-        var chunk = level.getChunkSource().getChunk(Math.floorDiv(player.getBlockX(), 16),
-                Math.floorDiv(player.getBlockZ(), 16), ChunkStatus.FULL, false);
-        return chunk != null && MapEntityLayer.beneathSurface(level, chunk, player.getBlockX(), player.getBlockZ(), player.getBoundingBox().maxY)
-                ? MapLayer.CAVE : MapLayer.SURFACE;
+        if (automaticLayerTick != ticks) {
+            var chunk = level.getChunkSource().getChunk(Math.floorDiv(player.getBlockX(), 16),
+                    Math.floorDiv(player.getBlockZ(), 16), ChunkStatus.FULL, false);
+            automaticLayer = chunk != null && MapEntityLayer.beneathSurface(level, chunk, player.getBlockX(),
+                    player.getBlockZ(), player.getBoundingBox().maxY) ? MapLayer.CAVE : MapLayer.SURFACE;
+            automaticLayerTick = ticks;
+        }
+        return automaticLayer;
     }
 
     /** 洞穴按八格高度分段，固定高度使用玩家配置。 */
@@ -310,10 +323,12 @@ public final class MapClient {
     /** 当前世界的光照和主题底色快照。 */
     public static MapRaster.Style rasterStyle(String dimension) {
         var client = Minecraft.getInstance();
-        return new MapRaster.Style(MapSettings.overlay(), true,
+        var overlay = MapSettings.overlay();
+        var palette = YzuiTheme.palette();
+        return new MapRaster.Style(overlay, true,
                 level == null ? 0 : level.getSkyDarken(), client.options.gamma().get(),
-                YzuiTheme.palette().surfaceLow(), YzuiTheme.palette().background(),
-                loadDimension.equals(dimension) ? liveLoadLevels() : Map.of());
+                palette.surfaceLow(), palette.background(),
+                overlay == MapSettings.Overlay.LOAD_STATE && loadDimension.equals(dimension) ? liveLoadLevels() : Map.of());
     }
 
     public static Map<Long, Integer> liveLoadLevels() {
@@ -345,6 +360,7 @@ public final class MapClient {
         }
         if (client.level != level) {
             level = client.level;
+            automaticLayerTick = -1;
             sampling = null;
             scanCursor = 0;
             scanX = Integer.MIN_VALUE;
@@ -378,26 +394,33 @@ public final class MapClient {
         MapMobRadar.tick();
         if (ticks % 5 == 0)
             updateRadar(client);
-        // 首个视口请求触发服务端会话握手；仅以已协商的数据包通道判断支持情况。
-        if (ticks % 20 == 0 && ClientPlayNetworking.canSend(MapViewRequestPayload.ID)) {
-            MapViewRequestPayload request;
-            if (client.gui.screen() instanceof YzWorldMapScreen map)
-                request = map.subscription();
-            else {
-                // 小地图视口按设计单位绘制，世界跨度取决于设计边长而非屏幕显示尺寸。
-                double radius = MapRenderer.designSize() / MapSettings.zoom() * 0.75;
-                request = viewRequest(dimension(), layer(dimension()), height(layer(dimension())),
-                        client.player.getX() - radius, client.player.getZ() - radius,
-                        client.player.getX() + radius, client.player.getZ() + radius);
-            }
-            ClientPlayNetworking.send(request);
-        }
+        if (ClientPlayNetworking.canSend(MapViewRequestPayload.ID)) sendViewport(client);
         if (client.gui.screen() == null && living && ticks > shortcutsAfter)
             keys(client);
         else
             for (var key : KEYS)
                 while (key.consumeClick()) {
                 }
+    }
+
+    /** 视口变化最多每五刻发送一次，静止时每二十刻维持服务端订阅。 */
+    private static void sendViewport(Minecraft client) {
+        int elapsed = ticks - lastViewRequestTick;
+        if (lastViewRequest != null && elapsed < 5) return;
+        MapViewRequestPayload request;
+        if (client.gui.screen() instanceof YzWorldMapScreen map) {
+            request = map.subscription();
+        } else {
+            double radius = MapRenderer.designSize() / MapSettings.zoom() * 0.75;
+            var layer = layer(dimension());
+            request = viewRequest(dimension(), layer, height(layer),
+                    client.player.getX() - radius, client.player.getZ() - radius,
+                    client.player.getX() + radius, client.player.getZ() + radius);
+        }
+        if (elapsed < 20 && request.equals(lastViewRequest)) return;
+        ClientPlayNetworking.send(request);
+        lastViewRequest = request;
+        lastViewRequestTick = ticks;
     }
 
     /** 根据真实所在区块和地下高度解锁地图层，不使用当前选中的浏览图层。 */
@@ -428,9 +451,11 @@ public final class MapClient {
             }
         }
         int cx = Math.floorDiv(client.player.getBlockX(), 16), cz = Math.floorDiv(client.player.getBlockZ(), 16);
-        if (cx != scanX || cz != scanZ) {
+        if (cx != scanX || cz != scanZ || sampledLayer != layer || sampledHeight != height) {
             scanX = cx;
             scanZ = cz;
+            sampledLayer = layer;
+            sampledHeight = height;
             scanCursor = 0;
         }
         if (sampling != null && (sampling.key().layer() != layer || sampling.key().height() != height
@@ -734,6 +759,8 @@ public final class MapClient {
         loadDimension = "";
         liveAt = 0;
         ticks = 0;
+        automaticLayerTick = -1;
+        lastViewRequest = null;
         receivedTiles = 0;
         tracked = null;
         navigation = null;

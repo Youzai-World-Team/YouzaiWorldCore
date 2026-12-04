@@ -11,6 +11,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.storage.SerializableChunkData;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
+import top.csituka.youzaiworldcore.network.MapViewRequestPayload;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -47,10 +48,13 @@ public final class MapDiskCapture implements AutoCloseable {
             .newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("yzwc-map-capture").factory());
     private final ConcurrentHashMap<Position, Long> dirty = new ConcurrentHashMap<>();
     private final Set<MapTileKey> requested = ConcurrentHashMap.newKeySet();
+    private final ArrayBlockingQueue<MapTileKey> requests = new ArrayBlockingQueue<>(1024);
+    private final ConcurrentHashMap<MapTileKey, Long> attempted = new ConcurrentHashMap<>();
     private final AtomicLong generation = new AtomicLong();
     private Iterator<Region> regions = Collections.emptyIterator();
     private Iterator<Candidate> candidates = Collections.emptyIterator();
     private long nextScan;
+    private volatile List<MapViewRequestPayload> views = List.of();
     private volatile boolean closed;
     private volatile boolean enabled, underground;
     private volatile int chunksPerPass, scanInterval;
@@ -89,36 +93,68 @@ public final class MapDiskCapture implements AutoCloseable {
             dirty.put(new Position(dimension, x, z), generation.incrementAndGet());
     }
 
-    /** 非标准高度按需从现有区块文件补绘，同样不会创建加载票。 */
+    /** 确认 SQLite 缺少瓦片后，按请求顺序从已有区块文件补绘。 */
     public void request(MapTileKey key) {
-        if (!closed && enabled && requested.size() < 1024 && dimensions.containsKey(key.dimension()))
-            requested.add(key);
+        if (closed || !enabled || !dimensions.containsKey(key.dimension())
+                || attempted.getOrDefault(key, 0L) > System.currentTimeMillis()) return;
+        if (requested.add(key) && !requests.offer(key)) requested.remove(key);
+    }
+
+    /** 发布最近订阅的视口，跳过已平移或切层后不再需要的补绘。 */
+    public void updateViews(List<MapViewRequestPayload> views) {
+        this.views = views;
+    }
+
+    private int serviceRequests(int limit) throws Exception {
+        int count = 0;
+        while (count < limit && !closed) {
+            var key = requests.poll();
+            if (key == null) break;
+            if (views.stream().noneMatch(view -> MapServerManager.inside(view, key))) {
+                requested.remove(key);
+                continue;
+            }
+            try {
+                capture(new Position(key.dimension(), key.chunkX(), key.chunkZ()), null, key);
+                count++;
+            } finally {
+                attempted.put(key, System.currentTimeMillis() + 15_000);
+                requested.remove(key);
+            }
+        }
+        return count;
     }
 
     private void run() {
         if (closed || !enabled)
             return;
         try {
-            int budget = chunksPerPass;
+            long now = System.currentTimeMillis();
+            attempted.values().removeIf(until -> until <= now);
+            int pass = chunksPerPass;
+            int priority = Math.max(1, pass / 2);
+            int used = serviceRequests(priority);
+            int budget = pass - used;
+            priority -= used;
             for (var entry : dirty.entrySet()) {
-                if (budget <= chunksPerPass / 2 || closed)
+                used = serviceRequests(priority);
+                priority -= used;
+                budget -= used;
+                if (budget <= pass / 4 || closed)
                     break;
                 var p = entry.getKey();
                 if (capture(p, "saved:" + entry.getValue(), null))
                     dirty.remove(p, entry.getValue());
                 budget--;
             }
-            for (var key : requested) {
-                if (budget <= chunksPerPass / 4 || closed)
-                    break;
-                if (capture(new Position(key.dimension(), key.chunkX(), key.chunkZ()), null, key))
-                    requested.remove(key);
-                budget--;
-            }
             if (!regions.hasNext() && !candidates.hasNext() && System.currentTimeMillis() >= nextScan)
                 beginScan();
             int inspected = 0;
-            while (budget > 0 && !closed && inspected++ < chunksPerPass * 32) {
+            while (budget > 0 && !closed && inspected++ < pass * 32) {
+                used = serviceRequests(priority);
+                priority -= used;
+                budget -= used;
+                if (budget <= 0) break;
                 Candidate candidate = next();
                 if (candidate == null)
                     break;
@@ -232,7 +268,7 @@ public final class MapDiskCapture implements AutoCloseable {
             return false;
         String sourceStamp = stamp == null ? terrain.sourceStamp(position.dimension(), position.x(), position.z())
                 : stamp;
-        terrain.putChunk(position.dimension(), position.x(), position.z(), sourceStamp, tiles);
+        terrain.putChunk(position.dimension(), position.x(), position.z(), sourceStamp, tiles, requestedKey != null);
         return true;
     }
 

@@ -10,6 +10,8 @@ import top.csituka.youzaiworldcore.map.MapBinaryCodec;
 import top.csituka.youzaiworldcore.map.MapDatabase;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.NavigableSet;
+import java.util.TreeSet;
 import top.csituka.youzaiworldcore.map.MapWaypoint;
 import top.csituka.youzaiworldcore.map.MapWaypointGroup;
 import top.csituka.youzaiworldcore.map.MapWaypointIcon;
@@ -18,6 +20,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,8 +34,10 @@ public final class MapPersonalData {
     private static final List<MapWaypoint> POINTS = new ArrayList<>();
 
     /** 真实到访层随当前服务器存档保存，绝不从服务端批量采样反推。 */
-    private static final Set<MapTileKey> EXPLORED = new HashSet<>();
+    private record ExploredChunk(String dimension, int x, int z) { }
+    private static final Map<ExploredChunk, NavigableSet<Integer>> EXPLORED = new HashMap<>();
     private static final int MAX_EXPLORED = 65536;
+    private static int exploredCount;
 
     /** 当前存档上次关闭地图时的视角，不影响其他服务器。 */
     public record LastView(String dimension, double x, double z, double zoom) {
@@ -59,6 +64,7 @@ public final class MapPersonalData {
         lastView = null;
         POINTS.clear();
         EXPLORED.clear();
+        exploredCount = 0;
         PENDING_EXPLORATION.clear();
         NOTES.clear();
         GROUPS.clear();
@@ -85,8 +91,8 @@ public final class MapPersonalData {
                 query.setString(1, world);
                 try (var rows = query.executeQuery()) {
                     while (rows.next())
-                        EXPLORED.add(new MapTileKey(rows.getString(1), MapLayer.CAVE, rows.getInt(4), rows.getInt(2),
-                                rows.getInt(3)));
+                        rememberExplored(new MapTileKey(rows.getString(1), MapLayer.CAVE, rows.getInt(4),
+                                rows.getInt(2), rows.getInt(3)));
                 }
             }
             return null;
@@ -219,7 +225,15 @@ public final class MapPersonalData {
         if (world.isEmpty() || !writableWorld)
             return;
         lastView = new LastView(dimension, x, z, zoom);
-        save();
+        MapSettings.database().transaction(db -> {
+            MapDatabase.records(db, world, "view", Map.of("last", MapBinaryCodec.encode(out -> {
+                out.writeUTF(dimension);
+                out.writeDouble(x);
+                out.writeDouble(z);
+                out.writeDouble(zoom);
+            })));
+            return null;
+        });
         if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
             DebugLogger.CLIENT.trace("MapPersonalData", "保存地图视角：{} {} {}", dimension, LogValues.decimal(x, 1), LogValues.decimal(z, 1));
         }
@@ -243,23 +257,30 @@ public final class MapPersonalData {
 
     /** 仅由玩家实际位置记录到访；后台切片和地图拖动不得调用。 */
     public static void explore(String dimension, int chunkX, int chunkZ, int height) {
-        if (world.isEmpty() || !writableWorld || EXPLORED.size() >= MAX_EXPLORED)
+        if (world.isEmpty() || !writableWorld || exploredCount >= MAX_EXPLORED)
             return;
-        if (EXPLORED.add(new MapTileKey(dimension, MapLayer.CAVE, height, chunkX, chunkZ))) {
+        var key = new MapTileKey(dimension, MapLayer.CAVE, height, chunkX, chunkZ);
+        if (rememberExplored(key)) {
             explorationDirty = true;
-            PENDING_EXPLORATION.add(new MapTileKey(dimension, MapLayer.CAVE, height, chunkX, chunkZ));
+            PENDING_EXPLORATION.add(key);
             if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
                 DebugLogger.CLIENT.trace("MapPersonalData", "发现地下地图层：{} [{},{}] Y={}", dimension, chunkX, chunkZ, height);
             }
         }
     }
 
+    private static boolean rememberExplored(MapTileKey key) {
+        var chunk = new ExploredChunk(key.dimension(), key.chunkX(), key.chunkZ());
+        var heights = EXPLORED.computeIfAbsent(chunk, ignored -> new TreeSet<>(java.util.Comparator.reverseOrder()));
+        if (!heights.add(key.height())) return false;
+        exploredCount++;
+        return true;
+    }
+
     /** 当前所在区块的已探索地下层，按从高到低排列。 */
-    @SuppressWarnings("null")
     public static List<Integer> exploredHeights(String dimension, int chunkX, int chunkZ) {
-        return EXPLORED.stream()
-                .filter(key -> key.dimension().equals(dimension) && key.chunkX() == chunkX && key.chunkZ() == chunkZ)
-                .map(MapTileKey::height).sorted(java.util.Comparator.reverseOrder()).toList();
+        var heights = EXPLORED.get(new ExploredChunk(dimension, chunkX, chunkZ));
+        return heights == null ? List.of() : List.copyOf(heights);
     }
 
     /** 到访记录合并写盘，切服及断线前也须调用。 */
@@ -387,14 +408,6 @@ public final class MapPersonalData {
             var notes = new LinkedHashMap<String, byte[]>();
             NOTES.forEach((id, text) -> notes.put(id.toString(), MapBinaryCodec.encode(out -> out.writeUTF(text))));
             MapDatabase.records(db, world, "notes", notes);
-            var view = lastView;
-            MapDatabase.records(db, world, "view",
-                    view == null ? Map.of() : Map.of("last", MapBinaryCodec.encode(out -> {
-                        out.writeUTF(view.dimension());
-                        out.writeDouble(view.x());
-                        out.writeDouble(view.z());
-                        out.writeDouble(view.zoom());
-                    })));
             writeExploration(db);
             return null;
         });
@@ -421,6 +434,7 @@ public final class MapPersonalData {
         flushExploration();
         lastView = null;
         EXPLORED.clear();
+        exploredCount = 0;
         PENDING_EXPLORATION.clear();
         NOTES.clear();
         GROUPS.clear();

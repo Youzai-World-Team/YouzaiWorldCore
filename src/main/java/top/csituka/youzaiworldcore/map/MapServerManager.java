@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -121,24 +122,28 @@ public final class MapServerManager {
             view = new MapViewRequestPayload(view.dimension(), view.layer(), 0,
                     view.minX(), view.minZ(), view.maxX(), view.maxZ(), view.generation());
         if (!view.equals(state.view)) {
-            boolean changedLayer = state.view == null || !view.dimension().equals(state.view.dimension())
-                    || view.layer() != state.view.layer()
-                    || view.height() != state.view.height() || view.generation() != state.view.generation();
-            state.view = view;
-            state.cursor = (int) (width * (height / 2) + width / 2);
-            if (changedLayer)
+            if (state.view == null || view.generation() != state.view.generation()) {
                 state.sent.clear();
+                state.pending.clear();
+            }
+            state.view = view;
+            state.order = new MapScanPattern.Rectangle((int) width, (int) height);
+            state.cursor = 0;
+            state.pending.removeIf(key -> !inside(state.view, key));
         }
     }
 
     private static void tick(MinecraftServer instance) {
         if (instance != server || terrain == null)
             return;
-        terrain.tick();
+        var captured = terrain.tick();
         int tick = instance.getTickCount();
         CLIENTS.keySet().removeIf(id -> instance.getPlayerList().getPlayer(id) == null);
         VISIBILITY.keySet().removeIf(id -> instance.getPlayerList().getPlayer(id) == null);
         var subscribers = new ArrayList<>(CLIENTS.entrySet());
+        if (capture != null) capture.updateViews(subscribers.stream().map(Map.Entry::getValue)
+                .filter(state -> state.view != null && tick - state.lastRequest <= 100)
+                .map(state -> state.view).toList());
         for (int index = 0; index < subscribers.size(); index++) {
             var entry = subscribers.get((index + tick) % subscribers.size());
             ServerPlayer player = instance.getPlayerList().getPlayer(entry.getKey());
@@ -156,7 +161,7 @@ public final class MapServerManager {
             }
             if (MapServerSettings.enabled && MapServerSettings.shareTerrain && state.view != null
                     && tick - state.lastRequest <= 100) {
-                stream(player, state);
+                stream(player, state, captured);
             }
         }
     }
@@ -168,34 +173,65 @@ public final class MapServerManager {
             active.dirty(level.dimension().identifier().toString(), pos.x(), pos.z());
     }
 
-    private static void stream(ServerPlayer player, Subscription state) {
-        if (!ServerPlayNetworking.canSend(player, MapTilePayload.ID))
-            return;
+    static boolean inside(MapViewRequestPayload view, MapTileKey key) {
+        return view.dimension().equals(key.dimension()) && view.layer() == key.layer() && view.height() == key.height()
+                && key.chunkX() >= view.minX() && key.chunkX() <= view.maxX()
+                && key.chunkZ() >= view.minZ() && key.chunkZ() <= view.maxZ();
+    }
+
+    private static void stream(ServerPlayer player, Subscription state, List<MapTileKey> captured) {
+        if (!ServerPlayNetworking.canSend(player, MapTilePayload.ID)) return;
         var view = state.view;
-        int width = view.maxX() - view.minX() + 1, height = view.maxZ() - view.minZ() + 1;
-        for (int scanned = 0; scanned < 48; scanned++) {
-            int cursor = Math.floorMod(state.cursor++, width * height);
-            var key = new MapTileKey(view.dimension(), view.layer(), view.height(), view.minX() + cursor % width,
-                    view.minZ() + cursor / width);
-            MapTile tile = terrain.get(key);
-            if (tile == null) {
-                if (capture != null)
-                    capture.request(key);
-                continue;
-            }
-            if (state.sent.getOrDefault(key, Long.MIN_VALUE) == tile.revision())
-                continue;
-            int bytes = 2200 + tile.biomes().stream().mapToInt(value -> value.length() * 3 + 8).sum();
-            if (state.credit < bytes)
-                return;
-            ServerPlayNetworking.send(player, new MapTilePayload(worldId, tile));
-            state.credit -= bytes;
-            state.bytes += bytes;
-            state.tiles++;
-            state.sent.put(key, tile.revision());
-            while (state.sent.size() > 8192)
-                state.sent.remove(state.sent.keySet().iterator().next());
+        for (var key : captured) {
+            if (state.pending.size() >= 256) break;
+            if (inside(view, key)) state.pending.add(key);
         }
+
+        for (var iterator = state.pending.iterator(); iterator.hasNext();) {
+            var key = iterator.next();
+            var tile = terrain.cached(key);
+            if (tile != null) {
+                if (!sendTile(player, state, tile)) return;
+                iterator.remove();
+            } else if (terrain.knownMissing(key)) {
+                if (capture != null) capture.request(key);
+                iterator.remove();
+            } else {
+                terrain.queueRead(key);
+            }
+        }
+
+        int size = state.order.size();
+        for (int scanned = 0; scanned < Math.min(size, 48); scanned++) {
+            var offset = state.order.at(state.cursor);
+            var key = new MapTileKey(view.dimension(), view.layer(), view.height(),
+                    view.minX() + offset.x(), view.minZ() + offset.z());
+            var tile = terrain.cached(key);
+            if (tile != null) {
+                if (!sendTile(player, state, tile)) return;
+            } else if (terrain.knownMissing(key)) {
+                if (capture != null) capture.request(key);
+            } else {
+                if (state.pending.size() >= 96 || !terrain.queueRead(key)) return;
+                state.pending.add(key);
+            }
+            state.cursor = (state.cursor + 1) % size;
+        }
+    }
+
+    private static boolean sendTile(ServerPlayer player, Subscription state, MapTile tile) {
+        var key = tile.key();
+        if (state.sent.getOrDefault(key, Long.MIN_VALUE) == tile.revision()) return true;
+        int bytes = 2200 + tile.biomes().stream().mapToInt(value -> value.length() * 3 + 8).sum();
+        if (state.credit < bytes) return false;
+        ServerPlayNetworking.send(player, new MapTilePayload(worldId, tile));
+        state.credit -= bytes;
+        state.bytes += bytes;
+        state.tiles++;
+        state.sent.put(key, tile.revision());
+        while (state.sent.size() > 8192)
+            state.sent.remove(state.sent.keySet().iterator().next());
+        return true;
     }
 
     private static int flags(ServerPlayer player) {
@@ -408,6 +444,8 @@ public final class MapServerManager {
 
     private static final class Subscription {
         private MapViewRequestPayload view;
+        private MapScanPattern.Rectangle order;
+        private final Set<MapTileKey> pending = new LinkedHashSet<>();
         private int cursor, flags = -1, lastRequest = -1000, lastAction = -1000;
         private List<TeleportAnchorData> anchors = List.of();
         private long bytes, tiles;
