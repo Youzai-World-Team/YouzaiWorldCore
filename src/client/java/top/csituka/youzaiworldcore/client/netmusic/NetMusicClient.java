@@ -79,6 +79,7 @@ public final class NetMusicClient {
         ClientPlayConnectionEvents.DISCONNECT.register((_, minecraft) -> {
             current = null;
             AUDIO.clear();
+            MusicHudPresentation.clear(minecraft);
             INVITES.clear();
             invitation = null;
             pendingAdd = null;
@@ -107,6 +108,7 @@ public final class NetMusicClient {
         current = state;
         receivedAt = System.nanoTime();
         AUDIO.accept(minecraft, state);
+        MusicHudPresentation.update(minecraft);
         if (!state.listening()) {
             INVITES.clear();
             if (invitation != null) invitation.dismiss();
@@ -137,6 +139,7 @@ public final class NetMusicClient {
     }
 
     private static void tick(Minecraft minecraft) {
+        MusicHudPresentation.update(minecraft);
         if (openLogin) {
             openLogin = false;
             minecraft.gui.setScreen(new MusicLoginScreen(minecraft.gui.screen()));

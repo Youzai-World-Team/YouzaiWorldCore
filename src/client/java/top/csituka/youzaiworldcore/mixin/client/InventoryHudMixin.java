@@ -15,6 +15,7 @@ import top.csituka.youzaiworldcore.client.hud.ArmorHudRenderer;
 import top.csituka.youzaiworldcore.client.hud.InventoryHudRenderer;
 import top.csituka.youzaiworldcore.client.hud.StatusEffectHudRenderer;
 import top.csituka.youzaiworldcore.client.hud.YzHudLayout;
+import top.csituka.youzaiworldcore.client.netmusic.MusicHudRenderer;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 /**
@@ -59,6 +60,8 @@ public abstract class InventoryHudMixin {
                 graphics, guiWidth, guiHeight, YzHudComponent.ARMOR);
         youzaiworldcore$renderComponent(
                 graphics, guiWidth, guiHeight, YzHudComponent.EFFECTS);
+        youzaiworldcore$renderComponent(
+                graphics, guiWidth, guiHeight, YzHudComponent.MUSIC);
     }
 
     private static void youzaiworldcore$renderComponent(
@@ -87,6 +90,7 @@ public abstract class InventoryHudMixin {
                 case INVENTORY -> InventoryHudRenderer.render(graphics, guiHeight);
                 case ARMOR -> ArmorHudRenderer.render(graphics, guiHeight);
                 case EFFECTS -> StatusEffectHudRenderer.render(graphics, guiHeight);
+                case MUSIC -> MusicHudRenderer.render(graphics);
                 case SCOREBOARD, MINIMAP -> {
                     // 记分板和地图由各自的 Mixin 在独立阶段渲染。
                 }

@@ -8,7 +8,8 @@ public enum YzHudComponent {
     ARMOR("armor"),
     EFFECTS("effects"),
     SCOREBOARD("scoreboard"),
-    MINIMAP("minimap");
+    MINIMAP("minimap"),
+    MUSIC("music");
 
     private final String configPrefix;
 

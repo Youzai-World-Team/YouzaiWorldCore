@@ -21,6 +21,8 @@ public final class YzHudLayout {
     private static final Geometry SCOREBOARD = new Geometry(
             180, 221, 4, 0, HorizontalAnchor.RIGHT, VerticalAnchor.CENTER);
 
+    private static final Geometry MUSIC = new Geometry(196, 60, 6, 6, HorizontalAnchor.LEFT, VerticalAnchor.TOP);
+
     private YzHudLayout() {
     }
 
@@ -225,6 +227,7 @@ public final class YzHudLayout {
             case ARMOR -> ARMOR;
             case EFFECTS -> EFFECTS;
             case SCOREBOARD -> SCOREBOARD;
+            case MUSIC -> MUSIC;
             case MINIMAP -> new Geometry(
                     top.csituka.youzaiworldcore.client.map.MapRenderer.cardWidth(),
                     top.csituka.youzaiworldcore.client.map.MapRenderer.cardHeight(),

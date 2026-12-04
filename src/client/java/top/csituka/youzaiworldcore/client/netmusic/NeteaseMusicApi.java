@@ -213,10 +213,39 @@ final class NeteaseMusicApi {
     }
 
     private static Map<Long, MusicTrack> details(List<Long> ids, String cookie) throws IOException, InterruptedException {
+        return index(songDetails(ids, cookie));
+    }
+
+    private static JsonArray songDetails(List<Long> ids, String cookie) throws IOException, InterruptedException {
         List<Map<String, Long>> selected = ids.stream().map(id -> Map.of("id", id)).toList();
         JsonObject body = web("/api/v3/song/detail", Map.of("c", GSON.toJson(selected)), cookie);
         requireSuccess(body);
-        return index(array(body, "songs"));
+        return array(body, "songs");
+    }
+
+    static String albumCover(long id, String cookie) throws IOException, InterruptedException {
+        for (JsonElement value : songDetails(List.of(id), cookie)) {
+            if (value instanceof JsonObject song && number(song, "id", 0L) == id) {
+                return str(object(song, "al"), "picUrl");
+            }
+        }
+        return "";
+    }
+
+    static LyricTimeline lyrics(long id, String cookie) throws IOException, InterruptedException {
+        try {
+            var body = desktop("/api/song/lyric/v1",
+                    Map.of("id", id, "cp", false, "tv", 0, "lv", 0, "rv", 0,
+                            "kv", 0, "yv", 0, "ytv", 0, "yrv", 0), cookieMap(cookie));
+            requireSuccess(body);
+            return LyricTimeline.preferTimed(str(object(body, "yrc"), "lyric"), str(object(body, "lrc"), "lyric"));
+        } catch (IOException e) {
+            // 新版接口不可用时仍尝试取得普通 LRC。
+            var body = desktop("/api/song/lyric",
+                    Map.of("id", id, "lv", -1, "tv", -1, "rv", -1, "kv", -1, "_nmclfl", 1), cookieMap(cookie));
+            requireSuccess(body);
+            return LyricTimeline.parse(str(object(body, "lrc"), "lyric"));
+        }
     }
 
     private static Map<Long, MusicTrack> index(JsonArray songs) {

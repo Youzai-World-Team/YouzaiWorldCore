@@ -12,6 +12,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.config.YzHudComponent;
 import top.csituka.youzaiworldcore.client.config.YzHudSettings;
+import top.csituka.youzaiworldcore.client.netmusic.MusicHudRenderer;
 import top.csituka.youzaiworldcore.client.hud.ScoreboardSidebarRenderer;
 import top.csituka.youzaiworldcore.client.hud.YzHudLayout;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
@@ -189,6 +190,7 @@ public final class YzHudSettingsScreen extends Screen {
                 case SCOREBOARD -> drawScoreboardPreview(graphics, panelColor, slotColor,
                         componentHudWidth(component), componentHudHeight(component));
                 case MINIMAP -> drawMinimapPreview(graphics, panelColor, slotColor);
+                case MUSIC -> MusicHudRenderer.preview(graphics, font, componentOpacity);
             }
             graphics.pose().popMatrix();
         }
