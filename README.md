@@ -67,6 +67,8 @@
 
 **快捷键**：`Shift + F` 打开主菜单。
 
+**管理菜单**：管理员可进入「更多功能 → 管理」查看在线人数，并打开邮件发布与已发送邮件管理、查询维度池／锚点／AFK 玩家／登录冷却、配置全局事件和查看玩家数据备份。列表和命令入口使用聊天栏，执行配置重载前需确认。入口需要原版 OP 4 或 LuckPerms 的 `youzaiworldcore.admin.menu`，各工具仍检查对应模块的权限。管理菜单需要客户端和服务端同时更新。
+
 **返回与关闭**：Esc 优先收起弹窗或返回上一层，首页 Esc 回到游戏；× 明确退出。邮件编辑有丢弃确认，调整窗口保留输入。世界菜单客户端与服务端需同时更新。操作和验收说明见 [游戏菜单文档](docs/YZUI_INGAME_MENU.md)。
 
 #### 称号系统
@@ -921,6 +923,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | ----------------------------------------------------------- | -------------------------------------- | ----------------------- |
 | `youzaiworldcore.command.teleport_world`                    | 跨维度传送                             | OP 4                    |
 | `youzaiworldcore.command.open_menu`                         | 打开 GUI 菜单                          | OP 4                    |
+| `youzaiworldcore.admin.menu`                                 | 访问游戏内管理菜单                     | OP 4                    |
 | `youzaiworldcore.command.reload`                            | 模组重载                               | OP 4                    |
 | `youzaiworldcore.command.backup.admin`                      | 查看和还原玩家数据备份                 | 原版管理员              |
 | `youzaiworldcore.command.world_pool`                        | 维度池管理                             | OP 4                    |

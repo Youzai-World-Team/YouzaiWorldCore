@@ -141,6 +141,7 @@ import net.minecraft.network.chat.Component;
 public class Screen {
     public int width=480,height=360;
     protected final Font font = new Font();
+    protected final net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
     public final java.util.List<AbstractWidget> registered = new java.util.ArrayList<>();
     public Screen(Component c){}
     protected void init(){}
@@ -149,12 +150,19 @@ public class Screen {
     public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float tick){}
     public void extractBackground(GuiGraphicsExtractor g,int x,int y,float tick){}
     public void onClose(){}
+    public void tick(){}
     public void removed(){}
     public boolean shouldCloseOnEsc(){return true;}
     public boolean isPauseScreen(){return false;}
     public boolean keyPressed(KeyEvent e){return false;}
     public boolean mouseClicked(MouseButtonEvent e,boolean b){return false;}
     public boolean mouseScrolled(double x,double y,double a,double b){return false;}
+}
+""")
+stub("net.minecraft.client.gui.screens.ChatScreen", """
+public class ChatScreen extends Screen {
+    public final String initial;
+    public ChatScreen(String initial,boolean draft){super(net.minecraft.network.chat.Component.empty());this.initial=initial;}
 }
 """)
 stub("net.minecraft.client.gui.components.EditBox", """
@@ -289,6 +297,22 @@ public record PlayerSettingsRequestPayload(java.util.UUID requestId, Option opti
 stub(P + ".network.PlayerSettingsStatePayload", """
 public record PlayerSettingsStatePayload(java.util.UUID requestId, boolean doubleDoors, boolean damageNumbers) {}
 """)
+stub(P + ".network.AdminMenuRequestPayload", """
+public record AdminMenuRequestPayload(java.util.UUID requestId, Action action) {
+    public static final Object ID = new Object();
+    public enum Action {
+        STATUS, OPEN, MAIL_COMPOSE, MAIL_SENT, WORLD_POOLS, TELEPORT_ANCHORS, AFK_PLAYERS, LOGIN_COOLDOWN, EVENTS, BACKUPS, RELOAD;
+        public int bit(){return 1 << ordinal();}
+    }
+}
+""")
+stub(P + ".network.AdminMenuStatePayload", """
+public record AdminMenuStatePayload(java.util.UUID requestId,int actions,int onlinePlayers,Result result,
+        java.util.Optional<MailSentListPayload> sentMail) {
+    public enum Result {SUCCESS,DENIED,FAILED}
+}
+""")
+stub(P + ".network.MailSentListPayload", "public record MailSentListPayload(java.util.List<String> summaries){}")
 stub(C + ".config.ChatStyleSettings", """
 import top.csituka.youzaiworldcore.client.chat.ChatStyleMode;
 public class ChatStyleSettings {
@@ -325,7 +349,9 @@ public class YzWorldMapScreen extends net.minecraft.client.gui.screens.Screen {
     public YzWorldMapScreen(net.minecraft.client.gui.screens.Screen parent) { super(net.minecraft.network.chat.Component.empty()); this.parent=parent; }
 }
 """)
-stub(C + ".MailClientState", """public class MailClientState {public static int unreadCount=100;}""")
+stub(C + ".MailClientState", """public class MailClientState {
+    public static int unreadCount=100;public static java.util.List<String> currentSentList;
+}""")
 stub(C + ".hud.AdventureLevelHudRenderer", """
 public class AdventureLevelHudRenderer {
     public static int getLevel(){return Integer.MAX_VALUE;}
@@ -365,6 +391,8 @@ public class YzuiTheme {
     public static YzuiVisualStyle style=YzuiVisualStyle.STANDARD;
     public static YzuiVisualStyle visualStyle(){return style;}
     public static boolean frosted(){return style==YzuiVisualStyle.FROSTED;}
+    public static boolean vanilla(){return false;}
+    public static boolean light(){return colors==YzuiPalette.LIGHT;}
     public static int alpha(int c,float a){return (Math.round(Math.clamp(a,0f,1f)*255)<<24)|(c&0xffffff);}
     public static int multiplyAlpha(int c,float a){return alpha(c,(c>>>24)/255f*a);}
     public static int text(){return -1;} public static int textMuted(){return -1;}
@@ -436,6 +464,20 @@ for screen in ("MailScreen", "TitleManagementScreen", "YouzaiWorldCoreSettingsSc
     stub(C + ".screen." + screen, "public class " + screen + """ extends net.minecraft.client.gui.screens.Screen {
     public """ + screen + """(net.minecraft.client.gui.screens.Screen... parent){super(net.minecraft.network.chat.Component.literal(""));}
 }""")
+stub(C + ".screen.MailComposeScreen", """
+public class MailComposeScreen extends net.minecraft.client.gui.screens.Screen {
+    public final net.minecraft.client.gui.screens.Screen parent;
+    public MailComposeScreen(boolean edit, java.util.UUID id, net.minecraft.client.gui.screens.Screen parent){
+        super(net.minecraft.network.chat.Component.empty());this.parent=parent;
+    }
+}
+""")
+stub(C + ".screen.MailSentScreen", """
+public class MailSentScreen extends net.minecraft.client.gui.screens.Screen {
+    public final net.minecraft.client.gui.screens.Screen parent;
+    public MailSentScreen(net.minecraft.client.gui.screens.Screen parent){super(net.minecraft.network.chat.Component.empty());this.parent=parent;}
+}
+""")
 
 
 def method(source, name):
@@ -509,10 +551,12 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import top.csituka.youzaiworldcore.client.animation.*;
+import top.csituka.youzaiworldcore.client.MailClientState;
 import top.csituka.youzaiworldcore.client.render.*;
 import top.csituka.youzaiworldcore.client.screen.*;
 import top.csituka.youzaiworldcore.client.screen.element.*;
@@ -520,6 +564,11 @@ import top.csituka.youzaiworldcore.client.screen.widget.*;
 import top.csituka.youzaiworldcore.client.skill.ClientAttributeData;
 import top.csituka.youzaiworldcore.network.PlayerSettingsRequestPayload;
 import top.csituka.youzaiworldcore.network.PlayerSettingsStatePayload;
+import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload;
+import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload.Action;
+import top.csituka.youzaiworldcore.network.AdminMenuStatePayload;
+import top.csituka.youzaiworldcore.network.AdminMenuStatePayload.Result;
+import top.csituka.youzaiworldcore.network.MailSentListPayload;
 import top.csituka.youzaiworldcore.highlightitem.Configurator;
 
 public class MenuChecks {
@@ -951,9 +1000,98 @@ public class MenuChecks {
         check(!Configurator.TOGGLE && !((CheckboxButton) menu.registered.get(1)).isChecked(), "物品高亮未读写本机配置");
         ClientPlayNetworking.supported = true;
     }
+    static Optional<AbstractWidget> menuEntry(Menu menu, String id) {
+        return menu.registered.stream().filter(button -> button.getMessage().getString()
+                .equals("screen.youzaiworldcore.navigation." + id)).findFirst();
+    }
+    static void reply(Menu menu, AdminMenuRequestPayload request, int allowed, Result result) {
+        menu.applyAdminMenuState(new AdminMenuStatePayload(request.requestId(), allowed, 5, result, Optional.empty()));
+    }
+    static AdminMenuRequestPayload adminRequest(Action action) {
+        var request = (AdminMenuRequestPayload) ClientPlayNetworking.last;
+        check(request.action() == action, "管理菜单发送了错误的操作");
+        return request;
+    }
+    static void adminMenu() throws Exception {
+        var client = Minecraft.getInstance();
+        GuiAnimationController.enabled = false;
+        var ordinary = new Menu(new MoreMenuElements());
+        ordinary.setup(320,180);
+        client.gui.setScreen(ordinary);
+        ClientPlayNetworking.last = null;
+        ClientPlayNetworking.supported = false;
+        ordinary.tick();
+        check(ClientPlayNetworking.last == null && menuEntry(ordinary,"management").isEmpty(), "旧服务端显示管理入口");
+        ClientPlayNetworking.supported = true;
+        ordinary.tick();
+        reply(ordinary, adminRequest(Action.STATUS), 0, Result.DENIED);
+        check(menuEntry(ordinary,"management").isEmpty(), "普通玩家显示管理入口");
+        var last = ClientPlayNetworking.last;
+        ordinary.requestAdminAction(Action.OPEN);
+        check(ClientPlayNetworking.last == last, "未授权页面发送了打开请求");
+
+        var menu = new Menu(new MainMenuElements());
+        menu.setup(320,180);
+        client.gui.setScreen(menu);
+        menu.registered.stream().filter(button -> button.getMessage().getString().equals("screen.youzaiworldcore.home.more"))
+                .findFirst().orElseThrow().onClick(null, true);
+        check(menuEntry(menu,"management").isEmpty(), "服务端确认前显示了管理入口");
+        menu.tick();
+        var status = adminRequest(Action.STATUS);
+        int allowed = Action.STATUS.bit() | Action.OPEN.bit() | Action.MAIL_SENT.bit() | Action.RELOAD.bit();
+        reply(menu, new AdminMenuRequestPayload(UUID.randomUUID(), Action.STATUS), allowed, Result.SUCCESS);
+        check(menuEntry(menu,"management").isEmpty(), "迟到的权限回复显示了管理入口");
+        reply(menu, status, allowed, Result.SUCCESS);
+        menuEntry(menu,"management").orElseThrow().onClick(null, true);
+        var open = adminRequest(Action.OPEN);
+        check(menuEntry(menu,"admin_server").isEmpty(), "未等待打开管理页的服务端确认");
+        reply(menu, open, allowed, Result.SUCCESS);
+        check(menuEntry(menu,"admin_mail").isPresent() && menuEntry(menu,"admin_server").isPresent()
+                && menuEntry(menu,"admin_players_worlds").isEmpty(), "管理首页未按模块权限显示分类");
+        widgets(menu.registered.stream().filter(MenuNavigationButton.class::isInstance).toList(),320,
+                MenuLayout.CONTENT_TOP,new MenuLayout(320,180).contentBottom());
+
+        menuEntry(menu,"admin_mail").orElseThrow().onClick(null, true);
+        check(menuEntry(menu,"admin_mail_compose").isEmpty(), "缺少操作权限仍显示发布邮件");
+        menuEntry(menu,"admin_mail_sent").orElseThrow().onClick(null, true);
+        var sent = adminRequest(Action.MAIL_SENT);
+        menu.goBack();
+        var mail = Optional.of(new MailSentListPayload(List.of("公告")));
+        MailClientState.currentSentList = List.of();
+        menu.applyAdminMenuState(new AdminMenuStatePayload(sent.requestId(), allowed, 5, Result.SUCCESS, mail));
+        check(client.gui.screen == menu && MailClientState.currentSentList.isEmpty(), "离开邮件入口后迟到响应打开了邮箱");
+        menuEntry(menu,"admin_mail").orElseThrow().onClick(null, true);
+        menuEntry(menu,"admin_mail_sent").orElseThrow().onClick(null, true);
+        sent = adminRequest(Action.MAIL_SENT);
+        menu.applyAdminMenuState(new AdminMenuStatePayload(sent.requestId(), allowed, 5, Result.SUCCESS, mail));
+        check(client.gui.screen instanceof MailSentScreen result && result.parent == menu
+                && MailClientState.currentSentList.equals(List.of("公告")), "管理员无法打开真实的已发送邮件列表");
+        client.gui.setScreen(menu);
+        menu.goBack();
+
+        menuEntry(menu,"admin_server").orElseThrow().onClick(null, true);
+        ClientPlayNetworking.last = null;
+        menuEntry(menu,"admin_reload").orElseThrow().onClick(null, true);
+        check(menu.hasDialog() && ClientPlayNetworking.last == null, "重载配置跳过了确认");
+        menu.onClose();
+        check(!menu.hasDialog() && ClientPlayNetworking.last == null, "取消确认仍然发送了重载");
+        menuEntry(menu,"admin_reload").orElseThrow().onClick(null, true);
+        var dialogField = MenuScreen.class.getDeclaredField("currentDialog");
+        dialogField.setAccessible(true);
+        ((ConfirmationDialog) dialogField.get(menu)).confirm.run();
+        var reload = adminRequest(Action.RELOAD);
+        reply(menu, reload, 0, Result.DENIED);
+        check(menuEntry(menu,"management").isEmpty() && menuEntry(menu,"website").isPresent()
+                && !menu.hasDialog(), "运行时撤权后未回到普通的更多菜单");
+        menu.goBack();
+        check(menu.registered.stream().anyMatch(button -> button.getMessage().getString().equals("screen.youzaiworldcore.home.more"))
+                        && !(client.gui.screen instanceof ChatScreen),
+                "撤权后聊天窗口被打开或返回路径丢失");
+        GuiAnimationController.enabled = true;
+    }
     public static void main(String[] args)throws Exception{
-        geometry();forms();images();lifecycle();worldActions();closure();contrast();keyboard();accountActions();upgrades();playerSettings();
-        System.out.println("Shift+F 回归通过："+viewports+" 组页面/窗口组合；菜单布局、导航行为、维度池与个人设置。");
+        geometry();forms();images();lifecycle();worldActions();closure();contrast();keyboard();accountActions();upgrades();playerSettings();adminMenu();
+        System.out.println("Shift+F 回归通过："+viewports+" 组页面/窗口组合；布局、导航、维度池、个人设置和管理菜单。");
     }
 }
 """
@@ -966,6 +1104,10 @@ def check_navigation():
         source = (CLIENT / "screen/element" / filename).read_text(encoding="utf-8")
         entries = re.search(r"String\[\] ENTRIES = \{(.*?)\};", source, re.S).group(1)
         names.extend(re.findall(r'"([^"]+)"', entries))
+    names.append("management")
+    admin_menu = (CLIENT / "screen/element/AdminMenuElements.java").read_text(encoding="utf-8")
+    admin_names = set(re.findall(r'"([a-z_]+)", MenuIcon\.', admin_menu))
+    assert len(admin_names) == 12, admin_names
     world_menu = (CLIENT / "screen/element/SwitchWorldMenuElements.java").read_text(encoding="utf-8")
     worlds = re.findall(r'new Destination\("([^"]+)"', world_menu)
     assert len(worlds) == 7 and not {"overworld", "the_nether", "the_end"}.intersection(worlds), worlds
@@ -978,7 +1120,10 @@ def check_navigation():
         language = json.loads(path.read_text(encoding="utf-8"))
         assert all("screen.youzaiworldcore.navigation." + name in language for name in names), path
         assert all(language.get("screen.youzaiworldcore.settings.player." + key) for key in labels), path
-    print("19 个导航入口及个人设置的十种语言检查通过。")
+        assert all(language.get("screen.youzaiworldcore.navigation.admin_" + name) for name in admin_names), path
+        admin_text = admin_names | {"checking", "online", "requesting", "denied", "failed", "timeout", "empty", "reload_confirm"}
+        assert all(language.get("screen.youzaiworldcore.admin_menu." + key) for key in admin_text), path
+    print("导航入口、个人设置及管理菜单的十种语言检查通过。")
 
 
 def main():
@@ -1012,11 +1157,12 @@ public class Blaze3D {public static java.net.URI opened;public static void openU
         "render/YzuiLayout.java", "render/RoundedRect.java", "render/YzuiPalette.java",
         "render/MenuIcon.java", "render/YzuiMenuPanel.java", "screen/YzuiMenuScreen.java",
         "screen/widget/MenuNavigationButton.java", "screen/widget/MenuCloseButton.java",
-        "screen/MenuScreen.java", "screen/widget/TransparentButton.java", "screen/widget/TextureTileButton.java",
+        "screen/MenuScreen.java", "screen/AdminMenuSession.java", "screen/widget/TransparentButton.java",
+        "screen/widget/TextureTileButton.java",
         "screen/widget/WidgetFocus.java", "skill/AttributeUpgradeRequests.java",
         *["screen/element/" + name + ".java" for name in (
             "MenuLayout", "MenuElementGroup", "MainMenuElements", "MoreMenuElements", "SwitchWorldMenuElements",
-            "AboutMeMenuElements", "AdventureLevelMenuElements", "SettingsMenuElements")],
+            "AboutMeMenuElements", "AdventureLevelMenuElements", "SettingsMenuElements", "AdminMenuElements")],
     ]
     with tempfile.TemporaryDirectory(prefix=".tmp-yzui-menu-", dir=ROOT) as directory:
         temporary = Path(directory)

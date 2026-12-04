@@ -10,14 +10,15 @@ import top.csituka.youzaiworldcore.client.render.MenuIcon;
 import top.csituka.youzaiworldcore.client.screen.MenuScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuNavigationButton;
+import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload.Action;
 
 /** 低频入口沿用原操作，避免占据首页常用操作区。 */
 public final class MoreMenuElements implements MenuElementGroup {
     private static final String[] ENTRIES = {
-            "website", "tutorial_center", "events", "questionnaire_application_and_survey", "report", "management"
+            "website", "tutorial_center", "events", "questionnaire_application_and_survey", "report"
     };
     private static final MenuIcon[] ICONS = {
-            MenuIcon.WEBSITE, MenuIcon.BOOK, MenuIcon.EVENTS, MenuIcon.SURVEY, MenuIcon.REPORT, MenuIcon.ADMIN
+            MenuIcon.WEBSITE, MenuIcon.BOOK, MenuIcon.EVENTS, MenuIcon.SURVEY, MenuIcon.REPORT
     };
 
     @Override
@@ -38,7 +39,8 @@ public final class MoreMenuElements implements MenuElementGroup {
     @SuppressWarnings("null")
     @Override
     public List<AbstractWidget> createButtons(MenuScreen screen, int width, int height, float scale, float alpha) {
-        var grid = new MenuLayout(width, height).navigation(ENTRIES.length);
+        boolean showManagement = screen.canOpenAdminMenu();
+        var grid = new MenuLayout(width, height).navigation(ENTRIES.length + (showManagement ? 1 : 0));
         List<AbstractWidget> buttons = new ArrayList<>();
         for (int i = 0; i < ENTRIES.length; i++) {
             int index = i;
@@ -53,6 +55,13 @@ public final class MoreMenuElements implements MenuElementGroup {
                                     new String[] { I18n.get("youzaiworldcore.message.gui.not_implemented_desc") },
                                     I18n.get("youzaiworldcore.message.gui.confirm_ok"), null));
                     });
+            button.setExternalAlpha(alpha);
+            buttons.add(button);
+        }
+        if (showManagement) {
+            var bounds = grid.tile(ENTRIES.length);
+            var button = new MenuNavigationButton(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
+                    "management", MenuIcon.ADMIN, () -> screen.requestAdminAction(Action.OPEN));
             button.setExternalAlpha(alpha);
             buttons.add(button);
         }

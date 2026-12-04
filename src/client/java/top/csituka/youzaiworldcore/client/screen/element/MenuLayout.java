@@ -58,6 +58,16 @@ public record MenuLayout(int width, int height) {
                 tileHeight, GRID_GAP);
     }
 
+    /** 管理卡片给用途说明留出行宽，低窗口仍保持标题与页脚的间距。 */
+    public Grid adminNavigation(int count) {
+        int columns = Math.min(count, width >= 620 ? 4 : width >= 480 ? 3 : 2);
+        int rows = (count + columns - 1) / columns;
+        int tileWidth = Math.max(1, Math.min(200, (contentWidth(640) - (columns - 1) * GRID_GAP) / columns));
+        int tileHeight = Math.max(1, Math.min(66, (contentHeight() - (rows - 1) * GRID_GAP) / rows));
+        int gridHeight = rows * tileHeight + (rows - 1) * GRID_GAP;
+        return new Grid(width, centeredTop(gridHeight), count, columns, tileWidth, tileHeight, GRID_GAP);
+    }
+
     public record Rect(int x, int y, int width, int height) {
         public int right() { return x + width; }
         public int bottom() { return y + height; }

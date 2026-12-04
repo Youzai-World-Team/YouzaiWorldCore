@@ -66,6 +66,8 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 
 **Shortcut**: `Shift + F` to open the main menu.
 
+**Management menu**. Administrators can open More → Management to see the online player count, compose and manage sent mail, look up dimension pools, teleport anchors, AFK players and the login cooldown, configure global events, and list player data backups. Lists and command shortcuts use chat. Reloading the configuration requires confirmation. Access requires vanilla OP level 4 or the LuckPerms node `youzaiworldcore.admin.menu`. Each tool also checks its module permissions. Update both client and server to use this menu.
+
 **Back and close**: Esc dismisses a popup or returns one level; at the main menu it returns to the game. × exits to the game. Mail edits require discard confirmation, and resizing preserves input. Update both client and server for the new world menu. See the [in-game menu guide](docs/YZUI_INGAME_MENU.md).
 
 #### Title System
@@ -901,6 +903,7 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 | ----------------------------------------------------------- | ------------------------------------------------- | ------------------------ |
 | `youzaiworldcore.command.teleport_world`                    | Cross-dimension teleport                          | OP 4                     |
 | `youzaiworldcore.command.open_menu`                         | Open GUI menu                                     | OP 4                     |
+| `youzaiworldcore.admin.menu`                                 | Access the in-game management menu                | OP 4                     |
 | `youzaiworldcore.command.reload`                            | Mod reload                                        | OP 4                     |
 | `youzaiworldcore.command.world_pool`                        | Dimension pool management                         | OP 4                     |
 | `youzaiworldcore.command.teleport_anchor`                   | Teleport anchor management                        | OP 4                     |

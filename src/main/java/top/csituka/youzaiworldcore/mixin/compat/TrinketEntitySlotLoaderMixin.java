@@ -26,18 +26,20 @@ public abstract class TrinketEntitySlotLoaderMixin {
     @Unique
     private static final String youzaiworldcore$DUPLICATE_BACKPACK_SLOT = "chest/back";
 
-    @Shadow @Final
+    @Shadow
+    @Final
     private Map<EntityType<?>, Map<String, SlotGroupImpl>> groups;
 
-    @Shadow @Final
+    @Shadow
+    @Final
     private Map<EntityType<?>, Map<String, SlotTypeImpl>> entitySlots;
 
-    @Shadow @Final
+    @Shadow
+    @Final
     private Map<String, SlotTypeImpl> slots;
 
-    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
-            at = @At("RETURN"),
-            remap = false)
+    @SuppressWarnings("null")
+    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("RETURN"), remap = false)
     private void youzaiworldcore$removeDuplicateBackpackSlot(
             Map<String, Map<String, Set<String>>> assignments, ResourceManager manager,
             ProfilerFiller profiler, CallbackInfo ci) {

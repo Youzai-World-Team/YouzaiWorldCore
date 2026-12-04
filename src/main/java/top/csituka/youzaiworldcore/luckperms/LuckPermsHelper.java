@@ -64,8 +64,11 @@ public final class LuckPermsHelper {
     /** 跨维度传送命令 {@code /yzwc teleport_world} */
     public static final String PERMISSION_TELEPORT_WORLD = "youzaiworldcore.command.teleport_world";
 
-    /** 打开管理菜单命令 {@code /yzwc open_menu} */
+    /** 打开菜单命令 {@code /yzwc open_menu} */
     public static final String PERMISSION_OPEN_MENU = "youzaiworldcore.command.open_menu";
+
+    /** 游戏内管理菜单入口；各管理操作仍使用所属模块的权限。 */
+    public static final String PERMISSION_ADMIN_MENU = "youzaiworldcore.admin.menu";
 
     /** 玩家传送请求 {@code /tpa <玩家>}（默认所有玩家可用） */
     public static final String PERMISSION_TPA = "youzaiworldcore.command.tpa";

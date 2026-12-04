@@ -10,6 +10,7 @@ import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -18,6 +19,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.client.MailClientState;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.animation.YzuiMotion;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
@@ -25,14 +27,18 @@ import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
 import top.csituka.youzaiworldcore.client.render.MenuIcon;
 import top.csituka.youzaiworldcore.client.screen.element.SwitchWorldMenuElements;
 import top.csituka.youzaiworldcore.client.screen.element.AboutMeMenuElements;
+import top.csituka.youzaiworldcore.client.screen.element.AdminMenuElements;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.client.screen.element.MenuElementGroup;
 import top.csituka.youzaiworldcore.client.screen.element.MenuLayout;
+import top.csituka.youzaiworldcore.client.screen.element.MoreMenuElements;
 import top.csituka.youzaiworldcore.client.screen.element.SettingsMenuElements;
 import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.DropdownButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.client.screen.widget.WidgetFocus;
+import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload.Action;
+import top.csituka.youzaiworldcore.network.AdminMenuStatePayload;
 import top.csituka.youzaiworldcore.network.PlayerSettingsStatePayload;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -42,6 +48,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     private static final Identifier VERSION_ICON = Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID,
             "textures/gui/icon.png");
     private final Deque<MenuElementGroup> history = new ArrayDeque<>();
+    private final AdminMenuSession adminMenu = new AdminMenuSession();
     private final Map<MenuElementGroup, Integer> rememberedFocus = new IdentityHashMap<>();
     private MenuElementGroup shownGroup;
     private final Map<MenuElementGroup, List<AbstractWidget>> pageButtons = new IdentityHashMap<>();
@@ -79,6 +86,8 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     public void switchTo(MenuElementGroup newGroup) {
         if (targetGroup != null || GuiAnimationController.isExiting(this))
             return;
+        if (newGroup instanceof AdminMenuElements && !canOpenAdminMenu())
+            return;
         history.push(currentGroup);
         navigate(newGroup, false);
     }
@@ -91,6 +100,12 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
 
     private void navigate(MenuElementGroup next, boolean reverse) {
         rememberPageFocus();
+        if (hasAdminControls(next)) {
+            adminMenu.cancelAction();
+        } else if (hasAdminControls(currentGroup)) {
+            adminMenu.reset();
+            pageButtons.keySet().removeIf(MenuScreen::hasAdminControls);
+        }
         for (AbstractWidget button : currentButtons) {
             button.setFocused(false);
             if (button instanceof DropdownButton dropdown)
@@ -149,7 +164,86 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     @Override
     public void removed() {
         rememberPageFocus();
+        adminMenu.reset();
         super.removed();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (hasAdminControls(targetGroup == null ? currentGroup : targetGroup)) {
+            int previous = adminMenu.actions();
+            adminMenu.tick();
+            refreshAdminPages(previous);
+        }
+    }
+
+    public boolean canOpenAdminMenu() {
+        return adminMenu.allows(Action.OPEN);
+    }
+
+    /** 打开管理页及执行工具均须取得本次服务端确认。 */
+    public void requestAdminAction(Action action) {
+        if (targetGroup != null || GuiAnimationController.isExiting(this) || action == Action.STATUS)
+            return;
+        if (action == Action.OPEN ? currentGroup instanceof MoreMenuElements : currentGroup instanceof AdminMenuElements)
+            adminMenu.request(action);
+    }
+
+    public void applyAdminMenuState(AdminMenuStatePayload payload) {
+        if (!hasAdminControls(targetGroup == null ? currentGroup : targetGroup))
+            return;
+        int previous = adminMenu.actions();
+        Action action = adminMenu.accept(payload);
+        if (action == null)
+            return;
+        refreshAdminPages(previous);
+        if (payload.result() != AdminMenuStatePayload.Result.SUCCESS || !adminMenu.allows(action)
+                || targetGroup != null || GuiAnimationController.isExiting(this))
+            return;
+
+        switch (action) {
+            case OPEN -> switchTo(new AdminMenuElements(adminMenu));
+            case MAIL_COMPOSE -> minecraft.setScreenAndShow(new MailComposeScreen(false, null, this));
+            case MAIL_SENT -> payload.sentMail().ifPresent(mail -> {
+                MailClientState.currentSentList = new ArrayList<>(mail.summaries());
+                minecraft.setScreenAndShow(new MailSentScreen(this));
+            });
+            case TELEPORT_ANCHORS -> minecraft.setScreenAndShow(new ChatScreen("/yzwc teleport_anchor list ", false));
+            case EVENTS -> minecraft.setScreenAndShow(new ChatScreen("/yzwc event ", false));
+            case WORLD_POOLS, AFK_PLAYERS, LOGIN_COOLDOWN, BACKUPS, RELOAD ->
+                    minecraft.setScreenAndShow(new ChatScreen("", false));
+            case STATUS -> { }
+        }
+    }
+
+    private static boolean hasAdminControls(MenuElementGroup group) {
+        return group instanceof MoreMenuElements || group instanceof AdminMenuElements;
+    }
+
+    private void refreshAdminPages(int previous) {
+        boolean leaveAdmin = adminMenu.checked() && !canOpenAdminMenu()
+                && (currentGroup instanceof AdminMenuElements || targetGroup instanceof AdminMenuElements);
+        if (!leaveAdmin && previous == adminMenu.actions())
+            return;
+
+        rememberPageFocus();
+        pageButtons.keySet().removeIf(MenuScreen::hasAdminControls);
+        if (leaveAdmin) {
+            // 撤权时跳回更多功能，同时丢弃管理子页与待确认操作。
+            if (!(currentGroup instanceof MoreMenuElements)) {
+                currentGroup = targetGroup instanceof MoreMenuElements ? targetGroup : history.stream()
+                        .filter(MoreMenuElements.class::isInstance).findFirst().orElseGet(MoreMenuElements::new);
+            }
+            history.removeIf(MenuScreen::hasAdminControls);
+            targetGroup = null;
+            currentDialog = null;
+            adminMenu.cancelAction();
+        } else if (currentGroup instanceof AdminMenuElements) {
+            currentDialog = null;
+        }
+        if (hasAdminControls(currentGroup))
+            activateCurrentGroup();
     }
 
     public void showDialog(ConfirmationDialog dialog) {
@@ -186,6 +280,8 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             else if (!history.isEmpty())
                 history.pop();
             targetGroup = null;
+            if (!hasAdminControls(currentGroup))
+                adminMenu.reset();
             activateCurrentGroup();
             return;
         }
@@ -322,7 +418,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             MenuIcon.WORLD.render(g, layout.backX() + 4, 19, YzuiTheme.primary());
         YzuiTheme.label(g, font, Component.literal(group.getTitleText()),
                 layout.titleX(), 16, layout.titleWidth(), YzuiTheme.text(), false);
-        String subtitle = group.getSubtitleText();
+        String subtitle = group instanceof MoreMenuElements ? adminMenu.statusText() : group.getSubtitleText();
         if (subtitle != null) {
             YzuiTheme.label(g, font, Component.literal(subtitle),
                     layout.titleX(), 31, layout.titleWidth(), YzuiTheme.textMuted(), false);

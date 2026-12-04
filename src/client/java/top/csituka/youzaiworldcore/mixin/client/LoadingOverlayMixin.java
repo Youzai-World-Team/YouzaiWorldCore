@@ -18,8 +18,10 @@ import top.csituka.youzaiworldcore.client.render.YzuiLoadingRenderer;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
-/** 只替换资源重载的视觉调用，保留原版进度采样、完成/错误回调和 Overlay 退出时机。
- *  关闭 YZUI 时全部放行，启动遮罩保持原版外观。 */
+/**
+ * 只替换资源重载的视觉调用，保留原版进度采样、完成/错误回调和 Overlay 退出时机。
+ * 关闭 YZUI 时全部放行，启动遮罩保持原版外观。
+ */
 @Mixin(LoadingOverlay.class)
 public class LoadingOverlayMixin {
     @Shadow
@@ -47,6 +49,7 @@ public class LoadingOverlayMixin {
         return ARGB.setVector4fFromARGB32(vector, YzuiTheme.palette().background());
     }
 
+    @SuppressWarnings("null")
     @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V"))
     private void youzaiworldcore$loadingContent(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier logo,
             int x, int y, float u, float v, int width, int height, int sourceWidth, int sourceHeight,
@@ -64,6 +67,7 @@ public class LoadingOverlayMixin {
         YzuiLoadingRenderer.render(g, logo, fadeOutStart >= 0 ? 1f : currentProgress, (color >>> 24) / 255f);
     }
 
+    @SuppressWarnings("null")
     @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", ordinal = 1, target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V"))
     private void youzaiworldcore$skipSecondLogo(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier logo,
             int x, int y, float u, float v, int width, int height, int sourceWidth, int sourceHeight,
