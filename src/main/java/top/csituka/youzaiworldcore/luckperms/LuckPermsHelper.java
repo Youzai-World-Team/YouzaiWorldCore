@@ -227,10 +227,10 @@ public final class LuckPermsHelper {
      * 该方法配合 Brigadier 的 {@code .requires()} 使用：
      * </p>
      * <ul>
-     * <li>如果 LuckPerms 已安装 → 通过 LuckPerms 原生 API 检查权限节点</li>
-     * <li>如果 LuckPerms 未安装 → 回退到 {@code fallbackPermission} 对应的原版 OP 等级检查</li>
+     * <li>优先生效 LuckPerms 中的允许和拒绝。</li>
+     * <li>节点未设置或 LuckPerms 不可用时使用原版权限检查。</li>
      * <li>如果执行者不是玩家（如控制台）→ 直接放行（{@code true}）</li>
-     * <li>如果发生任何异常 → 安全地返回 {@code false}</li>
+     * <li>LuckPerms 查询失败时使用原版权限检查。</li>
      * </ul>
      *
      * @param source             命令执行源
@@ -260,12 +260,9 @@ public final class LuckPermsHelper {
                         .orElse(null);
 
                 if (user != null) {
-                    boolean hasPermission = user.getCachedData()
-                            .getPermissionData()
-                            .checkPermission(permission)
-                            .asBoolean();
-                    if (hasPermission) {
-                        return true;
+                    var decision = user.getCachedData().getPermissionData().checkPermission(permission);
+                    if (decision != net.luckperms.api.util.Tristate.UNDEFINED) {
+                        return decision.asBoolean();
                     }
                 }
                 // LP 已加载但玩家没有明确设置该权限 → 回退到 OP 等级检查

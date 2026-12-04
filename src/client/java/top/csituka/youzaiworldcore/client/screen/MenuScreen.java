@@ -220,6 +220,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             case EVENTS -> switchTo(new AdminEventMenuElements(adminMenu));
             case WORLD_POOLS, AFK_PLAYERS, LOGIN_COOLDOWN, BACKUPS, RELOAD ->
                     minecraft.setScreenAndShow(new ChatScreen("", false));
+            case PERMISSIONS -> minecraft.setScreenAndShow(new PermissionEditorScreen(this));
             case STATUS -> { }
         }
     }

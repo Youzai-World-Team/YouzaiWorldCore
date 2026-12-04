@@ -36,6 +36,8 @@ public final class ModPayloadTypes {
                 PayloadTypeRegistry.clientboundPlay().register(WorldPoolTeleportResultPayload.ID, WorldPoolTeleportResultPayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(AdminMenuRequestPayload.ID, AdminMenuRequestPayload.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(AdminMenuStatePayload.ID, AdminMenuStatePayload.STREAM_CODEC);
+                PayloadTypeRegistry.serverboundPlay().register(PermissionEditorRequestPayload.ID, PermissionEditorRequestPayload.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(PermissionEditorStatePayload.ID, PermissionEditorStatePayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(AdminEventRequestPayload.ID, AdminEventRequestPayload.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(AdminEventStatePayload.ID, AdminEventStatePayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(MapViewRequestPayload.ID, MapViewRequestPayload.STREAM_CODEC);
