@@ -31,6 +31,7 @@ final class MusicPlayback {
     boolean hasPending() { return !queue.isEmpty(); }
 
     List<Entry> queue() { return new ArrayList<>(queue); }
+    List<Entry> displayedQueue() { return queue.stream().limit(DISPLAY_LIMIT).toList(); }
     List<MusicTrack> history() { return List.copyOf(history); }
 
     void add(UUID player, List<MusicTrack> songs, boolean autoStart) {

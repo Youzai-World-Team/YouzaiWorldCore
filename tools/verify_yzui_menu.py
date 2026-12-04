@@ -393,6 +393,12 @@ public record WorldPoolTeleportResultPayload(java.util.UUID requestId, boolean s
 stub(C + ".title.TitleClientState", """
 public class TitleClientState { public static net.minecraft.network.chat.Component equippedComponent(java.util.UUID id) { return net.minecraft.network.chat.Component.empty(); } }
 """)
+stub(C + ".netmusic.MusicMenuScreen", """
+public class MusicMenuScreen extends net.minecraft.client.gui.screens.Screen {
+    public final net.minecraft.client.gui.screens.Screen parent;
+    public MusicMenuScreen(net.minecraft.client.gui.screens.Screen parent){super(net.minecraft.network.chat.Component.empty());this.parent=parent;}
+}
+""")
 stub(C + ".screen.map.YzWorldMapScreen", """
 public class YzWorldMapScreen extends net.minecraft.client.gui.screens.Screen {
     public final net.minecraft.client.gui.screens.Screen parent;
@@ -662,7 +668,7 @@ public class MenuChecks {
                 List<AbstractWidget> buttons=group.createButtons(menu,w,h,1,1);
                 widgets(buttons,w,MenuLayout.CONTENT_TOP,layout.contentBottom());
                 if(group instanceof MainMenuElements){
-                    check(buttons.size()==10,"主菜单导航数量不匹配");
+                    check(buttons.size()==11,"主菜单导航数量不匹配");
                 }
                 if(group instanceof SwitchWorldMenuElements){
                     check(buttons.size()==7,"切换世界应有七个维度池入口");
@@ -881,6 +887,12 @@ public class MenuChecks {
         var homeButtons=home.createButtons(root,480,360,1,1);
         var map=homeButtons.get(2);map.mouseClicked(new MouseButtonEvent(map.getX()+1,map.getY()+1,1),true);
         check(client.gui.screen instanceof top.csituka.youzaiworldcore.client.screen.map.YzWorldMapScreen value && value.parent==root,"地图入口未保留返回目标");
+        var musicRoot=new Menu(new MainMenuElements());musicRoot.setup(480,360);
+        client.gui.setScreen(musicRoot);
+        var music=home.createButtons(musicRoot,480,360,1,1).getLast();
+        music.mouseClicked(new MouseButtonEvent(music.getX()+1,music.getY()+1,1),true);
+        check(client.gui.screen instanceof top.csituka.youzaiworldcore.client.netmusic.MusicMenuScreen musicPage
+                && musicPage.parent==musicRoot,"音乐入口未打开页面或未保留返回目标");
     }
     static void closure() {
         var client=Minecraft.getInstance();

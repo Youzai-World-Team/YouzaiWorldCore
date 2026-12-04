@@ -6,16 +6,19 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.netmusic.MusicTrack;
+import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.Reply;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.Invite;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.InviteReply;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.QueuePart;
@@ -32,6 +35,7 @@ public final class NetMusicClient {
     private static final Queue<Invite> INVITES = new ArrayDeque<>();
 
     private static State current;
+    private static long receivedAt;
     private static InviteScreen invitation;
     private static OutboundBatch batch;
     private static Object pendingAdd;
@@ -87,9 +91,21 @@ public final class NetMusicClient {
 
     static State state() { return current; }
 
+    static long displayPosition() {
+        if (current == null || current.track() == null) return 0;
+        if (!current.playing()) return current.positionMs();
+        long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - receivedAt);
+        return Math.min(current.track().durationMs(), current.positionMs() + elapsed);
+    }
+
+    public static void receiveMenu(Minecraft minecraft, Reply reply) {
+        if (minecraft.gui.screen() instanceof MusicMenuScreen screen) screen.reply(reply);
+    }
+
     public static void receive(Minecraft minecraft, State state) {
         State previous = current;
         current = state;
+        receivedAt = System.nanoTime();
         AUDIO.accept(minecraft, state);
         if (!state.listening()) {
             INVITES.clear();
@@ -138,8 +154,10 @@ public final class NetMusicClient {
 
     private static void showInvite(Minecraft minecraft) {
         if (invitation != null && minecraft.gui.screen() != invitation) invitation = null;
-        if (invitation == null && minecraft.gui.screen() == null && minecraft.player != null && !INVITES.isEmpty()) {
-            invitation = new InviteScreen(minecraft, INVITES.remove());
+        Screen parent = minecraft.gui.screen();
+        if (invitation == null && (parent == null || parent instanceof MusicMenuScreen)
+                && minecraft.player != null && !INVITES.isEmpty()) {
+            invitation = new InviteScreen(minecraft, INVITES.remove(), parent);
             minecraft.gui.setScreen(invitation);
         }
     }
@@ -240,6 +258,7 @@ public final class NetMusicClient {
     }
 
     static void message(Minecraft minecraft, String text) {
+        if (minecraft.gui.screen() instanceof MusicMenuScreen menu) menu.feedback(text, false);
         message(minecraft, Component.literal(text));
     }
 
@@ -252,18 +271,20 @@ public final class NetMusicClient {
     private static final class InviteScreen extends ConfirmScreen {
         private final Minecraft client;
         private final Invite data;
+        private final Screen parent;
 
-        InviteScreen(Minecraft minecraft, Invite invite) {
+        InviteScreen(Minecraft minecraft, Invite invite, Screen parent) {
             super(reply -> {
                 if (ClientPlayNetworking.canSend(InviteReply.ID)) {
                     ClientPlayNetworking.send(new InviteReply(invite.token(), reply));
                 }
-                minecraft.gui.setScreen(null);
+                minecraft.gui.setScreen(parent);
             }, Component.literal("音乐房间邀请"),
                     Component.literal(invite.inviter() + " 邀请你加入房间「" + invite.room() + "」"),
                     Component.literal("接受"), Component.literal("拒绝"));
             client = minecraft;
             data = invite;
+            this.parent = parent;
         }
 
         @Override
@@ -278,7 +299,7 @@ public final class NetMusicClient {
         public boolean isPauseScreen() { return false; }
 
         void dismiss() {
-            if (client.gui.screen() == this) client.gui.setScreen(null);
+            if (client.gui.screen() == this) client.gui.setScreen(parent);
             if (invitation == this) invitation = null;
         }
     }

@@ -91,7 +91,8 @@ public final class AfkInputTracker {
             return false;
         }
         // 本项目游戏内屏幕（按包前缀匹配，含 .block / .element 等子包）
-        if (screen.getClass().getName().startsWith(MOD_SCREEN_PACKAGE)) {
+        if (screen.getClass().getName().startsWith(MOD_SCREEN_PACKAGE)
+                || screen.getClass().getName().startsWith("top.csituka.youzaiworldcore.client.netmusic.")) {
             return true;
         }
         // 原版游戏内交互界面：容器（箱子 / 拆解台 / 飞行信标…）与物品栏

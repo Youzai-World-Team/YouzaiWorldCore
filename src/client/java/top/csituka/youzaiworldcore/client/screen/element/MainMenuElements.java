@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.MailClientState;
+import top.csituka.youzaiworldcore.client.netmusic.MusicMenuScreen;
 import top.csituka.youzaiworldcore.client.render.MenuIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.MailScreen;
@@ -60,12 +61,14 @@ public class MainMenuElements implements MenuElementGroup {
                 () -> screen.startExit(() -> Minecraft.getInstance().setScreenAndShow(new top.csituka.youzaiworldcore.client.screen.PetScreen(screen))),
                 () -> screen.startExit(() -> Minecraft.getInstance().setScreenAndShow(YzWorldMapScreen.withWaypoints(screen))),
                 () -> screen.switchTo(new SettingsMenuElements()),
-                () -> screen.switchTo(new MoreMenuElements())
+                () -> screen.switchTo(new MoreMenuElements()),
+                () -> screen.startExit(() -> Minecraft.getInstance().setScreenAndShow(new MusicMenuScreen(screen)))
         };
         Component[] labels = { text("pets"), text("waypoints"),
-                Component.translatable("screen.youzaiworldcore.navigation.settings"), text("more") };
+                Component.translatable("screen.youzaiworldcore.navigation.settings"), text("more"),
+                Component.translatable("screen.youzaiworldcore.navigation.music") };
         for (int i = 0; i < shortcuts.length; i++) {
-            var bounds = layout.shortcut(i);
+            var bounds = layout.shortcut(i, shortcuts.length);
             buttons.add(new TransparentButton(bounds.x(), bounds.y(), bounds.width(), bounds.height(), labels[i], shortcuts[i]));
         }
         updateButtons(buttons);

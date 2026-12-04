@@ -36,8 +36,8 @@ public record MenuLayout(int width, int height) {
             return new Rect(left + index % 3 * (tileWidth + GRID_GAP),
                     headingY(index / 3) + 16, tileWidth, tileHeight);
         }
-        public Rect shortcut(int index) {
-            int width = (tileWidth * 3 + GRID_GAP * 2 - 24) / 4;
+        public Rect shortcut(int index, int count) {
+            int width = (tileWidth * 3 + GRID_GAP * 2 - (count - 1) * GRID_GAP) / count;
             return new Rect(left + index * (width + 8), top + tileHeight * 2 + 54, width, 22);
         }
         public Rect footer(int index) {

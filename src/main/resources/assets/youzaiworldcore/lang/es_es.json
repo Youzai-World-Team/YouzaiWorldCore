@@ -1328,6 +1328,7 @@
   "screen.youzaiworldcore.options.hud.save_hint": "Guardar conserva los cambios; Cancelar o Esc los descarta.",
   "screen.youzaiworldcore.options.number.hint": "Introduce un entero de %s a %s. Pulsa Intro o sal del campo para aplicar.",
   "screen.youzaiworldcore.navigation.map": "Mapa",
+  "screen.youzaiworldcore.navigation.music": "Música",
   "screen.youzaiworldcore.home.common": "Acciones frecuentes",
   "screen.youzaiworldcore.home.player": "Mi información",
   "screen.youzaiworldcore.home.more": "Más",

@@ -1328,6 +1328,7 @@
   "screen.youzaiworldcore.options.hud.save_hint": "Speichern übernimmt Änderungen; Abbrechen oder Esc verwirft sie.",
   "screen.youzaiworldcore.options.number.hint": "Ganzzahl von %s bis %s eingeben. Mit Enter oder beim Verlassen anwenden.",
   "screen.youzaiworldcore.navigation.map": "Karte",
+  "screen.youzaiworldcore.navigation.music": "Musik",
   "screen.youzaiworldcore.home.common": "Häufige Aktionen",
   "screen.youzaiworldcore.home.player": "Meine Informationen",
   "screen.youzaiworldcore.home.more": "Mehr",

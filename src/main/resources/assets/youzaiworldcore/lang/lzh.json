@@ -1328,6 +1328,7 @@
   "screen.youzaiworldcore.options.hud.save_hint": "儲存則留其改，取消或 Esc 則棄。",
   "screen.youzaiworldcore.options.number.hint": "填 %s 至 %s 之整數，按回車或離此欄以存。",
   "screen.youzaiworldcore.navigation.map": "地圖",
+  "screen.youzaiworldcore.navigation.music": "樂",
   "screen.youzaiworldcore.home.common": "常用操作",
   "screen.youzaiworldcore.home.player": "我的資訊",
   "screen.youzaiworldcore.home.more": "更多",

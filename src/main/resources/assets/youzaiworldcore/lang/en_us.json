@@ -1328,6 +1328,7 @@
   "screen.youzaiworldcore.options.hud.save_hint": "Save keeps changes; Cancel or Esc discards them.",
   "screen.youzaiworldcore.options.number.hint": "Enter an integer from %s to %s. Press Enter or leave the field to apply.",
   "screen.youzaiworldcore.navigation.map": "Map",
+  "screen.youzaiworldcore.navigation.music": "Music",
   "screen.youzaiworldcore.home.common": "Common actions",
   "screen.youzaiworldcore.home.player": "My information",
   "screen.youzaiworldcore.home.more": "More",

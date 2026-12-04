@@ -1328,6 +1328,7 @@
   "screen.youzaiworldcore.options.hud.save_hint": "Сохранение оставляет изменения; отмена или Esc их сбрасывает.",
   "screen.youzaiworldcore.options.number.hint": "Введите целое число от %s до %s. Нажмите Enter или выйдите из поля.",
   "screen.youzaiworldcore.navigation.map": "Карта",
+  "screen.youzaiworldcore.navigation.music": "Музыка",
   "screen.youzaiworldcore.home.common": "Частые действия",
   "screen.youzaiworldcore.home.player": "Мои данные",
   "screen.youzaiworldcore.home.more": "Ещё",

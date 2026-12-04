@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -24,6 +25,8 @@ import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
 import top.csituka.youzaiworldcore.config.GlobalSettings;
 import top.csituka.youzaiworldcore.config.JsonFileStore;
 import top.csituka.youzaiworldcore.config.ModPaths;
+import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
+import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.*;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.Invite;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.InviteReply;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.QueuePart;
@@ -95,6 +98,7 @@ public final class NetMusicServer {
     private final Data data;
     private final Map<UUID, Invitation> invitations = new HashMap<>();
     private final Map<UUID, Batch> batches = new HashMap<>();
+    private final Map<UUID, Long> lastMenuView = new HashMap<>();
     private final Map<UUID, State> snapshots = new HashMap<>();
     private long lastSync;
     private long lastSave;
@@ -256,6 +260,7 @@ public final class NetMusicServer {
         UUID id = player.getUUID();
         batches.remove(id);
         snapshots.remove(id);
+        lastMenuView.remove(id);
         withdrawMatching(id, null);
         save();
     }
@@ -345,7 +350,7 @@ public final class NetMusicServer {
         advance();
         MusicPlayback playback = playback(listener);
         List<MusicTrack> tracks = history ? playback.history()
-                : playback.queue().stream().limit(MusicPlayback.DISPLAY_LIMIT).map(MusicPlayback.Entry::track).toList();
+                : playback.displayedQueue().stream().map(MusicPlayback.Entry::track).toList();
         List<String> lines = new ArrayList<>(tracks.size() + 1);
         lines.add(tracks.isEmpty() ? (history ? "暂无播放历史" : "播放列表为空") :
                 (history ? "最近播放" : "待播列表") + " · " + target(listener));
@@ -375,12 +380,22 @@ public final class NetMusicServer {
     }
 
     String remove(ServerPlayer player, long songId, int first, int last) {
+        return remove(player, songId, first, last, 0);
+    }
+
+    private String remove(ServerPlayer player, long songId, int first, int last, long expectedId) {
         Listener listener = requireListening(player);
         checkOperation(player, listener, MusicOperation.REMOVE);
         advance();
         MusicPlayback playback = playback(listener);
         UUID actor = player.getUUID();
         boolean ownOnly = scope(listener) == Scope.SERVER;
+        if (expectedId > 0) {
+            var rows = playback.displayedQueue();
+            if (first > rows.size() || rows.get(first - 1).track().id() != expectedId) {
+                throw new IllegalStateException("待播列表已更改，请刷新后重试");
+            }
+        }
         int[] index = {0};
         int removed = playback.remove(entry -> {
             int number = ++index[0];
@@ -395,10 +410,12 @@ public final class NetMusicServer {
 
     /** 验证发送玩家、作用域、分包顺序与权限，最后一包才提交队列。 */
     public static void receiveQueue(ServerPlayer player, QueuePart part) {
+        NetMusicServer music = running;
+        if (music == null || music.server != player.level().getServer() || player.hasDisconnected()) return;
         try {
-            get(player.level().getServer()).addPart(player, part);
+            music.addPart(player, part);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            tell(player, e.getMessage());
+            music.queueFeedback(player, java.util.Objects.toString(e.getMessage(), "加歌请求失败"), true);
         }
     }
 
@@ -428,7 +445,166 @@ public final class NetMusicServer {
         advance();
         playback(listener).add(actor, batch.tracks, scope(listener) == Scope.SERVER);
         changed();
-        tell(player, "已添加 " + batch.tracks.size() + " 首歌曲到 " + part.target());
+        queueFeedback(player, "已添加 " + batch.tracks.size() + " 首歌曲到 " + part.target(), false);
+    }
+
+    private void queueFeedback(ServerPlayer player, String message, boolean failed) {
+        tell(player, message);
+        if (ServerPlayNetworking.canSend(player, Reply.ID)) {
+            ServerPlayNetworking.send(player, new Reply(0, failed, message, menuView(player)));
+        }
+    }
+
+    /** 处理菜单请求。所有写入复用指令使用的服务端权限与状态操作。 */
+    public static void receiveMenu(ServerPlayer player, Request request) {
+        if (player.hasDisconnected() || !ServerPlayNetworking.canSend(player, Reply.ID)) return;
+        NetMusicServer music = running;
+        if (music == null || music.server != player.level().getServer()) return;
+        if (request.action() == Action.VIEW) {
+            long now = now();
+            Long last = music.lastMenuView.get(player.getUUID());
+            if (last != null && now - last < 200) return;
+            music.lastMenuView.put(player.getUUID(), now);
+        }
+        String message;
+        boolean failed = false;
+        try {
+            message = music.menuAction(player, request);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            message = java.util.Objects.toString(e.getMessage(), "音乐操作失败");
+            failed = true;
+        }
+        if (message.length() > 2048) message = message.substring(0, 2047) + "…";
+        ServerPlayNetworking.send(player, new Reply(request.requestId(), failed, message, music.menuView(player)));
+    }
+
+    private boolean menuAdmin(ServerPlayer player) {
+        return eligible(player) && LuckPermsHelper.checkPermission(player.createCommandSourceStack(),
+                LuckPermsHelper.PERMISSION_NET_MUSIC_ADMIN, Commands.LEVEL_ADMINS);
+    }
+
+    private View menuView(ServerPlayer player) {
+        Listener listener = listener(player);
+        UUID actor = player.getUUID();
+        boolean enabled = data.enabled && eligible(player);
+        boolean active = enabled && listener.enabled;
+        boolean admin = menuAdmin(player);
+        String selected = listener.selectedRoom == null ? "" : listener.selectedRoom;
+        Room selectedRoom = active && data.roomsEnabled ? data.rooms.get(selected) : null;
+        Room room = selectedRoom != null && selectedRoom.members.contains(actor) ? selectedRoom : null;
+        List<RoomRow> rooms = active && data.roomsEnabled ? data.rooms.entrySet().stream()
+                .filter(entry -> entry.getValue().members.contains(actor)).limit(MAX_OWNED + MAX_JOINED)
+                .map(entry -> new RoomRow(entry.getKey(), entry.getValue().name, entry.getValue().owner.equals(actor)))
+                .toList() : List.of();
+        int operations = active ? operationMask(op -> permitted(player, listener, op)) : 0;
+        boolean canList = View.allows(operations, MusicOperation.LIST);
+        boolean canRemove = View.allows(operations, MusicOperation.REMOVE);
+        boolean ownOnly = scope(listener) == Scope.SERVER;
+        MusicPlayback playback = playback(listener);
+        return new View(enabled, active, data.roomsEnabled, admin, target(listener), selected, operations,
+                admin ? operationMask(op -> data.permissions.getOrDefault(op, op.serverDefault)) : 0,
+                room == null ? 0 : operationMask(op -> room.permissions.getOrDefault(op, op.roomDefault)),
+                room == null ? 0 : room.members.size(),
+                room == null ? List.of() : room.members.stream().limit(30).map(this::playerName).toList(),
+                rooms, canList ? playback.displayedQueue().stream().map(entry ->
+                        new QueueRow(entry.track(), canRemove && (!ownOnly || actor.equals(entry.addedBy())))).toList()
+                        : List.of(),
+                canList ? playback.history() : List.of());
+    }
+
+    private static int operationMask(java.util.function.Predicate<MusicOperation> allowed) {
+        int mask = 0;
+        for (MusicOperation op : MusicOperation.values()) {
+            if (allowed.test(op)) mask |= 1 << op.ordinal();
+        }
+        return mask;
+    }
+
+    private String menuAction(ServerPlayer player, Request request) {
+        String first = request.first().strip();
+        String second = request.second().strip();
+        switch (request.action()) {
+            case PLAY, PAUSE, NEXT, SEEK_BEGIN, SEEK_END, REMOVE_NUMBER, REMOVE_SONG, REMOVE_RANGE, REMOVE_ALL -> {
+                if (!target(requireListening(player)).equals(request.context())) {
+                    throw new IllegalStateException("收听范围已切换，请刷新后重试");
+                }
+            }
+            case INVITE, RENAME, KICK, TRANSFER, DELETE_OWNED, ROOM_PERMISSION -> {
+                if (!selectedOwned(player).equals(request.context())) {
+                    throw new IllegalStateException("选定房间已更改，请刷新后重试");
+                }
+            }
+            case ADMIN_ENABLE, ADMIN_ROOMS, ADMIN_PERMISSION, ADMIN_ROOM, ADMIN_PLAYER, ADMIN_DELETE -> {
+                if (!menuAdmin(player)) throw new IllegalStateException("只有服务器管理员可以执行该操作");
+            }
+            default -> { }
+        }
+        return switch (request.action()) {
+            case VIEW -> "";
+            case ON -> setListening(player, true);
+            case OFF -> setListening(player, false);
+            case SERVER -> switchScope(player, Scope.SERVER);
+            case PERSON -> switchScope(player, Scope.PERSON);
+            case ROOM -> switchScope(player, Scope.ROOM);
+            case PLAY -> control(player, MusicOperation.PLAY, 0, false);
+            case PAUSE -> control(player, MusicOperation.PAUSE, 0, false);
+            case NEXT -> control(player, MusicOperation.NEXT, 0, false);
+            case SEEK_BEGIN, SEEK_END -> control(player, MusicOperation.PROGRESS,
+                    NetMusicServerCommand.parseTime(first), request.action() == Action.SEEK_END);
+            case REMOVE_NUMBER -> {
+                int index = positiveNumber(first);
+                yield remove(player, 0, index, index, positiveId(second));
+            }
+            case REMOVE_SONG -> remove(player, positiveId(first), 0, 0);
+            case REMOVE_RANGE -> {
+                int from = positiveNumber(first);
+                int to = positiveNumber(second);
+                if (to < from) throw new IllegalArgumentException("终止序号不能小于起始序号");
+                yield remove(player, 0, from, to);
+            }
+            case REMOVE_ALL -> remove(player, 0, 1, Integer.MAX_VALUE);
+            case SHARE_SONG, SHARE_PLAYLIST -> share(player, second, positiveId(first),
+                    request.action() == Action.SHARE_PLAYLIST);
+            case CREATE -> create(player, first);
+            case JOIN -> join(player, first);
+            case SELECT -> select(player, first.isEmpty() ? "null" : first);
+            case INVITE -> invite(player, first);
+            case RENAME -> rename(player, first);
+            case KICK -> kick(player, first);
+            case TRANSFER -> transfer(player, first);
+            case DELETE_OWNED -> deleteOwned(player);
+            case ROOM_PERMISSION -> setRoomPermission(player, MusicOperation.valueOf(first), flag(second));
+            case ADMIN_ENABLE -> setEnabled(flag(first));
+            case ADMIN_ROOMS -> setRoomsEnabled(flag(first));
+            case ADMIN_PERMISSION -> setPermission(MusicOperation.valueOf(first), flag(second));
+            case ADMIN_ROOM -> inspectRoom(first);
+            case ADMIN_PLAYER -> String.join("\n", roomsFor(playerId(first)));
+            case ADMIN_DELETE -> deleteRoom(first, true, player.getUUID());
+        };
+    }
+
+    private static int positiveNumber(String value) {
+        long number = positiveId(value);
+        if (number > Integer.MAX_VALUE) throw new IllegalArgumentException("序号超出范围");
+        return (int) number;
+    }
+
+    private static long positiveId(String value) {
+        try {
+            long id = Long.parseLong(value);
+            if (id > 0) return id;
+        } catch (NumberFormatException ignored) {
+            // 统一显示易读的输入错误。
+        }
+        throw new IllegalArgumentException("请输入正整数 ID 或序号");
+    }
+
+    private static boolean flag(String value) {
+        return switch (value) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException("无效的权限设置");
+        };
     }
 
     // ===== 房间与邀请 =====
