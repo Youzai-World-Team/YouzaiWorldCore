@@ -32,6 +32,7 @@ final class MusicHudPresentation {
     record Cover(Identifier texture, int width, int height) {}
 
     private final long trackId;
+    final LyricMotion motion = new LyricMotion();
     private @Nullable Future<?> coverTask;
     private @Nullable Future<?> lyricTask;
     private @Nullable Cover cover;
