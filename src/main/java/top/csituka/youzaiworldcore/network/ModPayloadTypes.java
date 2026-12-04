@@ -24,6 +24,10 @@ public final class ModPayloadTypes {
         public static void initialize() {
                 PayloadTypeRegistry.serverboundPlay().register(NetMusicMenuPackets.Request.ID, NetMusicMenuPackets.Request.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(NetMusicMenuPackets.Reply.ID, NetMusicMenuPackets.Reply.STREAM_CODEC);
+                PayloadTypeRegistry.serverboundPlay().register(NetMusicMenuPackets.PlayerPickerRequest.ID,
+                        NetMusicMenuPackets.PlayerPickerRequest.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(NetMusicMenuPackets.PlayerPickerReply.ID,
+                        NetMusicMenuPackets.PlayerPickerReply.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(NetMusicPackets.QueuePart.ID, NetMusicPackets.QueuePart.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(NetMusicPackets.InviteReply.ID, NetMusicPackets.InviteReply.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(NetMusicPackets.State.ID, NetMusicPackets.State.STREAM_CODEC);

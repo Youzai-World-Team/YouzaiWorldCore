@@ -18,6 +18,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.netmusic.MusicTrack;
+import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.PlayerPickerReply;
 import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.Reply;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.Invite;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.InviteReply;
@@ -101,6 +102,11 @@ public final class NetMusicClient {
 
     public static void receiveMenu(Minecraft minecraft, Reply reply) {
         if (minecraft.gui.screen() instanceof MusicMenuScreen screen) screen.reply(reply);
+    }
+
+    /** 将玩家名单交给当前打开的选择器。 */
+    public static void receivePlayerPicker(Minecraft minecraft, PlayerPickerReply reply) {
+        if (minecraft.gui.screen() instanceof MusicPlayerPickerScreen screen) screen.reply(reply);
     }
 
     public static void receive(Minecraft minecraft, State state) {

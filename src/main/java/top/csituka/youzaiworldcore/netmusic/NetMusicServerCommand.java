@@ -1,17 +1,27 @@
 package top.csituka.youzaiworldcore.netmusic;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.arguments.selector.EntitySelectorParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
+import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.Action;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -19,17 +29,19 @@ import static net.minecraft.commands.Commands.literal;
 /** 两个命令入口共用同一套服务端权限检查。 */
 @SuppressWarnings("null")
 public final class NetMusicServerCommand {
+    private static final String PLAYER = "玩家";
+
     private NetMusicServerCommand() {
     }
 
     @FunctionalInterface
     private interface PlayerAction<T> {
-        T run(NetMusicServer music, ServerPlayer player);
+        T run(NetMusicServer music, ServerPlayer player) throws CommandSyntaxException;
     }
 
     @FunctionalInterface
     private interface AdminAction<T> {
-        T run(NetMusicServer music);
+        T run(NetMusicServer music) throws CommandSyntaxException;
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -55,31 +67,31 @@ public final class NetMusicServerCommand {
                 .then(literal("progress").executes(c -> usage(c.getSource(), "progress set|begin|end <时长>"))
                         .then(progress("set", false)).then(progress("begin", false)).then(progress("end", true)))
                 .then(remove())
-                .then(literal("share").executes(c -> usage(c.getSource(), "share song|playlist <ID> <玩家ID>"))
+                .then(literal("share").executes(c -> usage(c.getSource(), "share song|playlist <ID> <玩家>"))
                         .then(share("song", false)).then(share("playlist", true)))
                 .then(literal("off").executes(c -> player(c.getSource(), (m, p) -> m.setListening(p, false))))
                 .then(literal("on").executes(c -> player(c.getSource(), (m, p) -> m.setListening(p, true))))
                 .then(admin());
     }
 
-    private static int scope(CommandSourceStack source, NetMusicServer.Scope scope) {
+    private static int scope(CommandSourceStack source, NetMusicServer.Scope scope) throws CommandSyntaxException {
         return player(source, (m, p) -> m.switchScope(p, scope));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> room() {
         var mgr = literal("mgr").executes(c -> player(c.getSource(), NetMusicServer::roomPermissions))
-                .then(literal("invite").executes(c -> usage(c.getSource(), "room mgr invite <玩家ID>"))
-                        .then(word("玩家ID").executes(c -> player(c.getSource(),
-                                (m, p) -> m.invite(p, StringArgumentType.getString(c, "玩家ID"))))))
-                .then(literal("remove").executes(c -> usage(c.getSource(), "room mgr remove <玩家ID>"))
-                        .then(word("玩家ID").executes(c -> player(c.getSource(),
-                                (m, p) -> m.kick(p, StringArgumentType.getString(c, "玩家ID"))))))
+                .then(literal("invite").executes(c -> usage(c.getSource(), "room mgr invite <玩家>"))
+                        .then(playerArgument().executes(c -> player(c.getSource(),
+                                (m, p) -> m.invite(p, target(c, m, false))))))
+                .then(literal("remove").executes(c -> usage(c.getSource(), "room mgr remove <玩家>"))
+                        .then(playerArgument(Action.KICK).executes(c -> player(c.getSource(),
+                                (m, p) -> m.kick(p, target(c, m, true))))))
                 .then(literal("rename").executes(c -> usage(c.getSource(), "room mgr rename <新名称>"))
                         .then(text("名称").executes(c -> player(c.getSource(),
                                 (m, p) -> m.rename(p, StringArgumentType.getString(c, "名称"))))))
-                .then(literal("transfer").executes(c -> usage(c.getSource(), "room mgr transfer <玩家ID>"))
-                        .then(word("玩家ID").executes(c -> player(c.getSource(),
-                                (m, p) -> m.transfer(p, StringArgumentType.getString(c, "玩家ID"))))))
+                .then(literal("transfer").executes(c -> usage(c.getSource(), "room mgr transfer <玩家>"))
+                        .then(playerArgument(Action.TRANSFER).executes(c -> player(c.getSource(),
+                                (m, p) -> m.transfer(p, target(c, m, true))))))
                 .then(literal("delete").executes(c -> player(c.getSource(), NetMusicServer::deleteOwned)))
                 .then(permission(true));
         return literal("room").executes(c -> player(c.getSource(), NetMusicServer::rooms))
@@ -150,11 +162,11 @@ public final class NetMusicServerCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> share(String name, boolean playlist) {
-        return literal(name).executes(c -> usage(c.getSource(), "share " + name + " <ID> <玩家ID>"))
+        return literal(name).executes(c -> usage(c.getSource(), "share " + name + " <ID> <玩家>"))
                 .then(argument("ID", LongArgumentType.longArg(1))
-                        .executes(c -> usage(c.getSource(), "share " + name + " <ID> <玩家ID>"))
-                        .then(word("玩家ID").executes(c -> player(c.getSource(), (m, p) -> m.share(p,
-                                StringArgumentType.getString(c, "玩家ID"), LongArgumentType.getLong(c, "ID"), playlist)))));
+                        .executes(c -> usage(c.getSource(), "share " + name + " <ID> <玩家>"))
+                        .then(playerArgument().executes(c -> player(c.getSource(), (m, p) -> m.share(p,
+                                target(c, m, false), LongArgumentType.getLong(c, "ID"), playlist)))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> admin() {
@@ -177,9 +189,9 @@ public final class NetMusicServerCommand {
                                 .then(literal("roomid").executes(c -> admin(c.getSource(), _ -> "用法：/netmusic mgr room view roomid <房间ID>"))
                                         .then(word("房间ID").executes(c -> admin(c.getSource(),
                                                 m -> m.inspectRoom(StringArgumentType.getString(c, "房间ID"))))))
-                                .then(literal("player").executes(c -> admin(c.getSource(), _ -> "用法：/netmusic mgr room view player <玩家ID>"))
-                                        .then(word("玩家ID").executes(c -> admin(c.getSource(),
-                                                m -> m.roomsFor(m.playerId(StringArgumentType.getString(c, "玩家ID")))))))));
+                                .then(literal("player").executes(c -> admin(c.getSource(), _ -> "用法：/netmusic mgr room view player <玩家>"))
+                                        .then(playerArgument(Action.ADMIN_PLAYER).executes(c -> admin(c.getSource(),
+                                                m -> m.roomsFor(target(c, m, true))))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> permission(boolean room) {
@@ -201,7 +213,7 @@ public final class NetMusicServerCommand {
                 : admin(c.getSource(), m -> m.setPermission(op, allow)));
     }
 
-    private static <T> int player(CommandSourceStack source, PlayerAction<T> action) {
+    private static <T> int player(CommandSourceStack source, PlayerAction<T> action) throws CommandSyntaxException {
         try {
             ServerPlayer player = source.getPlayer();
             if (player == null) throw new IllegalStateException("该命令只能由玩家执行");
@@ -212,9 +224,9 @@ public final class NetMusicServerCommand {
         }
     }
 
-    private static <T> int admin(CommandSourceStack source, AdminAction<T> action) {
+    private static <T> int admin(CommandSourceStack source, AdminAction<T> action) throws CommandSyntaxException {
         try {
-            if (!LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_NET_MUSIC_ADMIN, Commands.LEVEL_ADMINS)) {
+            if (!canAdmin(source)) {
                 throw new IllegalStateException("只有服务器管理员可以执行该命令");
             }
             return send(source, action.run(NetMusicServer.get(source.getServer())));
@@ -222,6 +234,44 @@ public final class NetMusicServerCommand {
             source.sendFailure(Component.literal(e.getMessage()));
             return 0;
         }
+    }
+
+    static boolean canAdmin(CommandSourceStack source) {
+        return LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_NET_MUSIC_ADMIN, Commands.LEVEL_ADMINS);
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> playerArgument() {
+        return argument(PLAYER, EntityArgument.player());
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> playerArgument(Action action) {
+        return playerArgument().suggests((context, builder) -> {
+            var source = context.getSource();
+            var reader = new StringReader(builder.getInput());
+            reader.setCursor(builder.getStart());
+            var parser = new EntitySelectorParser(reader, source.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS));
+            try {
+                parser.parse();
+            } catch (CommandSyntaxException ignored) {
+                // 补全时输入可能不完整，沿用解析器已找到的建议。
+            }
+            return parser.fillSuggestions(builder, suggestions -> SharedSuggestionProvider.suggest(
+                    NetMusicServer.get(source.getServer()).playerSuggestions(source, action), suggestions));
+        });
+    }
+
+    private static UUID target(CommandContext<CommandSourceStack> context, NetMusicServer music, boolean allowOffline)
+            throws CommandSyntaxException {
+        if (allowOffline) {
+            // 原版解析保留选择器语法，字面名称和 UUID 仍可查找离线成员。
+            for (var node : context.getNodes()) {
+                if (!node.getNode().getName().equals(PLAYER)) continue;
+                String input = node.getRange().get(context.getInput());
+                if (!input.startsWith("@")) return music.playerId(new StringReader(input).readString());
+                break;
+            }
+        }
+        return EntityArgument.getPlayer(context, PLAYER).getUUID();
     }
 
     private static int send(CommandSourceStack source, Object result) {

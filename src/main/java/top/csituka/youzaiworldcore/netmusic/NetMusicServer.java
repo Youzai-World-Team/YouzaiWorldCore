@@ -2,21 +2,27 @@ package top.csituka.youzaiworldcore.netmusic;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -25,7 +31,6 @@ import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
 import top.csituka.youzaiworldcore.config.GlobalSettings;
 import top.csituka.youzaiworldcore.config.JsonFileStore;
 import top.csituka.youzaiworldcore.config.ModPaths;
-import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
 import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.*;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.Invite;
 import top.csituka.youzaiworldcore.netmusic.NetMusicPackets.InviteReply;
@@ -471,7 +476,7 @@ public final class NetMusicServer {
         try {
             message = music.menuAction(player, request);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            message = java.util.Objects.toString(e.getMessage(), "音乐操作失败");
+            message = Objects.toString(e.getMessage(), "音乐操作失败");
             failed = true;
         }
         if (message.length() > 2048) message = message.substring(0, 2047) + "…";
@@ -479,8 +484,94 @@ public final class NetMusicServer {
     }
 
     private boolean menuAdmin(ServerPlayer player) {
-        return eligible(player) && LuckPermsHelper.checkPermission(player.createCommandSourceStack(),
-                LuckPermsHelper.PERMISSION_NET_MUSIC_ADMIN, Commands.LEVEL_ADMINS);
+        return eligible(player) && NetMusicServerCommand.canAdmin(player.createCommandSourceStack());
+    }
+
+    /** 返回经服务端鉴权的候选玩家。执行操作时会再次检查权限及目标。 */
+    public static void receivePlayerPicker(ServerPlayer player, PlayerPickerRequest request) {
+        if (player.hasDisconnected() || !ServerPlayNetworking.canSend(player, PlayerPickerReply.ID)) return;
+        NetMusicServer music = running;
+        if (music == null || music.server != player.level().getServer()) return;
+        PlayerPickerReply reply;
+        try {
+            String query = request.query().strip().toLowerCase(Locale.ROOT);
+            var players = music.pickerCandidates(player, request)
+                    .map(music::playerRow)
+                    .filter(row -> row.name().toLowerCase(Locale.ROOT).contains(query) || row.id().toString().startsWith(query))
+                    .sorted(Comparator.comparing(PlayerRow::name, String.CASE_INSENSITIVE_ORDER).thenComparing(PlayerRow::id))
+                    .skip((long) request.page() * request.pageSize())
+                    .limit(request.pageSize() + 1L)
+                    .toList();
+            boolean more = players.size() > request.pageSize();
+            reply = new PlayerPickerReply(request.requestId(), "",
+                    more ? players.subList(0, request.pageSize()) : players, more);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            reply = new PlayerPickerReply(request.requestId(), Objects.toString(e.getMessage(), "无法获取玩家名单"), List.of(), false);
+        }
+        ServerPlayNetworking.send(player, reply);
+    }
+
+    private Stream<UUID> pickerCandidates(ServerPlayer player, PlayerPickerRequest request) {
+        return switch (request.action()) {
+            case INVITE, KICK, TRANSFER -> {
+                Room room = menuOwnedRoom(player, request.room());
+                if (request.action() == Action.INVITE) {
+                    yield onlinePlayers().filter(target -> !room.members.contains(target.getUUID())
+                            && ServerPlayNetworking.canSend(target, Invite.ID)).map(ServerPlayer::getUUID);
+                }
+                yield otherMembers(room);
+            }
+            case SHARE_SONG, SHARE_PLAYLIST -> {
+                requireListening(player);
+                yield onlinePlayers().map(ServerPlayer::getUUID);
+            }
+            case ADMIN_PLAYER -> {
+                if (!menuAdmin(player)) throw new IllegalStateException("只有服务器管理员可以执行该操作");
+                yield knownPlayers();
+            }
+            default -> throw new IllegalArgumentException("该操作无需选择玩家");
+        };
+    }
+
+    Stream<String> playerSuggestions(CommandSourceStack source, Action action) {
+        Stream<UUID> players;
+        try {
+            if (action == Action.ADMIN_PLAYER) {
+                if (!NetMusicServerCommand.canAdmin(source)) return Stream.empty();
+                players = knownPlayers();
+            } else {
+                players = otherMembers(getRoom(selectedOwned(source.getPlayerOrException())));
+            }
+        } catch (CommandSyntaxException | IllegalArgumentException | IllegalStateException e) {
+            return Stream.empty();
+        }
+        // 补全的同名记录用 UUID 区分，优先顺序和 playerId 一致。
+        Map<String, UUID> names = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        server.getPlayerList().getPlayers().forEach(player -> names.put(player.getScoreboardName(), player.getUUID()));
+        data.listeners.forEach((id, listener) -> names.putIfAbsent(listener.name, id));
+        return players.map(this::playerRow)
+                .map(row -> row.id().equals(names.get(row.name())) ? row.name() : row.id().toString());
+    }
+
+    private Stream<ServerPlayer> onlinePlayers() {
+        return server.getPlayerList().getPlayers().stream().filter(this::eligible).filter(player -> {
+            Listener state = data.listeners.get(player.getUUID());
+            return state == null || state.enabled;
+        });
+    }
+
+    private Stream<UUID> knownPlayers() {
+        return Stream.concat(server.getPlayerList().getPlayers().stream().map(ServerPlayer::getUUID),
+                data.listeners.keySet().stream()).distinct();
+    }
+
+    private static Stream<UUID> otherMembers(Room room) {
+        return room.members.stream().filter(id -> !id.equals(room.owner));
+    }
+
+    private PlayerRow playerRow(UUID id) {
+        ServerPlayer online = server.getPlayerList().getPlayer(id);
+        return new PlayerRow(id, online == null ? playerName(id) : online.getScoreboardName(), online != null);
     }
 
     private View menuView(ServerPlayer player) {
@@ -529,11 +620,8 @@ public final class NetMusicServer {
                     throw new IllegalStateException("收听范围已切换，请刷新后重试");
                 }
             }
-            case INVITE, RENAME, KICK, TRANSFER, DELETE_OWNED, ROOM_PERMISSION -> {
-                if (!selectedOwned(player).equals(request.context())) {
-                    throw new IllegalStateException("选定房间已更改，请刷新后重试");
-                }
-            }
+            case INVITE, RENAME, KICK, TRANSFER, DELETE_OWNED, ROOM_PERMISSION ->
+                    menuOwnedRoom(player, request.context());
             case ADMIN_ENABLE, ADMIN_ROOMS, ADMIN_PERMISSION, ADMIN_ROOM, ADMIN_PLAYER, ADMIN_DELETE -> {
                 if (!menuAdmin(player)) throw new IllegalStateException("只有服务器管理员可以执行该操作");
             }
@@ -563,15 +651,15 @@ public final class NetMusicServer {
                 yield remove(player, 0, from, to);
             }
             case REMOVE_ALL -> remove(player, 0, 1, Integer.MAX_VALUE);
-            case SHARE_SONG, SHARE_PLAYLIST -> share(player, second, positiveId(first),
+            case SHARE_SONG, SHARE_PLAYLIST -> share(player, playerId(second), positiveId(first),
                     request.action() == Action.SHARE_PLAYLIST);
             case CREATE -> create(player, first);
             case JOIN -> join(player, first);
             case SELECT -> select(player, first.isEmpty() ? "null" : first);
-            case INVITE -> invite(player, first);
+            case INVITE -> invite(player, playerId(first));
             case RENAME -> rename(player, first);
-            case KICK -> kick(player, first);
-            case TRANSFER -> transfer(player, first);
+            case KICK -> kick(player, playerId(first));
+            case TRANSFER -> transfer(player, playerId(first));
             case DELETE_OWNED -> deleteOwned(player);
             case ROOM_PERMISSION -> setRoomPermission(player, MusicOperation.valueOf(first), flag(second));
             case ADMIN_ENABLE -> setEnabled(flag(first));
@@ -625,6 +713,12 @@ public final class NetMusicServer {
         if (id == null) throw new IllegalStateException("请先选定要管理的房间");
         if (!getRoom(id).owner.equals(player.getUUID())) throw new IllegalStateException("只有房主可以管理选定的房间");
         return id;
+    }
+
+    private Room menuOwnedRoom(ServerPlayer player, String expected) {
+        String selected = selectedOwned(player);
+        if (!selected.equals(expected)) throw new IllegalStateException("选定房间已更改，请刷新后重试");
+        return getRoom(selected);
     }
 
     private int owned(UUID player) {
@@ -713,10 +807,9 @@ public final class NetMusicServer {
         return "房间已改名为 " + room.name;
     }
 
-    String transfer(ServerPlayer player, String target) {
+    String transfer(ServerPlayer player, UUID recipient) {
         String id = selectedOwned(player);
         Room room = getRoom(id);
-        UUID recipient = playerId(target);
         if (!room.members.contains(recipient) || recipient.equals(room.owner)) {
             throw new IllegalArgumentException("只能把房主转给房间内的其他成员");
         }
@@ -729,10 +822,9 @@ public final class NetMusicServer {
         return "已将房主转让给 " + playerName(recipient);
     }
 
-    String kick(ServerPlayer player, String target) {
+    String kick(ServerPlayer player, UUID recipient) {
         String id = selectedOwned(player);
         Room room = getRoom(id);
-        UUID recipient = playerId(target);
         if (recipient.equals(room.owner) || !room.members.remove(recipient)) {
             throw new IllegalArgumentException("只能移出房间内的其他成员");
         }
@@ -768,7 +860,7 @@ public final class NetMusicServer {
         }
     }
 
-    String invite(ServerPlayer player, String target) {
+    String invite(ServerPlayer player, UUID target) {
         String id = selectedOwned(player);
         Room room = getRoom(id);
         ServerPlayer recipient = online(target);
@@ -827,7 +919,7 @@ public final class NetMusicServer {
         }
     }
 
-    String share(ServerPlayer player, String target, long id, boolean playlist) {
+    String share(ServerPlayer player, UUID target, long id, boolean playlist) {
         requireListening(player);
         ServerPlayer recipient = online(target);
         if (!eligible(recipient)) throw new IllegalStateException("该玩家尚未登录服务器");
@@ -868,8 +960,8 @@ public final class NetMusicServer {
         }
     }
 
-    private ServerPlayer online(String query) {
-        ServerPlayer player = server.getPlayerList().getPlayer(playerId(query));
+    private ServerPlayer online(UUID id) {
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
         if (player == null) throw new IllegalArgumentException("该玩家当前不在线");
         return player;
     }

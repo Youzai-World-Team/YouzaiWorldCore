@@ -79,6 +79,8 @@ public class ModNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(NetMusicMenuPackets.Request.ID, (payload, context) ->
                 context.server().execute(() -> NetMusicServer.receiveMenu(context.player(), payload)));
+        ServerPlayNetworking.registerGlobalReceiver(NetMusicMenuPackets.PlayerPickerRequest.ID, (payload, context) ->
+                context.server().execute(() -> NetMusicServer.receivePlayerPicker(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(NetMusicPackets.QueuePart.ID, (payload, context) ->
                 context.server().execute(() -> NetMusicServer.receiveQueue(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(NetMusicPackets.InviteReply.ID, (payload, context) ->

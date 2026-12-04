@@ -23,6 +23,8 @@ import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.netmusic.MusicOperation;
 import top.csituka.youzaiworldcore.netmusic.MusicTrack;
 import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.Action;
+import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.PlayerPickerRequest;
+import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.PlayerRow;
 import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.Reply;
 import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.Request;
 import top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.View;
@@ -126,6 +128,14 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     }
 
     private void send(Action action, String first, String second) {
+        String context = view == null ? "" : switch (action) {
+            case INVITE, RENAME, KICK, TRANSFER, DELETE_OWNED, ROOM_PERMISSION -> view.selected();
+            default -> view.target();
+        };
+        send(action, context, first, second);
+    }
+
+    private void send(Action action, String context, String first, String second) {
         if (!ClientPlayNetworking.canSend(Request.ID)) {
             feedback("当前服务器不支持音乐菜单", true);
             return;
@@ -134,14 +144,14 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
             feedback("输入内容过长", true);
             return;
         }
-        if (sequence == Integer.MAX_VALUE) sequence = 0;
-        pending = ++sequence;
+        pending = nextRequestId();
         networkTicks = 0;
-        String context = view == null ? "" : switch (action) {
-            case INVITE, RENAME, KICK, TRANSFER, DELETE_OWNED, ROOM_PERMISSION -> view.selected();
-            default -> view.target();
-        };
         ClientPlayNetworking.send(new Request(pending, action, context, first, second));
+    }
+
+    static int nextRequestId() {
+        if (sequence == Integer.MAX_VALUE) sequence = 0;
+        return ++sequence;
     }
 
     private void go(Page next) {
@@ -318,20 +328,20 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
                 button("成员权限", () -> go(Page.ROOM_RULES), true),
                 button("解散", () -> confirm("解散选定的音乐房间？",
                         () -> send(Action.DELETE_OWNED, "", "")), true));
-        buttons(y + ROW_STEP, button("按 ID 移出成员", () -> roomPlayer("移出成员", Action.KICK), true),
-                button("按 ID 转让房主", () -> roomPlayer("转让房主", Action.TRANSFER), true));
+        buttons(y + ROW_STEP, button("移出成员", () -> roomPlayer("移出成员", Action.KICK), true),
+                button("转让房主", () -> roomPlayer("转让房主", Action.TRANSFER), true));
         List<Row> rows = view.members().stream().map(name -> new Row(name, List.of())).toList();
         label(y + ROW_STEP * 2, "房间 #" + view.selected() + " · " + view.memberCount() + " 位成员");
         listing(y + ROW_STEP * 2 + 13, rows, "暂无成员");
     }
 
     private void roomPlayer(String title, Action action) {
-        input(title, values -> {
-            String name = values.getFirst();
-            Runnable send = () -> send(action, name, "");
-            if (action == Action.INVITE) send.run();
-            else confirm(title + " " + name + "？", send);
-        }, "玩家名或 UUID");
+        String room = view.selected();
+        choosePlayer(title, action, room, player -> {
+            Runnable apply = () -> send(action, room, player.id().toString(), "");
+            if (action == Action.INVITE) apply.run();
+            else confirm(title + " " + player.name() + "？", apply);
+        });
     }
 
     private void account() {
@@ -379,8 +389,10 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
                 button(view.roomsEnabled() ? "禁用房间" : "启用房间", () -> send(Action.ADMIN_ROOMS,
                         Boolean.toString(!view.roomsEnabled()), ""), true),
                 button("全服权限", () -> go(Page.SERVER_RULES), true));
-        buttons(y + ROW_STEP, button("查询房间", () -> lookup(Action.ADMIN_ROOM, "房间 ID"), true),
-                button("查询玩家房间", () -> lookup(Action.ADMIN_PLAYER, "玩家名或 UUID"), true),
+        buttons(y + ROW_STEP, button("查询房间", () -> input("查询音乐房间",
+                        values -> lookup(Action.ADMIN_ROOM, values.getFirst()), "房间 ID"), true),
+                button("查询玩家房间", () -> choosePlayer("查询玩家房间", Action.ADMIN_PLAYER, "",
+                        player -> lookup(Action.ADMIN_PLAYER, player.id().toString())), true),
                 button("解散房间", () -> input("管理员解散房间", values -> {
                     String id = values.getFirst();
                     confirm("解散房间 #" + id + " 并将相关玩家切回全服？",
@@ -388,13 +400,11 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
                 }, "房间 ID"), true));
     }
 
-    private void lookup(Action action, String prompt) {
-        input("查询音乐房间", values -> {
-            details = "";
-            go(Page.DETAILS);
-            send(action, values.getFirst(), "");
-            detailRequest = pending;
-        }, prompt);
+    private void lookup(Action action, String target) {
+        details = "";
+        go(Page.DETAILS);
+        send(action, target, "");
+        detailRequest = pending;
     }
 
     private void rules(boolean room) {
@@ -555,16 +565,22 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
         Action action = playlist ? Action.SHARE_PLAYLIST : Action.SHARE_SONG;
         String title = playlist ? "分享歌单" : "分享歌曲";
         if (id > 0) {
-            input(title, values -> send(action, Long.toString(id), playerTarget(values.getFirst())), "玩家名或 UUID");
+            shareWith(title, action, id);
         } else {
-            input(title, values -> send(action, Long.toString(positive(values.get(0))), playerTarget(values.get(1))),
-                    playlist ? "歌单 ID" : "歌曲 ID", "玩家名或 UUID");
+            input(title, values -> shareWith(title, action, positive(values.getFirst())), playlist ? "歌单 ID" : "歌曲 ID");
         }
     }
 
-    private static String playerTarget(String value) {
-        if (value.isBlank() || value.length() > 64) throw new IllegalArgumentException("请输入有效的玩家名或 UUID");
-        return value;
+    private void shareWith(String title, Action action, long id) {
+        choosePlayer(title, action, "", player -> send(action, Long.toString(id), player.id().toString()));
+    }
+
+    private void choosePlayer(String title, Action action, String room, Consumer<PlayerRow> select) {
+        if (!ClientPlayNetworking.canSend(PlayerPickerRequest.ID)) {
+            feedback("当前服务器不支持音乐玩家选择器", true);
+            return;
+        }
+        open(new MusicPlayerPickerScreen(this, title, action, room, select));
     }
 
     private static long positive(String value) {

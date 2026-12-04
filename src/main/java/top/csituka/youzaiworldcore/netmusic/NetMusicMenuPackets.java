@@ -2,6 +2,7 @@ package top.csituka.youzaiworldcore.netmusic;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,6 +14,8 @@ import top.csituka.youzaiworldcore.YouzaiworldCore;
 /** 音乐菜单使用的服务端快照与操作协议。账号、密钥和播放地址不属于此协议。 */
 @SuppressWarnings("null")
 public final class NetMusicMenuPackets {
+    public static final int MAX_PLAYER_PAGE = 16;
+
     public enum Action {
         VIEW, ON, OFF, SERVER, ROOM, PERSON, PLAY, PAUSE, NEXT, SEEK_BEGIN, SEEK_END,
         REMOVE_NUMBER, REMOVE_SONG, REMOVE_RANGE, REMOVE_ALL, SHARE_SONG, SHARE_PLAYLIST,
@@ -39,6 +42,64 @@ public final class NetMusicMenuPackets {
         });
 
         @Override public @NonNull Type<Request> type() { return ID; }
+    }
+
+    public record PlayerRow(UUID id, String name, boolean online) {}
+
+    /** 按目标操作和搜索词获取一页玩家，房间操作绑定打开选择器时的房间。 */
+    public record PlayerPickerRequest(int requestId, Action action, String room, String query, int page, int pageSize)
+            implements CustomPacketPayload {
+        public static final @NonNull Type<PlayerPickerRequest> ID = new Type<>(id("netmusic_player_picker_request"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PlayerPickerRequest> STREAM_CODEC = StreamCodec.of((buf, v) -> {
+            buf.writeVarInt(v.requestId);
+            buf.writeVarInt(v.action.ordinal());
+            buf.writeUtf(v.room, 48);
+            buf.writeUtf(v.query, 64);
+            buf.writeVarInt(v.page);
+            buf.writeVarInt(v.pageSize);
+        }, buf -> {
+            int id = buf.readVarInt();
+            int action = buf.readVarInt();
+            if (id <= 0 || action < 0 || action >= Action.values().length) {
+                throw new IllegalArgumentException("玩家选择请求无效");
+            }
+            String room = buf.readUtf(48);
+            String query = buf.readUtf(64);
+            int page = buf.readVarInt();
+            int size = buf.readVarInt();
+            if (page < 0 || size < 1 || size > MAX_PLAYER_PAGE) {
+                throw new IllegalArgumentException("玩家选择分页无效");
+            }
+            return new PlayerPickerRequest(id, Action.values()[action], room, query, page, size);
+        });
+
+        @Override public @NonNull Type<PlayerPickerRequest> type() { return ID; }
+    }
+
+    /** 当前页的玩家及是否仍有下一页。 */
+    public record PlayerPickerReply(int requestId, String error, List<PlayerRow> players, boolean more)
+            implements CustomPacketPayload {
+        public static final @NonNull Type<PlayerPickerReply> ID = new Type<>(id("netmusic_player_picker_reply"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PlayerPickerReply> STREAM_CODEC = StreamCodec.of((buf, v) -> {
+            buf.writeVarInt(v.requestId);
+            buf.writeUtf(v.error, 256);
+            buf.writeBoolean(v.more);
+            buf.writeVarInt(v.players.size());
+            for (PlayerRow player : v.players) {
+                buf.writeUUID(player.id);
+                buf.writeUtf(player.name, 64);
+                buf.writeBoolean(player.online);
+            }
+        }, buf -> {
+            int id = buf.readVarInt();
+            String error = buf.readUtf(256);
+            boolean more = buf.readBoolean();
+            return new PlayerPickerReply(id, error,
+                    readList(buf, MAX_PLAYER_PAGE, b -> new PlayerRow(b.readUUID(), b.readUtf(64), b.readBoolean())),
+                    more);
+        });
+
+        @Override public @NonNull Type<PlayerPickerReply> type() { return ID; }
     }
 
     public record QueueRow(MusicTrack track, boolean removable) {}
