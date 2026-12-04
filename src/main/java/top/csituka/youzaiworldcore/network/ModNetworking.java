@@ -238,6 +238,8 @@ public class ModNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(AdminMenuRequestPayload.ID, (payload, context) ->
                 context.server().execute(() -> AdminMenuHandler.handle(context.player(), payload)));
+        ServerPlayNetworking.registerGlobalReceiver(AdminEventRequestPayload.ID, (payload, context) ->
+                context.server().execute(() -> AdminEventHandler.handle(context.player(), payload)));
 
         // ===== 维度池传送处理器 =====
         ServerPlayNetworking.registerGlobalReceiver(WorldPoolMenuRequestPayload.ID, (payload, context) ->

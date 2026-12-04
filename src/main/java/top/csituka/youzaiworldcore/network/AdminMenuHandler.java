@@ -81,7 +81,7 @@ final class AdminMenuHandler {
         return !player.hasDisconnected() && ServerPlayNetworking.canSend(player, AdminMenuStatePayload.ID);
     }
 
-    private static boolean mayOpen(ServerPlayer player, CommandSourceStack source) {
+    static boolean mayOpen(ServerPlayer player, CommandSourceStack source) {
         return !AuthPlayerHelper.shouldBlockActions(player)
                 && LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_ADMIN_MENU,
                         Commands.LEVEL_OWNERS);
@@ -94,6 +94,9 @@ final class AdminMenuHandler {
         int allowed = Action.STATUS.bit() | Action.OPEN.bit();
         if (MailPermissionHelper.hasMailPermission(player)) {
             allowed |= Action.MAIL_COMPOSE.bit() | Action.MAIL_SENT.bit();
+        }
+        if (AdminEventHandler.mayConfigure(player, source)) {
+            allowed |= Action.EVENTS.bit();
         }
         for (Action action : Action.values()) {
             String command = commandFor(action);
@@ -121,7 +124,6 @@ final class AdminMenuHandler {
             case TELEPORT_ANCHORS -> "yzwc teleport_anchor list";
             case AFK_PLAYERS -> "yzwc afk list";
             case LOGIN_COOLDOWN -> "yzwc account mgr login_cooldown";
-            case EVENTS -> "yzwc event trial_vault enable true"; // 仅检查事件修改权限
             case BACKUPS -> "yzwc backup list";
             case RELOAD -> "yzwc reload";
             default -> null;

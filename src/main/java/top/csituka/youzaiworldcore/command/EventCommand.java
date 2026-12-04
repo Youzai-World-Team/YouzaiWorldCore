@@ -9,14 +9,11 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.config.ChargedCreeperConfig;
-import top.csituka.youzaiworldcore.config.EventSettings;
 import top.csituka.youzaiworldcore.config.LaowuMemeConfig;
+import top.csituka.youzaiworldcore.event.ManagedEvent;
 import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
 import top.csituka.youzaiworldcore.trialvault.TrialVaultConfig;
 import top.csituka.youzaiworldcore.util.DebugLogger;
-
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * 事件管理命令：{@code /yzwc event ...}
@@ -42,10 +39,17 @@ import java.util.function.Supplier;
 public class EventCommand {
 
         private static final String MODULE = "EventCommand";
-        private static final String EVENT_NCC = "naturally_charged_creepers";
-        private static final String EVENT_TRIAL_VAULT = "trial_vault";
-        /** 老吴贴贴事件（全局开关，直接挂在 {@code /yzwc event} 下） */
-        private static final String EVENT_LAOWU = "laowu";
+        /** 使用原有查询节点授权命令和管理页读取。 */
+        public static boolean canQuery(CommandSourceStack source) {
+                return LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_EVENT_QUERY,
+                                Commands.LEVEL_ALL);
+        }
+
+        /** 使用原有修改节点授权命令和管理页写入。 */
+        public static boolean canSet(CommandSourceStack source) {
+                return LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_EVENT_SET,
+                                Commands.LEVEL_ADMINS);
+        }
 
         public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
                 DebugLogger.SERVER.entering(MODULE, "register");
@@ -54,25 +58,19 @@ public class EventCommand {
 
                 // /yzwc event naturally_charged_creepers enable [true|false]
                 var nccEnableNode = Commands.literal("enable")
-                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                src, LuckPermsHelper.PERMISSION_EVENT_QUERY, Commands.LEVEL_ALL))
+                                .requires(EventCommand::canQuery)
                                 .executes(EventCommand::nccQueryEnable)
                                 .then(Commands.argument("enabled", BoolArgumentType.bool())
-                                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                                src, LuckPermsHelper.PERMISSION_EVENT_SET,
-                                                                Commands.LEVEL_ADMINS))
+                                                .requires(EventCommand::canSet)
                                                 .executes(ctx -> nccSetEnable(ctx,
                                                                 BoolArgumentType.getBool(ctx, "enabled"))));
 
                 // /yzwc event naturally_charged_creepers settings chance [double]
                 var chanceNode = Commands.literal("chance")
-                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                src, LuckPermsHelper.PERMISSION_EVENT_QUERY, Commands.LEVEL_ALL))
+                                .requires(EventCommand::canQuery)
                                 .executes(EventCommand::nccQueryChance)
                                 .then(Commands.argument("chance", DoubleArgumentType.doubleArg())
-                                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                                src, LuckPermsHelper.PERMISSION_EVENT_SET,
-                                                                Commands.LEVEL_ADMINS))
+                                                .requires(EventCommand::canSet)
                                                 .executes(ctx -> nccSetChance(ctx,
                                                                 DoubleArgumentType.getDouble(ctx, "chance"))));
 
@@ -83,13 +81,10 @@ public class EventCommand {
 
                 // /yzwc event trial_vault enable [true|false]
                 var tvEnableNode = Commands.literal("enable")
-                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                src, LuckPermsHelper.PERMISSION_EVENT_QUERY, Commands.LEVEL_ALL))
+                                .requires(EventCommand::canQuery)
                                 .executes(EventCommand::tvQueryEnable)
                                 .then(Commands.argument("enabled", BoolArgumentType.bool())
-                                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                                src, LuckPermsHelper.PERMISSION_EVENT_SET,
-                                                                Commands.LEVEL_ADMINS))
+                                                .requires(EventCommand::canSet)
                                                 .executes(ctx -> tvSetEnable(ctx,
                                                                 BoolArgumentType.getBool(ctx, "enabled"))));
 
@@ -98,27 +93,21 @@ public class EventCommand {
                 // /yzwc event laowu enable [true|false]
                 // 省略参数 = 查询当前状态；带 true/false = 对全体玩家启用/禁用该功能
                 var laowuEnableNode = Commands.literal("enable")
-                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                src, LuckPermsHelper.PERMISSION_EVENT_QUERY, Commands.LEVEL_ALL))
+                                .requires(EventCommand::canQuery)
                                 .executes(EventCommand::laowuQueryEnable)
                                 .then(Commands.argument("enabled", BoolArgumentType.bool())
-                                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                                src, LuckPermsHelper.PERMISSION_EVENT_SET,
-                                                                Commands.LEVEL_ADMINS))
+                                                .requires(EventCommand::canSet)
                                                 .executes(ctx -> laowuSetEnable(ctx,
                                                                 BoolArgumentType.getBool(ctx, "enabled"))));
 
                 // /yzwc event laowu settings cd [seconds]
                 // 省略参数 = 查询当前冷却时长；带秒数（>=60）= 设置释放后的冷却时长
                 var laowuCdNode = Commands.literal("cd")
-                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                src, LuckPermsHelper.PERMISSION_EVENT_QUERY, Commands.LEVEL_ALL))
+                                .requires(EventCommand::canQuery)
                                 .executes(EventCommand::laowuQueryCd)
                                 .then(Commands.argument("seconds",
                                                 IntegerArgumentType.integer(LaowuMemeConfig.MIN_COOLDOWN_SECONDS))
-                                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                                src, LuckPermsHelper.PERMISSION_EVENT_SET,
-                                                                Commands.LEVEL_ADMINS))
+                                                .requires(EventCommand::canSet)
                                                 .executes(ctx -> laowuSetCd(ctx,
                                                                 IntegerArgumentType.getInteger(ctx, "seconds"))));
 
@@ -127,32 +116,20 @@ public class EventCommand {
 
                 dispatcher.register(Commands.literal("yzwc")
                                 .then(Commands.literal("event")
-                                                .then(Commands.literal(EVENT_NCC)
+                                                .then(Commands.literal(ManagedEvent.NATURALLY_CHARGED_CREEPERS.id())
                                                                 .then(nccEnableNode)
                                                                 .then(nccSettingsNode))
-                                                .then(Commands.literal(EVENT_TRIAL_VAULT)
+                                                .then(Commands.literal(ManagedEvent.TRIAL_VAULT.id())
                                                                 .then(tvEnableNode))
-                                                .then(Commands.literal(EVENT_LAOWU)
+                                                .then(Commands.literal(ManagedEvent.LAOWU.id())
                                                                 .then(laowuEnableNode)
                                                                 .then(laowuSettingsNode))
-                                                .then(simpleEventNode("death_sound",
-                                                                EventSettings::isDeathSoundEnabled,
-                                                                EventSettings::setDeathSound))
-                                                .then(simpleEventNode("jukebox_loop",
-                                                                EventSettings::isJukeboxLoopEnabled,
-                                                                EventSettings::setJukeboxLoop))
-                                                .then(simpleEventNode("baby_zombie_weak",
-                                                                EventSettings::isBabyZombieWeakEnabled,
-                                                                EventSettings::setBabyZombieWeak))
-                                                .then(simpleEventNode("wither_skull_drop",
-                                                                EventSettings::isWitherSkullDropEnabled,
-                                                                EventSettings::setWitherSkullDrop))
-                                                .then(simpleEventNode("trident_void_protect",
-                                                                EventSettings::isTridentVoidProtectEnabled,
-                                                                EventSettings::setTridentVoidProtect))
-                                                .then(simpleEventNode("crop_xp_drop",
-                                                                EventSettings::isCropXpDropEnabled,
-                                                                EventSettings::setCropXpDrop))));
+                                                .then(simpleEventNode(ManagedEvent.DEATH_SOUND))
+                                                .then(simpleEventNode(ManagedEvent.JUKEBOX_LOOP))
+                                                .then(simpleEventNode(ManagedEvent.BABY_ZOMBIE_WEAK))
+                                                .then(simpleEventNode(ManagedEvent.WITHER_SKULL_DROP))
+                                                .then(simpleEventNode(ManagedEvent.TRIDENT_VOID_PROTECT))
+                                                .then(simpleEventNode(ManagedEvent.CROP_XP_DROP))));
 
                 DebugLogger.SERVER.exiting(MODULE, "register");
         }
@@ -290,19 +267,16 @@ public class EventCommand {
 
         /**
          * 构造一个只有 enable [true|false] 的简单事件节点。
-         * @param name   事件名（用于命令字面量和翻译键）
-         * @param getter 查询当前开关状态
-         * @param setter 设置开关状态（同时持久化）
+         * @param event 事件定义，和管理页使用相同的配置读写方法
          */
         private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> simpleEventNode(
-                        String name, Supplier<Boolean> getter, Consumer<Boolean> setter) {
+                        ManagedEvent event) {
+                String name = event.id();
                 return Commands.literal(name)
                                 .then(Commands.literal("enable")
-                                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                                src, LuckPermsHelper.PERMISSION_EVENT_QUERY,
-                                                                Commands.LEVEL_ALL))
+                                                .requires(EventCommand::canQuery)
                                                 .executes(ctx -> {
-                                                        boolean enabled = getter.get();
+                                                        boolean enabled = event.isEnabled();
                                                         ctx.getSource().sendSuccess(
                                                                         () -> Component.translatable(enabled
                                                                                         ? "youzaiworldcore.message.command.event.simple.query_enabled"
@@ -312,14 +286,11 @@ public class EventCommand {
                                                         return 1;
                                                 })
                                                 .then(Commands.argument("enabled", BoolArgumentType.bool())
-                                                                .requires(src -> LuckPermsHelper.checkPermission(
-                                                                                src,
-                                                                                LuckPermsHelper.PERMISSION_EVENT_SET,
-                                                                                Commands.LEVEL_ADMINS))
+                                                                .requires(EventCommand::canSet)
                                                                 .executes(ctx -> {
                                                                         boolean v = BoolArgumentType.getBool(ctx,
                                                                                         "enabled");
-                                                                        setter.accept(v);
+                                                                        event.setEnabled(v);
                                                                         ctx.getSource().sendSuccess(
                                                                                         () -> Component.translatable(v
                                                                                                         ? "youzaiworldcore.message.command.event.simple.set_enabled"

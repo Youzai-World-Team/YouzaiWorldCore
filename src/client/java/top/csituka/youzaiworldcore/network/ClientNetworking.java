@@ -61,6 +61,10 @@ public class ClientNetworking {
                 context.client().execute(() -> {
                     if (context.client().gui.screen() instanceof MenuScreen menu) menu.applyAdminMenuState(payload);
                 }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminEventStatePayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    if (context.client().gui.screen() instanceof MenuScreen menu) menu.applyAdminEventState(payload);
+                }));
         ClientPlayNetworking.registerGlobalReceiver(WorldPoolTeleportResultPayload.ID, (payload, context) ->
                 context.client().execute(() -> {
                     if (context.client().gui.screen() instanceof MenuScreen menu) menu.applyWorldPoolResult(payload);

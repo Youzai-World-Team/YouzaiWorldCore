@@ -54,6 +54,9 @@ public class I18n { public static String get(String s, Object... args) { return 
 stub("net.minecraft.client.input.KeyEvent", """
 public record KeyEvent(int key, boolean hasShiftDown) {}
 """)
+stub("net.minecraft.client.input.CharacterEvent", """
+public record CharacterEvent(int codepoint, int modifiers) {}
+""")
 stub("net.minecraft.client.input.MouseButtonEvent", """
 public record MouseButtonEvent(double x, double y, int button) {}
 """)
@@ -155,6 +158,7 @@ public class Screen {
     public boolean shouldCloseOnEsc(){return true;}
     public boolean isPauseScreen(){return false;}
     public boolean keyPressed(KeyEvent e){return false;}
+    public boolean charTyped(CharacterEvent e){return false;}
     public boolean mouseClicked(MouseButtonEvent e,boolean b){return false;}
     public boolean mouseScrolled(double x,double y,double a,double b){return false;}
 }
@@ -166,8 +170,27 @@ public class ChatScreen extends Screen {
 }
 """)
 stub("net.minecraft.client.gui.components.EditBox", """
+import java.util.function.Consumer;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.network.chat.Component;
 public class EditBox extends AbstractWidget {
-    public EditBox(){super(0,0,1,1,net.minecraft.network.chat.Component.literal(""));}
+    private String value="";
+    private int limit=32;
+    private boolean editable=true;
+    private Consumer<String> responder=ignored -> {};
+    public EditBox(){this(new Font(),0,0,1,1,Component.empty());}
+    public EditBox(Font font,int x,int y,int w,int h,Component c){super(x,y,w,h,c);}
+    public void setResponder(Consumer<String> responder){this.responder=responder;}
+    public void setMaxLength(int length){limit=length;}
+    public void setEditable(boolean value){editable=value;}
+    public String getValue(){return value;}
+    public void setValue(String input){value=input.substring(0,Math.min(input.length(),limit));responder.accept(value);}
+    public boolean charTyped(CharacterEvent event){
+        if(!editable || !isFocused() || value.length()>=limit)return false;
+        setValue(value+Character.toString(event.codepoint()));
+        return true;
+    }
 }
 """)
 stub("net.minecraft.client.gui.GuiGraphicsExtractor", """
@@ -312,6 +335,34 @@ public record AdminMenuStatePayload(java.util.UUID requestId,int actions,int onl
     public enum Result {SUCCESS,DENIED,FAILED}
 }
 """)
+stub(P + ".event.ManagedEvent", """
+public enum ManagedEvent {
+    NATURALLY_CHARGED_CREEPERS, TRIAL_VAULT, LAOWU, DEATH_SOUND, JUKEBOX_LOOP,
+    BABY_ZOMBIE_WEAK, WITHER_SKULL_DROP, TRIDENT_VOID_PROTECT, CROP_XP_DROP;
+    public String id(){return name().toLowerCase(java.util.Locale.ROOT);}
+    public int bit(){return 1 << ordinal();}
+}
+""")
+stub(P + ".config.LaowuMemeConfig", "public class LaowuMemeConfig {public static final int MIN_COOLDOWN_SECONDS=60;}")
+stub(P + ".network.AdminEventRequestPayload", """
+import top.csituka.youzaiworldcore.event.ManagedEvent;
+public record AdminEventRequestPayload(java.util.UUID requestId, Change change) {
+    public static final Object ID=new Object();
+    public sealed interface Change permits Query, Toggle, SetChance, SetCooldown {}
+    public record Query() implements Change {}
+    public record Toggle(ManagedEvent event, boolean enabled) implements Change {}
+    public record SetChance(double chance) implements Change {}
+    public record SetCooldown(int seconds) implements Change {}
+}
+""")
+stub(P + ".network.AdminEventStatePayload", """
+import top.csituka.youzaiworldcore.event.ManagedEvent;
+public record AdminEventStatePayload(java.util.UUID requestId, Result result, int enabledEvents,
+        double chance, int cooldownSeconds) {
+    public enum Result {SUCCESS,DENIED,INVALID,FAILED}
+    public boolean enabled(ManagedEvent event){return (enabledEvents & event.bit())!=0;}
+}
+""")
 stub(P + ".network.MailSentListPayload", "public record MailSentListPayload(java.util.List<String> summaries){}")
 stub(C + ".config.ChatStyleSettings", """
 import top.csituka.youzaiworldcore.client.chat.ChatStyleMode;
@@ -444,6 +495,7 @@ public class CheckboxButton extends TransparentButton {
     private boolean checked;
     public CheckboxButton(int x,int y,int w,int h,net.minecraft.network.chat.Component c,boolean b,Runnable r){super(x,y,w,h,c,r);checked=b;}
     public CheckboxButton setWrapMessage(boolean wrap){return this;}
+    public CheckboxButton setControlled(boolean controlled){return this;}
     public void setChecked(boolean value){checked=value;}
     public boolean isChecked(){return checked;}
 }
@@ -551,6 +603,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.*;
 import net.minecraft.network.chat.Component;
@@ -562,6 +615,9 @@ import top.csituka.youzaiworldcore.client.screen.*;
 import top.csituka.youzaiworldcore.client.screen.element.*;
 import top.csituka.youzaiworldcore.client.screen.widget.*;
 import top.csituka.youzaiworldcore.client.skill.ClientAttributeData;
+import top.csituka.youzaiworldcore.event.ManagedEvent;
+import top.csituka.youzaiworldcore.network.AdminEventRequestPayload;
+import top.csituka.youzaiworldcore.network.AdminEventStatePayload;
 import top.csituka.youzaiworldcore.network.PlayerSettingsRequestPayload;
 import top.csituka.youzaiworldcore.network.PlayerSettingsStatePayload;
 import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload;
@@ -1089,8 +1145,110 @@ public class MenuChecks {
                 "撤权后聊天窗口被打开或返回路径丢失");
         GuiAnimationController.enabled = true;
     }
+    static AbstractWidget eventControl(Menu menu,String key) {
+        return menu.registered.stream().filter(widget -> widget.visible && widget.getMessage().getString()
+                .equals("screen.youzaiworldcore.admin_events." + key)).findFirst().orElseThrow();
+    }
+    static void renderMenu(Menu menu) {
+        menu.extractRenderState(new GuiGraphicsExtractor(),0,0,0);
+    }
+    static void replyEvent(Menu menu, AdminEventRequestPayload request, int enabled, double chance, int seconds) {
+        menu.applyAdminEventState(new AdminEventStatePayload(request.requestId(), AdminEventStatePayload.Result.SUCCESS,
+                enabled, chance, seconds));
+        renderMenu(menu);
+    }
+    static void adminEvents() throws Exception {
+        var client = Minecraft.getInstance();
+        GuiAnimationController.enabled = false;
+        var menu = new Menu(new MoreMenuElements());
+        menu.setup(320,180);
+        client.gui.setScreen(menu);
+        menu.tick();
+        int allowed = Action.STATUS.bit() | Action.OPEN.bit() | Action.EVENTS.bit() | Action.RELOAD.bit();
+        reply(menu, adminRequest(Action.STATUS), allowed, Result.SUCCESS);
+        menuEntry(menu,"management").orElseThrow().onClick(null, true);
+        reply(menu, adminRequest(Action.OPEN), allowed, Result.SUCCESS);
+        menuEntry(menu,"admin_server").orElseThrow().onClick(null, true);
+        menuEntry(menu,"admin_events").orElseThrow().onClick(null, true);
+        reply(menu, adminRequest(Action.EVENTS), allowed, Result.SUCCESS);
+        var query = (AdminEventRequestPayload) ClientPlayNetworking.last;
+        check(query.change() instanceof AdminEventRequestPayload.Query && client.gui.screen == menu,
+                "全局事件没有留在管理菜单内读取配置");
+        check(menu.registered.stream().filter(CheckboxButton.class::isInstance).noneMatch(widget -> widget.visible),
+                "确认前显示了事件状态");
+        replyEvent(menu, query,0,0.125,180);
+        var checkbox = (CheckboxButton) eventControl(menu,"naturally_charged_creepers");
+        checkbox.onClick(null, true);
+        var toggle = (AdminEventRequestPayload) ClientPlayNetworking.last;
+        check(toggle.change().equals(new AdminEventRequestPayload.Toggle(ManagedEvent.NATURALLY_CHARGED_CREEPERS,true)),
+                "开关未发送明确的目标状态");
+        renderMenu(menu);
+        check(!checkbox.isChecked() && !checkbox.active, "等待时显示了未经确认的开关状态");
+        replyEvent(menu,new AdminEventRequestPayload(UUID.randomUUID(),toggle.change()),1,0.125,180);
+        check(!checkbox.isChecked(), "过期回包改变了开关");
+        replyEvent(menu,toggle,1,0.125,180);
+        check(checkbox.isChecked() && checkbox.active, "开关未显示服务端确认结果");
+
+        var visited = new HashSet<String>();
+        for(int page=0;page<3;page++) {
+            var controls = menu.registered.stream().filter(widget -> widget.visible
+                    && widget.getMessage().getString().startsWith("screen.youzaiworldcore.admin_events.")).toList();
+            widgets(controls,320,MenuLayout.CONTENT_TOP,new MenuLayout(320,180).contentBottom());
+            controls.stream().filter(CheckboxButton.class::isInstance).map(widget -> widget.getMessage().getString())
+                    .forEach(visited::add);
+            if(page<2){eventControl(menu,"next").onClick(null,true);renderMenu(menu);}
+        }
+        check(visited.size()==ManagedEvent.values().length, "窄屏分页漏掉事件");
+        eventControl(menu,"parameters").onClick(null,true);
+        replyEvent(menu,(AdminEventRequestPayload) ClientPlayNetworking.last,1,0.125,180);
+        var fields = menu.registered.stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).toList();
+        var chance = fields.get(0);
+        var cooldown = fields.get(1);
+        check(chance.getValue().equals("12.5") && cooldown.getValue().equals("180"), "表单未加载当前值");
+        chance.setValue("");
+        chance.setFocused(true);
+        for(int code : "25,75".codePoints().toArray()) {
+            check(menu.charTyped(new CharacterEvent(code,0)), "数字未送入当前输入框");
+        }
+        cooldown.setValue("300");
+        renderMenu(menu);
+        var save = eventControl(menu,"save");
+        save.onClick(null,true);
+        var edit = (AdminEventRequestPayload) ClientPlayNetworking.last;
+        check(edit.change().equals(new AdminEventRequestPayload.SetChance(0.2575)), "百分比保存值不正确");
+        menu.setup(427,240);
+        replyEvent(menu,edit,1,0.2575,180);
+        fields = menu.registered.stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).toList();
+        check(fields.get(0).getValue().equals("25.75") && fields.get(1).getValue().equals("300"),
+                "重排或提交一项时丢失另一项未保存参数");
+        fields.get(1).setValue("59");
+        renderMenu(menu);
+        var saveCooldown = menu.registered.stream().filter(widget -> widget.visible
+                && widget.getMessage().getString().equals("screen.youzaiworldcore.admin_events.save")).toList().getLast();
+        ClientPlayNetworking.last = null;
+        saveCooldown.onClick(null,true);
+        check(ClientPlayNetworking.last == null, "客户端向服务端发送了无效冷却");
+        fields.get(1).setValue("360");
+        saveCooldown.onClick(null,true);
+        var editCooldown = (AdminEventRequestPayload) ClientPlayNetworking.last;
+        check(editCooldown.change().equals(new AdminEventRequestPayload.SetCooldown(360)), "冷却修改请求不正确");
+        replyEvent(menu,editCooldown,1,0.2575,360);
+        check(client.gui.screen==menu && fields.get(1).getValue().equals("360"), "保存参数离开了界面");
+
+        var session = MenuScreen.class.getDeclaredField("adminMenu");
+        session.setAccessible(true);
+        var refreshAfter = AdminMenuSession.class.getDeclaredField("refreshAfter");
+        refreshAfter.setAccessible(true);
+        refreshAfter.setLong(session.get(menu),0L);
+        menu.tick();
+        reply(menu,adminRequest(Action.STATUS),allowed & ~Action.EVENTS.bit(),Result.SUCCESS);
+        check(menuEntry(menu,"admin_events").isEmpty() && menuEntry(menu,"admin_reload").isPresent(),
+                "撤销单项权限后未回到可访问的服务器维护页面");
+        GuiAnimationController.enabled = true;
+    }
     public static void main(String[] args)throws Exception{
-        geometry();forms();images();lifecycle();worldActions();closure();contrast();keyboard();accountActions();upgrades();playerSettings();adminMenu();
+        geometry();forms();images();lifecycle();worldActions();closure();contrast();keyboard();accountActions();
+        upgrades();playerSettings();adminMenu();adminEvents();
         System.out.println("Shift+F 回归通过："+viewports+" 组页面/窗口组合；布局、导航、维度池、个人设置和管理菜单。");
     }
 }
@@ -1116,6 +1274,11 @@ def check_navigation():
     settings = (CLIENT / "screen/element/SettingsMenuElements.java").read_text(encoding="utf-8")
     labels = set(re.findall(r'(?:text|WAITING|UNAVAILABLE|TIMED_OUT)\("([a-z_]+)"\)', settings))
     assert len(labels) == 7, "未找到完整的个人设置语言键"
+    event_screen = (CLIENT / "screen/element/AdminEventMenuElements.java").read_text(encoding="utf-8")
+    event_enum = (ROOT / "src/main/java/top/csituka/youzaiworldcore/event/ManagedEvent.java").read_text(encoding="utf-8")
+    event_keys = set(re.findall(r'text\("([a-z_]+)"\)', event_screen))
+    event_keys.update(name.lower() for name in re.findall(r"^    ([A-Z_]+)\(", event_enum, re.M))
+    event_keys.update({"page", "chance", "cooldown", "cooldown_range"})
     for path in (ROOT / "src/main/resources/assets/youzaiworldcore/lang").glob("*.json"):
         language = json.loads(path.read_text(encoding="utf-8"))
         assert all("screen.youzaiworldcore.navigation." + name in language for name in names), path
@@ -1123,6 +1286,7 @@ def check_navigation():
         assert all(language.get("screen.youzaiworldcore.navigation.admin_" + name) for name in admin_names), path
         admin_text = admin_names | {"checking", "online", "requesting", "denied", "failed", "timeout", "empty", "reload_confirm"}
         assert all(language.get("screen.youzaiworldcore.admin_menu." + key) for key in admin_text), path
+        assert all(language.get("screen.youzaiworldcore.admin_events." + key) for key in event_keys), path
     print("导航入口、个人设置及管理菜单的十种语言检查通过。")
 
 
@@ -1162,7 +1326,8 @@ public class Blaze3D {public static java.net.URI opened;public static void openU
         "screen/widget/WidgetFocus.java", "skill/AttributeUpgradeRequests.java",
         *["screen/element/" + name + ".java" for name in (
             "MenuLayout", "MenuElementGroup", "MainMenuElements", "MoreMenuElements", "SwitchWorldMenuElements",
-            "AboutMeMenuElements", "AdventureLevelMenuElements", "SettingsMenuElements", "AdminMenuElements")],
+            "AboutMeMenuElements", "AdventureLevelMenuElements", "SettingsMenuElements", "AdminMenuElements",
+            "AdminEventMenuElements")],
     ]
     with tempfile.TemporaryDirectory(prefix=".tmp-yzui-menu-", dir=ROOT) as directory:
         temporary = Path(directory)

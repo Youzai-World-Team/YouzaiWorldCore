@@ -10,8 +10,10 @@ import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -27,6 +29,7 @@ import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
 import top.csituka.youzaiworldcore.client.render.MenuIcon;
 import top.csituka.youzaiworldcore.client.screen.element.SwitchWorldMenuElements;
 import top.csituka.youzaiworldcore.client.screen.element.AboutMeMenuElements;
+import top.csituka.youzaiworldcore.client.screen.element.AdminEventMenuElements;
 import top.csituka.youzaiworldcore.client.screen.element.AdminMenuElements;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.client.screen.element.MenuElementGroup;
@@ -37,6 +40,7 @@ import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.DropdownButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.client.screen.widget.WidgetFocus;
+import top.csituka.youzaiworldcore.network.AdminEventStatePayload;
 import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload.Action;
 import top.csituka.youzaiworldcore.network.AdminMenuStatePayload;
 import top.csituka.youzaiworldcore.network.PlayerSettingsStatePayload;
@@ -86,7 +90,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     public void switchTo(MenuElementGroup newGroup) {
         if (targetGroup != null || GuiAnimationController.isExiting(this))
             return;
-        if (newGroup instanceof AdminMenuElements && !canOpenAdminMenu())
+        if (!canAccess(newGroup))
             return;
         history.push(currentGroup);
         navigate(newGroup, false);
@@ -176,6 +180,9 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             adminMenu.tick();
             refreshAdminPages(previous);
         }
+        if (targetGroup == null && currentGroup instanceof AdminEventMenuElements events) {
+            events.tick();
+        }
     }
 
     public boolean canOpenAdminMenu() {
@@ -210,32 +217,51 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
                 minecraft.setScreenAndShow(new MailSentScreen(this));
             });
             case TELEPORT_ANCHORS -> minecraft.setScreenAndShow(new ChatScreen("/yzwc teleport_anchor list ", false));
-            case EVENTS -> minecraft.setScreenAndShow(new ChatScreen("/yzwc event ", false));
+            case EVENTS -> switchTo(new AdminEventMenuElements(adminMenu));
             case WORLD_POOLS, AFK_PLAYERS, LOGIN_COOLDOWN, BACKUPS, RELOAD ->
                     minecraft.setScreenAndShow(new ChatScreen("", false));
             case STATUS -> { }
         }
     }
 
+    /** 将事件设置回包交给仍处于前台的原页面。 */
+    public void applyAdminEventState(AdminEventStatePayload payload) {
+        if (targetGroup == null && currentGroup instanceof AdminEventMenuElements events
+                && !GuiAnimationController.isExiting(this)) {
+            events.applyState(payload);
+        }
+    }
+
     private static boolean hasAdminControls(MenuElementGroup group) {
-        return group instanceof MoreMenuElements || group instanceof AdminMenuElements;
+        return group instanceof MoreMenuElements || group instanceof AdminMenuElements
+                || group instanceof AdminEventMenuElements;
+    }
+
+    private boolean canAccess(MenuElementGroup group) {
+        if (group instanceof AdminEventMenuElements)
+            return adminMenu.allows(Action.OPEN) && adminMenu.allows(Action.EVENTS);
+        return !(group instanceof AdminMenuElements) || canOpenAdminMenu();
     }
 
     private void refreshAdminPages(int previous) {
-        boolean leaveAdmin = adminMenu.checked() && !canOpenAdminMenu()
-                && (currentGroup instanceof AdminMenuElements || targetGroup instanceof AdminMenuElements);
-        if (!leaveAdmin && previous == adminMenu.actions())
+        boolean lostAccess = adminMenu.checked() && (!canAccess(currentGroup) || !canAccess(targetGroup));
+        if (!lostAccess && previous == adminMenu.actions())
             return;
 
         rememberPageFocus();
         pageButtons.keySet().removeIf(MenuScreen::hasAdminControls);
-        if (leaveAdmin) {
-            // 撤权时跳回更多功能，同时丢弃管理子页与待确认操作。
-            if (!(currentGroup instanceof MoreMenuElements)) {
-                currentGroup = targetGroup instanceof MoreMenuElements ? targetGroup : history.stream()
-                        .filter(MoreMenuElements.class::isInstance).findFirst().orElseGet(MoreMenuElements::new);
+        if (lostAccess) {
+            // 撤权时返回最近仍可访问的上级菜单。
+            if (canAccess(currentGroup)) {
+                if (history.peek() == currentGroup)
+                    history.pop();
+            } else if (transitionReverse && targetGroup != null && canAccess(targetGroup)) {
+                currentGroup = targetGroup;
+            } else {
+                while (!history.isEmpty() && !canAccess(history.peek()))
+                    history.pop();
+                currentGroup = history.isEmpty() ? new MoreMenuElements() : history.pop();
             }
-            history.removeIf(MenuScreen::hasAdminControls);
             targetGroup = null;
             currentDialog = null;
             adminMenu.cancelAction();
@@ -458,8 +484,28 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             onClose();
             return true;
         }
+        if (event.key() != InputConstants.KEY_TAB) {
+            for (AbstractWidget button : currentButtons) {
+                if (button instanceof EditBox input && input.active && input.visible && input.isFocused()
+                        && input.keyPressed(event))
+                    return true;
+            }
+        }
         return WidgetFocus.moveInGrid(event, currentButtons)
                 || WidgetFocus.keyPressed(event, currentButtons) || super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (targetGroup != null || hasDialog() || GuiAnimationController.isExiting(this))
+            return true;
+        currentGroup.updateButtons(buttonsFor(currentGroup));
+        for (AbstractWidget button : currentButtons) {
+            if (button instanceof EditBox input && input.active && input.visible && input.isFocused()
+                    && input.charTyped(event))
+                return true;
+        }
+        return super.charTyped(event);
     }
 
     @Override

@@ -20,6 +20,7 @@ public class CheckboxButton extends AbstractWidget {
     private boolean wrapMessage;
     private boolean labelVisible = true;
     private boolean barePage;
+    private boolean controlled;
 
     public CheckboxButton(int x, int y, int width, int height, Component message, boolean checked, Runnable onToggle) {
         super(x, y, width, height, message);
@@ -48,6 +49,12 @@ public class CheckboxButton extends AbstractWidget {
 
     public CheckboxButton setWrapMessage(boolean value) {
         wrapMessage = value;
+        return this;
+    }
+
+    /** 由服务端回包驱动开关状态时，点击只提交请求。 */
+    public CheckboxButton setControlled(boolean value) {
+        controlled = value;
         return this;
     }
 
@@ -112,9 +119,7 @@ public class CheckboxButton extends AbstractWidget {
     public void onClick(@SuppressWarnings("null") MouseButtonEvent event, boolean isActuallyClick) {
         if (!active || !visible)
             return;
-        checked = !checked;
-        if (onToggle != null)
-            onToggle.run();
+        toggle();
     }
 
     @Override
@@ -125,10 +130,15 @@ public class CheckboxButton extends AbstractWidget {
                 && event.key() != InputConstants.KEY_SPACE)
             return false;
         playDownSound(Minecraft.getInstance().getSoundManager());
-        checked = !checked;
+        toggle();
+        return true;
+    }
+
+    private void toggle() {
+        if (!controlled)
+            checked = !checked;
         if (onToggle != null)
             onToggle.run();
-        return true;
     }
 
     @SuppressWarnings("null")
