@@ -98,6 +98,10 @@ final class AdminMenuHandler {
         if (AdminEventHandler.mayConfigure(player, source)) {
             allowed |= Action.EVENTS.bit();
         }
+        if (PermissionEditorHandler.mayManage(player) && PermissionEditorHandler.available()
+                && ServerPlayNetworking.canSend(player, PermissionEditorStatePayload.ID)) {
+            allowed |= Action.PERMISSIONS.bit();
+        }
         for (Action action : Action.values()) {
             String command = commandFor(action);
             if (command != null && hasCommand(source, command)) {

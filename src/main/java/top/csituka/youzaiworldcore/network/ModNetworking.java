@@ -250,6 +250,8 @@ public class ModNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(AdminMenuRequestPayload.ID, (payload, context) ->
                 context.server().execute(() -> AdminMenuHandler.handle(context.player(), payload)));
+        ServerPlayNetworking.registerGlobalReceiver(PermissionEditorRequestPayload.ID, (payload, context) ->
+                context.server().execute(() -> PermissionEditorHandler.handle(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(AdminEventRequestPayload.ID, (payload, context) ->
                 context.server().execute(() -> AdminEventHandler.handle(context.player(), payload)));
 

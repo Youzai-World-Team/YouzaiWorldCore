@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public enum MenuIcon {
     WORLD, MAIL, LEVEL, ACCOUNT, CROWN, SETTINGS, WEBSITE, BOOK, EVENTS, SURVEY, REPORT, ADMIN,
     HOME, GAME, BUILD, COMMAND, PORTAL, CLOSE, BACK, MAP, EXIT, CHEVRON_LEFT, CHEVRON_RIGHT, COPY, SHARE,
-    EDIT, TRASH, CHECK, PLUS, PIN, ROUTE, TARGET, NAVIGATE, STOP, EYE, EYE_OFF, ARROW_UP, ARROW_DOWN;
+    EDIT, TRASH, CHECK, PLUS, PIN, ROUTE, TARGET, NAVIGATE, STOP, EYE, EYE_OFF, ARROW_UP, ARROW_DOWN, CHEVRON_DOWN;
 
     /** 在按钮区域内居中绘制线条图标，保留窄小翻页按钮的边距。 */
     public void renderCentered(GuiGraphicsExtractor g, int x, int y, int width, int height, int color) {
@@ -140,6 +140,10 @@ public enum MenuIcon {
             case CHEVRON_LEFT -> {
                 line(g, x, y, 10, 3, 5, 8, color);
                 line(g, x, y, 5, 8, 10, 13, color);
+            }
+            case CHEVRON_DOWN -> {
+                line(g, x, y, 4, 6, 8, 10, color);
+                line(g, x, y, 8, 10, 12, 6, color);
             }
             case CHEVRON_RIGHT -> {
                 line(g, x, y, 6, 3, 11, 8, color);

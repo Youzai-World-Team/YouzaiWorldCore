@@ -31,7 +31,8 @@ public final class AdminMenuElements implements MenuElementGroup {
                 new Tool(Action.WORLD_POOLS, "world_pools", MenuIcon.PORTAL),
                 new Tool(Action.TELEPORT_ANCHORS, "teleport_anchors", MenuIcon.PIN),
                 new Tool(Action.AFK_PLAYERS, "afk_players", MenuIcon.ACCOUNT),
-                new Tool(Action.LOGIN_COOLDOWN, "login_cooldown", MenuIcon.ADMIN))),
+                new Tool(Action.LOGIN_COOLDOWN, "login_cooldown", MenuIcon.ADMIN),
+                new Tool(Action.PERMISSIONS, "permissions", MenuIcon.ADMIN))),
         @SuppressWarnings("null")
         SERVER("server", MenuIcon.SETTINGS, List.of(
                 new Tool(Action.EVENTS, "events", MenuIcon.EVENTS),

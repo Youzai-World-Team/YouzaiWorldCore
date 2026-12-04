@@ -235,7 +235,14 @@ Integrates Placeholder API with `%luckperms_*%` namespace, providing **32 placeh
 
 ### 14. Permission System
 
-Fine-grained LuckPerms-based permission control with automatic OP-level fallback. All commands and features route authorization through `luckperms/LuckPermsHelper`, providing **20+ distinct permission nodes** including `account.mgr.*`, `command.*`, `mail.*`, and `*` wildcards.
+Features using `LuckPermsHelper.checkPermission` honor explicit LuckPerms grants and denials. They use their vanilla permission defaults when a node is unset or LuckPerms is unavailable.
+
+**Shift+F → More → Management → Players and Worlds → Permission management** opens the in-game editor. It requires LuckPerms on the server, a compatible client and server, and a level 4 vanilla operator who has passed the server's login checks.
+
+1. Pick an online player or look up a player known to LuckPerms by exact name or UUID.
+2. Select **Add permission** and expand a branch of the command directory to find common Core command nodes by task. You can also enter a node manually. Pick **Allow** or **Deny**, then save it permanently or for 1 hour, 1 day, 7 days, or 30 days.
+3. Select an existing entry to edit its value or expiry, or confirm removal. New permissions are global and existing entries retain their contexts when edited.
+4. **Check effective access** shows the LuckPerms result and matching node, including group inheritance. Online checks use the player's current context and offline checks use the server's static context.
 
 ### 15. Creative Mode Tabs
 

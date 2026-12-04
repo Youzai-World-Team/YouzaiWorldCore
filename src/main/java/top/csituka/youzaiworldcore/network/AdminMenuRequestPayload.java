@@ -22,7 +22,7 @@ public record AdminMenuRequestPayload(UUID requestId, Action action) implements 
 
     public enum Action {
         STATUS, OPEN, MAIL_COMPOSE, MAIL_SENT, WORLD_POOLS, TELEPORT_ANCHORS, AFK_PLAYERS, LOGIN_COOLDOWN,
-        EVENTS, BACKUPS, RELOAD;
+        EVENTS, BACKUPS, RELOAD, PERMISSIONS;
 
         public int bit() {
             return 1 << ordinal();

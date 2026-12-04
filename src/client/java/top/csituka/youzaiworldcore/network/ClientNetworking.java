@@ -7,6 +7,7 @@ import top.csituka.youzaiworldcore.client.screen.LoginScreen;
 import top.csituka.youzaiworldcore.client.screen.AccountManagementScreen;
 import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
 import top.csituka.youzaiworldcore.client.screen.MenuScreen;
+import top.csituka.youzaiworldcore.client.screen.PermissionEditorScreen;
 import top.csituka.youzaiworldcore.client.screen.PasswordResetScreen;
 import top.csituka.youzaiworldcore.client.screen.RegisterScreen;
 import top.csituka.youzaiworldcore.client.screen.RegistrationEmailScreen;
@@ -69,6 +70,10 @@ public class ClientNetworking {
         ClientPlayNetworking.registerGlobalReceiver(AdminMenuStatePayload.ID, (payload, context) ->
                 context.client().execute(() -> {
                     if (context.client().gui.screen() instanceof MenuScreen menu) menu.applyAdminMenuState(payload);
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(PermissionEditorStatePayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    if (context.client().gui.screen() instanceof PermissionEditorScreen screen) screen.applyState(payload);
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminEventStatePayload.ID, (payload, context) ->
                 context.client().execute(() -> {
