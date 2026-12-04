@@ -46,6 +46,10 @@ public class ClientNetworking {
 
     public static void initialize() {
         DebugLogger.CLIENT.entering("ClientNetworking", "initialize");
+        ClientPlayNetworking.registerGlobalReceiver(top.csituka.youzaiworldcore.netmusic.NetMusicPackets.State.ID, (payload, context) ->
+                context.client().execute(() -> top.csituka.youzaiworldcore.client.netmusic.NetMusicClient.receive(context.client(), payload)));
+        ClientPlayNetworking.registerGlobalReceiver(top.csituka.youzaiworldcore.netmusic.NetMusicPackets.Invite.ID, (payload, context) ->
+                context.client().execute(() -> top.csituka.youzaiworldcore.client.netmusic.NetMusicClient.receiveInvite(context.client(), payload)));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
                 client -> MailNavigationRequests.tick());
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(

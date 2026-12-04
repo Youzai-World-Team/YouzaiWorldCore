@@ -70,6 +70,9 @@ public final class LuckPermsHelper {
     /** 游戏内管理菜单入口；各管理操作仍使用所属模块的权限。 */
     public static final String PERMISSION_ADMIN_MENU = "youzaiworldcore.admin.menu";
 
+    /** 管理全服音乐与房间。 */
+    public static final String PERMISSION_NET_MUSIC_ADMIN = "youzaiworldcore.command.netmusic.mgr";
+
     /** 玩家传送请求 {@code /tpa <玩家>}（默认所有玩家可用） */
     public static final String PERMISSION_TPA = "youzaiworldcore.command.tpa";
 

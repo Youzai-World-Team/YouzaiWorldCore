@@ -91,3 +91,37 @@ The runtime grouping model, input handling, settings UI and drawing are native
 implementations for YouzaiWorldCore; no dependency on the original mod is added.
 https://github.com/bizcub/inventory-item-groups
 For the full license text, see the LICENSE.txt file in this distribution.
+
+The NetEase Cloud Music client uses the protocol documented by API Enhanced
+(https://github.com/neteasecloudmusicapienhanced/api-enhanced). Its MIT license
+is reproduced below.
+
+The music feature includes unmodified ZXing Core 3.5.4 under Apache License 2.0
+(https://github.com/zxing/zxing).
+It also includes unmodified JLayer 1.0.1 and jFLAC 1.5.2 as separate libraries.
+The GNU Lesser General Public License 2.1 is provided in LICENSE_of_LGPL-2.1.txt.
+The corresponding source code is available from:
+https://repo.maven.apache.org/maven2/javazoom/jlayer/1.0.1/jlayer-1.0.1-sources.jar
+https://repo.maven.apache.org/maven2/org/jflac/jflac-codec/1.5.2/jflac-codec-1.5.2-sources.jar
+
+The MIT License (MIT)
+
+Copyright (c) 2013-2022 Binaryify
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

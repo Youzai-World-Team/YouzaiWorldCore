@@ -50,7 +50,8 @@ public class ToolInfoOverlay {
             return;
         }
 
-        if (!FunctionToggleClientState.isEnabled("tool_info_overlay")) return;
+        if (!FunctionToggleClientState.isEnabled("tool_info_overlay"))
+            return;
 
         // 每 10 tick 更新一次（0.5 秒）
         if (tickCounter % 10 != 0) {

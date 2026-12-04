@@ -8,6 +8,8 @@
     "KeyboardHandlerMixin",
     "ChatComponentMixin",
     "ClientCommandSuggestionsMixin",
+    "NetMusicChatHistoryMixin",
+    "NetMusicCommandCompletionMixin",
     "CommandSuggestionPlayerHeadsMixin",
     "SuggestionListPlayerHeadsMixin",
     "PlayerSpriteSkinMixin",

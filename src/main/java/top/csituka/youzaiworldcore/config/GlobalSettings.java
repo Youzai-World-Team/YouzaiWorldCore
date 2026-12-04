@@ -38,6 +38,7 @@ public final class GlobalSettings {
     /** 模组核心（开发者模式 / 日志开关） */
     public static final String CORE_MODULE = "core_module";
     public static final String AFK_MODULE = "afk_module";
+    public static final String NET_MUSIC_MODULE = "netmusic_module";
     public static final String EVENT_MODULE = "event_module";
     public static final String CHARGED_CREEPER_MODULE = "charged_creeper_module";
     public static final String END_PORTAL_MODULE = "end_portal_module";

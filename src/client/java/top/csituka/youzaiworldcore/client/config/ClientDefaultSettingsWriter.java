@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.config;
 
+import top.csituka.youzaiworldcore.client.netmusic.NetMusicClientConfig;
 import top.csituka.youzaiworldcore.highlightitem.Configurator;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -36,6 +37,7 @@ public final class ClientDefaultSettingsWriter {
             ClientUpdateCheckerConfig.writeDefaults();
             InventoryItemGroupsConfig.writeDefaults();
             ClientGlobalSettings.section(ClientGlobalSettings.MAIL_MODULE);
+            NetMusicClientConfig.writeDefaults();
         });
         DebugLogger.CLIENT.exiting(MODULE, "writeAllDefaults");
     }

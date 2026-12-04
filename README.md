@@ -924,6 +924,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | `youzaiworldcore.command.teleport_world`                    | 跨维度传送                             | OP 4                    |
 | `youzaiworldcore.command.open_menu`                         | 打开 GUI 菜单                          | OP 4                    |
 | `youzaiworldcore.admin.menu`                                 | 访问游戏内管理菜单                     | OP 4                    |
+| `youzaiworldcore.command.netmusic.mgr` | 管理网易云音乐模块与房间 | OP 4 |
 | `youzaiworldcore.command.reload`                            | 模组重载                               | OP 4                    |
 | `youzaiworldcore.command.backup.admin`                      | 查看和还原玩家数据备份                 | 原版管理员              |
 | `youzaiworldcore.command.world_pool`                        | 维度池管理                             | OP 4                    |

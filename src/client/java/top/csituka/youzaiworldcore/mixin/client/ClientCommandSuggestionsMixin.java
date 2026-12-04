@@ -7,6 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import top.csituka.youzaiworldcore.client.netmusic.NetMusicClientCommand;
 import top.csituka.youzaiworldcore.command.ChatStyleClientCommand;
 
 /** 补齐同名 /yzwc 根下的聊天配色补全节点，覆盖单人游戏及远程服务端命令树。 */
@@ -16,5 +18,14 @@ public abstract class ClientCommandSuggestionsMixin {
     private static void youzaiworldcore$restoreChatStyleSuggestions(
             CommandDispatcher<FabricClientCommandSource> dispatcher, FabricClientCommandSource source, CallbackInfo ci) {
         ChatStyleClientCommand.addCompletionNodes(dispatcher);
+        NetMusicClientCommand.addCompletionNodes(dispatcher);
+    }
+
+    @Inject(method = "executeCommand", at = @At("HEAD"), cancellable = true, remap = false)
+    private static void youzaiworldcore$handleMusicCredential(String command, FabricClientCommandSource source,
+            FabricClientCommandSource restrictedSource, CallbackInfoReturnable<Boolean> result) {
+        if (NetMusicClientCommand.handleSecretCommand(command, source, restrictedSource == null)) {
+            result.setReturnValue(true);
+        }
     }
 }

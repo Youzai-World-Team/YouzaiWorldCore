@@ -98,6 +98,11 @@ dependencies {
     // 地图持久化：内嵌 SQLite JDBC 及其各平台原生库。
     include(implementation("org.xerial:sqlite-jdbc:${project.sqlite_jdbc_version}"))
 
+    // 本机音乐二维码与 MP3、FLAC 解码，供客户端源集使用并内嵌到模组。
+    include(clientImplementation("com.google.zxing:core:3.5.4"))
+    include(clientImplementation("javazoom:jlayer:1.0.1"))
+    include(clientImplementation("org.jflac:jflac-codec:1.5.2"))
+
     // Placeholder API
     implementation "eu.pb4:placeholder-api:${project.placeholder_version}"
 
@@ -163,7 +168,7 @@ java {
 }
 
 tasks.withType(Jar).configureEach {
-    from("LICENSE.txt", "NOTICE.txt", "LICENSE_of_NotoSans.txt", "LICENSE_of_FluentEmoji.txt")
+    from("LICENSE.txt", "NOTICE.txt", "LICENSE_of_NotoSans.txt", "LICENSE_of_FluentEmoji.txt", "LICENSE_of_LGPL-2.1.txt")
 }
 
 publishing {

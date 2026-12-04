@@ -9,7 +9,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -181,6 +183,15 @@ public final class JsonFileStore {
 
     /** 把内存中的内容整体写回磁盘（自动创建父目录）。 */
     public void save() {
+        save(false);
+    }
+
+    /** 先写同目录临时文件，再替换目标文件，避免中断时截断已有数据。 */
+    public void saveAtomically() {
+        save(true);
+    }
+
+    private void save(boolean atomic) {
         Path parent = file.getParent();
         if (parent != null && !Files.isDirectory(parent)) {
             try {
@@ -196,7 +207,22 @@ public final class JsonFileStore {
             }
         }
         try {
-            Files.writeString(file, GSON.toJson(root));
+            String json = GSON.toJson(root);
+            if (atomic) {
+                Path temporary = Files.createTempFile(file.toAbsolutePath().getParent(), ".yzwc-", ".tmp");
+                try {
+                    Files.writeString(temporary, json);
+                    try {
+                        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (AtomicMoveNotSupportedException e) {
+                        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } finally {
+                    Files.deleteIfExists(temporary);
+                }
+            } else {
+                Files.writeString(file, json);
+            }
             lastWriteOk = true;
         } catch (IOException e) {
             lastWriteOk = false;

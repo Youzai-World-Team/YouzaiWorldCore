@@ -1,6 +1,7 @@
 package top.csituka.youzaiworldcore.network;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import top.csituka.youzaiworldcore.netmusic.NetMusicPackets;
 import top.csituka.youzaiworldcore.dimensionalinventories.WorldPoolTeleportPayload;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -20,6 +21,10 @@ public final class ModPayloadTypes {
 
         @SuppressWarnings("null")
         public static void initialize() {
+                PayloadTypeRegistry.serverboundPlay().register(NetMusicPackets.QueuePart.ID, NetMusicPackets.QueuePart.STREAM_CODEC);
+                PayloadTypeRegistry.serverboundPlay().register(NetMusicPackets.InviteReply.ID, NetMusicPackets.InviteReply.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(NetMusicPackets.State.ID, NetMusicPackets.State.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(NetMusicPackets.Invite.ID, NetMusicPackets.Invite.STREAM_CODEC);
                 DebugLogger.bootstrap().entering(MODULE, "initialize");
 
                 // ===== C2S =====

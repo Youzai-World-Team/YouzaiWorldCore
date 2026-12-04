@@ -54,6 +54,7 @@ public final class ClientGlobalSettings {
 
     /** 本机邮件草稿，按服务器与玩家隔离。 */
     public static final String MAIL_MODULE = "mail_module";
+    public static final String NET_MUSIC_MODULE = "netmusic_module";
 
     private static final JsonFileStore STORE = new JsonFileStore(ModPaths.clientSettingsFile());
 
@@ -103,7 +104,7 @@ public final class ClientGlobalSettings {
         if (batching) {
             return;
         }
-        STORE.save();
+        STORE.saveAtomically();
     }
 
     public static Path file() {

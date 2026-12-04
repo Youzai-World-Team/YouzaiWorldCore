@@ -50,6 +50,8 @@ import top.csituka.youzaiworldcore.mail.MailPermissionHelper;
 import top.csituka.youzaiworldcore.mail.MailRef;
 import top.csituka.youzaiworldcore.mail.MailSettings;
 import top.csituka.youzaiworldcore.mail.TargetSpec;
+import top.csituka.youzaiworldcore.netmusic.NetMusicPackets;
+import top.csituka.youzaiworldcore.netmusic.NetMusicServer;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketAttachment;
 import eu.pb4.trinkets.api.TrinketInventory;
@@ -73,6 +75,11 @@ public class ModNetworking {
     
     public static void initialize() {
         DebugLogger.SERVER.entering("ModNetworking", "initialize");
+
+        ServerPlayNetworking.registerGlobalReceiver(NetMusicPackets.QueuePart.ID, (payload, context) ->
+                context.server().execute(() -> NetMusicServer.receiveQueue(context.player(), payload)));
+        ServerPlayNetworking.registerGlobalReceiver(NetMusicPackets.InviteReply.ID, (payload, context) ->
+                context.server().execute(() -> NetMusicServer.receiveInvite(context.player(), payload)));
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 top.csituka.youzaiworldcore.tpa.TpaManager.clear(handler.getPlayer().getUUID()));

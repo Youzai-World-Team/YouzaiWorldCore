@@ -904,6 +904,7 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 | `youzaiworldcore.command.teleport_world`                    | Cross-dimension teleport                          | OP 4                     |
 | `youzaiworldcore.command.open_menu`                         | Open GUI menu                                     | OP 4                     |
 | `youzaiworldcore.admin.menu`                                 | Access the in-game management menu                | OP 4                     |
+| `youzaiworldcore.command.netmusic.mgr` | Manage NetEase Cloud Music and rooms | OP 4 |
 | `youzaiworldcore.command.reload`                            | Mod reload                                        | OP 4                     |
 | `youzaiworldcore.command.world_pool`                        | Dimension pool management                         | OP 4                     |
 | `youzaiworldcore.command.teleport_anchor`                   | Teleport anchor management                        | OP 4                     |

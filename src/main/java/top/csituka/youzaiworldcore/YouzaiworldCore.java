@@ -245,6 +245,7 @@ public class YouzaiworldCore implements ModInitializer {
         DamageNumberHandler.initialize();
         DebugLogger.SERVER.debug("YouzaiworldCore", "初始化服务端网络接收器...");
         ModNetworking.initialize();
+        top.csituka.youzaiworldcore.netmusic.NetMusicServer.initialize();
         top.csituka.youzaiworldcore.map.MapServerManager.initialize();
         DebugLogger.SERVER.debug("YouzaiworldCore", "初始化混合正版 UUID 登录认证...");
         if (dedicated) {
@@ -536,6 +537,7 @@ public class YouzaiworldCore implements ModInitializer {
         top.csituka.youzaiworldcore.command.MapCommand.register(dispatcher);
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: WorldPoolCommand");
         WorldPoolCommand.register(dispatcher);
+        top.csituka.youzaiworldcore.netmusic.NetMusicServerCommand.register(dispatcher);
 
         dispatcher.register(Commands.literal("yzwc")
                 // === teleport_world ===

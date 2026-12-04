@@ -134,6 +134,7 @@ public class Client implements ClientModInitializer {
         StartupLoadingStatus.beginStage("客户端网络");
         DebugLogger.CLIENT.debug("Client", "初始化客户端网络...");
         top.csituka.youzaiworldcore.network.ClientNetworking.initialize();
+        top.csituka.youzaiworldcore.client.netmusic.NetMusicClient.initialize();
         top.csituka.youzaiworldcore.client.afk.AfkClientState.initialize();
         top.csituka.youzaiworldcore.client.title.TitleClientState.initialize();
         DebugLogger.CLIENT.debug("Client", "初始化 Mojang UUID 登录认证响应器...");
