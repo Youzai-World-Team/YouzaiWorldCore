@@ -44,7 +44,8 @@ final class MusicHudPresentation {
     }
 
     static boolean enabled() {
-        return ClientExternalSettings.isLeftHudEnabled() && YzHudSettings.isEnabled(YzHudComponent.MUSIC)
+        return Minecraft.getInstance().gui.screen() instanceof MusicMenuScreen
+                || ClientExternalSettings.isLeftHudEnabled() && YzHudSettings.isEnabled(YzHudComponent.MUSIC)
                 && YzHudSettings.getOpacity(YzHudComponent.MUSIC) > 0;
     }
 

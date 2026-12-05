@@ -110,7 +110,7 @@ public final class MusicHudRenderer {
                 YzuiTheme.alpha(YzuiTheme.textMuted(), 0.25f * opacity));
     }
 
-    private static void drawCue(GuiGraphicsExtractor graphics, Font font, LyricTimeline timeline, int index,
+    static void drawCue(GuiGraphicsExtractor graphics, Font font, LyricTimeline timeline, int index,
                                 long position, long trackLength, int x, int y, int width, float opacity,
                                 boolean animated) {
         if (opacity < 0.02f) return;

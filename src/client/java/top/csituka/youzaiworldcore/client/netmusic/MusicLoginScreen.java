@@ -7,14 +7,18 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import java.util.Map;
 import java.util.concurrent.Future;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
+import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.screen.YzuiMenuScreen;
+import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 
 /** 生成网易云扫码登录界面。关闭或取消后，任何迟到的响应都不能写入本机 Cookie。 */
-final class MusicLoginScreen extends Screen {
+final class MusicLoginScreen extends Screen implements YzuiMenuScreen {
     private static final int MAX_QR_SIZE = 112;
     private final Screen parent;
     private NeteaseMusicApi.QrSession session;
@@ -24,6 +28,7 @@ final class MusicLoginScreen extends Screen {
     private boolean working;
     private boolean finished;
     private int wait;
+    private TransparentButton retry;
     private @NonNull String hint = "正在获取登录二维码…";
 
     MusicLoginScreen(Screen parent) {
@@ -33,14 +38,23 @@ final class MusicLoginScreen extends Screen {
 
     @Override
     protected void init() {
-        int bottom = (height + qrSize()) / 2 + 17;
-        addRenderableWidget(Button.builder(Component.literal("取消登录"), _ -> onClose())
-                .bounds(width / 2 - 58, bottom, 116, 20).build());
+        int bottom = panelTop() + panelHeight() - 32;
+        retry = addRenderableWidget(new TransparentButton(panelLeft() + 12, bottom, (panelWidth() - 30) / 2, 22,
+                Component.literal("刷新二维码"), () -> {
+                    session = null;
+                    qr = null;
+                    finished = false;
+                    loadQr();
+                }));
+        addRenderableWidget(new TransparentButton(panelLeft() + panelWidth() / 2 + 3, bottom,
+                (panelWidth() - 30) / 2, 22, Component.literal("取消登录"), this::onClose)
+                .setStyle(YzuiTheme.ButtonStyle.TEXT));
         if (!working && session == null && !finished) loadQr();
     }
 
     private void loadQr() {
         working = true;
+        hint = "正在获取登录二维码…";
         work = NetMusicClient.IO.submit(() -> {
             try {
                 var next = NeteaseMusicApi.loginKey();
@@ -95,7 +109,7 @@ final class MusicLoginScreen extends Screen {
                 NetMusicClient.message(minecraft, "网易云音乐登录成功");
                 onClose();
             }
-            case 800 -> showFailure("二维码已过期，请关闭后重新执行登录命令");
+            case 800 -> showFailure("二维码已过期，请刷新后重新扫码");
             default -> showFailure("网易云登录未成功，状态 " + code);
         }
     }
@@ -117,9 +131,10 @@ final class MusicLoginScreen extends Screen {
     public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int size = qrSize();
         int left = (width - size) / 2;
-        int top = (height - size) / 2 - 9;
-        graphics.fill(width / 2 - 133, top - 26, width / 2 + 133, top + size + 52, 0xef171b24);
-        graphics.centeredText(font, title, width / 2, top - 17, 0xfff5f6fa);
+        int top = panelTop() + 32;
+        YzuiMenuPanel.card(graphics, panelLeft(), panelTop(), panelWidth(), panelHeight());
+        YzuiTheme.label(graphics, font, title, panelLeft() + 12, panelTop() + 12,
+                panelWidth() - 24, YzuiTheme.text(), true);
         graphics.fill(left, top, left + size, top + size, 0xfff2f3f5);
         if (qr != null) {
             int scale = Math.max(1, size / qr.getWidth());
@@ -135,13 +150,20 @@ final class MusicLoginScreen extends Screen {
                 }
             }
         }
-        graphics.centeredText(font, hint, width / 2, top + size + 8, 0xfff5f6fa);
+        YzuiTheme.wrapped(graphics, font, Component.literal(hint), panelLeft() + 16, top + size + 10,
+                panelWidth() - 32, 2, finished ? YzuiTheme.warning() : YzuiTheme.textMuted());
+        retry.active = finished && !working;
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     private int qrSize() {
-        return Math.clamp(height - 88, 56, MAX_QR_SIZE);
+        return Math.clamp(height - 126, 56, MAX_QR_SIZE);
     }
+
+    private int panelWidth() { return Math.min(330, width - 20); }
+    private int panelHeight() { return qrSize() + 114; }
+    private int panelLeft() { return (width - panelWidth()) / 2; }
+    private int panelTop() { return (height - panelHeight()) / 2; }
 
     @Override
     public boolean isPauseScreen() { return false; }
@@ -149,7 +171,7 @@ final class MusicLoginScreen extends Screen {
     @Override
     public void onClose() {
         cancelWork();
-        minecraft.gui.setScreen(parent);
+        GuiAnimationController.setScreenImmediately(minecraft.gui, parent);
     }
 
     @Override

@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -17,6 +19,11 @@ import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.render.MenuIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
+import top.csituka.youzaiworldcore.client.netmusic.MusicMenuControls.Icon;
+import top.csituka.youzaiworldcore.client.netmusic.MusicMenuControls.IconButton;
+import top.csituka.youzaiworldcore.client.netmusic.MusicMenuControls.Slider;
+import top.csituka.youzaiworldcore.client.netmusic.MusicMenuControls.NavigationButton;
 import top.csituka.youzaiworldcore.client.screen.YzuiMenuScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
@@ -39,7 +46,7 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     private enum Page {
         PLAY("播放"), SEARCH("搜索"), ROOMS("房间"), ACCOUNT("账户"), ADMIN("管理"),
         QUEUE("待播队列"), HISTORY("播放历史"), FAVORITES("我喜欢的音乐"),
-        ROOM_MANAGE("房主管理"), ROOM_RULES("成员权限"), SERVER_RULES("全服权限"), DETAILS("查询结果");
+        LYRICS("歌词"), SCOPE("收听范围"), ROOM_MANAGE("房主管理"), ROOM_RULES("成员权限"), SERVER_RULES("全服权限"), DETAILS("查询结果");
 
         final String label;
 
@@ -47,7 +54,7 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
 
         Page tab() {
             return switch (this) {
-                case QUEUE, HISTORY -> PLAY;
+                case QUEUE, HISTORY, LYRICS, SCOPE -> PLAY;
                 case ROOM_MANAGE, ROOM_RULES -> ROOMS;
                 case FAVORITES -> ACCOUNT;
                 case SERVER_RULES, DETAILS -> ADMIN;
@@ -57,11 +64,35 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     }
 
     private record Button(String label, Runnable action, boolean active) {}
-    private record Row(String label, List<Button> actions) {}
+    private record Row(String label, List<Button> actions, MusicTrack track, String number) {
+        Row(String label, List<Button> actions) { this(label, actions, null, ""); }
+    }
+    private record PaintedRow(Row row, int y, int textWidth) {}
+    private record Empty(int y, String title, String hint) {}
     private record Label(Component text, int y) {}
 
     private final Screen parent;
     private final List<Label> labels = new ArrayList<>();
+    private final List<PaintedRow> paintedRows = new ArrayList<>();
+    private final LyricMotion lyricMotion = new LyricMotion();
+    private MusicMenuLayout layout;
+    private Empty empty;
+    private EditBox searchBox;
+    private Slider progressSlider;
+    private Slider volumeSlider;
+    private int listOffset;
+    private int visibleRows;
+    private int rowTotal;
+    private int rowAreaBottom;
+    private int listY;
+    private int heroHeight;
+    private boolean tableHeader;
+    private boolean searchBusy;
+    private boolean favoriteBusy;
+    private boolean searched;
+    private long observedTrack;
+    private String observedTarget = "";
+    private String observedCookie = "";
     private Page page = Page.PLAY;
     private View view;
     private int pending;
@@ -82,7 +113,8 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     private int favoritePage = 1;
     private int favoriteFirst = 1;
     private boolean favoriteMore;
-    private int externalRequest;
+    private int searchRequest;
+    private int favoriteRequest;
 
     public MusicMenuScreen(Screen parent) {
         super(Component.translatable("screen.youzaiworldcore.navigation.music"));
@@ -98,8 +130,15 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     @Override
     public void tick() {
         var state = NetMusicClient.state();
-        if (page == Page.PLAY && observedPlaying != (state != null && state.playing())) rebuild();
-        if (++networkTicks >= (pending == 0 ? 60 : 120) && ClientPlayNetworking.canSend(Request.ID)) {
+        long track = state == null || state.track() == null ? 0 : state.track().id();
+        boolean playing = state != null && state.playing();
+        String target = state == null ? "" : state.target();
+        if (observedPlaying != playing || observedTrack != track || !observedTarget.equals(target)
+                || !observedCookie.equals(NetMusicClientConfig.cookie())) rebuild();
+        if (pending != 0 && ++networkTicks >= 100) {
+            pending = 0;
+            feedback("音乐操作响应超时，请重试", true);
+        } else if (pending == 0 && ++networkTicks >= 60 && ClientPlayNetworking.canSend(Request.ID)) {
             send(Action.VIEW, "", "");
         }
     }
@@ -157,13 +196,14 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     private void go(Page next) {
         page = next;
         listPage = 0;
+        listOffset = 0;
         rebuild();
     }
 
     @Override
     public void onClose() {
         switch (page) {
-            case QUEUE, HISTORY -> go(Page.PLAY);
+            case QUEUE, HISTORY, LYRICS, SCOPE -> go(Page.PLAY);
             case FAVORITES -> go(Page.ACCOUNT);
             case ROOM_MANAGE -> go(Page.ROOMS);
             case ROOM_RULES -> go(Page.ROOM_MANAGE);
@@ -174,13 +214,13 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
 
     @Override public boolean isPauseScreen() { return false; }
 
-    private int panelWidth() { return Math.min(600, width - 16); }
-    private int panelHeight() { return Math.min(418, height - 8); }
-    private int left() { return (width - panelWidth()) / 2 + 12; }
-    private int top() { return (height - panelHeight()) / 2; }
-    private int inside() { return panelWidth() - 24; }
-    private int body() { return top() + 50; }
-    private int footer() { return top() + panelHeight() - 34; }
+    private int panelWidth() { return layout.width(); }
+    private int panelHeight() { return layout.height(); }
+    private int left() { return layout.contentX(); }
+    private int top() { return layout.y(); }
+    private int inside() { return layout.contentWidth(); }
+    private int body() { return layout.bodyY(); }
+    private int footer() { return layout.footerY(); }
 
     private boolean listening() { return view != null && view.listening(); }
     private boolean permits(MusicOperation operation) { return view != null && view.permits(operation); }
@@ -191,25 +231,28 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     }
 
     private void rebuild() {
+        boolean searchFocused = searchBox != null && getFocused() == searchBox;
+        int searchCursor = searchBox == null ? 0 : searchBox.getCursorPosition();
+        layout = MusicMenuLayout.fit(width, height);
         clearWidgets();
         labels.clear();
+        paintedRows.clear();
+        empty = null;
+        searchBox = null;
+        progressSlider = null;
+        volumeSlider = null;
         playY = -1;
+        tableHeader = false;
+        rowTotal = 0;
         detailLines = List.of();
         pageCount = 1;
-        int x = left();
-        addRenderableWidget(new TransparentButton(x, top() + 3, 24, 22,
-                Component.translatable("gui.back"), this::onClose).setLineIcon(MenuIcon.CHEVRON_LEFT)
-                .setStyle(YzuiTheme.ButtonStyle.TEXT));
-        addRenderableWidget(new MenuCloseButton(x + inside() - 28, top() + 1, this));
-        List<Page> tabs = view != null && view.administrator()
-                ? List.of(Page.PLAY, Page.SEARCH, Page.ROOMS, Page.ACCOUNT, Page.ADMIN)
-                : List.of(Page.PLAY, Page.SEARCH, Page.ROOMS, Page.ACCOUNT);
-        int tabWidth = (inside() - (tabs.size() - 1) * 4) / tabs.size();
-        for (int i = 0; i < tabs.size(); i++) {
-            Page tab = tabs.get(i);
-            var button = place(tab.label, () -> go(tab), true, x + i * (tabWidth + 4), top() + 26, tabWidth);
-            button.setStyle(page.tab() == tab ? YzuiTheme.ButtonStyle.TONAL : YzuiTheme.ButtonStyle.TEXT);
-        }
+        var state = NetMusicClient.state();
+        observedPlaying = state != null && state.playing();
+        observedTrack = state == null || state.track() == null ? 0 : state.track().id();
+        observedTarget = state == null ? "" : state.target();
+        observedCookie = NetMusicClientConfig.cookie();
+        navigation();
+        header();
         switch (page) {
             case PLAY -> play();
             case QUEUE -> queue(false);
@@ -223,59 +266,165 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
             case ADMIN -> administration();
             case SERVER_RULES -> rules(false);
             case DETAILS -> showDetails();
+            case LYRICS -> lyricsPage();
+            case SCOPE -> scopePage();
         }
+        playerControls();
+        if (searchFocused && searchBox != null) { setFocused(searchBox); searchBox.setCursorPosition(searchCursor); }
+    }
+
+    private void navigation() {
+        List<Page> pages = new ArrayList<>(List.of(Page.PLAY, Page.SEARCH, Page.QUEUE, Page.HISTORY,
+                Page.FAVORITES, Page.ROOMS, Page.LYRICS, Page.ACCOUNT));
+        if (view != null && view.administrator()) pages.add(Page.ADMIN);
+        for (int i = 0; i < pages.size(); i++) {
+            Page destination = pages.get(i);
+            Runnable visit = () -> {
+                if (destination == Page.FAVORITES) {
+                    if (NetMusicClientConfig.cookie().isEmpty()) {
+                        go(Page.ACCOUNT);
+                        feedback("登录网易云后即可查看我喜欢的音乐", false);
+                    } else {
+                        go(Page.FAVORITES);
+                        if (favoriteResults.isEmpty()) loadFavorites(1);
+                    }
+                } else go(destination);
+            };
+            int size = layout.horizontal() ? (inside() - (pages.size() - 1) * 3) / pages.size() : 26;
+            int x = layout.horizontal() ? left() + i * (size + 3) : layout.x() + 8;
+            int y = layout.horizontal() ? top() + 29 : top() + 43 + i * 24;
+            boolean selected = destination == page || (destination == Page.ROOMS && page.tab() == Page.ROOMS)
+                    || (destination == Page.ADMIN && page.tab() == Page.ADMIN);
+            var style = selected ? YzuiTheme.ButtonStyle.TONAL : YzuiTheme.ButtonStyle.TEXT;
+            Icon icon = switch (destination) {
+                case PLAY -> Icon.NOTE;
+                case SEARCH -> Icon.SEARCH;
+                case QUEUE -> Icon.QUEUE;
+                case HISTORY -> Icon.HISTORY;
+                case FAVORITES -> Icon.HEART;
+                case LYRICS -> Icon.LYRICS;
+                default -> null;
+            };
+            if (layout.horizontal() || layout.rail()) {
+                if (icon != null) addRenderableWidget(new IconButton(x, y, size, 26, destination.label, icon, visit).setStyle(style));
+                else addRenderableWidget(new TransparentButton(x, y, size, 26, Component.literal(destination.label), visit)
+                        .setLineIcon(destination == Page.ROOMS ? MenuIcon.WORLD : destination == Page.ACCOUNT
+                                ? MenuIcon.ACCOUNT : MenuIcon.ADMIN).setStyle(style));
+            } else if (icon != null) {
+                addRenderableWidget(new NavigationButton(x, y, layout.navigationWidth() - 16, destination.label, icon, selected, visit));
+            } else {
+                var button = place(destination.label, visit, true, x, y, layout.navigationWidth() - 16);
+                button.setStyle(style);
+                button.setTextLeftAligned(true);
+                // 列表与导航沿用菜单已有的线条图标与字体。
+                button.setLeadingLineIcon(switch (destination) {
+                    case SEARCH -> MenuIcon.TARGET;
+                    case QUEUE, LYRICS -> MenuIcon.BOOK;
+                    case HISTORY -> MenuIcon.EVENTS;
+                    case FAVORITES -> MenuIcon.CROWN;
+                    case ROOMS -> MenuIcon.WORLD;
+                    case ACCOUNT -> MenuIcon.ACCOUNT;
+                    case ADMIN -> MenuIcon.ADMIN;
+                    default -> MenuIcon.HOME;
+                });
+            }
+        }
+    }
+
+    private void header() {
+        addRenderableWidget(new MenuCloseButton(layout.x() + panelWidth() - 34, top() + 1, this));
+        place(scopeLabel(), () -> go(Page.SCOPE), view != null, left() + inside() - 164, top() + 7, 68)
+                .setStyle(YzuiTheme.ButtonStyle.TEXT);
+        place(listening() ? "停止收听" : "开启收听", () -> send(listening() ? Action.OFF : Action.ON, "", ""),
+                view != null && view.enabled(), left() + inside() - 92, top() + 7, 64)
+                .setStyle(listening() ? YzuiTheme.ButtonStyle.TONAL : YzuiTheme.ButtonStyle.FILLED);
+        if (!layout.horizontal()) label(top() + 41, pageHint());
+    }
+
+    private String pageHint() {
+        return switch (page) {
+            case PLAY -> "当前播放与接下来要听的歌曲";
+            case SEARCH -> "搜索歌曲、歌手，或直接添加歌曲 / 歌单";
+            case QUEUE -> "加入的歌曲将在当前收听范围内依次播放";
+            case HISTORY -> "当前收听范围的最近播放记录";
+            case FAVORITES -> "来自你的网易云音乐账号";
+            case ROOMS -> "和朋友一起听 · 选定房间后再开始收听";
+            case ACCOUNT -> "网易云账号与本机音乐服务设置";
+            case LYRICS -> "歌词跟随播放进度 · 支持逐字高亮与长句滚动";
+            case ADMIN, SERVER_RULES, DETAILS -> "音乐模块与全服权限管理";
+            case ROOM_MANAGE, ROOM_RULES -> "选定房间的成员与权限管理";
+            case SCOPE -> "选择全服、房间或个人收听";
+        };
+    }
+
+    private String scopeLabel() {
+        String target = view == null ? observedTarget : view.target();
+        return target.startsWith("room:") ? "房间 #" + target.substring(5) : target.equals("person") ? "个人收听" : "全服收听";
+    }
+
+    private void scopePage() {
+        buttons(body(), btn("全服", Action.SERVER, listening()), btn("房间", Action.ROOM, hasRoom()),
+                btn("个人", Action.PERSON, listening()));
+        label(body() + 34, "当前范围：" + scopeLabel());
+        label(body() + 48, hasRoom() ? "选定房间 #" + view.selected() : "请先在房间页创建或加入房间");
     }
 
     private void play() {
         playY = body();
-        boolean compact = panelHeight() < 172;
-        int step = compact ? 21 : ROW_STEP;
-        int y = body() + (compact ? 33 : 39);
-        buttons(y, btn("全服", Action.SERVER, listening()), btn("房间", Action.ROOM, hasRoom()),
-                btn("个人", Action.PERSON, listening()),
-                btn(listening() ? "停止收听" : "开启收听", listening() ? Action.OFF : Action.ON,
-                        view != null && view.enabled()));
-        var state = NetMusicClient.state();
-        boolean playing = observedPlaying = state != null && state.playing();
-        y += step;
-        buttons(y, btn(playing ? "暂停" : "播放", playing ? Action.PAUSE : Action.PLAY,
-                        listening() && permits(playing ? MusicOperation.PAUSE : MusicOperation.PLAY)),
-                btn("下一首", Action.NEXT, permits(MusicOperation.NEXT)),
-                button("跳转", this::seek, permits(MusicOperation.PROGRESS)),
-                button("音量 " + NetMusicClientConfig.volume() + "%", this::volume, listening()));
-        buttons(y + step, button("待播队列", () -> go(Page.QUEUE), listening()),
-                button("播放历史", () -> go(Page.HISTORY), permits(MusicOperation.LIST)),
-                button("分享单曲", () -> share(0, false), listening()));
+        heroHeight = Math.min(106, Math.max(42, (footer() - body()) / 2));
+        if (footer() - body() < 115) {
+            place("添加歌曲", () -> go(Page.SEARCH), permits(MusicOperation.ADD), left(), body() + heroHeight + 3, 72);
+            place("待播队列", () -> go(Page.QUEUE), listening(), left() + 78, body() + heroHeight + 3, 72);
+            return;
+        }
+        int y = body() + heroHeight + 8;
+        place("待播队列", () -> go(Page.QUEUE), listening(), left(), y, 78).setStyle(YzuiTheme.ButtonStyle.TEXT);
+        place("添加歌曲", () -> go(Page.SEARCH), permits(MusicOperation.ADD), left() + inside() - 76, y, 76);
+        queueRows(y + 25, false);
+    }
+
+    private void lyricsPage() {
+        place("精确跳转", this::seek, listening() && permits(MusicOperation.PROGRESS), left(), footer(), 68);
     }
 
     private void queue(boolean history) {
         int y = body();
         if (!history) {
-            boolean removable = permits(MusicOperation.REMOVE);
-            buttons(y, button("按歌曲 ID 移除", () -> input("移除歌曲",
-                            values -> send(Action.REMOVE_SONG, values.getFirst(), ""), "歌曲 ID"), removable),
-                    button("按序号区间移除", () -> input("移除待播区间",
+            boolean removable = listening() && permits(MusicOperation.REMOVE);
+            buttons(y, button("添加歌曲", () -> go(Page.SEARCH), permits(MusicOperation.ADD)),
+                    button("移除区间", () -> input("移除待播区间",
                             values -> send(Action.REMOVE_RANGE, values.get(0), values.get(1)), "起始序号", "终止序号"), removable),
-                    button("清空队列", () -> confirm("移除可由你操作的待播歌曲？",
-                            () -> send(Action.REMOVE_ALL, "", "")), removable));
+                    button("更多移除", this::removeOptions, removable));
             y += ROW_STEP;
         }
+        queueRows(y, history);
+    }
+
+    private void removeOptions() {
+        open(new MusicMenuForm(this, "移除队列歌曲", false, List.of("歌曲 ID（清空队列时留空）"),
+                List.of(new MusicMenuForm.Submit("按 ID 移除", values -> send(Action.REMOVE_SONG,
+                        Long.toString(positive(values.getFirst())), "")),
+                        new MusicMenuForm.Submit("清空可移除歌曲", values -> confirm("移除可由你操作的待播歌曲？",
+                                () -> send(Action.REMOVE_ALL, "", ""))))));
+    }
+
+    private void queueRows(int y, boolean history) {
         if (view == null || !permits(MusicOperation.LIST)) {
-            label(y, "当前收听范围不允许查看列表");
+            listing(y, List.of(), "当前收听范围不允许查看列表");
             return;
         }
         List<Row> rows = new ArrayList<>();
         if (history) {
-            for (MusicTrack song : view.history()) rows.add(songRow(song, ""));
+            for (int i = 0; i < view.history().size(); i++) rows.add(songRow(view.history().get(i), Integer.toString(i + 1)));
         } else {
             for (int i = 0; i < view.queue().size(); i++) {
                 var row = view.queue().get(i);
                 int at = i + 1;
                 MusicTrack song = row.track();
-                rows.add(new Row(at + " · " + song.description(), List.of(
+                rows.add(new Row(song.description(), List.of(
                         button("分享", () -> share(song.id(), false), listening()),
                         button("移除", () -> send(Action.REMOVE_NUMBER, Integer.toString(at), Long.toString(song.id())),
-                                row.removable()))));
+                                row.removable())), song, Integer.toString(at)));
             }
         }
         listing(y, rows, history ? "暂无播放历史" : "待播队列为空");
@@ -283,19 +432,20 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
 
     private void searchPage() {
         int y = body();
-        EditBox query = new EditBox(font, left(), y, inside() - 57, ROW_HEIGHT, Component.literal("关键词"));
+        EditBox query = searchBox = new EditBox(font, left(), y, inside() - 57, ROW_HEIGHT, Component.literal("关键词"));
         query.setHint(Component.literal("搜索歌曲、歌手或专辑"));
         query.setMaxLength(128);
         query.setValue(searchDraft);
         query.setResponder(value -> searchDraft = value);
         query.active = listening();
         addRenderableWidget(query);
-        place("搜索", this::search, listening(), left() + inside() - 51, y, 51);
-        buttons(y + ROW_STEP, button("添加单曲 ID", this::addSongById, permits(MusicOperation.ADD)),
+        place(searchBusy ? "搜索中" : "搜索", this::search, listening() && !searchBusy, left() + inside() - 51, y, 51);
+        buttons(y + ROW_STEP, button("单曲 ID", this::addSongById, permits(MusicOperation.ADD)),
                 button("添加歌单", this::addPlaylist, permits(MusicOperation.ADD)),
+                button("分享单曲", () -> share(0, false), listening()),
                 button("分享歌单", () -> share(0, true), listening()));
         listing(y + ROW_STEP * 2, searchResults.stream().map(song -> songRow(song, "")).toList(),
-                "输入关键词查找歌曲");
+                searchBusy ? "正在搜索歌曲…" : searched ? "没有找到匹配的歌曲" : "输入关键词查找歌曲");
     }
 
     private void rooms() {
@@ -356,7 +506,7 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
                             NetMusicClient.logout(minecraft);
                             rebuild();
                         }), listening() && cookie),
-                button("我喜欢的音乐", () -> loadFavorites(1), listening() && cookie));
+                button("喜欢的音乐", () -> loadFavorites(1), listening() && cookie));
         y += 44;
         label(y, key ? "ChKSz · 本机已配置密钥" : "ChKSz · 未配置密钥");
         buttons(y + 13, button("设置密钥", this::configureKey, listening()),
@@ -370,14 +520,15 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
 
     private void favoritesPage() {
         int y = body();
-        buttons(y, button("上一组", () -> loadFavorites(favoritePage - 1), listening() && favoritePage > 1),
-                button("下一组", () -> loadFavorites(favoritePage + 1), listening() && favoriteMore));
+        buttons(y, button("上一组", () -> loadFavorites(favoritePage - 1), listening() && !favoriteBusy && favoritePage > 1),
+                button("刷新", () -> loadFavorites(favoritePage), listening() && !favoriteBusy),
+                button("下一组", () -> loadFavorites(favoritePage + 1), listening() && !favoriteBusy && favoriteMore));
         label(y + ROW_STEP, "我喜欢的音乐 · 第 " + favoritePage + " 组");
         List<Row> rows = new ArrayList<>();
         for (int i = 0; i < favoriteResults.size(); i++) {
-            rows.add(songRow(favoriteResults.get(i), (favoriteFirst + i) + " · "));
+            rows.add(songRow(favoriteResults.get(i), Integer.toString(favoriteFirst + i)));
         }
-        listing(y + ROW_STEP + 13, rows, "这一组没有歌曲");
+        listing(y + ROW_STEP + 13, rows, favoriteBusy ? "正在读取我喜欢的音乐…" : "这一组没有歌曲");
     }
 
     private void administration() {
@@ -442,6 +593,7 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
         detailLines = font.split(Component.literal(details), inside() - 6);
         detailY = body();
         pageCount = Math.max(1, (detailLines.size() + detailPageSize() - 1) / detailPageSize());
+        listPage = Math.clamp(listPage, 0, pageCount - 1);
         pageControls();
     }
 
@@ -455,15 +607,21 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
             feedback("请输入搜索关键词", true);
             return;
         }
-        int request = ++externalRequest;
+        if (searchBusy) return;
+        searchBusy = true;
+        searched = true;
+        int request = ++searchRequest;
         feedback("正在搜索…", false);
+        rebuild();
         String cookie = NetMusicClientConfig.cookie();
         NetMusicClient.run(minecraft, () -> NeteaseMusicApi.search(query, cookie), (tracks, issue) -> {
-            if (request != externalRequest || minecraft.gui.screen() != this) return;
+            if (request != searchRequest) return;
+            searchBusy = false;
             searchResults = tracks == null ? List.of() : tracks;
             feedback(issue != null ? issue : "找到 " + searchResults.size() + " 首歌曲", issue != null);
             if (page == Page.SEARCH) {
                 listPage = 0;
+                listOffset = 0;
                 rebuild();
             }
         });
@@ -475,13 +633,22 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
             feedback("请先登录网易云", true);
             return;
         }
-        int request = ++externalRequest;
+        if (favoriteBusy || sourcePage < 1) return;
+        favoriteBusy = true;
+        go(Page.FAVORITES);
+        int request = ++favoriteRequest;
         feedback("正在读取我喜欢的音乐…", false);
         NetMusicClient.run(minecraft, () -> NeteaseMusicApi.favorites(sourcePage, cookie), (result, issue) -> {
-            if (request != externalRequest || minecraft.gui.screen() != this
-                    || !cookie.equals(NetMusicClientConfig.cookie())) return;
+            if (request != favoriteRequest) return;
+            favoriteBusy = false;
+            if (!cookie.equals(NetMusicClientConfig.cookie())) {
+                favoriteResults = List.of();
+                if (minecraft.gui.screen() == this) rebuild();
+                return;
+            }
             if (issue != null || result == null) {
                 feedback(issue == null ? "无法读取我喜欢的音乐" : issue, true);
+                rebuild();
                 return;
             }
             favoriteResults = result.tracks();
@@ -489,7 +656,10 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
             favoriteFirst = result.firstIndex();
             favoritePage = sourcePage;
             feedback("", false);
-            go(Page.FAVORITES);
+            if (page == Page.FAVORITES) {
+                listOffset = 0;
+                rebuild();
+            }
         });
     }
 
@@ -504,9 +674,9 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     }
 
     private Row songRow(MusicTrack song, String prefix) {
-        return new Row(prefix + song.description(), List.of(
+        return new Row(song.description(), List.of(
                 button("加入队列", () -> add(() -> List.of(song)), permits(MusicOperation.ADD)),
-                button("分享", () -> share(song.id(), false), listening())));
+                button("分享", () -> share(song.id(), false), listening())), song, prefix);
     }
 
     private void add(NetMusicClient.Work<List<MusicTrack>> work) {
@@ -632,38 +802,125 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
         return addRenderableWidget(button);
     }
 
-    private void listing(int y, List<Row> rows, String empty) {
+    private void listing(int y, List<Row> rows, String message) {
+        listY = y;
+        rowTotal = rows.size();
+        tableHeader = rows.stream().anyMatch(row -> row.track != null);
+        int startY = y + (tableHeader ? 14 : 0);
+        rowAreaBottom = footer() - 2;
+        visibleRows = Math.max(0, (rowAreaBottom - startY) / layout.rowStep());
         if (rows.isEmpty()) {
-            label(y + 2, empty);
+            String hint = switch (page) {
+                case PLAY, QUEUE -> listening() ? "从搜索中添加歌曲，或导入一张歌单" : "开启收听后即可添加和播放歌曲";
+                case SEARCH -> searched ? "试试其他关键词，或使用歌曲 ID 添加" : "输入歌曲名或歌手名，按 Enter 搜索";
+                case FAVORITES -> "确认已登录网易云，也可以重新读取这一组";
+                case ROOMS -> "创建房间，或用朋友提供的房间 ID 加入";
+                case HISTORY -> "歌曲播放后会出现在这里";
+                default -> "";
+            };
+            empty = new Empty(y, message, hint);
             return;
         }
-        int count = Math.max(1, (footer() - y - 2) / ROW_STEP);
-        pageCount = (rows.size() + count - 1) / count;
-        listPage = Math.clamp(listPage, 0, pageCount - 1);
-        int first = listPage * count;
-        for (int i = first; i < Math.min(first + count, rows.size()); i++) {
+        if (visibleRows == 0) return;
+        listOffset = Math.clamp(listOffset, 0, Math.max(0, rows.size() - visibleRows));
+        pageCount = Math.max(1, (rows.size() + visibleRows - 1) / visibleRows);
+        for (int i = listOffset; i < Math.min(listOffset + visibleRows, rows.size()); i++) {
             Row row = rows.get(i);
-            int at = y + (i - first) * ROW_STEP;
+            int at = startY + (i - listOffset) * layout.rowStep();
             int used = 0;
             for (int j = row.actions.size() - 1; j >= 0; j--) {
                 Button button = row.actions.get(j);
-                int buttonWidth = Math.min(76, font.width(button.label) + 16);
+                int buttonWidth = row.track != null ? 24 : Math.min(76, font.width(button.label) + 16);
                 used += buttonWidth + 4;
-                place(button.label, button.action, button.active, left() + inside() - used + 4, at, buttonWidth);
+                var control = place(button.label, button.action, button.active,
+                        left() + inside() - used + 4, at + (layout.rowStep() - ROW_HEIGHT) / 2, buttonWidth);
+                control.setStyle(YzuiTheme.ButtonStyle.TEXT);
+                if (row.track != null) control.setLineIcon(switch (button.label) {
+                    case "加入队列" -> MenuIcon.PLUS;
+                    case "移除" -> MenuIcon.TRASH;
+                    default -> MenuIcon.SHARE;
+                });
             }
-            var text = place(row.label, () -> {}, false, left(), at, inside() - used);
-            text.setStyle(YzuiTheme.ButtonStyle.TEXT);
-            text.setTextLeftAligned(true);
+            paintedRows.add(new PaintedRow(row, at, inside() - used - 5));
         }
         pageControls();
     }
 
     private void pageControls() {
         if (pageCount <= 1) return;
-        listPage = Math.clamp(listPage, 0, pageCount - 1);
-        place("上一页", () -> { listPage--; rebuild(); }, listPage > 0, left(), footer(), 54);
-        place("下一页", () -> { listPage++; rebuild(); }, listPage + 1 < pageCount,
-                left() + inside() - 54, footer(), 54);
+        boolean details = page == Page.DETAILS;
+        int maximum = details ? pageCount - 1 : Math.max(0, rowTotal - visibleRows);
+        int current = details ? listPage : listOffset;
+        place("上一页", () -> {
+            if (details) listPage = Math.max(0, listPage - 1);
+            else listOffset = Math.max(0, listOffset - visibleRows);
+            rebuild();
+        }, current > 0, left(), footer(), 24).setLineIcon(MenuIcon.CHEVRON_LEFT).setStyle(YzuiTheme.ButtonStyle.TEXT);
+        place("下一页", () -> {
+            if (details) listPage = Math.min(maximum, listPage + 1);
+            else listOffset = Math.min(maximum, listOffset + visibleRows);
+            rebuild();
+        }, current < maximum, left() + inside() - 24, footer(), 24)
+                .setLineIcon(MenuIcon.CHEVRON_RIGHT).setStyle(YzuiTheme.ButtonStyle.TEXT);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (vertical != 0 && x >= left() && x <= left() + inside() && y >= listY && y < rowAreaBottom
+                && (rowTotal > visibleRows || page == Page.DETAILS && pageCount > 1)) {
+            int direction = vertical > 0 ? -1 : 1;
+            if (page == Page.DETAILS) listPage = Math.clamp(listPage + direction, 0, pageCount - 1);
+            else listOffset = Math.clamp(listOffset + direction, 0, Math.max(0, rowTotal - visibleRows));
+            rebuild();
+            return true;
+        }
+        return super.mouseScrolled(x, y, horizontal, vertical);
+    }
+
+    private IconButton iconButton(String caption, Icon icon, Runnable run, boolean active, int x, int y, int size) {
+        var button = new IconButton(x, y, size, caption, icon, run);
+        button.active = active;
+        return addRenderableWidget(button);
+    }
+
+    private void playerControls() {
+        var state = NetMusicClient.state();
+        var track = state == null ? null : state.track();
+        int center = layout.x() + panelWidth() / 2;
+        int y = layout.playerY();
+        iconButton(observedPlaying ? "暂停" : "播放", observedPlaying ? Icon.PAUSE : Icon.PLAY,
+                () -> send(observedPlaying ? Action.PAUSE : Action.PLAY, "", ""),
+                listening() && permits(observedPlaying ? MusicOperation.PAUSE : MusicOperation.PLAY),
+                center - 14, y + 4, 28).setStyle(YzuiTheme.ButtonStyle.FILLED);
+        iconButton("下一首", Icon.NEXT, () -> send(Action.NEXT, "", ""),
+                listening() && permits(MusicOperation.NEXT), center + 19, y + 7, 22);
+        iconButton("歌词", Icon.LYRICS, () -> go(Page.LYRICS), track != null,
+                layout.x() + panelWidth() - 112, y + 7, 22);
+        iconButton("设置音量", Icon.VOLUME, this::volume, true,
+                layout.x() + panelWidth() - 86, y + 7, 22);
+        volumeSlider = addRenderableWidget(new Slider(layout.x() + panelWidth() - 60, y + 11, 48,
+                NetMusicClientConfig.volume() / 100.0, value -> "音量 " + Math.round(value * 100) + "%",
+                value -> NetMusicClientConfig.setVolume((int) Math.round(value * 100))));
+        int length = track == null ? 1 : track.durationMs();
+        String target = state == null ? "" : state.target();
+        long occurrence = state == null ? 0 : state.occurrence();
+        long revision = state == null ? 0 : state.seekRevision();
+        long trackId = track == null ? 0 : track.id();
+        progressSlider = addRenderableWidget(new Slider(layout.x() + 54,
+                y + layout.playerHeight() - 18, panelWidth() - 108,
+                track == null ? 0 : (double) NetMusicClient.displayPosition() / length,
+                value -> "播放进度 " + MusicTrack.formatTime((long) (value * length)) + " / " + MusicTrack.formatTime(length),
+                value -> {
+                    var current = NetMusicClient.state();
+                    if (current == null || current.track() == null || current.track().id() != trackId
+                            || current.occurrence() != occurrence || current.seekRevision() != revision
+                            || !current.target().equals(target) || !listening() || !permits(MusicOperation.PROGRESS)) {
+                        feedback("歌曲、收听范围或权限已变化，请重新调整进度", true);
+                        return;
+                    }
+                    send(Action.SEEK_BEGIN, target, Long.toString((long) (value * length) / 1000), "");
+                }));
+        progressSlider.active = track != null && listening() && permits(MusicOperation.PROGRESS);
     }
 
     @Override
@@ -682,55 +939,205 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        YzuiMenuPanel.card(graphics, left() - 12, top(), panelWidth(), panelHeight());
-        String screenTitle = page == page.tab() ? title.getString() : title.getString() + " · " + page.label;
-        YzuiTheme.label(graphics, font, Component.literal(screenTitle), left() + 29, top() + 10,
-                inside() - 62, YzuiTheme.text(), false);
-        for (Label label : labels) {
-            YzuiTheme.label(graphics, font, label.text, left() + 3, label.y, inside() - 6, YzuiTheme.textMuted(), false);
+        YzuiMenuPanel.card(graphics, layout.x(), top(), panelWidth(), panelHeight());
+        if (!layout.horizontal()) {
+            if (!layout.rail()) {
+                Icon.NOTE.draw(graphics, layout.x() + 14, top() + 13, YzuiTheme.primary());
+                YzuiTheme.label(graphics, font, title, layout.x() + 38, top() + 16,
+                        layout.navigationWidth() - 48, YzuiTheme.text(), false);
+            } else Icon.NOTE.draw(graphics, layout.x() + 13, top() + 14, YzuiTheme.primary());
+            graphics.fill(layout.x() + layout.navigationWidth(), top() + 14,
+                    layout.x() + layout.navigationWidth() + 1, layout.playerY() - 12,
+                    YzuiTheme.alpha(YzuiTheme.outlineVariant(), 0.45f));
         }
-        if (playY >= 0) renderPlayer(graphics);
+        String heading = page == Page.PLAY ? "正在播放" : page.label;
+        YzuiTheme.label(graphics, font, Component.literal(heading).withStyle(ChatFormatting.BOLD),
+                left(), top() + 13, Math.max(20, inside() - 170), YzuiTheme.text(), false);
+        for (Label label : labels) YzuiTheme.label(graphics, font, label.text, left() + 3, label.y,
+                inside() - 6, YzuiTheme.textMuted(), false);
+        if (playY >= 0) renderNowPlaying(graphics);
+        if (page == Page.LYRICS) renderLyrics(graphics);
+        renderRows(graphics, mouseX, mouseY);
+        renderEmpty(graphics);
         for (int i = 0; i < detailPageSize() && listPage * detailPageSize() + i < detailLines.size(); i++) {
             graphics.text(font, detailLines.get(listPage * detailPageSize() + i), left() + 3,
                     detailY + i * 12, YzuiTheme.text(), false);
         }
         if (pageCount > 1) {
-            YzuiTheme.label(graphics, font, Component.literal((listPage + 1) + " / " + pageCount),
-                    left() + 55, footer() + 6, inside() - 110, YzuiTheme.textMuted(), true);
+            String count = page == Page.DETAILS ? (listPage + 1) + " / " + pageCount
+                    : (listOffset + 1) + "–" + Math.min(rowTotal, listOffset + visibleRows) + " / " + rowTotal;
+            YzuiTheme.label(graphics, font, Component.literal(count), left() + 28, footer() + 6,
+                    inside() - 56, YzuiTheme.textMuted(), true);
         }
-        String note = feedback;
-        if (note.isBlank() && view == null) note = ClientPlayNetworking.canSend(Request.ID)
-                ? "正在读取音乐状态…" : "当前服务器不支持音乐菜单";
-        if (!note.isBlank()) {
-            YzuiTheme.label(graphics, font, Component.literal(note.replace('\n', ' ')), left() + 3,
-                    footer() + 22, inside() - 6, error ? YzuiTheme.warning() : YzuiTheme.textMuted(), false);
-            if ((note.indexOf('\n') >= 0 || font.width(note) > inside() - 6) && mouseX >= left() && mouseX < left() + inside()
-                    && mouseY >= footer() + 20 && mouseY <= footer() + 33) {
-                graphics.setTooltipForNextFrame(font, Component.literal(note), mouseX, mouseY);
-            }
-        }
+        renderFeedback(graphics, mouseX, mouseY);
+        renderPlayer(graphics, mouseX, mouseY);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void renderPlayer(GuiGraphicsExtractor graphics) {
+    private void renderFeedback(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        String note = feedback;
+        if (note.isBlank() && view == null) note = ClientPlayNetworking.canSend(Request.ID)
+                ? "正在读取音乐状态…" : "当前服务器不支持音乐菜单";
+        if (note.isBlank()) return;
+        int y = layout.playerY() - 11;
+        YzuiTheme.label(graphics, font, Component.literal(note.replace('\n', ' ')), left() + 3, y,
+                inside() - 6, error ? YzuiTheme.warning() : YzuiTheme.textMuted(), false);
+        if (mouseX >= left() && mouseX < left() + inside() && mouseY >= y - 1 && mouseY < y + 10)
+            graphics.setTooltipForNextFrame(font, Component.literal(note), mouseX, mouseY);
+    }
+
+    private void renderRows(GuiGraphicsExtractor g, int mx, int my) {
+        if (tableHeader && !paintedRows.isEmpty()) {
+            YzuiTheme.label(g, font, Component.literal("歌曲 / 歌手"), left() + 26, listY,
+                    inside() - 100, YzuiTheme.textMuted(), false);
+        }
+        for (PaintedRow painted : paintedRows) {
+            Row row = painted.row;
+            int y = painted.y;
+            boolean hover = mx >= left() && mx < left() + inside() && my >= y && my < y + layout.rowStep();
+            if (hover) RoundedRect.fillOrSquare(g, left(), y, inside(), layout.rowStep() - 1, 6,
+                    YzuiTheme.alpha(YzuiTheme.primaryContainer(), 0.3f));
+            if (row.track == null) {
+                YzuiTheme.label(g, font, Component.literal(row.label), left() + 8, y + (layout.rowStep() - font.lineHeight) / 2,
+                        painted.textWidth - 8, YzuiTheme.text(), false);
+            } else {
+                MusicTrack song = row.track;
+                int titleX = left() + 27;
+                int titleWidth = Math.max(1, painted.textWidth - 68);
+                YzuiTheme.label(g, font, Component.literal(row.number), left() + 4, y + 8, 21, YzuiTheme.textMuted(), true);
+                YzuiTheme.label(g, font, Component.literal(song.name()), titleX, y + 3, titleWidth, YzuiTheme.text(), false);
+                YzuiTheme.label(g, font, Component.literal(song.artists()), titleX, y + 15, titleWidth, YzuiTheme.textMuted(), false);
+                YzuiTheme.label(g, font, Component.literal(MusicTrack.formatTime(song.durationMs())),
+                        left() + painted.textWidth - 38, y + 8, 36, YzuiTheme.textMuted(), true);
+            }
+            g.fill(left() + 4, y + layout.rowStep() - 1, left() + inside() - 4, y + layout.rowStep(),
+                    YzuiTheme.alpha(YzuiTheme.outlineVariant(), 0.2f));
+            if (hover && mx < left() + painted.textWidth)
+                g.setTooltipForNextFrame(font, Component.literal(row.label), mx, my);
+        }
+    }
+
+    private void renderEmpty(GuiGraphicsExtractor g) {
+        if (empty == null) return;
+        int available = footer() - empty.y;
+        int y = empty.y + Math.max(2, (available - 32) / 3);
+        YzuiTheme.label(g, font, Component.literal(empty.title), left() + 8, y, inside() - 16, YzuiTheme.text(), true);
+        if (available > 34) YzuiTheme.wrapped(g, font, Component.literal(empty.hint), left() + 16, y + 16,
+                inside() - 32, 2, YzuiTheme.textMuted());
+    }
+
+    private void cover(GuiGraphicsExtractor g, MusicTrack track, int x, int y, int size) {
+        var presentation = track == null ? null : MusicHudPresentation.forTrack(track.id());
+        var cover = presentation == null ? null : presentation.cover();
+        if (cover != null) {
+            g.blit(RenderPipelines.GUI_TEXTURED, cover.texture(), x, y, 0, 0, size, size,
+                    cover.width(), cover.height(), cover.width(), cover.height(), YzuiTheme.alpha(0xFFFFFFFF, 1f));
+        } else {
+            RoundedRect.fillOrSquare(g, x, y, size, size, 8, YzuiTheme.alpha(YzuiTheme.primaryContainer(), 0.45f));
+            Icon.NOTE.draw(g, x + (size - 16) / 2, y + (size - 16) / 2, YzuiTheme.primary());
+        }
+    }
+
+    private void renderNowPlaying(GuiGraphicsExtractor g) {
         var state = NetMusicClient.state();
         var track = state == null ? null : state.track();
-        String headline = track == null ? "暂无正在播放的歌曲" : track.name() + " · " + track.artists();
-        long position = track == null ? 0 : NetMusicClient.displayPosition();
-        String target = state != null ? state.target() : view == null ? "" : view.target();
-        String scope = target.startsWith("room:") ? "房间 #" + target.substring(5)
-                : target.equals("person") ? "个人收听" : "全服收听";
-        String status = !listening() ? "未开启" : track == null ? "空闲" : state.playing() ? "播放中" : "已暂停";
-        String timing = track == null ? "" : " · " + MusicTrack.formatTime(position) + " / " + MusicTrack.formatTime(track.durationMs());
-        YzuiTheme.label(graphics, font, Component.literal(headline), left() + 3, playY, inside() - 6, YzuiTheme.text(), false);
-        YzuiTheme.label(graphics, font, Component.literal(scope + " · " + status + timing), left() + 3, playY + 14,
-                inside() - 6, YzuiTheme.textMuted(), false);
-        int start = left() + 3;
-        int extent = inside() - 6;
-        graphics.fill(start, playY + 29, start + extent, playY + 32, YzuiTheme.alpha(YzuiTheme.textMuted(), 0.24f));
-        if (track != null) {
-            int progress = (int) (extent * Math.clamp((double) position / track.durationMs(), 0, 1));
-            if (progress > 0) graphics.fill(start, playY + 29, start + progress, playY + 32, YzuiTheme.primary());
+        int size = Math.min(96, heroHeight - 4);
+        cover(g, track, left(), playY, size);
+        int x = left() + size + 14;
+        int extent = inside() - size - 14;
+        YzuiTheme.label(g, font, Component.literal(track == null ? "准备好，听点音乐" : track.name())
+                .withStyle(ChatFormatting.BOLD), x, playY + 4, extent, YzuiTheme.text(), false);
+        YzuiTheme.label(g, font, Component.literal(track == null ? "从搜索中添加你想听的歌曲" : track.artists()),
+                x, playY + 19, extent, YzuiTheme.textMuted(), false);
+        if (heroHeight > 56) {
+            String status = !listening() ? "未开启收听" : track == null ? "等待歌曲" : state.playing() ? "播放中" : "已暂停";
+            YzuiTheme.label(g, font, Component.literal(scopeLabel() + " · " + status), x, playY + 38,
+                    extent, YzuiTheme.textMuted(), false);
         }
+        var presentation = track == null ? null : MusicHudPresentation.forTrack(track.id());
+        if (heroHeight > 76 && presentation != null && presentation.lyricsReady()) {
+            var timeline = presentation.lyrics();
+            int index = timeline.indexAt(NetMusicClient.displayPosition());
+            YzuiTheme.label(g, font, Component.literal(timeline.line(index)), x, playY + 61,
+                    extent, YzuiTheme.primary(), false);
+        }
+    }
+
+    private void renderLyrics(GuiGraphicsExtractor g) {
+        var state = NetMusicClient.state();
+        var track = state == null ? null : state.track();
+        var presentation = track == null ? null : MusicHudPresentation.forTrack(track.id());
+        if (track == null || presentation == null || !presentation.lyricsReady() || presentation.lyrics().cues().isEmpty()) {
+            String message = track == null ? "播放一首歌曲，歌词会显示在这里"
+                    : presentation == null || !presentation.lyricsReady() ? "正在加载歌词…" : "这首歌曲暂无歌词";
+            YzuiTheme.label(g, font, Component.literal(message), left() + 8,
+                    body() + Math.max(0, (footer() - body()) / 3), inside() - 16, YzuiTheme.textMuted(), true);
+            return;
+        }
+        int lyricX = left();
+        int lyricWidth = inside();
+        if (inside() > 380) {
+            int size = Math.min(138, Math.min(inside() / 3, footer() - body() - 36));
+            if (size > 40) {
+                cover(g, track, left(), body(), size);
+                YzuiTheme.label(g, font, Component.literal(track.name()), left(), body() + size + 10,
+                        size, YzuiTheme.text(), false);
+                YzuiTheme.label(g, font, Component.literal(track.artists()), left(), body() + size + 23,
+                        size, YzuiTheme.textMuted(), false);
+                lyricX += size + 28;
+                lyricWidth -= size + 28;
+            }
+        }
+        var timeline = presentation.lyrics();
+        long position = NetMusicClient.displayPosition();
+        int index = timeline.indexAt(position);
+        int step = 23;
+        int center = body() + Math.max(0, (footer() - body() - font.lineHeight) / 2);
+        long elapsed = index < 0 ? 0 : position - timeline.cues().get(index).timeMs();
+        boolean animated = !GuiAnimationController.prefersStaticVisuals();
+        float transition = lyricMotion.transition(timeline, state.target(), state.occurrence(),
+                state.seekRevision(), index, elapsed, animated);
+        int shift = Math.round(step * (1 - transition));
+        g.enableScissor(lyricX, body(), lyricX + lyricWidth, footer() - 2);
+        try {
+            for (int i = Math.max(0, index - 4); i < Math.min(timeline.cues().size(), index + 5); i++) {
+                int y = center + (i - index) * step + shift;
+                if (y < body() - font.lineHeight || y > footer()) continue;
+                if (i == index) {
+                    MusicHudRenderer.drawCue(g, font, timeline, i, position, track.durationMs(),
+                            lyricX, y, lyricWidth, 1f, animated);
+                } else {
+                    float opacity = Math.max(0.28f, 0.7f - Math.abs(i - index) * 0.14f);
+                    YzuiTheme.label(g, font, Component.literal(timeline.line(i)), lyricX, y, lyricWidth,
+                            YzuiTheme.alpha(YzuiTheme.textMuted(), opacity), false);
+                }
+            }
+        } finally { g.disableScissor(); }
+    }
+
+    private void renderPlayer(GuiGraphicsExtractor g, int mx, int my) {
+        var state = NetMusicClient.state();
+        var track = state == null ? null : state.track();
+        int x = layout.x(), y = layout.playerY();
+        g.fill(x + 12, y, x + panelWidth() - 12, y + 1, YzuiTheme.alpha(YzuiTheme.outlineVariant(), 0.55f));
+        int size = layout.playerHeight() < 58 ? 26 : 30;
+        cover(g, track, x + 12, y + 5, size);
+        int textX = x + 50, textWidth = panelWidth() / 2 - 76;
+        String name = track == null ? "暂无歌曲" : track.name();
+        YzuiTheme.label(g, font, Component.literal(name), textX, y + 7, textWidth, YzuiTheme.text(), false);
+        YzuiTheme.label(g, font, Component.literal(track == null ? "添加一首，开始收听" : track.artists()),
+                textX, y + 20, textWidth, YzuiTheme.textMuted(), false);
+        if (track != null && mx >= x + 12 && mx < textX + textWidth && my >= y + 4 && my < y + 32)
+            g.setTooltipForNextFrame(font, Component.literal(track.description()), mx, my);
+        long position = track == null ? 0 : NetMusicClient.displayPosition();
+        if (progressSlider != null) {
+            progressSlider.sync(track == null ? 0 : (double) position / track.durationMs());
+            if (progressSlider.dragging() && track != null) position = (long) (progressSlider.position() * track.durationMs());
+        }
+        if (volumeSlider != null) volumeSlider.sync(NetMusicClientConfig.volume() / 100.0);
+        int timingY = y + layout.playerHeight() - 15;
+        YzuiTheme.label(g, font, Component.literal(MusicTrack.formatTime(position)), x + 12, timingY, 38, YzuiTheme.textMuted(), true);
+        YzuiTheme.label(g, font, Component.literal(MusicTrack.formatTime(track == null ? 0 : track.durationMs())),
+                x + panelWidth() - 50, timingY, 38, YzuiTheme.textMuted(), true);
     }
 }
