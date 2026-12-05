@@ -41,10 +41,10 @@ public final class MapTileCache {
 
     /** 覆盖画布和边缘取样所需的区块范围。 */
     record Region(int minX, int minZ, int maxX, int maxZ) {
-        static Region of(MapView view) {
+        static Region of(MapView view, int padding) {
             double cos = Math.abs(Math.cos(view.angle())), sin = Math.abs(Math.sin(view.angle()));
-            double rx = (view.width() * cos + view.height() * sin) / (2 * view.scale()) + 1;
-            double rz = (view.width() * sin + view.height() * cos) / (2 * view.scale()) + 1;
+            double rx = (view.width() * cos + view.height() * sin) / (2 * view.scale()) + padding;
+            double rz = (view.width() * sin + view.height() * cos) / (2 * view.scale()) + padding;
             return new Region(chunk(view.centerX() - rx), chunk(view.centerZ() - rz),
                     chunk(view.centerX() + rx), chunk(view.centerZ() + rz));
         }

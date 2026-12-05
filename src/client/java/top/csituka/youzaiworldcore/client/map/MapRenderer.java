@@ -106,8 +106,10 @@ public final class MapRenderer {
         // 玩家坐标每刻才更新一次，取亚刻插值坐标，地形才能逐帧滑动而不是每刻跳一格。
         var position = client.player.getPosition(partial);
         MapView view = new MapView(position.x, position.z, MapSettings.zoom(), angle, size, size);
-        String dimension = MapClient.dimension(); var layer = MapClient.layer(dimension);
-        MapView displayed = MINIMAP.draw(g, view, dimension, layer, MapClient.height(layer), 4, 4, radius, opacity,
+        String dimension = MapClient.dimension();
+        var layer = MapClient.minimapLayer();
+        int terrainHeight = MapClient.height(layer);
+        MapView displayed = MINIMAP.draw(g, view, dimension, layer, terrainHeight, 4, 4, radius, opacity,
                 scale * client.getWindow().getGuiScale());
         overlay(g, displayed, dimension, 4, 4, radius, opacity, false, partial);
         YzuiTheme.borderRound(g, 3, 3, size + 2, size + 2, radius == 0 ? 0 : radius + 1,
@@ -119,12 +121,12 @@ public final class MapRenderer {
         if (MapSettings.enabled(MapSettings.Toggle.BIOME_LABEL)) {
             int cx = Math.floorDiv(client.player.getBlockX(), 16), cz = Math.floorDiv(client.player.getBlockZ(), 16);
             var tile = Math.abs((long) cx) > MapTileKey.CHUNK_LIMIT || Math.abs((long) cz) > MapTileKey.CHUNK_LIMIT ? null
-                    : MapClient.cache().get(new MapTileKey(dimension, layer, MapClient.height(layer), cx, cz));
+                    : MapClient.cache().get(new MapTileKey(dimension, layer, terrainHeight, cx, cz));
             String name = tile == null ? MapTexts.text("unknown").getString() : MapTexts.biome(tile.biome(MapTileKey.pixelIndex(client.player.getBlockX(), client.player.getBlockZ()))).getString();
             info(g, name, 7, y, size - 6, opacity); y += 11;
         }
         if (MapSettings.enabled(MapSettings.Toggle.LAYER_LABEL)) info(g, MapTexts.text("layer." + layer.name().toLowerCase(java.util.Locale.ROOT)).getString()
-                + (layer.hasHeight() ? " Y " + MapClient.height(layer) : "") + "  ×" + String.format(java.util.Locale.ROOT, "%.2g", MapSettings.zoom()), 7, y, size - 6, opacity);
+                + (layer.hasHeight() ? " Y " + terrainHeight : "") + "  ×" + String.format(java.util.Locale.ROOT, "%.2g", MapSettings.zoom()), 7, y, size - 6, opacity);
         g.pose().popMatrix();
     }
 

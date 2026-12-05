@@ -57,10 +57,9 @@ public final class MapRaster {
                 ? tile.biomeColor(pixel) : terrain(tile, neighbors, pixel, x, z, localX, localZ);
         if (cave) {
             double dx = blockX - (chunkX << 4), dz = blockZ - (chunkZ << 4);
-            double edge = Math.min(Math.min(dx, 16 - dx), Math.min(dz, 16 - dz));
-            if (edge < outline && underground(tile, position)) {
+            if (Math.min(Math.min(dx, 16 - dx), Math.min(dz, 16 - dz)) < outline
+                    && underground(position) && exposedEdge(chunkX, chunkZ, dx, dz, outline))
                 color = outline(color);
-            }
         }
         return color;
     }
@@ -81,15 +80,26 @@ public final class MapRaster {
         return MapSampler.shade(color, shade);
     }
 
-    private boolean underground(MapTile tile, long position) {
+    // 仅在地下区域与外部相接的边上绘制，两块地下瓦片之间不描线。
+    private boolean exposedEdge(int chunkX, int chunkZ, double x, double z, double width) {
+        return (x < width && !underground(MapTileCache.position(chunkX - 1, chunkZ)))
+                || (16 - x < width && !underground(MapTileCache.position(chunkX + 1, chunkZ)))
+                || (z < width && !underground(MapTileCache.position(chunkX, chunkZ - 1)))
+                || (16 - z < width && !underground(MapTileCache.position(chunkX, chunkZ + 1)));
+    }
+
+    private boolean underground(long position) {
         if (underground.containsKey(position)) return underground.get(position);
+        var tile = tiles.get(position);
         var above = surface.get(position);
         boolean found = false;
-        for (int pixel = 0; pixel < MapTile.PIXELS; pixel++) {
-            int y = tile.heights()[pixel];
-            if (y != MapTile.VOID_HEIGHT && (above == null || above.heights()[pixel] > y)) {
-                found = true;
-                break;
+        if (tile != null) {
+            for (int pixel = 0; pixel < MapTile.PIXELS; pixel++) {
+                int y = tile.heights()[pixel];
+                if (y != MapTile.VOID_HEIGHT && (above == null || above.heights()[pixel] > y)) {
+                    found = true;
+                    break;
+                }
             }
         }
         underground.put(position, found);

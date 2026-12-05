@@ -281,11 +281,20 @@ public final class MapClient {
         return level == null ? "minecraft:overworld" : level.dimension().identifier().toString();
     }
 
-    /** 自动模式在头顶上方累计超过四格有效遮挡时切换洞穴。 */
+    /** 全屏地图保留浏览时选择的图层。 */
     public static MapLayer layer(String dimension) {
-        MapLayer selected = MapSettings.layer();
-        if (selected != MapLayer.AUTO)
-            return selected;
+        var selected = MapSettings.layer();
+        return selected == MapLayer.AUTO ? automaticLayer(dimension) : selected;
+    }
+
+    /** 小地图在地表模式下仍随玩家进出洞穴；显式洞穴、固定高度和顶层沿用设置。 */
+    public static MapLayer minimapLayer() {
+        var selected = MapSettings.layer();
+        return selected == MapLayer.AUTO || selected == MapLayer.SURFACE ? automaticLayer(dimension()) : selected;
+    }
+
+    /** 头顶上方累计超过四格有效遮挡时切换洞穴。 */
+    private static MapLayer automaticLayer(String dimension) {
         var player = Minecraft.getInstance().player;
         if (level == null || player == null || !dimension().equals(dimension))
             return MapLayer.SURFACE;
@@ -412,7 +421,7 @@ public final class MapClient {
             request = map.subscription();
         } else {
             double radius = MapRenderer.designSize() / MapSettings.zoom() * 0.75;
-            var layer = layer(dimension());
+            var layer = minimapLayer();
             request = viewRequest(dimension(), layer, height(layer),
                     client.player.getX() - radius, client.player.getZ() - radius,
                     client.player.getX() + radius, client.player.getZ() + radius);
@@ -441,7 +450,7 @@ public final class MapClient {
     }
 
     private static void sample(Minecraft client) {
-        MapLayer layer = layer(dimension());
+        MapLayer layer = minimapLayer();
         int height = height(layer);
         if (client.gui.screen() instanceof YzWorldMapScreen map) {
             var view = map.subscription();

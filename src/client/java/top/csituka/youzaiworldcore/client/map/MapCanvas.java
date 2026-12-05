@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
  * 每帧按当前视口投影旧纹理，保持地形、标记和命中对齐，不让后台纹理更新带动玩家标记回跳。
  */
 public final class MapCanvas implements AutoCloseable {
+    private static final int MAX_CAVE_OUTLINE = 4;
     private static final ExecutorService RASTER = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().daemon().name("yzwc-map-raster").factory());
     private static int sequence;
@@ -86,7 +87,8 @@ public final class MapCanvas implements AutoCloseable {
         var source = interactive ? padded(view) : view;
         if (interactive && displayed != null && covers(displayed.view, view))
             source = displayed.view;
-        var region = MapTileCache.Region.of(source);
+        // 描边需要知道纹理边缘之外是否还有相邻的地下瓦片。
+        var region = MapTileCache.Region.of(source, cave ? MAX_CAVE_OUTLINE : 1);
         cache.load(dimension, layer, height, region, cave && terrain);
         long revision = terrain ? cache.revision(dimension, layer, height, region) : 0;
         if (cave && terrain) revision = Math.max(revision, cache.revision(dimension, MapLayer.SURFACE, 0, region));
@@ -112,7 +114,7 @@ public final class MapCanvas implements AutoCloseable {
                     double cos = Math.cos(sample.angle()), sin = Math.sin(sample.angle());
                     double stepX = sample.width() / (tw * sample.scale());
                     double stepZ = sample.height() / (th * sample.scale());
-                    double outline = Math.clamp(Math.max(stepX, stepZ), 0.5, 4);
+                    double outline = Math.clamp(Math.max(stepX, stepZ), 0.5, MAX_CAVE_OUTLINE);
                     int offset = 0;
                     for (int py = 0; py < th && epoch == ticket; py++) {
                         double dz = (py + 0.5 - th / 2.0) * stepZ;
