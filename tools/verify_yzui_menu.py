@@ -253,6 +253,21 @@ public class LocalPlayer {
     public static class Connection {public String command;public void sendCommand(String s){command=s;}}
 }
 """)
+stub("net.minecraft.client.Options", "public class Options {}")
+stub("net.minecraft.client.gui.screens.options.controls.KeyBindsScreen", """
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+public class KeyBindsScreen extends Screen {
+    public final Screen parent;
+    public final Options options;
+    public KeyBindsScreen(Screen parent, Options options) {
+        super(Component.translatable("controls.keybinds.title"));
+        this.parent = parent;
+        this.options = options;
+    }
+}
+""")
 stub("net.minecraft.client.Minecraft", """
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
@@ -263,6 +278,7 @@ public class Minecraft {
     public Object connection=new Object();
     public Object getConnection(){return connection;}
     public final Font font=new Font();
+    public final Options options=new Options();
     public LocalPlayer player=new LocalPlayer();
     public Level level=new Level();
     public final Gui gui=new Gui();
@@ -306,6 +322,13 @@ stub(P + ".YouzaiworldCore", """public class YouzaiworldCore {public static fina
 stub(P + ".util.DebugLogger", """public final class DebugLogger { public static final int LEVEL_OFF=0,LEVEL_BASIC=1,LEVEL_DETAILED=2,LEVEL_DEBUG=3; public static final DebugLogger SERVER=new DebugLogger(),CLIENT=new DebugLogger(); private boolean developer; private int level; public void configure(boolean d,int l){developer=d;level=l;} public boolean isDevModeEnabled(){return developer;} public int getLogLevel(){return level;} public static boolean isEnabled(int l){return false;} public static boolean isEnabled(){return false;} public static DebugLogger bootstrap(){return CLIENT;} public static DebugLogger forFile(java.nio.file.Path p){return SERVER;} public ModuleLogger module(String m){return new ModuleLogger();} public static void notice(String m,String s,Object...a){} public static void warn(String m,String s,Object...a){} public static void error(String m,String s,Object...a){} public static void exception(String m,String s,Object...a){} public static void exceptionSummary(String m,String s,Object...a){} public static void info(String m,String s,Object...a){} public static void stateChange(String m,String s,Object...a){} public static void debug(String m,String s,Object...a){} public static void branch(String m,String s,Object...a){} public static void debugStateChange(String m,String s,Object...a){} public static void trace(String m,String s,Object...a){} public static void entering(String m,String s,Object...a){} public static void exiting(String m,String s,Object...a){} public static void traceBranch(String m,String s,Object...a){} public static void traceStateChange(String m,String s,Object...a){} public static final class ModuleLogger { public void notice(String s,Object...a){} public void info(String s,Object...a){} public void debug(String s,Object...a){} public void trace(String s,Object...a){} public void warn(String s,Object...a){} public void error(String s,Object...a){} public boolean isInfoEnabled(){return false;} public boolean isDebugEnabled(){return false;} public boolean isTraceEnabled(){return false;} } }""")
 stub(P + ".network.AttributeUpgradePayload", """public record AttributeUpgradePayload(String key, long requestId) {}""")
 stub(P + ".network.AttributeUpgradeResultPayload", "public record AttributeUpgradeResultPayload(long requestId,boolean success) {}")
+stub(C + ".screen.PermissionEditorScreen", """
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+public class PermissionEditorScreen extends Screen {
+    public PermissionEditorScreen(Screen parent){super(Component.empty());}
+}
+""")
 stub(C + ".screen.PetScreen", "public class PetScreen extends net.minecraft.client.gui.screens.Screen {public PetScreen(net.minecraft.client.gui.screens.Screen p){super(net.minecraft.network.chat.Component.empty());}}")
 stub(P + ".dimensionalinventories.WorldPoolTeleportPayload", """public record WorldPoolTeleportPayload(String poolId) {}""")
 stub(P + ".network.WorldPoolMenuRequestPayload", """
@@ -324,7 +347,7 @@ stub(P + ".network.AdminMenuRequestPayload", """
 public record AdminMenuRequestPayload(java.util.UUID requestId, Action action) {
     public static final Object ID = new Object();
     public enum Action {
-        STATUS, OPEN, MAIL_COMPOSE, MAIL_SENT, WORLD_POOLS, TELEPORT_ANCHORS, AFK_PLAYERS, LOGIN_COOLDOWN, EVENTS, BACKUPS, RELOAD;
+        STATUS, OPEN, MAIL_COMPOSE, MAIL_SENT, WORLD_POOLS, TELEPORT_ANCHORS, AFK_PLAYERS, LOGIN_COOLDOWN, EVENTS, BACKUPS, RELOAD, PERMISSIONS;
         public int bit(){return 1 << ordinal();}
     }
 }
@@ -1040,7 +1063,7 @@ public class MenuChecks {
         numbers.onClick(null, true);
         check(ClientPlayNetworking.last == write, "同一开关请求重复发送");
         menu.setup(320, 180);
-        widgets(menu.registered.subList(0, 6), 320, MenuLayout.CONTENT_TOP, new MenuLayout(320, 180).contentBottom());
+        widgets(menu.registered.subList(0, 7), 320, MenuLayout.CONTENT_TOP, new MenuLayout(320, 180).contentBottom());
         numbers = (CheckboxButton) menu.registered.get(3);
         check(ClientPlayNetworking.last == write && !numbers.active, "窗口重排丢失在途请求");
         menu.applyPlayerSettings(new PlayerSettingsStatePayload(write.requestId(), true, true));
@@ -1066,6 +1089,17 @@ public class MenuChecks {
         page.updateButtons(menu.registered);
         check(chat.rescales == 1 && !((CheckboxButton) menu.registered.get(0)).isChecked(), "切换配色未重绘聊天");
         check(!Configurator.TOGGLE && !((CheckboxButton) menu.registered.get(1)).isChecked(), "物品高亮未读写本机配置");
+        var keyBindings = menu.registered.stream()
+                .filter(button -> button.getMessage().getString().equals("controls.keybinds.title"))
+                .findFirst().orElseThrow();
+        check(keyBindings.active, "缺少服务端设置通道时仍应能配置本机按键");
+        var client = Minecraft.getInstance();
+        var previous = client.gui.screen;
+        keyBindings.onClick(null, true);
+        check(client.gui.screen instanceof net.minecraft.client.gui.screens.options.controls.KeyBindsScreen keys
+                && keys.parent == menu && keys.options == client.options, "按键绑定未复用当前选项或未返回设置菜单");
+        check(ClientPlayNetworking.last == doorWrite, "打开按键绑定发出了服务端请求");
+        client.gui.setScreen(previous);
         ClientPlayNetworking.supported = true;
     }
     static Optional<AbstractWidget> menuEntry(Menu menu, String id) {
@@ -1277,7 +1311,7 @@ def check_navigation():
     names.append("management")
     admin_menu = (CLIENT / "screen/element/AdminMenuElements.java").read_text(encoding="utf-8")
     admin_names = set(re.findall(r'"([a-z_]+)", MenuIcon\.', admin_menu))
-    assert len(admin_names) == 12, admin_names
+    assert len(admin_names) == 13, admin_names
     world_menu = (CLIENT / "screen/element/SwitchWorldMenuElements.java").read_text(encoding="utf-8")
     worlds = re.findall(r'new Destination\("([^"]+)"', world_menu)
     assert len(worlds) == 7 and not {"overworld", "the_nether", "the_end"}.intersection(worlds), worlds

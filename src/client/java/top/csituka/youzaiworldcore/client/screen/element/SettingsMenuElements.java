@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.chat.ChatStyleMode;
@@ -81,11 +82,12 @@ public class SettingsMenuElements implements MenuElementGroup {
         var client = Minecraft.getInstance();
         var layout = new MenuLayout(screenWidth, screenHeight);
         int gap = 6;
-        int rowHeight = Math.max(1, Math.min(30, (layout.contentHeight() - gap * 2) / 3));
+        int rows = 4;
+        int rowHeight = Math.max(1, Math.min(30, (layout.contentHeight() - gap * (rows - 1)) / rows));
         int left = layout.left(440);
         int columnWidth = (layout.contentWidth(440) - gap) / 2;
         int right = left + columnWidth + gap;
-        int top = layout.centeredTop(rowHeight * 3 + gap * 2);
+        int top = layout.centeredTop(rowHeight * rows + gap * (rows - 1));
         int middle = top + rowHeight + gap;
         int bottom = middle + rowHeight + gap;
 
@@ -109,7 +111,10 @@ public class SettingsMenuElements implements MenuElementGroup {
                         () -> client.gui.setScreen(new YouzaiWorldCoreSettingsScreen(screen))),
                 new TransparentButton(right, bottom, columnWidth, rowHeight,
                         Component.translatable("screen.youzaiworldcore.appearance.title"),
-                        () -> client.gui.setScreen(new YzuiAppearanceScreen(screen))));
+                        () -> client.gui.setScreen(new YzuiAppearanceScreen(screen))),
+                new TransparentButton(left, bottom + rowHeight + gap, columnWidth * 2 + gap, rowHeight,
+                        Component.translatable("controls.keybinds.title"),
+                        () -> client.gui.setScreen(new KeyBindsScreen(screen, client.options))));
         for (AbstractWidget button : buttons) {
             button.setAlpha(alpha);
         }
