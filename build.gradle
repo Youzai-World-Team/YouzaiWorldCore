@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -79,6 +79,16 @@ repositories {
             includeGroupAndSubgroups('com.geckolib')
         }
     }
+
+    // JEI 和 Mezz 配置库的官方 Maven；限定组，避免影响其它依赖解析。
+    maven {
+        name = 'Mezz'
+        url = 'https://maven.blamejared.com/'
+        content {
+            includeGroup('mezz.jei')
+            includeGroup('net.mezzdev.config')
+        }
+    }
 }
 
 dependencies {
@@ -99,9 +109,9 @@ dependencies {
     include(implementation("org.xerial:sqlite-jdbc:${project.sqlite_jdbc_version}"))
 
     // 本机音乐二维码与 MP3、FLAC 解码，供客户端源集使用并内嵌到模组。
-    include(clientImplementation("com.google.zxing:core:3.5.4"))
-    include(clientImplementation("javazoom:jlayer:1.0.1"))
-    include(clientImplementation("org.jflac:jflac-codec:1.5.2"))
+    include(clientImplementation("com.google.zxing:core:${project.zxing_version}"))
+    include(clientImplementation("javazoom:jlayer:${project.jlayer_version}"))
+    include(clientImplementation("org.jflac:jflac-codec:${project.jflac_version}"))
 
     // Placeholder API
     implementation "eu.pb4:placeholder-api:${project.placeholder_version}"
@@ -122,7 +132,7 @@ dependencies {
     implementation "eu.pb4:trinkets:${project.trinkets_version}"
 
     // GeckoLib（老吴对峙态猫模型/动画）
-    // 文档写的是 modImplementation，但 Loom 1.16.3 已移除 mod* 配置（26.x 起不再需要重映射），
+    // 26.x 起不再需要重映射，Loom 1.19 使用常规 implementation 配置，
     // 故与本文件其它 mod 依赖一致用 implementation。
     implementation "com.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}"
 
@@ -130,6 +140,19 @@ dependencies {
     // 运行时玩家需自行安装 Jade，未安装时 YzuiJadeStyleManager 短路跳过。
     // 若该版本号在 Modrinth Maven 解析失败，可用版本 ID 替代：maven.modrinth:jade:71CTWqdE）
     compileOnly "maven.modrinth:jade:${project.jade_version}"
+
+    // JEI 为两端必装依赖。发行 JAR 已包含 common/lib/gui，关闭传递依赖避免
+    // 再加载同一套 JEI 类或引入其开发时旧版 Fabric API。
+    implementation("mezz.jei:jei-${project.minecraft_version}-fabric:${project.jei_version}") {
+        transitive = false
+    }
+    implementation("net.mezzdev.config:mezz_config-${project.minecraft_version}-fabric:${project.mezz_config_version}") {
+        transitive = false
+    }
+    // 配置界面仅声明为客户端依赖，服务端不要求安装；兼容 Mixin 使用 Pseudo。
+    clientImplementation("net.mezzdev.config:mezz_config_gui-${project.minecraft_version}-fabric:${project.mezz_config_gui_version}") {
+        transitive = false
+    }
 }
 
 processResources {
@@ -143,7 +166,10 @@ processResources {
             "placeholder_version" : project.placeholder_version,
             "modmenu_version" : project.modmenu_version,
             "moogs_structures_min_version" : project.moogs_structures_min_version,
-            "geckolib_version" : project.geckolib_version
+            "geckolib_version" : project.geckolib_version,
+            "jei_version" : project.jei_version,
+            "mezz_config_version" : project.mezz_config_version,
+            "mezz_config_gui_min_version" : project.mezz_config_gui_min_version
     ]
     inputs.properties(expandProperties)
     filteringCharset = "UTF-8"

@@ -76,14 +76,17 @@
     "modmenu": ">=${modmenu_version}",
     "moogs_structures": ">=${moogs_structures_min_version}",
     "trinkets_updated": ">=${trinkets_version} <4.3",
-    "geckolib": ">=${geckolib_version}"
+    "geckolib": ">=${geckolib_version}",
+    "jei": ">=${jei_version} <32",
+    "mezz_config": ">=${mezz_config_version} <1"
   },
   "suggests": {
     "luckperms": "*",
     "advancementplaques": "*",
     "enchdesc": "*",
     "sophisticatedbackpacks": "*",
-    "jade": "*"
+    "jade": "*",
+    "mezz_config_gui": ">=${mezz_config_gui_min_version} <0.7"
   },
   "custom": {
     "modmenu": {

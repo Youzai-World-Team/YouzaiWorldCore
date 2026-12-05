@@ -36,26 +36,28 @@
 |------|------|------------|
 | Minecraft | **26.3** | `gradle.properties: minecraft_version` |
 | Java | **25**（`targetJavaVersion = 25`，Mixin `compatibilityLevel: JAVA_25`） | 编译与运行均需 JDK 25+ |
-| Gradle | **9.8.2**（wrapper） | `gradle/wrapper/gradle-wrapper.properties` |
-| Fabric Loom | **1.19-SNAPSHOT** | 构建插件，启用 `splitEnvironmentSourceSets()` |
+| Gradle | **9.9.3**（wrapper） | `gradle/wrapper/gradle-wrapper.properties` |
+| Fabric Loom | **1.19.7** | 构建插件，启用 `splitEnvironmentSourceSets()` |
 | Fabric Loader | 0.20.1 | — |
-| Fabric API | 0.165.2+26.3 | 事件 / 网络 / 命令 / 生物群系修改 |
+| Fabric API | 0.169.0+26.3 | 事件 / 网络 / 命令 / 生物群系修改 |
 | Placeholder API (eu.pb4) | 3.2.0+26.3 | 文本占位符（硬依赖） |
 | Trinkets (eu.pb4) | 4.2.1+26.3（模组 ID `trinkets_updated`） | 饰品槽（硬依赖） |
 | GeckoLib | 5.5.7+ | 实体动画与模型渲染（硬依赖，老吴贴贴 Geo 模型等） |
-| Moog's Structure Lib | 3.4.2-fabric-26.3（Modrinth Maven） | 结构注入相关（硬依赖） |
-| ModMenu | 21.0.0 | `compileOnly`，配置入口（硬依赖声明） |
-| Fabric Permissions API | 0.6.1 | `include(implementation(...))`，已内置打包 |
+| Moog's Structure Lib | 4.1.0-fabric-26.3（Modrinth Maven） | 结构注入相关（硬依赖） |
+| ModMenu | 21.0.2 | `compileOnly`，配置入口（硬依赖声明） |
+| Fabric Permissions API | 0.7.2 | `include(implementation(...))`，已内置打包 |
+| JEI / MezzConfig | 31.25.0.136 / 0.7.1 | 两端必装，JEI 游戏内 YZUI 适配 |
+| MezzConfig GUI | mc26.3-0.6.6 | 开发客户端依赖，发行可选 |
 | LuckPerms API | 5.5 | `compileOnly`，运行时可选，缺失时回退原版 OP 等级 |
 | Gson | 随 MC 提供 | 非地图模块 JSON 配置持久化 |
-| SQLite JDBC | 3.53.4.0（内置打包） | YZMAP 配置与数据持久化 |
+| SQLite JDBC | 3.54.1.0（内置打包） | YZMAP 配置与数据持久化 |
 | SLF4J | 随 MC 提供 | 日志底座（经 `DebugLogger` 包装） |
 
-模组版本：`mod_version = 1.20.5-indev`，`maven_group = top.csituka`，`archives_base_name = YouzaiWorldCore`。
+模组版本：`mod_version = 5.15.10-indev`，`maven_group = top.csituka`，`archives_base_name = YouzaiWorldCore`。
 
-**`fabric.mod.json` 依赖声明**：`depends`（缺失则加载器拒绝启动，共 7 项）— `fabric-api`（>=0.165.2+26.3）、`minecraft`、`placeholder-api`（>=3.2.0）、`modmenu`（>=21.0.0）、`moogs_structures`（>=3.4.2）、`trinkets_updated`（精确匹配 4.2.1+26.3）、`geckolib`（>=5.5.7）；`suggests`（可缺失，4 项）— `luckperms`、`advancementplaques`、`EnchantmentDescriptions`、`sophisticatedbackpacks`。
+**`fabric.mod.json` 依赖声明**：`depends` 包含加载器/Java/Minecraft，以及 `fabric-api`、`placeholder-api`、`modmenu`、`moogs_structures`、`trinkets_updated`、`geckolib`、`jei`、`mezz_config`。JEI 与 MezzConfig 按用户要求为两端必装，最低版本分别为 31.25.0.136 / 0.7.1；MezzConfig GUI 为可选客户端配置入口。所有版本范围从 `gradle.properties` 展开；可选模组见 `suggests`。
 
-**Maven 仓库**：mavenCentral、mavenLocal、`maven.nucleoid.xyz`（eu.pb4）、`maven.lucko.me`（LuckPerms）、`maven.terraformersmc.com`（ModMenu）、`api.modrinth.com/maven`（Moog's Structure Lib）；插件仓库额外含 `maven.fabricmc.net` 与 SpongePowered。
+**Maven 仓库**：mavenCentral、mavenLocal、`maven.nucleoid.xyz`（eu.pb4）、`maven.lucko.me`（LuckPerms）、`maven.terraformersmc.com`（ModMenu）、`api.modrinth.com/maven`（Moog's Structure Lib）；JEI/Mezz 使用 `maven.blamejared.com`；插件仓库额外含 `maven.fabricmc.net` 与 SpongePowered。
 
 ---
 
@@ -66,7 +68,7 @@
 ```
 YouzaiWorldCore/
 ├── build.gradle / settings.gradle / gradle.properties   # 构建脚本与版本变量（改版本号只改 gradle.properties）
-├── gradlew / gradlew.bat / gradle/wrapper/              # Gradle Wrapper 9.8.2
+├── gradlew / gradlew.bat / gradle/wrapper/              # Gradle Wrapper 9.9.3
 ├── .github/workflows/build.yml                          # CI：JDK 25 + ./gradlew jar，上传 build/libs
 ├── README.md / README.EN.md                             # 面向用户的完整功能文档（含指令树、权限表、数据包表）
 ├── DESIGN.md                                            # 菜单草稿设计 + 固定的 AI 提示词
@@ -424,7 +426,7 @@ YouzaiworldCore.onInitialize()
 - **不要凭旧版本 API 记忆写代码**：26.x 与 1.21.x 差异极大，26.x 各小版本之间也有破坏性变更。用 `Identifier` 而非 `ResourceLocation`；不确定的签名一律先 `javap` 核对（[§5.3](#53-反编译原版-jar)）。
 - **新增 Mixin 忘记登记 JSON** 是最常见的"改了没反应"原因。
 - **多语言必须同步**：`assets/youzaiworldcore/lang/` 下 10 个文件当前每个均为 738 行 / 736 个键，新增语言键需要 10 个文件全部补齐，否则部分语言下显示原始键名。
-- **硬依赖不可缺**：`fabric-api`、`minecraft`、`placeholder-api`、`modmenu`、`moogs_structures`、`trinkets_updated`、`geckolib` 共 7 项在 `fabric.mod.json` 中声明为 `depends`，缺失会导致加载器直接拒绝启动；LuckPerms、AdvancementPlaques、EnchantmentDescriptions、Sophisticated Backpacks 是 `suggests`，可缺失。
+- **硬依赖不可缺**：版本范围以 `fabric.mod.json` 为准；JEI 与 MezzConfig 新增为两端必装，MezzConfig GUI 可缺失。JEI Mixin 仅登记在客户端配置，可选 GUI 使用 `@Pseudo`；详见 `docs/YZUI_JEI.md` 和 `docs/DEPENDENCIES_2026_12_06.md`。
 - **物品模型自检**：客户端启动时 `ItemModelDefinitionValidator` 会校验物品模型定义文件是否存在，新增物品若日志报缺失，需补 `assets/youzaiworldcore/items/<id>.json`。
 - **`src/main` 中禁止 client 类**：误引用会在服务端运行时抛 `NoClassDefFoundError`，且开发期客户端运行不报错，很难发现。
 - **`@SuppressWarnings("null")`** 是既有约定而非疏漏，新类可沿用；但请勿用它掩盖真实的空指针风险。

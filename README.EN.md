@@ -1043,28 +1043,33 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 
 ---
 
+JEI ingredient lists, bookmarks, lookup history, recipes, search completions and optional configuration screens follow the current in-game YZUI appearance. Backpack upgrades retain JEI exclusion areas. See [JEI YZUI](docs/YZUI_JEI.md) for installation and acceptance checks.
+
 ## 🔧 Tech Stack & Dependencies
 
 | Dependency             | Version                                | Purpose                                                         |
 | ---------------------- | -------------------------------------- | --------------------------------------------------------------- |
 | Minecraft              | 26.3                                   | Engine                                                          |
 | Fabric Loader          | 0.20.1                                 | Mod loader                                                      |
-| Fabric API             | 0.166.2+26.3                           | Standard API                                                    |
-| ModMenu                | 21.0.1                                 | Mod menu integration                                            |
+| Fabric API             | 0.169.0+26.3                           | Standard API                                                    |
+| ModMenu                | 21.0.2                                 | Mod menu integration                                            |
 | Placeholder API        | 3.2.0+26.3                             | Text placeholders                                               |
 | Trinkets               | >=4.2.1+26.3, <4.3 (`trinkets_updated`) | Trinket slots (verified against 4.2.1+26.3; hard dependency)    |
 | GeckoLib               | 5.5.7+                                 | Entity animation & model rendering (hard dependency)            |
-| Moog's Structure Lib   | 3.4.2-fabric-26.3                       | Declared dependency (referenced by village structure injection) |
+| Moog's Structure Lib   | 4.1.0-fabric-26.3                       | Declared dependency (referenced by village structure injection) |
 | Jade                   | 26.3.5+fabric (optional)                | YZUI theme integration                                          |
-| Fabric Permissions API | 0.7.0 (bundled)                        | Cross-mod permission API                                        |
+| Fabric Permissions API | 0.7.2 (bundled)                        | Cross-mod permission API                                        |
 | Reflect / unchecked    | 1.6.4 / 1.9.2 (bundled)                | Startup entrypoint tracing and reflection support                |
 | SQLite JDBC            | 3.54.1.0 (bundled)                     | Map persistence and native drivers                              |
 | ASM / ASM Tree         | 9.11.1 (compile only)                  | Startup bytecode transformation; Loader supplies the runtime     |
 | LuckPerms              | 5.5 (suggested runtime)                | Advanced permission control                                     |
+| JEI / MezzConfig | 31.25.0.136 / 0.7.1 (required on both sides) | Recipes, ingredient lists and in-game YZUI styling |
+| MezzConfig GUI | mc26.3-0.6.6 (optional client GUI) | JEI configuration screens and themed controls |
+| ZXing / JLayer / jFLAC | 3.5.4 / 1.0.1 / 1.5.2 (bundled) | Local music QR codes and audio decoding |
 
-**Build Requirements**: JDK 25+ · Gradle 9.8.2 (Fabric Loom 1.19-SNAPSHOT) · Mod version in `gradle.properties`. Minecraft support is limited to the 26.3 series; 26.4 requires another API review.
+**Build Requirements**: JDK 25+ · Gradle 9.9.3 (Fabric Loom 1.19.7) · Mod version in `gradle.properties`. Minecraft support is limited to the 26.3 series; 26.4 requires another API review.
 
-Compatibility fixes and verification commands: [Minecraft 26.3 compatibility notes](docs/COMPATIBILITY_26_3.md). Published versions were checked on 2026-11-21. The optional backpack bridge also passed checks against the Fabric continuation releases Backpacks 3.24.1.3 / Core 1.2.10.4; their files in `run/mods` have been replaced.
+Compatibility fixes and verification commands: [Minecraft 26.3 compatibility notes](docs/COMPATIBILITY_26_3.md). Versions were checked on 2026-12-06; see the [dependency update record](docs/DEPENDENCIES_2026_12_06.md) for versions and sources. The optional backpack bridge also passed checks against the Fabric continuation releases Backpacks 3.24.1.3 / Core 1.2.10.4; their files in `run/mods` have been replaced.
 
 **Build & CI/CD**: GitHub Actions workflow (`.github/workflows/build.yml`) auto-builds on Ubuntu / Windows / macOS with JDK 25, with automatic Linux artifact upload.
 

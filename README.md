@@ -1068,28 +1068,33 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 
 ---
 
+JEI 的游戏内物品列表、书签、历史、配方页、搜索补全与可选配置界面随 YZUI 外观切换；背包升级页签沿用 JEI 的排除区域。安装要求与验收清单见 [JEI YZUI](docs/YZUI_JEI.md)。
+
 ## 🔧 技术栈与依赖
 
 | 依赖                   | 版本                                    | 用途                                   |
 | ---------------------- | --------------------------------------- | -------------------------------------- |
 | Minecraft              | 26.3                                    | 基础引擎                               |
 | Fabric Loader          | 0.20.1                                  | 模组加载器                             |
-| Fabric API             | 0.166.2+26.3                            | Fabric 标准 API                        |
-| ModMenu                | 21.0.1                                  | 模组菜单集成                           |
+| Fabric API             | 0.169.0+26.3                            | Fabric 标准 API                        |
+| ModMenu                | 21.0.2                                  | 模组菜单集成                           |
 | Placeholder API        | 3.2.0+26.3                              | 文本占位符                             |
 | Trinkets               | >=4.2.1+26.3、<4.3（`trinkets_updated`） | 饰品槽系统（已核验 4.2.1+26.3，硬依赖） |
 | GeckoLib               | 5.5.7+                                  | 实体动画与模型渲染（硬依赖）           |
-| Moog's Structure Lib   | 3.4.2-fabric-26.3                        | 声明依赖（村庄结构注入所引用）         |
+| Moog's Structure Lib   | 4.1.0-fabric-26.3                        | 声明依赖（村庄结构注入所引用）         |
 | Jade                   | 26.3.5+fabric（可选）                    | YZUI 主题集成                          |
-| Fabric Permissions API | 0.7.0（内置）                           | 跨模组权限 API                         |
+| Fabric Permissions API | 0.7.2（内置）                           | 跨模组权限 API                         |
 | Reflect / unchecked    | 1.6.4 / 1.9.2（内置）                   | 启动入口点追踪与反射支持               |
 | SQLite JDBC            | 3.54.1.0（内置）                        | 地图持久化与各平台原生驱动             |
 | ASM / ASM Tree         | 9.11.1（仅编译）                        | 启动字节码转换，运行时由 Loader 提供    |
 | LuckPerms              | 5.5（建议运行时）                       | 高级权限控制                           |
+| JEI / MezzConfig | 31.25.0.136 / 0.7.1（两端必装） | 配方与物品列表，游戏内 YZUI 主题 |
+| MezzConfig GUI | mc26.3-0.6.6（客户端可选） | JEI 配置界面与主题控件 |
+| ZXing / JLayer / jFLAC | 3.5.4 / 1.0.1 / 1.5.2（内置） | 本机音乐二维码及音频解码 |
 
-**构建要求**：JDK 25+ · Gradle 9.8.2（Fabric Loom 1.19-SNAPSHOT）· 模组版本见 `gradle.properties`。加载范围为 Minecraft 26.3 系列；26.4 需重新核验接口。
+**构建要求**：JDK 25+ · Gradle 9.9.3（Fabric Loom 1.19.7）· 模组版本见 `gradle.properties`。加载范围为 Minecraft 26.3 系列；26.4 需重新核验接口。
 
-26.3 的兼容修复与验证命令见 [兼容说明](docs/COMPATIBILITY_26_3.md)。2026-11-21 已核对最新发布版本；精妙背包的可选桥接另已通过 Fabric 维护分支 Backpacks 3.24.1.3 / Core 1.2.10.4 验证，开发目录 `run/mods` 已同步替换。
+26.3 的兼容修复与验证命令见 [兼容说明](docs/COMPATIBILITY_26_3.md)。2026-12-06 的版本核对、更新范围与来源见 [依赖更新记录](docs/DEPENDENCIES_2026_12_06.md)；精妙背包的可选桥接另已通过 Fabric 维护分支 Backpacks 3.24.1.3 / Core 1.2.10.4 验证，开发目录 `run/mods` 已同步替换。
 
 **构建与 CI/CD**：GitHub Actions 工作流（`.github/workflows/build.yml`）在 Ubuntu / Windows / macOS 三平台使用 JDK 25 自动构建，Linux 构建产物自动上传。
 
@@ -1156,7 +1161,7 @@ src/                                       # 452 个 Java 源文件（main 273 /
 └── main/resources/
     ├── assets/youzaiworldcore/           # 纹理、模型、语言文件（10 种语言 × 889 键）、音效（4 个 .ogg：cloud_genshin + laowu2/qiliang/zhanhou）、画作纹理（12 张 Meme 画作）
     ├── data/                             # 成就（31 个）、配方（20 个）、战利品表（方块 6 + 箱子 4）、维度（login_hall）、结构（9 个，含 5 种村庄变体 + 3 遗迹 + cloud_genshin_ruins）、结构集、模板池、附魔（12 个 JSON）、新手教程函数（19 个）、jukebox_song（1 个）、trinkets 饰品槽
-    └── fabric.mod.json                   # 模组元数据（声明 fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib 为硬依赖）
+    └── fabric.mod.json                   # 模组元数据（声明 fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib / jei / mezz_config 为硬依赖）
 
 .github/workflows/
 └── build.yml                             # CI/CD 构建工作流
