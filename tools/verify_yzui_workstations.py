@@ -59,7 +59,9 @@ def validate_arguments(arguments, expected, ancestors, description):
     for argument in arguments.split(","):
         argument = argument.strip()
         coerce = argument.startswith("@Coerce ")
-        kind = re.sub(r"<[^>]+>", "", argument.removeprefix("@Coerce ").rsplit(" ", 1)[0])
+        # 类型使用的空值注解不进入 JVM 描述符；@Coerce 仍需单独核验。
+        type_argument = re.sub(r"@(?:NonNull|Nullable)\s+", "", argument.removeprefix("@Coerce "))
+        kind = re.sub(r"<[^>]+>", "", type_argument.rsplit(" ", 1)[0])
         actual.append((kind, coerce))
     assert len(actual) == len(expected), f"包装参数数量不符：{description}"
     for index, ((kind, coerce), wanted) in enumerate(zip(actual, expected)):
@@ -140,7 +142,8 @@ def check_mixins(javap, jar):
 
 
 def check_screens(native, jar):
-    route = source("mixin/client/YzuContainerScreenSwitchMixin.java")
+    # 路由构造调用可分行书写，格式变化不应被误报为缺失界面。
+    route = re.sub(r"\s+", " ", source("mixin/client/YzuContainerScreenSwitchMixin.java"))
     for name in SCREENS:
         text = source(f"client/screen/Yzu{name}Screen.java")
         assert f"extends {name}Screen implements YzuiWorkstationScreen" in text, name

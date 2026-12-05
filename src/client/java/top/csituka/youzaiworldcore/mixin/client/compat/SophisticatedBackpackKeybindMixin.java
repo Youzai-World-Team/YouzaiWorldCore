@@ -29,6 +29,10 @@ public abstract class SophisticatedBackpackKeybindMixin {
 
     @Inject(method = "getPlayerInventory", at = @At("HEAD"), cancellable = true, require = 0)
     private static void youzaiworldcore$trinketInventory(Slot slot, CallbackInfoReturnable<Optional<?>> cir) {
+        if (slot == null) {
+            cir.setReturnValue(Optional.empty());
+            return;
+        }
         if (!(slot.container instanceof TrinketInventory inventory)) return;
         if (slot instanceof TrinketSlot trinketSlot && trinketSlot.isDecorativeMode()) {
             // 外观槽与有效槽共享编号，不能把外观背包的快捷键误发给同编号的有效背包。

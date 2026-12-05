@@ -622,6 +622,8 @@ Trinkets 4.2 的外观槽仅用于展示。守护之心的死亡保护、数量�
 
 精妙背包 Fabric 26.3 **3.24.1.0** 未内置 Trinkets 库存处理器，Core 为其补充可选桥接。**3.24.1.3** 已提供原生联动，Core 保留作者的注册，通过 `SophisticatedBackpackTrinketsMixin` 统一饰品槽读取、缺失附件处理和每玩家槽位列表，再通过 `SophisticatedBackpackTrinketTickMixin` 排除无效槽的升级 tick。饰品背包继续使用背包自身的背负渲染；隐藏只影响显示，有效槽中的背包仍可打开并执行升级。未安装精妙背包时由 Pseudo 跳过，已有原生处理器时不重复注册。
 
+开启 YZUI 后，精妙背包的主界面、嵌套背包、设置与升级 GUI 使用现有容器同款主题。合成结果弹层、颜色选择器、储罐/电池及 GUI 插件保留原尺寸、位置和叠加流程；关闭 YZUI 即恢复原绘制。接入范围、离线核验和游戏内验收见 [精妙背包 YZUI](docs/YZUI_SOPHISTICATED_BACKPACKS.md)。
+
 外观背包覆盖同槽有效背包的显示，包括有效槽为空的情况；功能读取和升级 tick 只作用于可生效槽，隐藏状态同时作用于外观背包。原生饰品界面的外观模式不能通过悬停快捷键误打开同编号的有效背包；B 键读取作者声明的处理器名，新版使用 `trinkets_updated`，旧版补注册使用 `trinkets`。槽位按当前玩家即时读取，不共用作者的跨玩家缓存。
 
 隔离回归：`node tools/verify-backpack-compat.mjs <精妙背包.jar> <JDK25目录>`。新版检查使用作者实际的原生注册、读取和 tick 字节码，先复现原始缺口，再按生产 Mixin 注解接入处理方法验证；测试不启动 Fabric/Mixin 服务，完整游戏内注入和操作仍需实机验收。
