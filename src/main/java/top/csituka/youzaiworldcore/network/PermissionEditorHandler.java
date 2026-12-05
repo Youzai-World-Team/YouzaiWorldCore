@@ -26,7 +26,8 @@ final class PermissionEditorHandler {
 
     static boolean mayManage(ServerPlayer player) {
         // 此工具可以授予任意 LuckPerms 节点，沿用原版服主权限作为管理边界。
-        if (player.hasDisconnected() || AuthPlayerHelper.shouldBlockActions(player)) return false;
+        if (player.hasDisconnected() || AuthPlayerHelper.shouldBlockActions(player))
+            return false;
         var server = player.level().getServer();
         return Commands.LEVEL_OWNERS.check(server.getProfilePermissions(new NameAndId(player.getGameProfile())));
     }
@@ -35,8 +36,10 @@ final class PermissionEditorHandler {
         return LuckPermsHelper.isLuckPermsLoaded() && LuckPermsPermissionEditor.available();
     }
 
+    @SuppressWarnings("null")
     static void handle(ServerPlayer player, PermissionEditorRequestPayload request) {
-        if (!canReply(player)) return;
+        if (!canReply(player))
+            return;
         if (!mayManage(player)) {
             reply(player, request, Result.DENIED);
             return;
@@ -68,11 +71,13 @@ final class PermissionEditorHandler {
         }
         response.whenComplete((state, error) -> server.execute(() -> {
             REQUESTS.remove(player);
-            if (target != null) TARGETS.remove(target);
+            if (target != null)
+                TARGETS.remove(target);
             if (error != null) {
                 DebugLogger.SERVER.exception("PermissionEditor", "处理权限管理请求失败", error);
             }
-            if (!canReply(player)) return;
+            if (!canReply(player))
+                return;
             if (!mayManage(player)) {
                 reply(player, request, Result.DENIED);
             } else if (error != null) {
@@ -83,10 +88,12 @@ final class PermissionEditorHandler {
         }));
     }
 
+    @SuppressWarnings("null")
     private static boolean canReply(ServerPlayer player) {
         return !player.hasDisconnected() && ServerPlayNetworking.canSend(player, PermissionEditorStatePayload.ID);
     }
 
+    @SuppressWarnings("null")
     private static void reply(ServerPlayer player, PermissionEditorRequestPayload request, Result result) {
         ServerPlayNetworking.send(player, PermissionEditorStatePayload.of(request.requestId(), result));
     }

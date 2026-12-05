@@ -87,6 +87,7 @@ final class AdminMenuHandler {
                         Commands.LEVEL_OWNERS);
     }
 
+    @SuppressWarnings("null")
     private static int allowedActions(ServerPlayer player, CommandSourceStack source) {
         if (!mayOpen(player, source)) {
             return 0;
