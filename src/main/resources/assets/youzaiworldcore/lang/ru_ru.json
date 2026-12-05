@@ -1534,5 +1534,8 @@
   "screen.youzaiworldcore.permission_editor.command.events_change": "Настраивать события сервера",
   "screen.youzaiworldcore.permission_editor.command.backup": "Просматривать и восстанавливать резервные копии",
   "screen.youzaiworldcore.permission_editor.command.reload": "Перезагружать настройки мода",
-  "screen.youzaiworldcore.permission_editor.command.update": "Проверять обновления мода"
+  "screen.youzaiworldcore.permission_editor.command.update": "Проверять обновления мода",
+  "screen.youzaiworldcore.settings.toggle_dynamic_lights": "Включить динамическое освещение",
+  "screen.youzaiworldcore.settings.dynamic_lights_hint": "По умолчанию выключено. Источники света у вас и ближайших игроков освещают окружение. Выключите при использовании шейдеров или другого мода динамического освещения.",
+  "youzaiworldcore.message.command.function.dynamic_lights.label": "Динамическое освещение"
 }

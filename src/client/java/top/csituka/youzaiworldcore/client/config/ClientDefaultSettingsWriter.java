@@ -34,6 +34,7 @@ public final class ClientDefaultSettingsWriter {
             YzHudSettings.writeDefaults();
             Configurator.writeDefaults();
             ChatStyleSettings.writeDefaults();
+            DynamicLightsConfig.writeDefaults();
             ClientUpdateCheckerConfig.writeDefaults();
             InventoryItemGroupsConfig.writeDefaults();
             ClientGlobalSettings.section(ClientGlobalSettings.MAIL_MODULE);

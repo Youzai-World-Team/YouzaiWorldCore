@@ -1534,5 +1534,8 @@
   "screen.youzaiworldcore.permission_editor.command.events_change": "Serverereignisse konfigurieren",
   "screen.youzaiworldcore.permission_editor.command.backup": "Spieler-Backups ansehen und wiederherstellen",
   "screen.youzaiworldcore.permission_editor.command.reload": "Mod-Konfiguration neu laden",
-  "screen.youzaiworldcore.permission_editor.command.update": "Auf Mod-Updates prüfen"
+  "screen.youzaiworldcore.permission_editor.command.update": "Auf Mod-Updates prüfen",
+  "screen.youzaiworldcore.settings.toggle_dynamic_lights": "Dynamische Beleuchtung aktivieren",
+  "screen.youzaiworldcore.settings.dynamic_lights_hint": "Standardmäßig aus. Lichtquellen von dir und Spielern in der Nähe beleuchten ihre Umgebung. Bei Shadern oder einer anderen Beleuchtungs-Mod ausschalten.",
+  "youzaiworldcore.message.command.function.dynamic_lights.label": "Dynamische Beleuchtung"
 }

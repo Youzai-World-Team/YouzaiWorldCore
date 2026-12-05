@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -19,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.config.DynamicLightsConfig;
 import top.csituka.youzaiworldcore.client.config.GuiAnimationMode;
 import top.csituka.youzaiworldcore.client.resource.CustomFontResourcePack;
 import top.csituka.youzaiworldcore.client.screen.widget.CheckboxButton;
@@ -133,6 +135,8 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 description = Component.translatable("screen.youzaiworldcore.settings.log_level_apply_hint");
             } else if (widget == debugAddressInput) {
                 description = Component.translatable("screen.youzaiworldcore.settings.label_debug_section");
+            } else if (widget == dynamicLightsToggle) {
+                description = Component.translatable("screen.youzaiworldcore.settings.dynamic_lights_hint");
             }
             entries.add(new EmbeddedOption(label, description, widget));
         }
@@ -171,6 +175,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     /** 关于分栏底部的「查看开源许可」按钮 */
     private TransparentButton ossNoticeButton;
     private CheckboxButton devModeToggle;
+    private CheckboxButton dynamicLightsToggle;
     private DropdownButton logLevelDropdown;
     private DropdownButton debugModeDropdown;
     private DropdownButton skipActionDropdown;
@@ -896,6 +901,22 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         ).setBarePage(true).setWrapMessage(true);
         addRenderableWidget(yzuiToggle);
         y += toggleHeight + 6;
+
+        Component lightMessage = Component.translatable("screen.youzaiworldcore.settings.toggle_dynamic_lights");
+        int lightHeight = checkboxHeight(lightMessage);
+        dynamicLightsToggle = new CheckboxButton(contentLeft, y, contentWidth, lightHeight, lightMessage,
+                DynamicLightsConfig.isEnabled(), () -> DynamicLightsConfig.setEnabled(!DynamicLightsConfig.isEnabled())) {
+            @Override
+            protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+                setChecked(DynamicLightsConfig.isEnabled());
+                super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+            }
+        };
+        dynamicLightsToggle.setBarePage(true).setWrapMessage(true);
+        dynamicLightsToggle.setTooltip(Tooltip.create(
+                Component.translatable("screen.youzaiworldcore.settings.dynamic_lights_hint")));
+        addRenderableWidget(dynamicLightsToggle);
+        y += lightHeight + 6;
 
         int animationIndex = switch (guiAnimationMode) {
             case OFF -> 0;

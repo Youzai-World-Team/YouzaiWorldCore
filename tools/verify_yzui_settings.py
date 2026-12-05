@@ -885,6 +885,13 @@ public class YzuiTheme {
     public static int onPrimaryContainer() { return 0; }
     public static int surfaceLow() { return 0; }
     public static int surfaceHigh() { return 0; }
+    // 绘制边界替身同步当前主题接口，不替代生产控件的状态与输入逻辑。
+    public static boolean vanilla() { return false; }
+    public static int pageText() { return 0; } public static int pageTextMuted() { return 0; }
+    public static int mix(int before, int after, float progress) { return before; }
+    public static int switchTrack(boolean enabled, boolean bare) { return 0; }
+    public static int switchThumb(boolean enabled, boolean bare) { return 0; }
+    public static int switchText(boolean bare) { return 0; }
 }
 """)
     stub(PACKAGE + ".client.render.RoundedRect", "public class RoundedRect { public static void fill(Object... args) {} }")
@@ -2106,6 +2113,14 @@ public class LanguagePageChecks {
         assert match, f"未找到真实分类方法：{name}"
         core_methods.append(match.group())
     stub(PACKAGE + ".client.config.GuiAnimationMode", "public enum GuiAnimationMode { OFF, BASIC, FULL }")
+    stub(PACKAGE + ".client.config.DynamicLightsConfig", """
+public class DynamicLightsConfig {
+    private static boolean enabled;
+    public static int saves;
+    public static boolean isEnabled() { return enabled; }
+    public static void setEnabled(boolean value) { enabled = value; saves++; }
+}
+""")
     stub(PACKAGE + ".client.resource.CustomFontResourcePack", "public class CustomFontResourcePack { public static boolean enabled = true; public static void setEnabled(boolean value) { enabled = value; } }")
     stub(PACKAGE + ".client.screen.widget.TitleScreenTextButton", """
 public class TitleScreenTextButton extends TransparentButton {
@@ -2133,12 +2148,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.config.GuiAnimationMode;
+import top.csituka.youzaiworldcore.client.config.DynamicLightsConfig;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.resource.CustomFontResourcePack;
 import top.csituka.youzaiworldcore.client.screen.*;
@@ -2156,6 +2174,7 @@ public final class CoreCategoryChecks extends Screen {
     private static final int SIDEBAR_WIDTH = 120;
     private final List<TitleScreenTextButton> sectionButtons = new ArrayList<>();
     private DropdownButton sectionDropdown, guiAnimationDropdown;
+    private CheckboxButton dynamicLightsToggle;
     private boolean yzuiEnabled = true, leftHudEnabled = true, customFontEnabled = true;
     private GuiAnimationMode guiAnimationMode = GuiAnimationMode.FULL;
     private static final List<String> GUI_ANIMATION_OPTIONS = List.of("Off", "Basic", "Full");
@@ -2209,7 +2228,7 @@ public final class CoreCategoryChecks extends Screen {
                     "keyboard dropdown selection maps to stable category ID: " + section);
         }
         page.selectSection(CoreSettingsSection.APPEARANCE);
-        check(page.content().size() == 5, "appearance contains theme, cosmetic preview, YZUI, animation and font controls");
+        check(page.content().size() == 6, "视觉分栏包含外观、预览、YZUI、动态光源、动画及字体");
         var theme = (TransparentButton) page.control("screen.youzaiworldcore.appearance.title");
         theme.action.run();
         check(Minecraft.getInstance().gui.current instanceof YzuiAppearanceScreen editor && editor.parent == page,
@@ -2220,6 +2239,12 @@ public final class CoreCategoryChecks extends Screen {
         var ui = (CheckboxButton) page.control("screen.youzaiworldcore.settings.toggle_yzui");
         ui.onClick(null, false);
         check(!ClientExternalSettings.enabled && ClientExternalSettings.uiSaves == 1, "YZUI toggle applies and saves once");
+        var lights = (CheckboxButton) page.control("screen.youzaiworldcore.settings.toggle_dynamic_lights");
+        check(!lights.isChecked() && !DynamicLightsConfig.isEnabled(), "动态光源默认关闭");
+        lights.onClick(null, false);
+        check(DynamicLightsConfig.isEnabled() && DynamicLightsConfig.saves == 1, "动态光源点击开启并保存一次");
+        lights.onClick(null, false);
+        check(!DynamicLightsConfig.isEnabled() && DynamicLightsConfig.saves == 2, "动态光源点击关闭并保存一次");
         var font = (CheckboxButton) page.control("screen.youzaiworldcore.settings.toggle_custom_font");
         font.onClick(null, false);
         check(!ClientExternalSettings.font && !CustomFontResourcePack.enabled && ClientExternalSettings.fontSaves == 1,

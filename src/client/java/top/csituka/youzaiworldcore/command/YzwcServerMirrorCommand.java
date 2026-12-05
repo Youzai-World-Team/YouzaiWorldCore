@@ -115,7 +115,7 @@ public final class YzwcServerMirrorCommand {
                     .then(literal("crop_xp_drop").then(greedyArgs())));
 
             // /yzwc function ladder_extend_downward|damage_numbers|... [true|false]
-            // + 已有的客户端命令 double_doors / invisibility
+            // + 已有的客户端命令 double_doors / invisibility / dynamic_lights
             root.then(literal("function")
                     .then(literal("ladder_extend_downward").then(greedyArgs()))
                     .then(literal("tool_info_overlay").then(greedyArgs()))
@@ -124,7 +124,7 @@ public final class YzwcServerMirrorCommand {
                     .then(literal("item_sparkle").then(greedyArgs()))
                     .then(literal("damage_numbers").then(greedyArgs())));
 
-            // double_doors / invisibility 已有客户端 bool 参数执行器，不能再挂
+            // double_doors / invisibility / dynamic_lights 已有客户端 bool 参数执行器，不能再挂
             // greedyString：它会与 enabled 参数产生歧义并把错误输入转发到服务端。
             // 邮件的 pull 是服务端命令，其他邮件动作继续由 MailClientCommand 处理。
             root.then(literal("mail")

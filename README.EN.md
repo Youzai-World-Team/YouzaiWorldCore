@@ -640,6 +640,10 @@ Asynchronously detects new mod versions, prompting for online or forced updates.
 - **Command** (server-side): `/yzwc update [check]` — trigger an immediate check and report result (normal/forced update notice + clickable download link); perm `youzaiworldcore.command.update` (OP 4)
 - **Client**: `client/update/ClientUpdateState` + `client/screen/ForcedUpdateScreen` provide the forced-update screen
 
+### Client dynamic lights
+
+Disabled by default. Enable in **YouzaiWorldCore Settings → Visual** or use `/yzwc function dynamic_lights [true|false]` (no argument shows the current state). Enabled clients see light carried by themselves and nearby tracked players, so two enabled players can see each other’s illuminated surroundings. Supports luminous block items in either hand or on the head, dropped light items, burning entities, and the Flame Staff. Rendering is local and does not affect server light levels or mob spawning. Keep disabled when using shaders or another dynamic lights mod. Implementation details and multiplayer acceptance steps: [dynamic lights](docs/DYNAMIC_LIGHTS.md).
+
 ### 37. YZUI Interface System ★NEW
 
 The Esc pause screen uses mint rounded action cards and a player preview, following the existing light/dark themes and visual presets. Account management replaces world options beside the options button, and small windows use one column. Icons keep their proportions in square bounds; disconnect uses a door and arrow icon. Vanilla resume, advancements, statistics, options, and disconnect behavior are preserved. See [the pause screen notes](docs/YZUI_PAUSE.md).
@@ -848,6 +852,8 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 │   ├── recall <mailId>                             → Recall a sent mail
 │   ├── purge [player|all]                          → Purge expired mail
 │   └── list [player]                               → View a player's mailbox
+│
+├── function dynamic_lights [true|false]  ← Local dynamic lights, off by default; no argument queries
 │
 ├── function invisibility <true/false>    ← (client command)
 │   ├── Permission: youzaiworldcore.command.function.invisibility (OP 4)

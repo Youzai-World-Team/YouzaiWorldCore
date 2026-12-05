@@ -646,6 +646,10 @@ Trinkets 4.2 的外观槽仅用于展示。守护之心的死亡保护、数量�
 - **命令**（服务端）：`/yzwc update [check]` —— 触发一次即时检查并反馈结果（普通/强制更新提示 + 可点击下载链接），权限 `youzaiworldcore.command.update`（OP 4）
 - **客户端**：`client/update/ClientUpdateState` + `client/screen/ForcedUpdateScreen` 提供强制更新界面
 
+### 客户端动态光源
+
+默认关闭。在「YouzaiWorldCore 设置 → 视觉」开启「启用动态光源」，或使用 `/yzwc function dynamic_lights [true|false]`（无参数查询）。开启后能看到自己及原版客户端跟踪范围内其他玩家携带光源照亮的区域；每位玩家独立决定是否显示，双方开启即可相互看到。支持双手／头部装备的发光方块物品、掉落光源物品、燃烧实体及烈焰法杖。不改变服务端光照或刷怪规则。使用光影或其他动态光源模组时建议保持关闭。支持范围、性能和联机验收见 [动态光源说明](docs/DYNAMIC_LIGHTS.md)。
+
 ### 37. YZUI 界面系统 ★新增
 
 Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有明暗主题和效果预设。账户管理替换世界选项并与选项并排；窄窗口合并为单栏。按钮图标统一等比绘制，退出使用门与箭头图标，原版返回、进度、统计、选项与退出流程继续使用。详见 [暂停屏幕说明与验收](docs/YZUI_PAUSE.md)。
@@ -866,6 +870,8 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 │   ├── purge [player|all]                          → 清理过期邮件
 │   ├── list [player]                               → 查看指定玩家信箱
 │   └── pull <mailId>                               → 服务端控制台从 Api 拉取后台新邮件（MCSM 自动执行）
+│
+├── function dynamic_lights [true|false]  ← 本机动态光源，默认关闭；省略参数查询
 │
 ├── function invisibility <true/false>    ← （客户端命令）
 │   ├── 权限：youzaiworldcore.command.function.invisibility（OP 4）

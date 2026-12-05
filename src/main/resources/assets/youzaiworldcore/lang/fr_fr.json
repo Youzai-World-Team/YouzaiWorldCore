@@ -1534,5 +1534,8 @@
   "screen.youzaiworldcore.permission_editor.command.events_change": "Configurer les événements du serveur",
   "screen.youzaiworldcore.permission_editor.command.backup": "Consulter et restaurer les sauvegardes de joueurs",
   "screen.youzaiworldcore.permission_editor.command.reload": "Recharger la configuration du mod",
-  "screen.youzaiworldcore.permission_editor.command.update": "Vérifier les mises à jour du mod"
+  "screen.youzaiworldcore.permission_editor.command.update": "Vérifier les mises à jour du mod",
+  "screen.youzaiworldcore.settings.toggle_dynamic_lights": "Activer les lumières dynamiques",
+  "screen.youzaiworldcore.settings.dynamic_lights_hint": "Désactivées par défaut. Les sources de lumière portées par vous et les joueurs proches éclairent les alentours. Désactivez avec des shaders ou un autre mod de lumières dynamiques.",
+  "youzaiworldcore.message.command.function.dynamic_lights.label": "Lumières dynamiques"
 }

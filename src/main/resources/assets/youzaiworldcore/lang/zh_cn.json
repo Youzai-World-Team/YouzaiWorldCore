@@ -1534,5 +1534,8 @@
   "screen.youzaiworldcore.permission_editor.command.events_change": "配置服务器事件",
   "screen.youzaiworldcore.permission_editor.command.backup": "查看与还原玩家备份",
   "screen.youzaiworldcore.permission_editor.command.reload": "重载模组配置",
-  "screen.youzaiworldcore.permission_editor.command.update": "检查模组更新"
+  "screen.youzaiworldcore.permission_editor.command.update": "检查模组更新",
+  "screen.youzaiworldcore.settings.toggle_dynamic_lights": "启用动态光源",
+  "screen.youzaiworldcore.settings.dynamic_lights_hint": "默认关闭。照亮自己与附近玩家携带光源的区域；使用光影或其他动态光源模组时建议关闭。",
+  "youzaiworldcore.message.command.function.dynamic_lights.label": "动态光源"
 }

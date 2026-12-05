@@ -47,6 +47,22 @@ public final class ChatStyleSettings {
  public static void setMode(top.csituka.youzaiworldcore.client.chat.ChatStyleMode value){mode=value;}
 }
 """,
+    P + "/client/config/DynamicLightsConfig.java": """
+package top.csituka.youzaiworldcore.client.config;
+public final class DynamicLightsConfig {
+ private static boolean enabled;
+ public static boolean isEnabled(){return enabled;}
+ public static void setEnabled(boolean value){enabled=value;}
+}
+""",
+    # 音乐凭据处理与本回归的聊天／动态光源补全无关，仅替代其边界。
+    P + "/client/netmusic/NetMusicClientCommand.java": """
+package top.csituka.youzaiworldcore.client.netmusic;
+public final class NetMusicClientCommand {
+ public static void addCompletionNodes(com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dispatcher){}
+ public static boolean handleSecretCommand(String command,net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source,boolean interactive){return false;}
+}
+""",
     "TestGlyphs.java": """
 import java.util.*;
 import net.minecraft.client.gui.*;
@@ -108,6 +124,8 @@ import top.csituka.youzaiworldcore.chat.ChatMessageStyle;
 import top.csituka.youzaiworldcore.chat.ChatEventType;
 import top.csituka.youzaiworldcore.client.chat.*;
 import top.csituka.youzaiworldcore.command.ChatStyleClientCommand;
+import top.csituka.youzaiworldcore.command.DynamicLightsClientCommand;
+import top.csituka.youzaiworldcore.client.config.DynamicLightsConfig;
 import top.csituka.youzaiworldcore.mixin.client.ClientCommandSuggestionsMixin;
 
 public final class NativeChatChecks {
@@ -364,17 +382,54 @@ public final class NativeChatChecks {
   check(suggestions.getRoot().getChild("yzwc").getChild("chat_style")!=null,"实际修复挂上此前丢失的节点");
   var first=suggestions.getCompletionSuggestions(suggestions.parse("yzwc ",null)).get().getList();
   check(first.stream().anyMatch(s->s.getText().equals("chat_style")),"原版一级补全出现 chat_style");
+  check(first.stream().anyMatch(s->s.getText().equals("function")),"原版一级补全出现 function");
+  check(suggestions.getRoot().getChild("yzwc").getChild("dynamic_lights")==null,"动态光源不再单独挂在根命令下");
+  var functions=suggestions.getCompletionSuggestions(suggestions.parse("yzwc function ",null)).get().getList();
+  check(functions.stream().anyMatch(s->s.getText().equals("dynamic_lights")),"功能补全包含动态光源");
+  var lights=suggestions.getCompletionSuggestions(suggestions.parse("yzwc function dynamic_lights ",null)).get().getList();
+  check(lights.stream().map(com.mojang.brigadier.suggestion.Suggestion::getText).collect(java.util.stream.Collectors.toSet())
+   .equals(Set.of("true","false")),"动态光源沿用布尔开关补全");
   var names=suggestions.getCompletionSuggestions(suggestions.parse("yzwc chat_style ",null)).get().getList();
   check(names.stream().map(com.mojang.brigadier.suggestion.Suggestion::getText).collect(java.util.stream.Collectors.toSet())
    .equals(Set.of("plain","gradient")),"原版名称补全包含两套配色");
   check(suggestions.getRoot().getChild("yzwc").getChild("server_only")==serverNode&&suggestions.execute("yzwc server_only",null)==7,"修复保留服务端原有节点和执行器");
   ClientCommandInternals.addCommands(suggestions,null);hook.invoke(null,suggestions,null,null);
   check(suggestions.getRoot().getChild("yzwc").getChild("chat_style").getChildren().size()==2,"重复收到命令树时补全修复不重复新增节点");
+  check(suggestions.getRoot().getChild("yzwc").getChild("function").getChild("dynamic_lights").getChildren().size()==1,
+   "重复合并仍只保留一个布尔参数");
+ }
+ static void dynamicLightCommands()throws Exception{
+  // 执行真实 Fabric 注册回调和命令；配置写入与客户端世界由边界替身负责。
+  DynamicLightsClientCommand.register();
+  var dispatcher=new CommandDispatcher<FabricClientCommandSource>();
+  dispatcher.register(ClientCommands.literal("yzwc").then(ClientCommands.literal("function")
+   .then(ClientCommands.literal("server_only").executes(c->7))));
+  ClientCommandRegistrationCallback.EVENT.invoker().register(dispatcher,null);
+  List<Component> feedback=new ArrayList<>();
+  var source=(FabricClientCommandSource)java.lang.reflect.Proxy.newProxyInstance(
+   FabricClientCommandSource.class.getClassLoader(),new Class<?>[]{FabricClientCommandSource.class},(proxy,method,args)->{
+    if(method.getName().equals("sendFeedback"))feedback.add((Component)args[0]);
+    return null;
+   });
+  DynamicLightsConfig.setEnabled(false);
+  check(dispatcher.execute("yzwc function dynamic_lights",source)==1&&!DynamicLightsConfig.isEnabled(),"省略参数只查询状态");
+  check(((net.minecraft.network.chat.contents.TranslatableContents)feedback.getLast().getContents()).getKey()
+   .equals("youzaiworldcore.message.command.function.query_disabled"),"查询沿用功能命令反馈");
+  check(dispatcher.execute("yzwc function dynamic_lights true",source)==1&&DynamicLightsConfig.isEnabled(),"true 开启本机动态光源");
+  check(((net.minecraft.network.chat.contents.TranslatableContents)feedback.getLast().getContents()).getKey()
+   .equals("youzaiworldcore.message.command.function.set_enabled"),"设置沿用功能命令反馈");
+  check(dispatcher.execute("yzwc function dynamic_lights false",source)==1&&!DynamicLightsConfig.isEnabled(),"false 关闭本机动态光源");
+  for(String invalid:List.of("yzwc dynamic_lights true","yzwc function dynamic_lights on","yzwc function dynamic_lights off")){
+   boolean rejected=false;
+   try{dispatcher.execute(invalid,source);}catch(com.mojang.brigadier.exceptions.CommandSyntaxException expected){rejected=true;}
+   check(rejected&&!DynamicLightsConfig.isEnabled(),"不接受旧命令或非布尔参数："+invalid);
+  }
+  check(dispatcher.execute("yzwc function server_only",source)==7,"保留 function 下的其他命令");
  }
  public static void main(String[] args)throws Exception{
   // 原版组件编解码器引用静态注册表，在离线进程内初始化，不创建世界或游戏窗口。
   net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();
-  colors();originalBodyColors();eventColors();playerHover();completions();System.out.println("真实 Minecraft 编解码、分行、字体颜色与 Fabric 补全回归通过："+checks+" 项断言。");
+  colors();originalBodyColors();eventColors();playerHover();completions();dynamicLightCommands();System.out.println("真实 Minecraft 编解码、分行、字体颜色与 Fabric 补全回归通过："+checks+" 项断言。");
  }
 }
 """
@@ -394,6 +449,7 @@ def verify_native_runtime(binary):
         ROOT / ("src/client/java/" + P + "/client/chat/ChatMessageRenderer.java"),
         ROOT / ("src/client/java/" + P + "/client/chat/ChatStyleMode.java"),
         ROOT / ("src/client/java/" + P + "/command/ChatStyleClientCommand.java"),
+        ROOT / ("src/client/java/" + P + "/command/DynamicLightsClientCommand.java"),
         ROOT / ("src/client/java/" + P + "/mixin/client/ClientCommandSuggestionsMixin.java"),
     ]
     with tempfile.TemporaryDirectory(prefix="yzwc-native-chat-") as directory:

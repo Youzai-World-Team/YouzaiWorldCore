@@ -68,7 +68,7 @@ public class Client implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DebugLogger.CLIENT.entering("Client", "onInitializeClient");
-        StartupLoadingStatus.beginPhase("客户端初始化", 28);
+        StartupLoadingStatus.beginPhase("客户端初始化", 29);
 
         StartupLoadingStatus.beginStage("客户端全局配置");
         // 加载客户端全局配置（yzwc/client/global_settings.json）
@@ -150,6 +150,8 @@ public class Client implements ClientModInitializer {
         top.csituka.youzaiworldcore.client.config.InventoryItemGroupsConfig.load();
         StartupLoadingStatus.beginStage("聊天配色设置");
         top.csituka.youzaiworldcore.client.config.ChatStyleSettings.load();
+        StartupLoadingStatus.beginStage("动态光源");
+        top.csituka.youzaiworldcore.client.dynamiclight.DynamicLights.initialize();
         StartupLoadingStatus.beginStage("YZUI 侧边栏");
         DebugLogger.CLIENT.debug("Client", "初始化 YZUI 记分板侧边栏渲染...");
         ScoreboardSidebarRenderer.initialize();
@@ -214,6 +216,7 @@ public class Client implements ClientModInitializer {
 
         // 聊天配色仅在本机生效，切换后立即重绘聊天记录
         top.csituka.youzaiworldcore.command.ChatStyleClientCommand.register();
+        top.csituka.youzaiworldcore.command.DynamicLightsClientCommand.register();
 
         // 服务端 /yzwc 子命令客户端占位镜像：防止服务端专属子命令
         // （event / update / teleport_world / status 等）在客户端解析阶段被
