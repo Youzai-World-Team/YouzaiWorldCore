@@ -1184,7 +1184,6 @@
   "key.youzaiworldcore.map.toggle": "Toggle minimap",
   "key.youzaiworldcore.map.zoom_in": "Zoom minimap in",
   "key.youzaiworldcore.map.zoom_out": "Zoom minimap out",
-  "key.youzaiworldcore.map.layer": "Cycle map layer",
   "key.youzaiworldcore.map.waypoints": "Waypoint list",
   "key.youzaiworldcore.map.add": "New map waypoint",
   "key.youzaiworldcore.map.toggle_points": "Toggle waypoints",

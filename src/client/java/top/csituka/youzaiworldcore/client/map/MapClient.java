@@ -58,12 +58,12 @@ public final class MapClient {
     public static final KeyMapping OPEN = key("open", InputConstants.KEY_M);
     private static final KeyMapping TOGGLE = key("toggle", InputConstants.KEY_H),
             ZOOM_IN = key("zoom_in", InputConstants.KEY_RBRACKET),
-            ZOOM_OUT = key("zoom_out", InputConstants.KEY_LBRACKET), LAYER = key("layer", InputConstants.KEY_Y),
+            ZOOM_OUT = key("zoom_out", InputConstants.KEY_LBRACKET),
             POINTS_KEY = key("waypoints", InputConstants.KEY_U), ADD = key("add", InputConstants.KEY_N),
             TOGGLE_POINTS = key("toggle_points", InputConstants.KEY_J), SETTINGS = key("settings", InputConstants.KEY_COMMA),
             REFRESH = key("refresh", InputConstants.KEY_F9),
             TOGGLE_NAVIGATION = key("toggle_navigation", InputConstants.KEY_F10);
-    private static final KeyMapping[] KEYS = { OPEN, TOGGLE, ZOOM_IN, ZOOM_OUT, LAYER, POINTS_KEY, ADD, TOGGLE_POINTS,
+    private static final KeyMapping[] KEYS = { OPEN, TOGGLE, ZOOM_IN, ZOOM_OUT, POINTS_KEY, ADD, TOGGLE_POINTS,
             SETTINGS, REFRESH, TOGGLE_NAVIGATION };
     private static final MapTileCache CACHE = new MapTileCache();
     private static final LinkedHashMap<MapTileKey, Integer> SAMPLED = new LinkedHashMap<>();
@@ -514,8 +514,6 @@ public final class MapClient {
             MapSettings.setZoom(MapSettings.zoom() * 1.25);
         if (ZOOM_OUT.consumeClick())
             MapSettings.setZoom(MapSettings.zoom() / 1.25);
-        if (LAYER.consumeClick())
-            cycleLayer();
         if (REFRESH.consumeClick())
             refresh();
         if (OPEN.consumeClick())
@@ -527,10 +525,6 @@ public final class MapClient {
                     client.player.getBlockY(), client.player.getBlockZ()), true));
         else if (SETTINGS.consumeClick())
             client.gui.setScreen(YzWorldMapScreen.withSettings(null));
-    }
-
-    public static void cycleLayer() {
-        selectLayer(MapLayer.values()[(MapSettings.layer().ordinal() + 1) % MapLayer.values().length]);
     }
 
     /** 直接选择目标图层，只保存一次，并保留原切层的采样重置。 */

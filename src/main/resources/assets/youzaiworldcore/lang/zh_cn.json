@@ -1184,7 +1184,6 @@
   "key.youzaiworldcore.map.toggle": "切换小地图",
   "key.youzaiworldcore.map.zoom_in": "放大小地图",
   "key.youzaiworldcore.map.zoom_out": "缩小小地图",
-  "key.youzaiworldcore.map.layer": "切换地图图层",
   "key.youzaiworldcore.map.waypoints": "路径点列表",
   "key.youzaiworldcore.map.add": "新建地图路径点",
   "key.youzaiworldcore.map.toggle_points": "切换路径点显示",
