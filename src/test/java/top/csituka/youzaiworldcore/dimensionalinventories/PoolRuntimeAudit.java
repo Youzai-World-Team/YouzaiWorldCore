@@ -1229,16 +1229,18 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                                 && player.getLastDeathLocation().orElseThrow().dimension() == Level.OVERWORLD,
                                 "managed death restores the survival snapshot");
                 int levelBefore = player.experienceLevel;
-                int cost = InPlaceRespawnManager.getRequiredLevel(player).orElseThrow();
+                check(InPlaceRespawnManager.getRequiredLevel(player).orElseThrow() == 2,
+                                "in-place respawn costs two levels after previous uses");
                 die(player);
                 InPlaceRespawnManager.handleRequest(player);
                 connection.handleClientCommand(new ServerboundClientCommandPacket(
                                 ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
                 player = connection.player;
                 check(player.level() == overworld && player.getInventory().getItem(0).is(Items.DIAMOND)
-                                && player.experienceLevel == levelBefore - cost
-                                && PoolRespawnCounts.get(player).orElseThrow() == 14,
-                                "in-place respawn charges and increments the current pool");
+                                && player.experienceLevel == levelBefore - 2
+                                && PoolRespawnCounts.get(player).orElseThrow() == 14
+                                && InPlaceRespawnManager.getRequiredLevel(player).orElseThrow() == 2,
+                                "in-place respawn charges two levels and increments the current pool");
                 check(DimensionPoolManager.teleportToPool(player, END)
                                 && PoolRespawnCounts.get(player).orElseThrow() == 1,
                                 "in-place respawn leaves the other pool count alone");

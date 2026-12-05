@@ -123,7 +123,7 @@
 - **自定义窗口图标**：运行时通过 Java ImageIO 加载 `jar_icon.png` 替换任务栏与标题栏图标
 - **自定义窗口标题**：`WindowTitleMixin` 拦截 `Window.setTitle()`，标题替换为 `Youzai World Server · Wanderer v<版本> | [Minecraft JAVA 26.3]`
 - **退出确认**：`MinecraftQuitMixin` 劫持窗口关闭事件，点击标题屏「退出游戏」或窗口 X / Alt+F4 时弹出确认对话框（`QuitConfirmationScreen`），确认后才真正退出
-- **原地重生**可在配置允许的维度消耗原版经验等级，在死亡坐标复活，保留物品栏和守护之心，并获得 10 秒抗性 V。费用按当前池的累计成功次数计算，为 `floor(log2(本次累计次数 + 1)) + 5`，各池首次为 6 级。旧账户累计次数导入生存池。配置位于 `yzwc/server/config/global_settings.json` 的 `respawn_module` 分节，默认仅对 `survival_world_pool` 维度池开启。
+- **原地重生**可在配置允许的维度每次固定消耗 2 级原版经验，在死亡坐标复活，保留物品栏和守护之心，并获得 10 秒抗性 V。各池独立记录成功次数，旧账户累计次数导入生存池。配置位于 `yzwc/server/config/global_settings.json` 的 `respawn_module` 分节，默认仅对 `survival_world_pool` 维度池开启。
 
 ### 5. 悠哉系列工具与物品
 

@@ -29,25 +29,20 @@ public final class InPlaceRespawnManager {
     public static final String RESULT_NOT_ENOUGH_LEVELS = "not_enough_levels";
     public static final String RESULT_UNAVAILABLE = "unavailable";
 
+    private static final int REQUIRED_LEVEL = 2;
     private static final int RESISTANCE_DURATION_TICKS = 20 * 10;
     private static final int RESISTANCE_AMPLIFIER = 4;
 
     private InPlaceRespawnManager() {
     }
 
-    /**
-     * 计算玩家下一次原地重生的等级费用。
-     * 第一次的本次累计次数为 1，因此费用为 floor(log2(1 + 1)) + 5 = 6。
-     */
+    /** 玩家原地重生次数初始化后，返回固定的等级费用。 */
     public static OptionalInt getRequiredLevel(ServerPlayer player) {
-        OptionalInt count = PoolRespawnCounts.get(player);
-        if (count.isEmpty()) {
-            DebugLogger.SERVER.warn("InPlaceRespawn", "Api 账户状态不可用，拒绝为玩家 {} 计算原地重生费用", player.getName().getString());
+        if (PoolRespawnCounts.get(player).isEmpty()) {
+            DebugLogger.SERVER.warn("InPlaceRespawn", "Api 账户状态不可用，无法初始化玩家 {} 的原地重生次数", player.getName().getString());
             return OptionalInt.empty();
         }
-        long currentUseNumber = (long) count.getAsInt() + 1L;
-        int logarithm = 63 - Long.numberOfLeadingZeros(currentUseNumber + 1L);
-        return OptionalInt.of(logarithm + 5);
+        return OptionalInt.of(REQUIRED_LEVEL);
     }
 
     /** 在死亡包之前同步本次按钮是否可用以及费用。 */

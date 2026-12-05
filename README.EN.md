@@ -122,7 +122,7 @@ Fully redesigned Minecraft main menu via `TitleScreenMixin`: a left panel with c
 - **Custom Window Icon**: Loads `jar_icon.png` at runtime via Java ImageIO to replace taskbar and title bar icons
 - **Custom Window Title**: `WindowTitleMixin` intercepts `Window.setTitle()`, replacing the title with `Youzai World Server · Wanderer v<version> | [Minecraft JAVA 26.3]`
 - **Quit Confirmation**: `MinecraftQuitMixin` hijacks the window close event — clicking "Quit Game" on the title screen or the window X / Alt+F4 shows a confirmation dialog (`QuitConfirmationScreen`); the game only exits after confirmation
-- **Respawn Here** lets players spend vanilla XP levels to respawn at the death location, keep their inventory and Heart of Guardianship, and gain Resistance V for 10 seconds. Each pool has its own use count and cost of `floor(log2(current use number + 1)) + 5`, starting at 6 levels. Legacy account counts are imported into the survival pool. Configure it in the `respawn_module` section of `yzwc/server/config/global_settings.json`. Only `survival_world_pool` is enabled by default.
+- **Respawn Here** costs 2 vanilla XP levels per use. Players respawn at the death location, keep their inventory and Heart of Guardianship, and gain Resistance V for 10 seconds. Each pool tracks successful uses separately. Legacy account counts are imported into the survival pool. Configure it in the `respawn_module` section of `yzwc/server/config/global_settings.json`. Only `survival_world_pool` is enabled by default.
 
 ### 5. Youzai Tools & Items
 
