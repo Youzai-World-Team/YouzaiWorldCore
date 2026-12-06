@@ -45,7 +45,7 @@ public final class YzuiChatRenderer {
                 YzuiTheme.text(), false);
         g.fill(l.textX(), l.y() + YzuiChatLayout.HEADER - 2, l.x() + l.width() - YzuiChatLayout.INSET,
                 l.y() + YzuiChatLayout.HEADER - 1, YzuiTheme.outlineVariant());
-        YzuiTheme.field(g, l.textX() - 4, l.fieldY(), l.textWidth() + 8, 22, false, true, true, 1f);
+        YzuiTheme.field(g, l.textX() - 4, l.fieldY(), l.textWidth() + 8, 22, 0f, true, true, 1f);
         var hint = Component.translatable(command ? "chat.youzaiworldcore.command_keys" : "chat.youzaiworldcore.message_keys");
         g.text(font, font.plainSubstrByWidth(hint.getString(), l.textWidth()), l.textX(), l.fieldY() + 27,
                 YzuiTheme.textMuted(), false);

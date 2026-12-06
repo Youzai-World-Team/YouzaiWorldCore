@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -28,7 +29,7 @@ STUBS = {
  public static int alpha(int c,float a){return (Math.round(a*255)<<24)|(c&0xffffff);}
  public static int multiplyAlpha(int c,float a){return alpha(c,(c>>>24)/255f*a);}
  public static void card(GuiGraphicsExtractor g,int x,int y,int w,int h){}
- public static void field(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean hover,boolean focus,boolean active,float a){}
+ public static void field(GuiGraphicsExtractor g,int x,int y,int w,int h,float hover,boolean focus,boolean active,float a){}
  public static FormattedCharSequence readableText(FormattedCharSequence seq,int fg,int bg){return sink->seq.accept((i,s,c)->sink.accept(i,s.getColor()==null?s:s.withColor(YzuiPalette.readable(s.getColor().getValue(),bg)&0xffffff),c));}
  }''',
 }
@@ -121,6 +122,27 @@ public final class YzuiChatChecks {
 '''
 
 
+def theme_signatures(source):
+    """提取主题边界的公开静态签名，参数名称不影响兼容性。"""
+    result = set()
+    pattern = r'public\s+static\s+([\w.<>\[\]]+)\s+(\w+)\s*\(([^)]*)\)'
+    for returns, name, parameters in re.findall(pattern, source):
+        types = tuple(' '.join(parameter.strip().split()[:-1])
+                      for parameter in parameters.split(',') if parameter.strip())
+        result.add((returns, name, types))
+    return result
+
+
+def verify_theme_contract():
+    """替身只能使用实际 YzuiTheme 已声明的签名，避免隔离编译掩盖调用错误。"""
+    production = ROOT / ('src/client/java/' + P + '/client/render/YzuiTheme.java')
+    actual = theme_signatures(production.read_text())
+    fixture = theme_signatures(STUBS[P + '/client/render/YzuiTheme.java'])
+    missing = fixture - actual
+    assert not missing, f'YZUI 主题替身签名与实际源码不匹配：{sorted(missing)}'
+    print(f'实际 YzuiTheme API 合约检查通过：{len(fixture)} 项签名。')
+
+
 def verify_hud_margin(binary, temp):
     """实际 HUD 避让源码不得回调聊天高度；同时覆盖队列与边界。"""
     folder = temp / 'hud-margin'
@@ -168,6 +190,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--java-home', required=True)
     args = parser.parse_args()
+    verify_theme_contract()
     binary = Path(args.java_home) / 'bin'
     cache = Path.home() / '.gradle/caches/modules-2/files-2.1'
     libraries = sorted(p for p in cache.glob('*/*/*/*/*.jar') if not p.name.endswith(('-sources.jar', '-javadoc.jar')))

@@ -118,18 +118,25 @@ public final class DynamicLights {
 
     /** 原版光源方块按默认状态亮度发光；补充无方块形态的常见光源物品和烈焰法杖。 */
     public static int itemLuminance(ItemStack stack) {
-        if (stack.isEmpty()) return 0;
-        if (stack.getItem() instanceof BlockItem block) return block.getBlock().defaultBlockState().getLightEmission();
-        if (stack.is(Items.LAVA_BUCKET) || stack.is(ModItems.FLAME_STAFF)) return 15;
-        if (stack.is(Items.GLOWSTONE_DUST)) return 14;
-        if (stack.is(Items.BLAZE_ROD) || stack.is(Items.BLAZE_POWDER)) return 10;
-        if (stack.is(Items.GLOW_INK_SAC)) return 8;
+        if (stack.isEmpty())
+            return 0;
+        if (stack.getItem() instanceof BlockItem block)
+            return block.getBlock().defaultBlockState().getLightEmission();
+        if (stack.is(Items.LAVA_BUCKET) || stack.is(ModItems.FLAME_STAFF))
+            return 15;
+        if (stack.is(Items.GLOWSTONE_DUST))
+            return 14;
+        if (stack.is(Items.BLAZE_ROD) || stack.is(Items.BLAZE_POWDER))
+            return 10;
+        if (stack.is(Items.GLOW_INK_SAC))
+            return 8;
         return 0;
     }
 
     private static void collect(Entity entity, ClientLevel level, Map<Integer, DynamicLightField.Source> target) {
         // 不以动态光暴露旁观者和隐身玩家的位置。
-        if (entity.level() != level || entity.isRemoved() || entity.isSpectator() || entity.isInvisible()) return;
+        if (entity.level() != level || entity.isRemoved() || entity.isSpectator() || entity.isInvisible())
+            return;
         int light = entity.isOnFire() ? 15 : 0;
         if (entity instanceof LivingEntity living) {
             light = Math.max(light, itemLuminance(living.getMainHandItem()));
@@ -138,7 +145,8 @@ public final class DynamicLights {
         } else if (entity instanceof ItemEntity item) {
             light = Math.max(light, itemLuminance(item.getItem()));
         }
-        if (light == 0) return;
+        if (light == 0)
+            return;
         double y = entity.getY() + entity.getBbHeight() * 0.5;
         target.put(entity.getId(), new DynamicLightField.Source(quantize(entity.getX()), quantize(y),
                 quantize(entity.getZ()), light));

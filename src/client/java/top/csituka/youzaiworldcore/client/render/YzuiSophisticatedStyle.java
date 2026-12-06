@@ -22,7 +22,8 @@ public final class YzuiSophisticatedStyle {
         }
     };
 
-    private YzuiSophisticatedStyle() { }
+    private YzuiSophisticatedStyle() {
+    }
 
     public static boolean isBackpack(Screen screen) {
         return screen != null && BACKPACK_SCREEN.get(screen.getClass());
@@ -40,8 +41,10 @@ public final class YzuiSophisticatedStyle {
     }
 
     public static void restore(boolean previous) {
-        if (previous) ACTIVE.set(true);
-        else ACTIVE.remove();
+        if (previous)
+            ACTIVE.set(true);
+        else
+            ACTIVE.remove();
     }
 
     /** 原版主题槽位按 18 像素间距绘制，沿用插件传入的实际坐标。 */
@@ -57,7 +60,8 @@ public final class YzuiSophisticatedStyle {
     }
 
     public static void area(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        if (w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0)
+            return;
         RoundedRect.fill(g, x, y, w, h, 4, YzuiTheme.surfaceLow());
         YzuiTheme.border(g, x, y, w, h, 4, YzuiTheme.outlineVariant());
     }
@@ -66,11 +70,13 @@ public final class YzuiSophisticatedStyle {
     public static boolean texture(GuiGraphicsExtractor g, Identifier texture, int x, int y,
             float u, float v, int w, int h) {
         if (!active() || texture == null || w <= 0 || h <= 0
-                || !texture.getNamespace().equals("sophisticatedcore")) return false;
+                || !texture.getNamespace().equals("sophisticatedcore"))
+            return false;
         if (texture.getPath().equals("textures/gui/icons.png")) {
             return monochromeIcon(g, x, y, u, v, w, h);
         }
-        if (!texture.getPath().equals("textures/gui/gui_controls.png")) return false;
+        if (!texture.getPath().equals("textures/gui/gui_controls.png"))
+            return false;
         // UV 必须精确匹配；进度条会裁切 UV，不能按模糊范围吞掉动态内容。
         if (u == 71 && v == 216 && w == 26 && h == 26) {
             YzuiTheme.drawSlot(g, x + 5, y + 5, 16, 16, 3, false, YzuiTheme.SlotStyle.RESULT);
@@ -98,8 +104,10 @@ public final class YzuiSophisticatedStyle {
             g.fill(x, y, x + w, y + h, YzuiTheme.surfaceLow());
             g.fill(x, y, x + 1, y + h, YzuiTheme.outlineVariant());
             g.fill(x + w - 1, y, x + w, y + h, YzuiTheme.outlineVariant());
-            if (v == 30) g.fill(x, y, x + w, y + 1, YzuiTheme.outlineVariant());
-            if (v == 66) g.fill(x, y + h - 1, x + w, y + h, YzuiTheme.outlineVariant());
+            if (v == 30)
+                g.fill(x, y, x + w, y + 1, YzuiTheme.outlineVariant());
+            if (v == 66)
+                g.fill(x, y + h - 1, x + w, y + h, YzuiTheme.outlineVariant());
         } else {
             return false;
         }
@@ -110,14 +118,17 @@ public final class YzuiSophisticatedStyle {
     private static boolean monochromeIcon(GuiGraphicsExtractor g, int x, int y, float u, float v, int w, int h) {
         String label = null;
         if (w == 12 && h == 12) {
-            if (u == 24 && v == 144) label = "N";
-            else if (u == 12 && v == 144) label = "T";
-            else if (u == 36 && v == 144) label = "#";
-            else if (u == 0 && v == 156) label = "M";
+            if (u == 24 && v == 144)
+                label = "N";
+            else if (u == 12 && v == 144)
+                label = "T";
+            else if (u == 36 && v == 144)
+                label = "#";
+            else if (u == 0 && v == 156)
+                label = "M";
         }
         if (label != null) {
             var font = Minecraft.getInstance().font;
-            if (font == null) return false;
             g.text(font, label, x + (w - font.width(label)) / 2, y + (h - font.lineHeight) / 2 + 1,
                     YzuiTheme.text(), false);
             return true;

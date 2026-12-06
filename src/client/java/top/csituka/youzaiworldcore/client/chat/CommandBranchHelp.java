@@ -18,11 +18,13 @@ import java.util.List;
 public final class CommandBranchHelp {
     public static final String PREFIX = "command_help.youzaiworldcore.";
 
-    private CommandBranchHelp() { }
+    private CommandBranchHelp() {
+    }
 
     /** 只把已解析的字面量加入路径，避免同名分支或带空格参数匹配错误。 */
     public static <S> String path(ParseResults<S> parse, Suggestion suggestion) {
-        if (parse == null) return "";
+        if (parse == null)
+            return "";
         int start = suggestion.getRange().getStart();
         var literals = new ArrayList<String>();
         var context = parse.getContext();
@@ -41,10 +43,12 @@ public final class CommandBranchHelp {
 
     /** 有参数或未提供细分说明时显示最近的父分支用途；未知命令明确显示缺少说明。 */
     public static Component description(String path) {
-        if (path.startsWith("minecraft:")) path = path.substring("minecraft:".length());
+        if (path.startsWith("minecraft:"))
+            path = path.substring("minecraft:".length());
         while (!path.isEmpty()) {
             String key = PREFIX + path;
-            if (Language.getInstance().has(key)) return Component.translatable(key);
+            if (Language.getInstance().has(key))
+                return Component.translatable(key);
             int split = path.lastIndexOf('.');
             path = split < 0 ? "" : path.substring(0, split);
         }
@@ -52,9 +56,11 @@ public final class CommandBranchHelp {
     }
 
     /** 保留服务器或第三方 tooltip，并保留整数补全的排序语义。 */
+    @SuppressWarnings("null")
     public static <S> List<Suggestion> enrich(ParseResults<S> parse, List<Suggestion> suggestions) {
         return suggestions.stream().map(suggestion -> {
-            if (suggestion.getTooltip() != null) return suggestion;
+            if (suggestion.getTooltip() != null)
+                return suggestion;
             Component help = description(path(parse, suggestion));
             return suggestion instanceof IntegerSuggestion number
                     ? new IntegerSuggestion(number.getRange(), number.getValue(), help)
@@ -62,6 +68,7 @@ public final class CommandBranchHelp {
         }).toList();
     }
 
+    @SuppressWarnings("null")
     public static Component tooltip(Suggestion suggestion) {
         return suggestion.getTooltip() == null ? description("") : ComponentUtils.fromMessage(suggestion.getTooltip());
     }

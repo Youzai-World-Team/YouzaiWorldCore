@@ -30,22 +30,32 @@ import java.util.List;
 /** 聊天补全的用途 tooltip 与语法/错误提示；其他命令输入页面继续沿用原实现。 */
 @Mixin(CommandSuggestions.class)
 public abstract class YzuiCommandSuggestionsMixin {
-    @Shadow @Final private Screen screen;
-    @Shadow @Final private Font font;
-    @Shadow @Final private List<FormattedCharSequence> commandUsage;
-    @Shadow private ParseResults<ClientSuggestionProvider> currentParse;
-    @Shadow private CommandSuggestions.SuggestionsList suggestions;
+    @Shadow
+    @Final
+    private Screen screen;
+    @Shadow
+    @Final
+    private Font font;
+    @Shadow
+    @Final
+    private List<FormattedCharSequence> commandUsage;
+    @Shadow
+    private ParseResults<ClientSuggestionProvider> currentParse;
+    @Shadow
+    private CommandSuggestions.SuggestionsList suggestions;
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$blockDescriptionClick(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (YzuiTheme.enabled() && screen instanceof ChatScreen && suggestions != null
-                && ((YzuiSuggestionDescriptionBounds) suggestions).youzaiworldcore$containsDescription(event.x(), event.y()))
+                && ((YzuiSuggestionDescriptionBounds) suggestions).youzaiworldcore$containsDescription(event.x(),
+                        event.y()))
             cir.setReturnValue(true);
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$blockDescriptionScroll(double amount, CallbackInfoReturnable<Boolean> cir) {
-        if (!YzuiTheme.enabled() || !(screen instanceof ChatScreen) || suggestions == null) return;
+        if (!YzuiTheme.enabled() || !(screen instanceof ChatScreen) || suggestions == null)
+            return;
         var mc = Minecraft.getInstance();
         if (((YzuiSuggestionDescriptionBounds) suggestions).youzaiworldcore$containsDescription(
                 mc.mouseHandler.getScaledXPos(mc.getWindow()), mc.mouseHandler.getScaledYPos(mc.getWindow())))
@@ -58,15 +68,19 @@ public abstract class YzuiCommandSuggestionsMixin {
             cir.setReturnValue(CommandBranchHelp.enrich(currentParse, cir.getReturnValue()));
     }
 
+    @SuppressWarnings("null")
     @Inject(method = "extractUsage", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$usageCard(GuiGraphicsExtractor g, CallbackInfo ci) {
-        if (!YzuiTheme.enabled() || !(screen instanceof ChatScreen)) return;
+        if (!YzuiTheme.enabled() || !(screen instanceof ChatScreen))
+            return;
         ci.cancel();
-        if (commandUsage.isEmpty()) return;
+        if (commandUsage.isEmpty())
+            return;
         var l = YzuiChatRenderer.layout();
         var dock = l.dock(0);
         int height = Math.min(l.fieldY() - dock.y() - 6, 26 + commandUsage.size() * 12);
-        if (height < 26) return;
+        if (height < 26)
+            return;
         YzuiTheme.card(g, dock.x() - 4, dock.y() - 4, dock.width() + 8, height + 8);
         g.text(font, Component.translatable("chat.youzaiworldcore.usage"), dock.x() + 4, dock.y() + 4,
                 YzuiTheme.textMuted(), false);
