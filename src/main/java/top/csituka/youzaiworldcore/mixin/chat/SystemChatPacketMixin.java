@@ -17,6 +17,9 @@ public abstract class SystemChatPacketMixin {
         if (!(packet instanceof ClientboundSystemChatPacket chat) || chat.overlay())
             return packet;
         var content = ChatMessageStyle.system(chat.content(), null);
+        if ((Object) this instanceof net.minecraft.server.network.ServerGamePacketListenerImpl connection)
+            // 原版广播为每位玩家创建新数据包，但复用同一消息组件，用原组件身份合并接收者。
+            top.csituka.youzaiworldcore.chat.ChatArchive.system(connection.player, chat.content(), content);
         return content == chat.content() ? packet : new ClientboundSystemChatPacket(content, false);
     }
 }

@@ -82,6 +82,7 @@
     "chat.MsgCommandMixin",
     "chat.CommandSourceStackChatMixin",
     "chat.SystemChatPacketMixin",
+    "chat.ChatArchivePlayerMixin",
     "chat.TellRawCommandMixin"
   ],
   "injectors": {

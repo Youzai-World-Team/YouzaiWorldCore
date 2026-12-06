@@ -274,7 +274,7 @@ public enum AdvancementType { TASK,GOAL,CHALLENGE;
 }
 """)
 stub("net.minecraft.network.chat.ChatDecorator", "public interface ChatDecorator { Component decorate(net.minecraft.server.level.ServerPlayer p,Component c); }")
-stub("net.minecraft.server.network.ServerGamePacketListenerImpl", "public class ServerGamePacketListenerImpl {}")
+stub("net.minecraft.server.network.ServerGamePacketListenerImpl", "public class ServerGamePacketListenerImpl { public net.minecraft.server.level.ServerPlayer player; }")
 stub("net.minecraft.world.damagesource.CombatTracker", """
 public record CombatTracker(net.minecraft.network.chat.Component message) { public net.minecraft.network.chat.Component getDeathMessage(){return message;} }
 """)
@@ -1164,6 +1164,24 @@ public class ChatMessageChecks {
 }
 """
 
+
+# 新 HUD/归档处于本回归的边界之外；仍检验原有排版、签名和配置行为。
+stub("top.csituka.youzaiworldcore.client.chat.ChatHudState", """
+public final class ChatHudState {
+ public static net.minecraft.network.chat.Component rendered(net.minecraft.client.multiplayer.chat.GuiMessage m){return ChatMessageRenderer.render(m.content());}
+ public static void link(net.minecraft.client.multiplayer.chat.GuiMessage a,net.minecraft.client.multiplayer.chat.GuiMessage b,net.minecraft.client.multiplayer.chat.GuiMessage c){}
+ public static void retain(java.util.List<net.minecraft.client.multiplayer.chat.GuiMessage> m){}
+ public static Object entry(net.minecraft.client.multiplayer.chat.GuiMessage m){return m;}
+ public static void beginReplay(){} public static void endReplay(){}
+}
+""")
+stub("top.csituka.youzaiworldcore.client.config.ChatHudSettings", "public final class ChatHudSettings {public static void writeDefaults(){}}")
+stub("top.csituka.youzaiworldcore.chat.ChatArchive", """
+public final class ChatArchive {
+ public static void ensureMessageId(net.minecraft.network.chat.PlayerChatMessage m){}
+ public static void system(net.minecraft.server.level.ServerPlayer p,Object packet,net.minecraft.network.chat.Component c){}
+}
+""")
 
 def validate_resources():
     def unique(pairs):

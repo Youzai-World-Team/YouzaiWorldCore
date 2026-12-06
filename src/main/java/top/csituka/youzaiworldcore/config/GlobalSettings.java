@@ -61,6 +61,7 @@ public final class GlobalSettings {
     public static final String FUNCTION_MODULE = "function_module";
     /** 聊天事件样式开关及事件正文模板 */
     public static final String CHAT_FORMAT_MODULE = "chat_format_module";
+    public static final String CHAT_ARCHIVE_MODULE = "chat_archive_module";
     /** Api 服务端账户与装扮网桥配置 */
     public static final String API_MODULE = "api_module";
 

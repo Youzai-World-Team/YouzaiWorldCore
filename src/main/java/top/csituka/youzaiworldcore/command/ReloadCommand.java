@@ -63,6 +63,8 @@ public class ReloadCommand {
                                 afkWasEnabled != AfkConfig.isEnabled() || previousAfkMode != AfkConfig.getDetectMode());
                 top.csituka.youzaiworldcore.map.MapServerManager.reload();
                 ApiModuleSettings.load();
+                top.csituka.youzaiworldcore.config.ChatArchiveSettings.load();
+                top.csituka.youzaiworldcore.chat.ChatArchive.applyConfiguration(source.getServer());
 
                 int accountCount = AccountDataStorage.reload();
 

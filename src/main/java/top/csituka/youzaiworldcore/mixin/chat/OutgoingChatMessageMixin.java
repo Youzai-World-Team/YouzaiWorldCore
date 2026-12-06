@@ -31,6 +31,7 @@ public interface OutgoingChatMessageMixin {
     private static void youzaiworldcore$patchStyle(PlayerChatMessage message,
                                                    CallbackInfoReturnable<OutgoingChatMessage> cir) {
         try {
+            top.csituka.youzaiworldcore.chat.ChatArchive.ensureMessageId(message);
             var header = ((ExtPlayerChatMessage) (Object) message).youzaiworldcore_getArg(ChatFormatHelper.HEADER_ARG);
             if (header != null && header != ChatFormatHelper.EMPTY_TEXT && ChatFormatHelper.server != null) {
                 cir.setReturnValue(new StyledChatMessage(

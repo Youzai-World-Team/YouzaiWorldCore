@@ -191,6 +191,7 @@ public final class YzHudSettingsScreen extends Screen {
                         componentHudWidth(component), componentHudHeight(component));
                 case MINIMAP -> drawMinimapPreview(graphics, panelColor, slotColor);
                 case MUSIC -> MusicHudRenderer.preview(graphics, font, componentOpacity);
+                case CHAT -> top.csituka.youzaiworldcore.client.chat.YzuiChatRenderer.preview(graphics, font, componentOpacity);
             }
             graphics.pose().popMatrix();
         }

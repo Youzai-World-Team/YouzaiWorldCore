@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,7 +27,7 @@ import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 @Mixin(targets = {"net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase",
         "net.p3pp3rf1y.sophisticatedcore.client.gui.SettingsScreen"}, remap = false)
 public abstract class SophisticatedScreenYzuiMixin extends AbstractContainerScreen<AbstractContainerMenu> {
-    @Shadow protected int guiWidth;
+    @Shadow(remap = false) protected int guiWidth;
     protected SophisticatedScreenYzuiMixin(AbstractContainerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
@@ -34,9 +35,23 @@ public abstract class SophisticatedScreenYzuiMixin extends AbstractContainerScre
     @WrapMethod(method = "extractRenderState")
     private void youzaiworldcore$renderContext(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta,
             Operation<Void> original) {
+        youzaiworldcore$withTheme(g, mouseX, mouseY, delta, original);
+    }
+
+    @WrapMethod(method = "extractBackground")
+    private void youzaiworldcore$backgroundContext(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta,
+            Operation<Void> original) {
+        // 26.3 将背景提取放在正文之前；主底板、槽位和升级页签都在这个阶段绘制。
+        youzaiworldcore$withTheme(g, mouseX, mouseY, delta, original);
+    }
+
+    @Unique
+    private void youzaiworldcore$withTheme(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta,
+            Operation<Void> original) {
         Minecraft client = Minecraft.getInstance();
         // 世界退出时原背包/插件可能读取 player 或 level；不在无世界状态继续提取旧容器。
-        if (YzuiSophisticatedStyle.isBackpack(this) && (client.player == null || client.level == null)) return;
+        if (YzuiSophisticatedStyle.isBackpack(this)
+                && (client == null || client.player == null || client.level == null)) return;
         boolean previous = YzuiSophisticatedStyle.begin(this);
         try {
             original.call(g, mouseX, mouseY, delta);

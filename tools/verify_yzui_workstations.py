@@ -61,7 +61,9 @@ def validate_arguments(arguments, expected, ancestors, description):
         coerce = argument.startswith("@Coerce ")
         # 类型使用的空值注解不进入 JVM 描述符；@Coerce 仍需单独核验。
         type_argument = re.sub(r"@(?:NonNull|Nullable)\s+", "", argument.removeprefix("@Coerce "))
-        kind = re.sub(r"<[^>]+>", "", type_argument.rsplit(" ", 1)[0])
+        kind = type_argument.rsplit(" ", 1)[0]
+        while re.search(r"<[^<>]*>", kind):
+            kind = re.sub(r"<[^<>]*>", "", kind)
         actual.append((kind, coerce))
     assert len(actual) == len(expected), f"包装参数数量不符：{description}"
     for index, ((kind, coerce), wanted) in enumerate(zip(actual, expected)):

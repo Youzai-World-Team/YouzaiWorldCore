@@ -43,6 +43,7 @@ public final class ClientGlobalSettings {
     public static final String HIGHLIGHT_ITEM_MODULE = "highlight_item_module";
     /** 本机聊天栏配色 */
     public static final String CHAT_STYLE_MODULE = "chat_style_module";
+    public static final String CHAT_HUD_MODULE = "chat_hud_module";
     /** 默认关闭的本机动态光源。 */
     public static final String DYNAMIC_LIGHTS_MODULE = "dynamic_lights_module";
     /** YZHUD（位置与透明度） */

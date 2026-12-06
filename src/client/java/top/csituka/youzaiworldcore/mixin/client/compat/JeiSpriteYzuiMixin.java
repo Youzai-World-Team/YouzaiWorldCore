@@ -17,9 +17,9 @@ import top.csituka.youzaiworldcore.client.render.YzuiJeiStyle;
 @Mixin(targets = {"mezz.jei.common.gui.elements.DrawableSprite",
         "net.mezzdev.config.gui.textures.ConfigDrawableStatic"}, remap = false)
 public abstract class JeiSpriteYzuiMixin {
-    @Shadow @Final private Supplier<TextureAtlasSprite> spriteSupplier;
-    @Shadow @Final private int width;
-    @Shadow @Final private int height;
+    @Shadow(remap = false) @Final private Supplier<TextureAtlasSprite> spriteSupplier;
+    @Shadow(remap = false) @Final private int width;
+    @Shadow(remap = false) @Final private int height;
 
     @Inject(method = "draw(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIIII)V", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$sprite(GuiGraphicsExtractor g, int x, int y, int maskTop, int maskBottom,

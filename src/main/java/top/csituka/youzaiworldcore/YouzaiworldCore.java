@@ -341,6 +341,7 @@ public class YouzaiworldCore implements ModInitializer {
 
         DebugLogger.SERVER.entering("YouzaiworldCore", "AccountSystem.init");
         ApiModuleSettings.load();
+        top.csituka.youzaiworldcore.chat.ChatArchive.initialize();
         if (dedicated) {
             AccountDataStorage.initialize();
             top.csituka.youzaiworldcore.title.TitleManager.initialize();

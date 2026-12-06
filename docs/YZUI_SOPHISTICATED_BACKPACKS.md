@@ -23,7 +23,7 @@
 ## 边界保护
 
 - 可选 Core/Backpacks 目标使用 `@Pseudo` 与字符串类名；生产源码不导入第三方类，不增加硬依赖。
-- 主题作用域只包围背包绘制，`try/finally` 恢复嵌套状态；不会把主题泄漏到其他 Core 容器。
+- 背景与正文两个提取阶段分别建立主题作用域，`try/finally` 恢复嵌套状态；不会把主题泄漏到其他 Core 容器。
 - 世界卸载、玩家或世界为空时跳过旧背包绘制；快捷键遇到空槽位返回 `Optional.empty()`。
 - 类型桥接通过检查接口后调用，隐藏/无效槽位不提交新增槽位底板。
 - 展开搜索时遵守原模组的隐藏标题标记；标题截断并为搜索留出空间。
@@ -34,12 +34,13 @@
 
 ```sh
 python3 tools/verify_yzui_sophisticated.py --java-home /path/to/jdk-25
+python3 -B tools/verify_yzui_mod_mixins.py --java-home /path/to/jdk-25
 git diff --check
 ```
 
 默认读取 `run/mods` 的精妙背包与 Core JAR，以及 `minecraft_jar/26.3/26.3.jar`。可用 `--core <jar>`、`--backpacks <jar>` 指定其他版本。检查读取实际签名、继承关系、包装调用的字节码和插件宽度计算，并核验所有 Mixin 注册及可选依赖隔离。此次通过 Core **1.2.10.9** / Backpacks **3.24.1.5** 与 Core **1.2.10.4** / Backpacks **3.24.1.3** 的离线核验。
 
-工具不编译、不启动游戏、不执行实际 Mixin 变换。按仓库约定，由开发者构建并连接测试服务端完成以下验收。
+签名工具不执行实际 Mixin 变换。另加的 `verify_yzui_mod_mixins.py` 编译隔离检查入口及生产兼容 Mixin，使用真实 Mixin/MixinExtras 对实际 JAR 类执行变换，并检查背景/正文作用域与异常恢复；不打包模组或启动游戏。按仓库约定，由开发者构建并连接测试服务端完成以下验收。
 
 ## 游戏内验收
 
@@ -55,4 +56,10 @@ git diff --check
 | 窗口与生命周期 | 窄窗口、GUI 缩放 1/2/4/自动、背包打开时 resize、多行滚动、退出服务端、重连；无空指针和残留绘制上下文。 |
 | 可选模组缺失 | 不装 Core/Backpacks 时启动客户端，确认新增 Pseudo 兼容层不会阻止加载；其他 Core 容器不获得背包专用覆盖。 |
 
-目前已完成代码与离线检查，未进行上述游戏内视觉、交互和插件组合验收。
+## 2026-12-06 测试反馈修复
+
+实际日志确认多目标 `SophisticatedScreenYzuiMixin` 的 `guiWidth` Shadow 默认允许重映射，导致整项 Mixin 被跳过。已明确设置 `remap = false`。
+
+同时修复另一处作用域遗漏：Minecraft 26.3 先调用 `extractBackground`，再调用 `extractRenderState`；背包底板、槽位和升级页签集中在前一阶段。主题现在覆盖两个阶段，并分别在 finally 恢复，退出世界时两个阶段都不继续访问旧背包。
+
+真实 Mixin 变换与变换后的两阶段调用链检查已经通过；旧提交的加载拒绝也已复现。游戏内最终视觉、交互与完整插件组合仍需开发者验收。

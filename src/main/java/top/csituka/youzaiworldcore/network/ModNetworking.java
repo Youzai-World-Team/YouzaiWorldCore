@@ -76,6 +76,8 @@ public class ModNetworking {
     
     public static void initialize() {
         DebugLogger.SERVER.entering("ModNetworking", "initialize");
+        ServerPlayNetworking.registerGlobalReceiver(ChatLocalRecordPayload.ID, (payload, context) ->
+                context.server().execute(() -> top.csituka.youzaiworldcore.chat.ChatArchive.local(context.player(), payload)));
 
         ServerPlayNetworking.registerGlobalReceiver(NetMusicMenuPackets.Request.ID, (payload, context) ->
                 context.server().execute(() -> NetMusicServer.receiveMenu(context.player(), payload)));

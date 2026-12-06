@@ -40,7 +40,7 @@ def annotations(source):
             elif not quoted:
                 depth += (char == "(") - (char == ")")
             end += 1
-        header = re.match(r"\s*private\s+(?:static\s+)?([\w<>]+)\s+([\w$]+)\((.*?)\)\s*\{",
+        header = re.match(r"\s*private\s+(?:static\s+)?([\w<>?,.]+)\s+([\w$]+)\((.*?)\)\s*\{",
                           source[end:], re.S)
         assert header, f"无法读取注入方法：{source[start.start():end]}"
         yield start[1], source[start.start():end], header[1], header[2], header[3]
@@ -139,7 +139,7 @@ def main():
                 descriptor, _ = entry(target, name)
                 assert java_types(descriptor) == [return_type], name
                 checks += 1
-            for shadow_type, shadow_name in re.findall(r"@Shadow (?:@Final )?(?:protected|private) (\w+) (\w+);", source):
+            for shadow_type, shadow_name in re.findall(r"@Shadow(?:\([^)]*\))? (?:@Final )?(?:protected|private) (\w+) (\w+);", source):
                 output = subprocess.run([str(javap), "-p", "-classpath", classpath, target],
                                         capture_output=True, text=True, check=True).stdout
                 assert re.search(r"\b" + shadow_type + " " + shadow_name + r";", output), shadow_name
@@ -189,7 +189,7 @@ def main():
     print(f"通过：{len(files)} 个 Mixin 注册与可选依赖隔离、{checks} 项实际签名/注入核验。")
     print("通过：两个背包屏幕覆盖、插件动态宽度与叠加、世界卸载/空槽位及上下文恢复检查。")
     print(f"参考版本：{core.name} / {backpacks.name}")
-    print("尚需开发者构建并在测试服务端完成游戏内视觉与交互验收。")
+    print("本工具只核验签名；实际变换另运行 verify_yzui_mod_mixins.py，游戏内视觉仍需验收。")
 
 
 if __name__ == "__main__":

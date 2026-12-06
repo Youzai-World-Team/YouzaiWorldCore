@@ -1,6 +1,8 @@
 package top.csituka.youzaiworldcore.client.accessor;
 
-/** 仅读取聊天显示队列是否为空，不暴露或复制消息历史。 */
+/** 读取当前可见分行及滚动状态，原始历史仍由 ChatComponent 保管。 */
 public interface YzuiChatHistoryView {
     boolean youzaiworldcore$hasVisibleMessages();
+    boolean youzaiworldcore$isAtBottom();
+    java.util.List<net.minecraft.client.multiplayer.chat.GuiMessage.Line> youzaiworldcore$visibleLines();
 }

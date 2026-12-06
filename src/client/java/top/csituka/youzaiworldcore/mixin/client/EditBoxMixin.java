@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.mixin.client;
 
+import mezz.jei.gui.input.GuiTextFieldFilter;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import net.minecraft.client.Minecraft;
@@ -72,6 +73,10 @@ public class EditBoxMixin {
     private void yzwc$replaceAll(
             GuiGraphicsExtractor gfx, int mx, int my, float pt, CallbackInfo ci) {
         EditBox self = (EditBox) (Object) this;
+        // JEI 的框体和正文是两次独立提取，内部 EditBox 已平移到正文起点。
+        // 保留它的原生正文、格式化和光标，外层框体由 JEI 的主题入口绘制一次。
+        if (self instanceof GuiTextFieldFilter)
+            return;
         if (!self.isVisible())
             return;
 

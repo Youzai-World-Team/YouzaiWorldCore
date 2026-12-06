@@ -150,6 +150,7 @@ public class Client implements ClientModInitializer {
         top.csituka.youzaiworldcore.client.config.InventoryItemGroupsConfig.load();
         StartupLoadingStatus.beginStage("聊天配色设置");
         top.csituka.youzaiworldcore.client.config.ChatStyleSettings.load();
+        top.csituka.youzaiworldcore.client.chat.ChatHudState.initialize();
         StartupLoadingStatus.beginStage("动态光源");
         top.csituka.youzaiworldcore.client.dynamiclight.DynamicLights.initialize();
         StartupLoadingStatus.beginStage("YZUI 侧边栏");

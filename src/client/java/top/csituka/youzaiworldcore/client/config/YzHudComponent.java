@@ -9,7 +9,8 @@ public enum YzHudComponent {
     EFFECTS("effects"),
     SCOREBOARD("scoreboard"),
     MINIMAP("minimap"),
-    MUSIC("music");
+    MUSIC("music"),
+    CHAT("chat");
 
     private final String configPrefix;
 

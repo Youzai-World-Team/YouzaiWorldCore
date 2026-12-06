@@ -82,7 +82,7 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 
 #### Chat Message Layout
 
-- **YZUI chat sidebar**: Passive messages, the expanded left sidebar, matching input and command suggestions follow the theme while keeping the compact message feed. Selected suggestions show branch purposes, with 236 built-in descriptions. Disabling YZUI restores vanilla appearance. Display copies receive contrast correction while original messages and interactions remain intact. See [YZUI chat and checks](docs/YZUI_CHAT.md).
+- **YZUI chat HUD**: Move and resize the panel; switch between all, player chat, whispers, game events and mod notices. Search, copy, timestamps, unread counts, keyword alerts, blocking and `@player` completion/highlight/sound/cards are included. Choose persistent display or fading. Keep 2,000 original messages for the current connection and clear them on disconnect. The server asynchronously archives messages to the API backend, with a separate permission for whispers and restricted records. Command suggestions retain 236 branch descriptions. See [controls, archival and checks](docs/YZUI_CHAT.md).
 
 | Type | Display format |
 | --- | --- |

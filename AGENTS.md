@@ -31,7 +31,7 @@
 
 ---
 
-聊天界面补充：`YzuiChatLayout` / `YzuiChatRenderer` 将原版消息区、ChatScreen、EditBox 与补全适配为 YZUI 侧栏；绘制与点击采集共用坐标，原始消息样式保留，绘制副本校正对比度。`CommandBranchHelp` 按真实 Brigadier 字面量路径匹配 236 项用途说明，原生 tooltip 优先。关闭 YZUI 放行原版外观。独立回归 `python3 -B tools/verify_yzui_chat.py --java-home <JDK25目录>`；说明与游戏验收见 `docs/YZUI_CHAT.md`。
+聊天界面补充：`YzuiChatLayout` / `YzuiChatRenderer` 与 `ChatHudController` 提供可移动、独立调节宽高的聊天 HUD，五类标签、搜索、复制、时间戳、未读、屏蔽与 @ 提醒；玩家可选常驻或淡出。`ChatHudHistory` 仅保留本次连接的 2000 条原始消息，显示筛选不删除历史。`ChatArchive` 经服务端 HMAC 与持久化 SQLite outbox 同步至 API 后台；私信、定向和本机通知需独立权限。`CommandBranchHelp` 按真实 Brigadier 字面量路径匹配 236 项用途说明，原生 tooltip 优先。独立回归 `python3 -B tools/verify_yzui_chat.py --java-home <JDK25目录>` 使用真实依赖隔离编译和 Mixin 变换；说明与游戏验收见 `docs/YZUI_CHAT.md`。
 
 ## 2. 技术栈
 
@@ -430,6 +430,7 @@ YouzaiworldCore.onInitialize()
 - **配置 / 数据文件路径必须走 `ModPaths`**：不要再写 `FabricLoader.getInstance().getConfigDir().resolve("youzaiworldcore")`。新模块的配置分节名同时也是它在 `data/` `backup/` `temp/` 下的文件夹名，先在 `GlobalSettings` 里登记常量。
 - **不要凭旧版本 API 记忆写代码**：26.x 与 1.21.x 差异极大，26.x 各小版本之间也有破坏性变更。用 `Identifier` 而非 `ResourceLocation`；不确定的签名一律先 `javap` 核对（[§5.3](#53-反编译原版-jar)）。
 - **新增 Mixin 忘记登记 JSON** 是最常见的"改了没反应"原因。
+- **JEI / 精妙背包兼容层必须检查实际变换**：运行 `python3 -B tools/verify_yzui_mod_mixins.py --java-home <JDK25目录>`，确认目标与适配逐个合并，并核验背包背景/正文作用域、JEI 搜索单外框/单正文和制作途径输入。多目标 Mixin 的 Shadow 必须显式 `remap = false`；类级的 `@Mixin(remap = false)` 不能替代该要求。工具只编译隔离检查及兼容类，不打包模组或启动游戏。
 - **多语言必须同步**：`assets/youzaiworldcore/lang/` 下 10 个文件当前每个均为 738 行 / 736 个键，新增语言键需要 10 个文件全部补齐，否则部分语言下显示原始键名。
 - **硬依赖不可缺**：版本范围以 `fabric.mod.json` 为准；JEI 与 MezzConfig 新增为两端必装，MezzConfig GUI 可缺失。JEI Mixin 仅登记在客户端配置，可选 GUI 使用 `@Pseudo`；详见 `docs/YZUI_JEI.md` 和 `docs/DEPENDENCIES_2026_12_06.md`。
 - **物品模型自检**：客户端启动时 `ItemModelDefinitionValidator` 会校验物品模型定义文件是否存在，新增物品若日志报缺失，需补 `assets/youzaiworldcore/items/<id>.json`。

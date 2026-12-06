@@ -40,6 +40,10 @@ public abstract class CommandSuggestionPlayerHeadsMixin implements CommandSugges
     @Override
     @Nullable
     public PlayerInfo youzaiworldcore$findSuggestionPlayer(String text) {
+        if (!currentParseIsCommand && text.startsWith("@")) {
+            var connection = minecraft.getConnection();
+            return connection == null ? null : connection.getPlayerInfo(text.substring(1));
+        }
         if (!currentParseIsCommand || currentParse == null) {
             return null;
         }

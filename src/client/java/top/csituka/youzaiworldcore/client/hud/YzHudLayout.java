@@ -30,6 +30,7 @@ public final class YzHudLayout {
 
     /** @return 指定组件的最大布局宽度 */
     public static int componentWidth(YzHudComponent component) {
+        if (component == YzHudComponent.CHAT) return chatDimension(true);
         if (component == YzHudComponent.SCOREBOARD)
             return ScoreboardSidebarRenderer.previewWidth();
         return geometry(component).width();
@@ -49,6 +50,7 @@ public final class YzHudLayout {
 
     /** @return 指定组件的最大布局高度 */
     public static int componentHeight(YzHudComponent component) {
+        if (component == YzHudComponent.CHAT) return chatDimension(false);
         if (component == YzHudComponent.SCOREBOARD)
             return ScoreboardSidebarRenderer.previewHeight();
         return geometry(component).height();
@@ -232,11 +234,22 @@ public final class YzHudLayout {
             case EFFECTS -> EFFECTS;
             case SCOREBOARD -> SCOREBOARD;
             case MUSIC -> MUSIC;
+            case CHAT -> new Geometry(chatDimension(true), chatDimension(false), 8, 60, HorizontalAnchor.LEFT, VerticalAnchor.BOTTOM);
             case MINIMAP -> new Geometry(
                     top.csituka.youzaiworldcore.client.map.MapRenderer.cardWidth(),
                     top.csituka.youzaiworldcore.client.map.MapRenderer.cardHeight(),
                     6, 6, HorizontalAnchor.RIGHT, VerticalAnchor.TOP);
         };
+    }
+
+    private static int chatDimension(boolean horizontal) {
+        float scale = YzHudSettings.getScale(YzHudComponent.CHAT);
+        var window = net.minecraft.client.Minecraft.getInstance().getWindow();
+        int available = Math.max(24, (horizontal ? window.getGuiScaledWidth() : window.getGuiScaledHeight()) - 16);
+        int requested = horizontal ? top.csituka.youzaiworldcore.client.config.ChatHudSettings.width()
+                : top.csituka.youzaiworldcore.client.config.ChatHudSettings.height();
+        int physical = Math.clamp(Math.round(requested * scale), Math.min(horizontal ? 160 : 120, available), available);
+        return Math.max(1, Math.round(physical / scale));
     }
 
     private enum HorizontalAnchor {

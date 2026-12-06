@@ -40,6 +40,7 @@ public final class DefaultSettingsWriter {
             AfkConfig.writeDefaults();
             EventSettings.writeDefaults();
             ChatFormatSettings.writeDefaults();
+            ChatArchiveSettings.writeDefaults();
             ChargedCreeperConfig.writeDefaults();
             EndPortalConfig.writeDefaults();
             LaowuMemeConfig.writeDefaults();

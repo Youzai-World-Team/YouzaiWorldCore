@@ -58,7 +58,9 @@ public abstract class ChatComponentMixin {
 
     @ModifyVariable(method = "addMessageToDisplayQueue", at = @At("HEAD"), argsOnly = true)
     private GuiMessage youzaiworldcore$collapseRepeatedMessage(GuiMessage message) {
-        var result = youzaiworldcore$repeats.accept(message, ChatMessageRenderer.render(message.content()));
+        var result = youzaiworldcore$repeats.accept(message,
+                top.csituka.youzaiworldcore.client.chat.ChatHudState.rendered(message));
+        top.csituka.youzaiworldcore.client.chat.ChatHudState.link(message, result.displayed(), result.replaced());
         if (result.replaced() != null) {
             int before = trimmedMessages.size();
             trimmedMessages.removeIf(line -> line.parent() == result.replaced());
@@ -72,6 +74,10 @@ public abstract class ChatComponentMixin {
     @Inject(method = "addMessageToQueue", at = @At("RETURN"))
     private void youzaiworldcore$retainRepeatHistory(GuiMessage message, CallbackInfo ci) {
         youzaiworldcore$repeats.retainHistory(allMessages);
+        top.csituka.youzaiworldcore.client.chat.ChatHudState.retain(allMessages);
+        // 长消息需要更多分行容量，但已被 2000 条原始历史淘汰的显示行不能继续留在 HUD。
+        trimmedMessages.removeIf(line -> top.csituka.youzaiworldcore.client.chat.ChatHudState.entry(line.parent()) == null);
+        chatScrollbarPos = Math.min(chatScrollbarPos, Math.max(0, trimmedMessages.size() - 1));
     }
 
     @Inject(method = "clearMessages", at = @At("HEAD"))
@@ -82,11 +88,14 @@ public abstract class ChatComponentMixin {
     @Inject(method = "refreshTrimmedMessages", at = @At("HEAD"))
     private void youzaiworldcore$beginRepeatReplay(CallbackInfo ci) {
         youzaiworldcore$repeats.beginReplay();
+        top.csituka.youzaiworldcore.client.chat.ChatHudState.beginReplay();
     }
 
     @Inject(method = "refreshTrimmedMessages", at = @At("RETURN"))
     private void youzaiworldcore$endRepeatReplay(CallbackInfo ci) {
         youzaiworldcore$repeats.endReplay();
+        top.csituka.youzaiworldcore.client.chat.ChatHudState.endReplay();
+        top.csituka.youzaiworldcore.client.chat.ChatHudState.retain(allMessages);
     }
 
     @SuppressWarnings("null")

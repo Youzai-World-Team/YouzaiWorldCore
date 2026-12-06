@@ -80,7 +80,7 @@ def main():
                     # @Coerce Object 只允许桥接实际枚举，避免可选 GUI 类型进入生产签名。
                     ancestry = {t: {'Object'} for t in expected if t.endswith('.GuiColor')}
                     validate_arguments(arguments, expected, ancestry, handler)
-                    assert returns == ('void' if kind == 'Inject' else java_types(descriptor.split(')')[1])[0]), handler
+                    assert returns.split('<')[0] == ('void' if kind == 'Inject' else java_types(descriptor.split(')')[1])[0]), handler
                     assert ('static' in code.splitlines()[0]) == bool(re.search(r'private\s+static\s+\w+(?:<[^>]+>)?\s+' + re.escape(handler), source)), handler
                 elif kind == 'ModifyVariable':
                     assert returns in java_types(descriptor.split(')')[0]), handler
@@ -89,7 +89,7 @@ def main():
                 checks += 1
             output = subprocess.run([str(binary / 'javap'), '-p', '-s', '-classpath', classpath, target],
                                     capture_output=True, text=True, check=True).stdout
-            for field_type, field in re.findall(r'@Shadow\s+@Final\s+private\s+([\w<>]+)\s+(\w+);', source):
+            for field_type, field in re.findall(r'@Shadow(?:\([^)]*\))?\s+@Final\s+private\s+([\w<>]+)\s+(\w+);', source):
                 raw_type = field_type.split('<')[0]
                 fqcn = imports.get(raw_type, raw_type)
                 assert re.search(r'private final ' + re.escape(fqcn) + r'(?:<[^;]+>)? ' + field + r';', output), field
@@ -136,7 +136,7 @@ def main():
     geometry_checks(binary)
     print(f'通过：{len(files)} 个 Mixin 注册、{checks} 项真实签名/字段/调用核验、{len(sprite_names)} 个 JEI 背景覆盖。')
     print('通过：两端依赖、可选配置 GUI 类型隔离、动画 mask 保留与绘制上下文恢复。')
-    print('尚需开发者构建，并在测试服务端完成游戏内视觉、输入和实际 Mixin 变换验收。')
+    print('本工具只核验签名/裁切；实际变换另运行 verify_yzui_mod_mixins.py，游戏内视觉仍需验收。')
 
 
 def geometry_checks(binary):
