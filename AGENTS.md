@@ -31,6 +31,8 @@
 
 ---
 
+聊天界面补充：`YzuiChatLayout` / `YzuiChatRenderer` 将原版消息区、ChatScreen、EditBox 与补全适配为 YZUI 侧栏；绘制与点击采集共用坐标，原始消息样式保留，绘制副本校正对比度。`CommandBranchHelp` 按真实 Brigadier 字面量路径匹配 236 项用途说明，原生 tooltip 优先。关闭 YZUI 放行原版外观。独立回归 `python3 -B tools/verify_yzui_chat.py --java-home <JDK25目录>`；说明与游戏验收见 `docs/YZUI_CHAT.md`。
+
 ## 2. 技术栈
 
 | 依赖 | 版本 | 来源 / 用途 |
@@ -59,6 +61,8 @@
 **`fabric.mod.json` 依赖声明**：`depends` 包含加载器/Java/Minecraft，以及 `fabric-api`、`placeholder-api`、`modmenu`、`moogs_structures`、`trinkets_updated`、`geckolib`、`jei`、`mezz_config`。JEI 与 MezzConfig 按用户要求为两端必装，最低版本分别为 31.25.0.136 / 0.7.1；MezzConfig GUI 为可选客户端配置入口。所有版本范围从 `gradle.properties` 展开；可选模组见 `suggests`。
 
 **Maven 仓库**：mavenCentral、mavenLocal、`maven.nucleoid.xyz`（eu.pb4）、`maven.lucko.me`（LuckPerms）、`maven.terraformersmc.com`（ModMenu）、`api.modrinth.com/maven`（Moog's Structure Lib）；JEI/Mezz 使用 `maven.blamejared.com`；插件仓库额外含 `maven.fabricmc.net` 与 SpongePowered。
+
+`me.lucko`（Fabric Permissions API）通过 `exclusiveContent` 专用 Google Maven Central 镜像解析，以绕过当前网络的 Central HTTP 403。版本和坐标保持不变；不再需要临时 init script，VS Code Gradle 导入直接使用仓库配置。
 
 ---
 

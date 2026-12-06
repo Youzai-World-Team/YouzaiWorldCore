@@ -36,6 +36,10 @@ public class Screen {
     }
 }
 """,
+    "net/minecraft/client/gui/screens/ChatScreen.java": """
+package net.minecraft.client.gui.screens;
+public class ChatScreen extends Screen {}
+""",
     "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java": """
 package net.minecraft.client.gui.screens.inventory;
 public class AbstractContainerScreen<T> extends net.minecraft.client.gui.screens.Screen {
@@ -281,6 +285,12 @@ public final class YzuiTransitionCheck {
     public static void main(String[] args) throws Exception {
         var client = Minecraft.getInstance();
         var gui = client.gui;
+        for (var mode : GuiAnimationMode.values()) {
+            ClientExternalSettings.mode = mode;
+            require(!GuiAnimationController.animates(new net.minecraft.client.gui.screens.ChatScreen()),
+                    "聊天 HUD 与输入不参与独立页面变换：" + mode);
+        }
+        ClientExternalSettings.mode = GuiAnimationMode.BASIC;
         Screen title = new Screen();
         RootPage root = new RootPage();
         ChildPage child = new ChildPage();

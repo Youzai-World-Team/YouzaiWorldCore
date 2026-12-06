@@ -82,6 +82,8 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 
 #### Chat Message Layout
 
+- **YZUI chat sidebar**: Passive messages, the expanded left sidebar, matching input and command suggestions follow the theme while keeping the compact message feed. Selected suggestions show branch purposes, with 236 built-in descriptions. Disabling YZUI restores vanilla appearance. Display copies receive contrast correction while original messages and interactions remain intact. See [YZUI chat and checks](docs/YZUI_CHAT.md).
+
 | Type | Display format |
 | --- | --- |
 | Player chat | `[聊天]\|Lv.16·{管理员}zxabinbina >> Hello World!` |

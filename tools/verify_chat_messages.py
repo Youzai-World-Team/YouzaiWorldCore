@@ -536,6 +536,25 @@ public class NativeTellFixture {
 }
 """
 
+# 聊天回归隔离音乐与动态光源；这些模块已由各自的真实运行时回归覆盖。
+stub("top.csituka.youzaiworldcore.client.config.DynamicLightsConfig", """
+public final class DynamicLightsConfig { public static void writeDefaults() {} }
+""")
+stub("top.csituka.youzaiworldcore.client.netmusic.NetMusicClientConfig", """
+public final class NetMusicClientConfig { public static void writeDefaults() {} }
+""")
+stub("top.csituka.youzaiworldcore.command.DynamicLightsClientCommand", """
+public final class DynamicLightsClientCommand {
+ public static void addCompletionNodes(com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dispatcher) {}
+}
+""")
+stub("top.csituka.youzaiworldcore.client.netmusic.NetMusicClientCommand", """
+public final class NetMusicClientCommand {
+ public static void addCompletionNodes(com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dispatcher) {}
+ public static boolean handleSecretCommand(String command,net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source,boolean interactive) { return false; }
+}
+""")
+
 CHECKS = r"""
 import java.util.*;
 import java.lang.reflect.*;

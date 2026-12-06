@@ -37,6 +37,19 @@ tasks.named('test') {
 repositories {
     mavenCentral()
     mavenLocal()
+    // 当前网络访问 Maven Central 会返回 403；权限 API 使用内容一致的 Central 镜像。
+    // 独占 me.lucko 组，避免 Loom 注入的 Central 仓库先失败，VS Code 导入也无需临时 init script。
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'PermissionsApiCentralMirror'
+                url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+            }
+        }
+        filter {
+            includeGroup('me.lucko')
+        }
+    }
     maven {
         url = 'https://maven.nucleoid.xyz/'
         content {

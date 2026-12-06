@@ -9,6 +9,7 @@
 package top.csituka.youzaiworldcore.client.higherchat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
 
 /**
  * Tracks the vertical position of HUD icons (armor, health, food, vehicle health)
@@ -77,7 +78,11 @@ public final class SharedStorage {
         int optimalBottomPos = noMansLandHeight - (hasQueue ? 10 : 1);
 
         // If the chat would overflow the screen, fall back to the default margin (0).
-        if (optimalBottomPos < Minecraft.getInstance().gui.hud.getChat().getHeight()) {
+        // 使用原版配置高度，避免 YZUI 的 getHeight 回调再次查询 HUD 避让造成递归。
+        var client = Minecraft.getInstance();
+        var heightOption = client.gui.hud.getChat().isChatFocused()
+                ? client.options.chatHeightFocused() : client.options.chatHeightUnfocused();
+        if (optimalBottomPos < ChatComponent.getHeight(heightOption.get())) {
             return 0;
         }
 

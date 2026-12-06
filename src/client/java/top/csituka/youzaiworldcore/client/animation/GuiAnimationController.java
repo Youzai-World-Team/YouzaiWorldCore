@@ -2,6 +2,7 @@ package top.csituka.youzaiworldcore.client.animation;
 
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.ChatScreen;
 import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.Map;
@@ -61,7 +62,8 @@ public final class GuiAnimationController {
     /** 基础范围覆盖模组页面，完整范围还覆盖原版页面；两者共用同一套动效。 */
     public static boolean animates(Screen screen) {
         var mode = getMode();
-        return screen != null && !(screen instanceof YzHudSettingsScreen) && (mode == GuiAnimationMode.FULL
+        // 聊天同时使用 HUD 绘制和屏幕点击采集，不对整页施加独立位移/缩放。
+        return screen != null && !(screen instanceof YzHudSettingsScreen) && !(screen instanceof ChatScreen) && (mode == GuiAnimationMode.FULL
                 || mode == GuiAnimationMode.BASIC && YzuiTheme.isCustomScreen(screen));
     }
 
