@@ -95,7 +95,7 @@ final class SettingsFrame {
         search.setHint(searchLabel);
         search.setMaxLength(128);
         search.setValue(query);
-        search.visible = searchable;
+        search.setVisible(searchable);
         search.active = searchable;
         if (searchable)
             addChrome(search);
@@ -197,7 +197,7 @@ final class SettingsFrame {
             if (!YzuiTheme.vanilla())
                 RoundedRect.fill(g, x + 12, bodyY, navigationWidth, bodyHeight, 10, YzuiTheme.surfaceLow());
         }
-        if (content.children().isEmpty() && content.visible) {
+        if (content.children().isEmpty() && content.isVisible()) {
             YzuiTheme.label(g, font, YzuiOptionsScreen.text("empty"), bodyX + 12, bodyY + 20,
                     bodyWidth - 24, YzuiTheme.pageTextMuted(), true);
         }

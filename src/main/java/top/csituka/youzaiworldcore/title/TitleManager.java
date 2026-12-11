@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.title;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -364,7 +366,7 @@ public final class TitleManager {
 
     private static List<String> permissionTitleIds(ServerPlayer player) {
         if (!LuckPermsHelper.isLuckPermsLoaded()) {
-            return Commands.LEVEL_ADMINS.check(player.permissions())
+            return CommandPermissions.LEVEL_ADMINS.check(player.permissions())
                     ? List.of("admin_junior", "admin_middle", "admin_senior")
                     : List.of();
         }

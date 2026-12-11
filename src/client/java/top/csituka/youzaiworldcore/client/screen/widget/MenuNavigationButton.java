@@ -35,7 +35,10 @@ public final class MenuNavigationButton extends TransparentButton {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float tick = g.partialTicks();
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
         float hover = hoverState.sample(active && isMouseOver(mouseX, mouseY));
         float opacity = externalAlpha() * getAlpha() * (active ? 1f : 0.45f);

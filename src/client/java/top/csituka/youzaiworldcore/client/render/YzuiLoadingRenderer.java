@@ -1,7 +1,7 @@
 package top.csituka.youzaiworldcore.client.render;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -83,7 +83,7 @@ public final class YzuiLoadingRenderer {
         int serverHeight = YzuiBrandLogo.heightForWidth(serverWidth);
         int serverX = center - serverWidth / 2;
         int serverY = layout.y() + 42;
-        g.blit(RenderPipelines.GUI_TEXTURED, SERVER_LOGO_TEXTURE, serverX, serverY,
+        g.blit(GuiPipeline.TEXTURED, SERVER_LOGO_TEXTURE, serverX, serverY,
                 YzuiBrandLogo.CONTENT_X, YzuiBrandLogo.CONTENT_Y,
                 serverWidth, serverHeight, YzuiBrandLogo.CONTENT_WIDTH,
                 YzuiBrandLogo.CONTENT_HEIGHT, YzuiBrandLogo.TEXTURE_WIDTH,

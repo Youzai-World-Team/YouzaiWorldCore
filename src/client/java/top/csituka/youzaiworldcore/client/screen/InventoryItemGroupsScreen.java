@@ -201,10 +201,13 @@ public final class InventoryItemGroupsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float tick = graphics.partialTicks();
         YzuiTheme.label(graphics, font, title, left, 14, panelWidth, YzuiTheme.text(), false);
         YzuiTheme.label(graphics, font, text("description"), left, 30, panelWidth, YzuiTheme.textMuted(), false);
-        super.extractRenderState(graphics, mouseX, mouseY, tick);
+        super.extractRenderState(graphics);
         if (matches == 0) {
             YzuiTheme.label(graphics, font, text("empty"), left, listTop + 8, panelWidth, YzuiTheme.textMuted(), true);
         }
@@ -213,7 +216,10 @@ public final class InventoryItemGroupsScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float tick = graphics.partialTicks();
         // 背景由统一屏幕入口绘制。
     }
 

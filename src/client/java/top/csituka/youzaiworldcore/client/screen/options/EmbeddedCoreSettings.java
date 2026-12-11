@@ -85,13 +85,16 @@ final class EmbeddedCoreSettings extends AbstractContainerEventHandler implement
     }
 
     @Override
-    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int x, int y, float tick) {
-        content.extractRenderState(g, x, y, tick);
+    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float tick = g.partialTicks();
+        content.extractRenderState(g);
     }
 
     @SuppressWarnings("null")
     @Override
-    public NarrationPriority narrationPriority() {
+    public NarrationPriority narrationPriority(net.minecraft.client.gui.narration.NarrationTrigger trigger) {
         return getFocused() != null ? NarrationPriority.FOCUSED : NarrationPriority.NONE;
     }
 

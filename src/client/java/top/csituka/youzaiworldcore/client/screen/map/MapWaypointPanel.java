@@ -336,7 +336,10 @@ final class MapWaypointPanel extends MapOverlayPanel {
             }
             return super.keyPressed(event);
         }
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
             boolean chosen = dimension.equals(branch.dimension()) && filter == branch.filter() && group.equals(branch.group());
             var style = chosen ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TEXT;
             int x = getX(), y = getY(), indent = branch.root() ? 0 : 20;
@@ -373,7 +376,10 @@ final class MapWaypointPanel extends MapOverlayPanel {
             setTooltip(Tooltip.create(MapTexts.waypoint(point).copy().append("\n").append(MapGroupIcons.label(MapPersonalData.groupOf(point)))
                     .append("\n" + point.x() + " / " + point.y() + " / " + point.z() + "\n" + date(point))));
         }
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
             boolean chosen = point.id().equals(selected); var style = chosen ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL;
             YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), isMouseOver(mx, my) ? 1 : 0, isFocused(), true, 1, style);
             int color = chosen ? YzuiTheme.onPrimary() : point.enabled() ? YzuiTheme.text() : YzuiTheme.textMuted();

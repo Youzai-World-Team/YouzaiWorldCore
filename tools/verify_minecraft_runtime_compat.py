@@ -1,4 +1,4 @@
-"""用本地 26.3 依赖验证动画、饰品效果、依赖声明和启动类加载，不构建整包。"""
+"""用本地当前版本依赖验证动画、饰品效果、依赖声明和启动类加载，不构建整包。"""
 from pathlib import Path
 from zipfile import ZipFile
 import argparse
@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 from verify_java_types import classpath_from_ide, with_runtime_mods
 from verify_logging import java_bin
+
+from verify_java_types import minecraft_jar as current_minecraft_jar
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'top/csituka/youzaiworldcore'
@@ -38,10 +40,10 @@ def main():
                         help='优先核验此目录中的依赖，支持在临时目录验证更新候选')
     args = parser.parse_args()
     binary = java_bin(args.java_home)
-    minecraft = ROOT / 'minecraft_jar/26.3/26.3.jar'
-    assert minecraft.is_file(), f'需要本地 26.3 原版 jar：{minecraft}'
+    minecraft = current_minecraft_jar()
+    assert minecraft.is_file(), f'需要当前 Minecraft 原版 jar：{minecraft}'
     libs = args.classpath_file.read_text().splitlines() if args.classpath_file else classpath_from_ide()
-    # 已安装依赖优先于 IDE 旧缓存，用于核验当前 26.3 整合包的实际接口。
+    # 已安装依赖优先于 IDE 旧缓存，用于核验当前整合包的实际接口。
     libs = [minecraft, *map(Path, libs)]
     properties = dict(re.findall(r'^([^#\s=]+)=(.*)$', (ROOT / 'gradle.properties').read_text(), re.M))
     source = (ROOT / 'src/main/resources/fabric.mod.json').read_text()

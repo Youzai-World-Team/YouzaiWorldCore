@@ -76,7 +76,8 @@ public final class YzuiTitleMenu {
                 this::download, YzuiTheme.ButtonStyle.FILLED);
         ignoreButton = add(layout.ignore(), "title.youzaiworldcore.update_ignore_btn",
                 this::ignore, YzuiTheme.ButtonStyle.TEXT);
-        downloadButton.visible = ignoreButton.visible = false;
+        downloadButton.setVisible(false);
+        ignoreButton.setVisible(false);
         DebugLogger.CLIENT.debug("YzuiTitleMenu", "标题页已初始化，尺寸 {}×{}，主题 {}", screen.width, screen.height, ClientExternalSettings.getYzuiTheme());
         if (ClientUpdateCheckerConfig.isCheckOnStartup()) {
             UpdateChecker.checkAsync(DebugLogger.CLIENT).thenAccept(result -> {
@@ -129,8 +130,8 @@ public final class YzuiTitleMenu {
             bodyLines = wrapBody(update, announcement, body.width());
             TitleScreenScrollState.reset();
         }
-        downloadButton.visible = update != null;
-        ignoreButton.visible = update != null && !forced;
+        downloadButton.setVisible(update != null);
+        ignoreButton.setVisible(update != null && !forced);
         downloadButton.active = update != null && update.downloadUrl() != null && !update.downloadUrl().isBlank();
         var download = layout.download(forced);
         downloadButton.setY(download.y());

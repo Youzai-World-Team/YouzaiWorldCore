@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -98,11 +98,11 @@ public class ExperienceDisplayEntry extends DisplayEntry<Void> {
             graphics.pose().translate(x + ICON_SIZE / 2.0f, y + ICON_SIZE / 2.0f);
             graphics.pose().scale(popScale, popScale);
             graphics.pose().translate(-ICON_SIZE / 2.0f, -ICON_SIZE / 2.0f);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, XP_ICON_TEXTURE,
+            graphics.blit(GuiPipeline.TEXTURED, XP_ICON_TEXTURE,
                     0, 0, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, argb);
             graphics.pose().popMatrix();
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, XP_ICON_TEXTURE,
+            graphics.blit(GuiPipeline.TEXTURED, XP_ICON_TEXTURE,
                     x, y, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, argb);
         }
     }

@@ -39,29 +39,38 @@ public class YzuBeaconScreen extends BeaconScreen implements YzuiWorkstationScre
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         // 全屏背景由统一入口绘制；信标的底板和付款示意图在逻辑视口中提取。
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         STYLE.drawBackground(g, font, title, menu, leftPos, topPos, imageWidth, imageHeight, mouseX, mouseY);
         // 原版背景只有静态底板和五种付款物品示意，无需再执行其全屏背景绘制。
         for (int index = 0; index < PAYMENT_ICONS.length; index++) {
             g.item(PAYMENT_ICONS[index], leftPos + PAYMENT_ICON_X[index], topPos + 109);
         }
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         YzuiTheme.label(g, font, PRIMARY_LABEL, 10, 10, 102, YzuiTheme.text(), true);
         YzuiTheme.label(g, font, SECONDARY_LABEL, 124, 10, 96, YzuiTheme.text(), true);
         STYLE.drawInventoryLabel(g, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, imageWidth);
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        int left = leftPos, top = topPos;
         return YzuiWorkstationStyle.hasClickedOutside(mouseX, mouseY, left, top, imageWidth, imageHeight);
     }
 }

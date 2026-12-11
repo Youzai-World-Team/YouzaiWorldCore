@@ -28,8 +28,10 @@ public abstract class GuiAnimationScreenMixin {
     }
 
     @WrapMethod(method = "extractRenderStateWithTooltipAndSubtitles")
-    private void youzaiworldcore$renderPage(GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick, Operation<Void> original) {
+    private void youzaiworldcore$renderPage(GuiGraphicsExtractor g, Operation<Void> original) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         Screen screen = (Screen) (Object) this;
         var frame = GuiAnimationController.sampleFrame(screen);
         float viewportScale = YzuiViewport.scale(screen);
@@ -42,17 +44,21 @@ public abstract class GuiAnimationScreenMixin {
         g.pose().scale(frame.scale(), frame.scale());
         var previousContent = GuiAnimationController.pushContent(frame);
         Screen previousViewport = YzuiViewport.beginRendering(YzuiTheme.isCustomScreen(screen) ? screen : null);
+        var mouse = (top.csituka.youzaiworldcore.client.render.GuiMousePositionAccess) g;
+        var previousMouse = mouse.youzaiworldcore$swapMouse(localX, localY);
         try {
-            original.call(g, localX, localY, partialTick);
+            original.call(g);
         } finally {
+            mouse.youzaiworldcore$swapMouse(previousMouse.x(), previousMouse.y());
             YzuiViewport.beginRendering(previousViewport);
             GuiAnimationController.restoreContent(previousContent);
             g.pose().popMatrix();
         }
     }
 
-    @Redirect(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void youzaiworldcore$themeBackground(Screen screen, GuiGraphicsExtractor g, int x, int y, float tick) {
+    @Redirect(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void youzaiworldcore$themeBackground(Screen screen, GuiGraphicsExtractor g) {
+        float tick = g.partialTicks();
         g.pose().pushMatrix();
         g.pose().identity();
         Screen previousViewport = YzuiViewport.beginRendering(null);
@@ -67,7 +73,7 @@ public abstract class GuiAnimationScreenMixin {
             } else if (YzuiTheme.isCustomScreen(screen))
                 YzuiBackdrop.render(g, screen, tick);
             else
-                screen.extractBackground(g, x, y, tick);
+                screen.extractBackground(g);
         } finally {
             GuiAnimationController.restoreContent(previousContent);
             YzuiViewport.beginRendering(previousViewport);
@@ -75,10 +81,9 @@ public abstract class GuiAnimationScreenMixin {
         }
     }
 
-    @Redirect(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void youzaiworldcore$themeContent(Screen screen, @NonNull GuiGraphicsExtractor g, int x, int y,
-            float tick) {
+    @Redirect(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void youzaiworldcore$themeContent(Screen screen, @NonNull GuiGraphicsExtractor g) {
         YzuiTheme.screenCard(g, screen);
-        screen.extractRenderState(g, x, y, tick);
+        screen.extractRenderState(g);
     }
 }

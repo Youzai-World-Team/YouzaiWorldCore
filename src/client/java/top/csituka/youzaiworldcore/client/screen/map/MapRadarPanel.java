@@ -96,7 +96,10 @@ final class MapRadarPanel extends MapOverlayPanel {
                 refreshSelection();
             }) {
                 @Override
-                protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+                protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
                     boolean selected = type == MapMobRadar.selected();
                     var style = selected ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL;
                     YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), isMouseOver(mx, my) ? 1 : 0,

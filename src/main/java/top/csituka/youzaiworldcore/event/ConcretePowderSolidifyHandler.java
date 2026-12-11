@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.event;
 
+import top.csituka.youzaiworldcore.util.VanillaSoundEvents;
+
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -150,7 +152,7 @@ public class ConcretePowderSolidifyHandler implements ServerTickEvents.StartTick
                 itemEntity.setItem(newStack);
 
                 level.playSound(null, itemEntity.blockPosition(),
-                        SoundEvents.STONE_PLACE, SoundSource.BLOCKS,
+                        VanillaSoundEvents.STONE_PLACE, SoundSource.BLOCKS,
                         1.0F, 1.0F);
 
                 DebugLogger.SERVER.debug("ConcretePowderSolidifyHandler", "混凝土粉末固化: {} -> {}, 位置={}, 数量={}", item, concreteItem, itemEntity.blockPosition(), stack.getCount());

@@ -80,9 +80,9 @@ public abstract class YzuiChatScreenMixin extends Screen {
     private boolean youzaiworldcore$focusedCompletion(CommandSuggestions suggestions, KeyEvent event, Operation<Boolean> original) {
         return youzaiworldcore$controller == null || youzaiworldcore$controller.inputFocused() ? original.call(suggestions, event) : false;
     }
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/CommandSuggestions;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"))
-    private void youzaiworldcore$visibleCompletion(CommandSuggestions suggestions, GuiGraphicsExtractor g, int mx, int my, Operation<Void> original) {
-        if (youzaiworldcore$controller == null || youzaiworldcore$controller.inputFocused()) original.call(suggestions, g, mx, my);
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/CommandSuggestions;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void youzaiworldcore$visibleCompletion(CommandSuggestions suggestions, GuiGraphicsExtractor g, Operation<Void> original) {
+        if (youzaiworldcore$controller == null || youzaiworldcore$controller.inputFocused()) original.call(suggestions, g);
     }
     @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/CommandSuggestions;mouseScrolled(D)Z"))
     private boolean youzaiworldcore$focusedCompletionScroll(CommandSuggestions suggestions, double amount, Operation<Boolean> original) {
@@ -107,7 +107,10 @@ public abstract class YzuiChatScreenMixin extends Screen {
         return youzaiworldcore$controller != null && youzaiworldcore$controller.release() || super.mouseReleased(event);
     }
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void youzaiworldcore$hudOverlay(GuiGraphicsExtractor g, int mx, int my, float delta, CallbackInfo ci) {
+    private void youzaiworldcore$hudOverlay(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         if (YzuiTheme.enabled() && youzaiworldcore$controller != null) youzaiworldcore$controller.overlay(g, mx, my);
     }
 }

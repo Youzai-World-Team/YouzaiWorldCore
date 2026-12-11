@@ -130,7 +130,7 @@ public final class AdminMenuElements implements MenuElementGroup {
     public void updateButtons(List<AbstractWidget> buttons) {
         boolean visible = session.allows(Action.OPEN);
         for (AbstractWidget button : buttons) {
-            button.visible = visible;
+            button.setVisible(visible);
             button.active = visible && !session.busy();
         }
     }

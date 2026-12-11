@@ -182,7 +182,7 @@ public class LargeSignBlock extends BaseEntityBlock implements SimpleWaterlogged
     @NonNull
     protected FluidState getFluidState(@NonNull BlockState state) {
         return state.getValue(WATERLOGGED)
-                ? Fluids.WATER.getSource(false)
+                ? Fluids.WATER.getSource()
                 : super.getFluidState(state);
     }
 

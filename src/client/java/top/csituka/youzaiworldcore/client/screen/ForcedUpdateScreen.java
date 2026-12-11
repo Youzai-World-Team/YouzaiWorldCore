@@ -62,7 +62,10 @@ public class ForcedUpdateScreen extends Screen implements YzuiPopupScreen {
     // ============ 渲染 ============
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         float alpha = 1f;
         int x = (width - DIALOG_WIDTH) / 2, y = (height - DIALOG_HEIGHT) / 2;
         YzuiTheme.card(guiGraphics, x, y, DIALOG_WIDTH, DIALOG_HEIGHT, alpha);
@@ -73,7 +76,7 @@ public class ForcedUpdateScreen extends Screen implements YzuiPopupScreen {
                 YzuiTheme.alpha(YzuiTheme.textMuted(), alpha));
         downloadBtn.setExternalAlpha(alpha);
         backBtn.setExternalAlpha(alpha);
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     // ============ 输入事件 ============

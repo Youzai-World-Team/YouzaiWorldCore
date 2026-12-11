@@ -3,7 +3,8 @@ package top.csituka.youzaiworldcore.event;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DropItemDispenseBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior.DispenseResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,10 +22,9 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * </p>
  */
 @SuppressWarnings("null")
-public class BoneMealSugarCaneDispenserBehavior extends DefaultDispenseItemBehavior {
+public class BoneMealSugarCaneDispenserBehavior  {
 
-    @Override
-    protected ItemStack execute(BlockSource pointer, ItemStack stack) {
+    public static DispenseResult execute(BlockSource pointer, ItemStack stack) {
         DebugLogger.SERVER.entering("BoneMealSugarCaneDispenserBehavior", "execute");
 
         ServerLevel level = pointer.level();
@@ -38,7 +38,7 @@ public class BoneMealSugarCaneDispenserBehavior extends DefaultDispenseItemBehav
                     false, "block=" + frontState.getBlock());
             // 不是甘蔗，回退到默认行为（弹出物品）
             DebugLogger.SERVER.exiting("BoneMealSugarCaneDispenserBehavior", "execute", "FALLBACK to default");
-            return super.execute(pointer, stack);
+            return DropItemDispenseBehavior.INSTANCE.execute(pointer, stack);
         }
 
         DebugLogger.SERVER.branch("BoneMealSugarCaneDispenserBehavior", "front is sugar cane",
@@ -51,7 +51,7 @@ public class BoneMealSugarCaneDispenserBehavior extends DefaultDispenseItemBehav
                     false, "催熟失败（已满三格或无空间），不消耗骨粉");
             // 不消耗骨粉，原样返还物品堆
             DebugLogger.SERVER.exiting("BoneMealSugarCaneDispenserBehavior", "execute", "SKIP (no consumption)");
-            return stack;
+            return DispenseResult.success(stack);
         }
 
         // ===== 催熟成功：消耗骨粉 =====
@@ -59,12 +59,12 @@ public class BoneMealSugarCaneDispenserBehavior extends DefaultDispenseItemBehav
 
         DebugLogger.SERVER.debug("BoneMealSugarCaneDispenserBehavior", "发射器催熟甘蔗成功：位置={}, 方向={}", frontPos, facing);
         DebugLogger.SERVER.exiting("BoneMealSugarCaneDispenserBehavior", "execute", "SUCCESS");
-        return stack;
+        return DispenseResult.success(stack);
     }
 
     public static void register() {
         DebugLogger.SERVER.entering("BoneMealSugarCaneDispenserBehavior", "register");
-        DispenserBlock.registerBehavior(Items.BONE_MEAL, new BoneMealSugarCaneDispenserBehavior());
+        // 26.4 的 GrowPlantDispenseBehavior 由 Mixin 转发到相同的甘蔗逻辑。
         DebugLogger.SERVER.debug("BoneMealSugarCaneDispenserBehavior", "发射器骨粉催熟甘蔗行为已注册");
         DebugLogger.SERVER.exiting("BoneMealSugarCaneDispenserBehavior", "register");
     }

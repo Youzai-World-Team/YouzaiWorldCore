@@ -389,8 +389,14 @@ public final class YzWorldMapScreen extends Screen {
         return MapClient.viewRequest(dimension, layer, currentHeight(layer), a.x(), a.y(), b.x(), b.y());
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int x, int y, float delta) { YzuiTheme.backdrop(g); }
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void extractBackground(GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float delta = g.partialTicks(); YzuiTheme.backdrop(g); }
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         panelAnimation.update();
         modalAnimation.update();
         var player = Minecraft.getInstance().player;
@@ -454,7 +460,7 @@ public final class YzWorldMapScreen extends Screen {
             YzuiTheme.label(g, font, hint, (width - hintWidth) / 2, inset + 35, hintWidth, YzuiTheme.text(), false);
         }
         boolean covered = overOverlay(mx, my);
-        super.extractRenderState(g, covered ? -100 : mx, covered ? -100 : my, delta);
+        super.extractRenderState(g);
         boolean overMenu = overContextMenu(mx, my);
         boolean hidePanelHover = overMenu || modalBlocksInput();
         if (modalBlocksInput() && overlayPanel != null) overlayPanel.clearFocus();
@@ -463,7 +469,7 @@ public final class YzWorldMapScreen extends Screen {
             g.nextStratum();
             YzuiTheme.card(g, contextMenu.getX() - CONTEXT_MENU_PADDING, contextMenu.getY() - CONTEXT_MENU_PADDING,
                     contextMenu.getWidth() + CONTEXT_MENU_PADDING * 2, contextMenu.getHeight() + CONTEXT_MENU_PADDING * 2);
-            contextMenu.extractRenderState(g, mx, my, delta);
+            contextMenu.extractRenderState(g);
         }
         modalAnimation.draw(g, mx, my, delta);
     }
@@ -492,7 +498,7 @@ public final class YzWorldMapScreen extends Screen {
         return !compactZoom && !overOverlay(x, y) && x >= inset && x < inset + unit && y >= zoomTop - 5 && y <= zoomBottom + 5;
     }
     private boolean overControls(double x, double y) {
-        return overOverlay(x, y) || controls.stream().anyMatch(widget -> widget.visible && widget.isMouseOver(x, y)) || overZoom(x, y)
+        return overOverlay(x, y) || controls.stream().anyMatch(widget -> widget.isVisible() && widget.isMouseOver(x, y)) || overZoom(x, y)
                 || x >= infoX && x < infoX + infoWidth && y >= infoY && y < infoY + 40;
     }
     private void zoom(double value) {

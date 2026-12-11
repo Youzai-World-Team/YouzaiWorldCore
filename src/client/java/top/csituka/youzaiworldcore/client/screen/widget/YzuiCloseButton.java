@@ -30,7 +30,10 @@ public final class YzuiCloseButton extends TransparentButton {
 
     @SuppressWarnings("null")
     @Override
-    protected void extractWidgetRenderState(@Nullable GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@Nullable GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
         if (!visible)
             return;
         isHovered = isMouseOver(mouseX, mouseY);

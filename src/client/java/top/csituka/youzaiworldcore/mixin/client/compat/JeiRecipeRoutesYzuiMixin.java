@@ -61,7 +61,10 @@ public abstract class JeiRecipeRoutesYzuiMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void youzaiworldcore$themeChanged(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void youzaiworldcore$themeChanged(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
         if (youzaiworldcore$routeLayout != YzuiJeiStyle.enabled()) updateLayout();
     }
 

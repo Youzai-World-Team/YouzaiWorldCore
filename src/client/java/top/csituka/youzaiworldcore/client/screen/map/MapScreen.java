@@ -38,17 +38,23 @@ public abstract class MapScreen extends Screen {
         YzuiTheme.label(g, font, text, x, y, available, YzuiTheme.text(), false);
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+    @Override public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
         YzuiTheme.backdrop(g);
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
         YzuiTheme.card(g, panelX, panelY, panelWidth, panelHeight);
         label(g, title, panelX + 14, panelY + 14, panelWidth - 28);
         content(g, mouseX, mouseY, delta);
         if (!error.getString().isEmpty()) YzuiTheme.label(g, font, error, panelX + 12, panelY + panelHeight - 49,
                 panelWidth - 24, YzuiTheme.error(), false);
-        super.extractRenderState(g, mouseX, mouseY, delta);
+        super.extractRenderState(g);
     }
 
     protected void content(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) { }

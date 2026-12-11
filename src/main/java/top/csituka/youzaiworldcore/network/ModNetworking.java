@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.network;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
@@ -1484,7 +1486,7 @@ public class ModNetworking {
             DoubleDoorsState.setEnabled(playerId, request.enabled());
         } else if (request.option() == PlayerSettingsRequestPayload.Option.DAMAGE_NUMBERS
                 && LuckPermsHelper.checkPermission(player.createCommandSourceStack(),
-                        LuckPermsHelper.PERMISSION_DAMAGE_NUMBERS, Commands.LEVEL_ALL)
+                        LuckPermsHelper.PERMISSION_DAMAGE_NUMBERS, CommandPermissions.LEVEL_ALL)
                 && FunctionToggleManager.isEnabled(playerId, FunctionToggleManager.KEY_DAMAGE_NUMBERS)
                         != request.enabled()) {
             FunctionToggleManager.setEnabled(playerId, FunctionToggleManager.KEY_DAMAGE_NUMBERS, request.enabled());

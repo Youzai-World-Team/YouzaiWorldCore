@@ -75,8 +75,8 @@ public abstract class YzuiChatComponentMixin implements YzuiChatHistoryView {
         cir.setReturnValue(Math.max(0, (int) (available / scale)));
     }
 
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), cancellable = true)
-    private void youzaiworldcore$compactSurface(GuiGraphicsExtractor g, Font font, int ticks, int mx, int my,
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), cancellable = true)
+    private void youzaiworldcore$compactSurface(GuiGraphicsExtractor g, Font font, int ticks,
             ChatComponent.DisplayMode mode, boolean insertions, CallbackInfo ci) {
         if (!YzuiTheme.enabled()) return;
         if (!mode.foreground && !YzHudSettings.isEnabled(YzHudComponent.CHAT)) { ci.cancel(); return; }
@@ -86,8 +86,8 @@ public abstract class YzuiChatComponentMixin implements YzuiChatHistoryView {
         g.enableScissor(l.textX() - 4, l.y() + l.headerHeight(), l.x() + l.width() - 4, l.messageBottom() + 10);
     }
 
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("RETURN"))
-    private void youzaiworldcore$readVisible(GuiGraphicsExtractor g, Font font, int ticks, int mx, int my,
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("RETURN"))
+    private void youzaiworldcore$readVisible(GuiGraphicsExtractor g, Font font, int ticks,
             ChatComponent.DisplayMode mode, boolean insertions, CallbackInfo ci) {
         if (!YzuiTheme.enabled()) return;
         g.disableScissor();

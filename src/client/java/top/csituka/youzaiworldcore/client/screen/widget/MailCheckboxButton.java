@@ -36,7 +36,10 @@ public class MailCheckboxButton extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (!visible) return;
         YzuiTheme.button(graphics, getX(), getY(), getWidth(), getHeight(),
                 hoverState.sample(active && isMouseOver(mouseX, mouseY)), isFocused(), active, getAlpha(),

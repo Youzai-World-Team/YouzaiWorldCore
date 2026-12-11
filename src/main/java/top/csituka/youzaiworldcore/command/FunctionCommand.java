@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -59,14 +61,14 @@ public class FunctionCommand {
                         selfService
                                 ? LuckPermsHelper.PERMISSION_DAMAGE_NUMBERS
                                 : LuckPermsHelper.PERMISSION_FUNCTION_QUERY,
-                        Commands.LEVEL_ALL))
+                        CommandPermissions.LEVEL_ALL))
                 .executes(ctx -> queryToggle(ctx, key))
                 .then(Commands.argument("enabled", BoolArgumentType.bool())
                         .requires(src -> LuckPermsHelper.checkPermission(src,
                                 selfService
                                         ? LuckPermsHelper.PERMISSION_DAMAGE_NUMBERS
                                         : LuckPermsHelper.PERMISSION_FUNCTION_SET,
-                                selfService ? Commands.LEVEL_ALL : Commands.LEVEL_ADMINS))
+                                selfService ? CommandPermissions.LEVEL_ALL : CommandPermissions.LEVEL_ADMINS))
                         .executes(ctx -> setToggle(ctx, key, BoolArgumentType.getBool(ctx, "enabled"))));
     }
 

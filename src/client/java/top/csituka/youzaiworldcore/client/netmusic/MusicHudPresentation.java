@@ -10,7 +10,7 @@ import java.util.concurrent.Future;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import top.csituka.youzaiworldcore.client.render.DynamicImageTexture;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
@@ -145,13 +145,13 @@ final class MusicHudPresentation {
         int width = pixels.getWidth();
         int height = pixels.getHeight();
         NativeImage image = new NativeImage(width, height, false);
-        DynamicTexture texture = null;
+        DynamicImageTexture texture = null;
         try {
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) image.setPixel(x, y, pixels.getRGB(x, y));
             }
-            texture = new DynamicTexture(() -> "YouzaiWorldCore music cover", image);
-            client.getTextureManager().register(COVER_ID, texture);
+            texture = new DynamicImageTexture(() -> "YouzaiWorldCore music cover", image);
+            client.getTextureManager().registerProvider(COVER_ID, texture);
             cover = new Cover(COVER_ID, width, height);
         } catch (RuntimeException e) {
             if (texture != null) texture.close();

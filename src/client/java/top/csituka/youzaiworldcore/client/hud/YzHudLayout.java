@@ -179,7 +179,7 @@ public final class YzHudLayout {
 
     /** 把现有 ARGB 颜色的 Alpha 乘以指定透明度。 */
     public static int applyOpacity(int color, float opacity) {
-        int alpha = Math.round((color >>> 24) * Mth.clamp(opacity, 0.0F, 1.0F));
+        int alpha = Math.round((color >>> 24) * Math.clamp(opacity, 0.0F, 1.0F));
         return (alpha << 24) | (color & 0x00FFFFFF);
     }
 
@@ -193,11 +193,11 @@ public final class YzHudLayout {
         if (translation < 0.0D) {
             return negativeDistance == 0
                     ? 0.0D
-                    : Mth.clamp(translation / negativeDistance, -1.0D, 0.0D);
+                    : Math.clamp(translation / negativeDistance, -1.0D, 0.0D);
         }
         return positiveDistance == 0
                 ? 0.0D
-                : Mth.clamp(translation / positiveDistance, 0.0D, 1.0D);
+                : Math.clamp(translation / positiveDistance, 0.0D, 1.0D);
     }
 
     public static int defaultLeft(YzHudComponent component, int guiWidth, int componentWidth) {

@@ -48,7 +48,7 @@ public final class TabListManager {
             FOOTER_DIVIDER,
             "<color:#55aaff><bold>交流群号</bold></color> <dark_gray>|</dark_gray> <color:#aaddff>895689642            </color>",
             "<color:#ffff55><bold>游玩地址</bold></color> <dark_gray>|</dark_gray> <color:#ffffaa>play.mcyzw.top</color>",
-            "<color:#ffff55><bold>游玩版本</bold></color> <dark_gray>|</dark_gray> <color:#ffffaa>fabric 26.3       </color>",
+            "<color:#ffff55><bold>游玩版本</bold></color> <dark_gray>|</dark_gray> <color:#ffffaa>fabric " + net.minecraft.SharedConstants.getCurrentVersion().id() + "       </color>",
             FOOTER_DIVIDER,
             "",
             "<gray>TPS: %server:tps_colored% <dark_gray>|</dark_gray> <gray>延迟: <color:#ffba26>%player:ping%</color>ms",

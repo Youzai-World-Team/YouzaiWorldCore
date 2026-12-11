@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import top.csituka.youzaiworldcore.client.render.DynamicImageTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -157,10 +157,10 @@ public final class CosmeticPreviewTextures implements AutoCloseable {
 
     /** The texture manager takes ownership of the image after registration. */
     private void register(String name, Identifier identifier, NativeImage image) {
-        DynamicTexture texture = null;
+        DynamicImageTexture texture = null;
         try {
-            texture = new DynamicTexture(() -> "YouzaiWorldCore cosmetic preview " + name, image);
-            Minecraft.getInstance().getTextureManager().register(identifier, texture);
+            texture = new DynamicImageTexture(() -> "YouzaiWorldCore cosmetic preview " + name, image);
+            Minecraft.getInstance().getTextureManager().registerProvider(identifier, texture);
             textureIds.add(identifier);
         } catch (RuntimeException e) {
             if (texture == null) image.close();

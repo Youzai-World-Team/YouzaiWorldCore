@@ -131,9 +131,12 @@ final class SettingsDetails {
             var control = new CheckboxButton(0, 0, 160, 24, label, MapSettings.enabled(option),
                     () -> MapSettings.toggle(option)) {
                 @Override
-                protected void extractWidgetRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
+                protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float tick = g.partialTicks();
                     setChecked(MapSettings.enabled(option));
-                    super.extractWidgetRenderState(g, x, y, tick);
+                    super.extractWidgetRenderState(g);
                 }
 
                 @SuppressWarnings("null")
@@ -158,9 +161,12 @@ final class SettingsDetails {
                     DebugLogger.CLIENT.debug("YzuiSettings", "设置 {}：{}", label.getString(), labels.get(index));
                 }, null) {
             @Override
-            protected void extractWidgetRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
+            protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float tick = g.partialTicks();
                 updateOptions(labels, choices.indexOf(getter.get()), names.apply(getter.get()).getString());
-                super.extractWidgetRenderState(g, x, y, tick);
+                super.extractWidgetRenderState(g);
             }
         };
         SettingsList.Row row = SettingsList.Row.widget(control);
@@ -212,13 +218,15 @@ final class SettingsDetails {
 
         @SuppressWarnings("null")
         @Override
-        public void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int x, int y,
-                float tick) {
+        public void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float tick = g.partialTicks();
             if (!isFocused())
                 value = logarithmic ? Math.log(getter.getAsDouble() / min) / Math.log(max / min)
                         : (getter.getAsDouble() - min) / (max - min);
             updateMessage();
-            super.extractWidgetRenderState(g, x, y, tick);
+            super.extractWidgetRenderState(g);
         }
     }
 

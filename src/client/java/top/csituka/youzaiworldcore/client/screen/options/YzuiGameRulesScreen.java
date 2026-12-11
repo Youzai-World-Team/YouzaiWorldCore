@@ -129,9 +129,12 @@ public final class YzuiGameRulesScreen extends InWorldGameRulesScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         frame.render(g);
         // 只绘制新列表和外壳注册的控件，原版规则列表保留为校验与提交模型。
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 }

@@ -18,10 +18,4 @@ public abstract class ObjectiveArgumentPoolMixin {
         return context.getSource().getLevel().getScoreboard();
     }
 
-    @ModifyExpressionValue(method = "listSuggestions", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/server/MinecraftServer;getScoreboard()Lnet/minecraft/server/ServerScoreboard;"))
-    private ServerScoreboard youzaiworldcore$suggestScoreboard(ServerScoreboard original,
-            @Local(ordinal = 0) CommandSourceStack source) {
-        return source.getLevel().getScoreboard();
-    }
 }

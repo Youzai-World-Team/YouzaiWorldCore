@@ -42,7 +42,10 @@ public final class CosmeticPreviewWidget extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         // 每帧使用独立快照，延迟提交的 GUI 渲染不共享可变模型或真实玩家状态。
         AvatarRenderState state = new AvatarRenderState();
         state.entityType = EntityTypes.PLAYER;

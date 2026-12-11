@@ -4,7 +4,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 /** 官网彩色标志的共用资源和绘制；复用启动窗口已有图片，仅裁去透明留白。 */
@@ -39,7 +39,7 @@ public final class YzuiBrandLogo {
     public static void render(GuiGraphicsExtractor g, Identifier texture, int x, int y, int width, float alpha) {
         if (width <= 0 || alpha <= 0f)
             return;
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, CONTENT_X, CONTENT_Y,
+        g.blit(GuiPipeline.TEXTURED, texture, x, y, CONTENT_X, CONTENT_Y,
                 width, heightForWidth(width), CONTENT_WIDTH, CONTENT_HEIGHT, TEXTURE_WIDTH, TEXTURE_HEIGHT,
                 YzuiTheme.alpha(0xFFFFFFFF, alpha));
     }

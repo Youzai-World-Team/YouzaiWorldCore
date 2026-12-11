@@ -18,7 +18,20 @@ import top.csituka.youzaiworldcore.client.render.YzuiViewport;
 
 /** 只在最终绘制入口叠乘页面透明度，避免不同重载重复淡化文字、纹理或渐变。 */
 @Mixin(GuiGraphicsExtractor.class)
-public abstract class GuiAnimationGuiGraphicsExtractorMixin {
+public abstract class GuiAnimationGuiGraphicsExtractorMixin implements top.csituka.youzaiworldcore.client.render.GuiMousePositionAccess {
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final @org.spongepowered.asm.mixin.Mutable
+    private int mouseX;
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final @org.spongepowered.asm.mixin.Mutable
+    private int mouseY;
+
+    @Override
+    public Position youzaiworldcore$swapMouse(int x, int y) {
+        Position previous = new Position(mouseX, mouseY);
+        mouseX = x;
+        mouseY = y;
+        return previous;
+    }
+
     @Inject(method = {"setTooltipForNextFrameInternal", "setPreeditOverlay"}, at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$skipBackgroundOverlays(CallbackInfo ci) {
         if (GuiAnimationController.isBackgroundRendering()) ci.cancel();
@@ -52,7 +65,7 @@ public abstract class GuiAnimationGuiGraphicsExtractorMixin {
         return GuiAnimationController.fadeColor(color);
     }
 
-    @ModifyVariable(method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V",
+    @ModifyVariable(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V",
             at = @At("HEAD"), argsOnly = true, ordinal = 4)
     private int youzaiworldcore$fadeTexture(int color) {
         return GuiAnimationController.fadeColor(color);

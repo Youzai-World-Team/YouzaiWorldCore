@@ -51,8 +51,10 @@ public class ProgressScreenMixin {
     @SuppressWarnings("null")
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void youzaiworldcore$drawLoadingStatus(GuiGraphicsExtractor graphics,
-            int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.youzaiworldcore$loadingCircleRenderer == null) {
             this.youzaiworldcore$loadingCircleRenderer = new LoadingCircleRenderer();
         }

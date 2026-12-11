@@ -39,12 +39,15 @@ public class CycleButtonYzuiMixin {
     private static final int YZWC_TEX_H = 16;
 
     @Inject(method = "extractContents", at = @At("HEAD"), cancellable = true)
-    private void yzwc$cycleButton(GuiGraphicsExtractor g, int mx, int my, float pt, CallbackInfo ci) {
+    private void yzwc$cycleButton(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float pt = g.partialTicks();
         if (!yzwc$shouldApplyYzui()) return;
         CycleButton<?> self = (CycleButton<?>) (Object) this;
         if (!(self.getValue() instanceof Boolean selected)) return;
         int x = self.getX(), y = self.getY(), w = self.getWidth(), h = self.getHeight();
-        YzuiTheme.button(g, x, y, w, h, self.isHoveredOrFocused() ? 1f : 0f,
+        YzuiTheme.button(g, x, y, w, h, (self.isHovered() || self.isFocused()) ? 1f : 0f,
                 self.isFocused(), self.active, self.getAlpha(),
                 selected ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL);
         String label = selected ? "✓" : "≡";

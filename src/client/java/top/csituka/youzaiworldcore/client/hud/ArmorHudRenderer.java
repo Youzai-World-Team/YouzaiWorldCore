@@ -8,7 +8,7 @@ import eu.pb4.trinkets.api.TrinketsApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -278,7 +278,7 @@ public final class ArmorHudRenderer {
                 YzHudLayout.applyOpacity(hasItem ? slotFilledColor() : slotEmptyColor()));
 
         if (!hasItem && entry.placeholderIcon != null) {
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, entry.placeholderIcon,
+            g.blitSprite(GuiPipeline.TEXTURED, entry.placeholderIcon,
                     slotX + itemInset, slotY + itemInset, iconSize, iconSize,
                     YzHudLayout.applyOpacity(0xFFFFFFFF));
         }
@@ -421,7 +421,7 @@ public final class ArmorHudRenderer {
                 centerX, centerY, nowMillis);
 
         // 贴图占位图标
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, EMPTY_SLOTS_ICON,
+        g.blitSprite(GuiPipeline.TEXTURED, EMPTY_SLOTS_ICON,
                 slotX + itemInset, slotY + itemInset, iconSize, iconSize,
                 YzHudLayout.applyOpacity(0xFFFFFFFF));
 

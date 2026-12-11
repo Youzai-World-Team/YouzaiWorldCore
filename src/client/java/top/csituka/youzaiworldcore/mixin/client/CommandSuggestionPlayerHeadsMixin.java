@@ -2,14 +2,14 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.brigadier.ParseResults;
+import net.minecraft.commands.SuggestionBox;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionContext;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
@@ -32,7 +32,7 @@ public abstract class CommandSuggestionPlayerHeadsMixin implements CommandSugges
     private EditBox input;
     @Shadow
     @Nullable
-    private ParseResults<ClientSuggestionProvider> currentParse;
+    private SuggestionBox.Result currentParse;
     @Shadow
     private boolean currentParseIsCommand;
 
@@ -48,7 +48,7 @@ public abstract class CommandSuggestionPlayerHeadsMixin implements CommandSugges
             return null;
         }
         @SuppressWarnings("null")
-        var context = currentParse.getContext();
+        var context = currentParse.parseResults().getContext();
         int cursor = input.getCursorPosition();
         if (cursor < context.getRange().getStart()) {
             return null;

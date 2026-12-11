@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -104,21 +103,19 @@ public class Client implements ClientModInitializer {
 
         StartupLoadingStatus.beginStage("方块实体渲染器");
         DebugLogger.CLIENT.debug("Client", "注册飞行信标方块实体渲染器...");
-        BlockEntityRenderers.register(ModBlockEntities.FLY_BEACON, FlyBeaconBlockEntityRenderer::new);
+        ClientRegistrations.blockEntity(ModBlockEntities.FLY_BEACON, FlyBeaconBlockEntityRenderer::new);
         DebugLogger.CLIENT.debug("Client", "注册传送锚点方块实体渲染器...");
-        BlockEntityRenderers.register(ModBlockEntities.TELEPORT_ANCHOR, TeleportAnchorBlockEntityRenderer::new);
+        ClientRegistrations.blockEntity(ModBlockEntities.TELEPORT_ANCHOR, TeleportAnchorBlockEntityRenderer::new);
         DebugLogger.CLIENT.debug("Client", "注册复制方块方块实体渲染器...");
-        BlockEntityRenderers.register(ModBlockEntities.DUPLICATE_BLOCK, DuplicateBlockEntityRenderer::new);
+        ClientRegistrations.blockEntity(ModBlockEntities.DUPLICATE_BLOCK, DuplicateBlockEntityRenderer::new);
         // 大字牌：牌板走普通方块模型，渲染器只负责牌面上那一个大字
         DebugLogger.CLIENT.debug("Client", "注册大字牌方块实体渲染器...");
-        BlockEntityRenderers.register(ModBlockEntities.LARGE_SIGN, LargeSignBlockEntityRenderer::new);
+        ClientRegistrations.blockEntity(ModBlockEntities.LARGE_SIGN, LargeSignBlockEntityRenderer::new);
 
         StartupLoadingStatus.beginStage("生物渲染器");
         // 猫渲染器：用 GeckoLib 模型整体接管原版 CatRenderer（正常态 idle/sit/running，对峙态 ha_qi）。
-        // EntityRendererRegistry 虽被标记 @Deprecated（官方建议改用 EntityRenderers.register），
-        // 但 26.2 的 EntityRenderers.register 是 private 且未被 Fabric TAW 放开，故仍用此入口。
         DebugLogger.CLIENT.debug("Client", "注册猫 GeckoLib 渲染器（老吴对峙）...");
-        EntityRendererRegistry.register(EntityTypes.CAT, LaowuCatRenderer::new);
+        // 由 LaowuCatRendererRegistrationMixin 在每次资源重载后安装渲染器。
 
         StartupLoadingStatus.beginStage("物品模型定义自检");
         // 物品模型定义自检：资源重载后校验模组物品是否都有 assets/youzaiworldcore/items/*.json
@@ -128,8 +125,8 @@ public class Client implements ClientModInitializer {
 
         StartupLoadingStatus.beginStage("菜单屏幕");
         DebugLogger.CLIENT.debug("Client", "注册菜单屏幕...");
-        MenuScreens.register(ModMenuTypes.DECOMPOSITION_TABLE, DecompositionTableScreen::new);
-        MenuScreens.register(ModMenuTypes.FLY_BEACON, FlyBeaconScreen::new);
+        ClientRegistrations.menu(ModMenuTypes.DECOMPOSITION_TABLE, DecompositionTableScreen::new);
+        ClientRegistrations.menu(ModMenuTypes.FLY_BEACON, FlyBeaconScreen::new);
 
         StartupLoadingStatus.beginStage("客户端网络");
         DebugLogger.CLIENT.debug("Client", "初始化客户端网络...");

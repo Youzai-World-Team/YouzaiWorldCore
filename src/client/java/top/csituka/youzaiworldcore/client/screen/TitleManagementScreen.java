@@ -182,7 +182,10 @@ public final class TitleManagementScreen extends Screen implements YzuiMenuScree
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
 
         int panelWidth = panelWidth();
         int panelHeight = panelHeight();
@@ -225,7 +228,7 @@ public final class TitleManagementScreen extends Screen implements YzuiMenuScree
                     panelY + footerY() + (ROW_HEIGHT - font.lineHeight) / 2,
                     PAGE_LABEL_WIDTH, YzuiTheme.textMuted(), true);
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     private Component currentTitleLabel() {

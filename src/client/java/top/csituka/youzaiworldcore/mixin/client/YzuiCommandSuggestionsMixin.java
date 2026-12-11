@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Final;
@@ -40,7 +40,7 @@ public abstract class YzuiCommandSuggestionsMixin {
     @Final
     private List<FormattedCharSequence> commandUsage;
     @Shadow
-    private ParseResults<ClientSuggestionProvider> currentParse;
+    private net.minecraft.commands.SuggestionBox.Result currentParse;
     @Shadow
     private CommandSuggestions.SuggestionsList suggestions;
 
@@ -65,7 +65,7 @@ public abstract class YzuiCommandSuggestionsMixin {
     @Inject(method = "sortSuggestions", at = @At("RETURN"), cancellable = true)
     private void youzaiworldcore$branchHelp(Suggestions suggestions, CallbackInfoReturnable<List<Suggestion>> cir) {
         if (YzuiTheme.enabled() && screen instanceof ChatScreen)
-            cir.setReturnValue(CommandBranchHelp.enrich(currentParse, cir.getReturnValue()));
+            cir.setReturnValue(CommandBranchHelp.enrich(currentParse == null ? null : currentParse.parseResults(), cir.getReturnValue()));
     }
 
     @SuppressWarnings("null")

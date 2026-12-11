@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.network;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.ParseResults;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -40,7 +42,7 @@ final class AdminMenuHandler {
         switch (action) {
             case WORLD_POOLS, AFK_PLAYERS, LOGIN_COOLDOWN, BACKUPS, RELOAD -> {
                 String command = commandFor(action);
-                source.getServer().getCommands().performCommand(parse(source, command), command);
+                source.getServer().getCommands().performPrefixedCommand(source, command);
             }
             default -> {
             }
@@ -84,7 +86,7 @@ final class AdminMenuHandler {
     static boolean mayOpen(ServerPlayer player, CommandSourceStack source) {
         return !AuthPlayerHelper.shouldBlockActions(player)
                 && LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_ADMIN_MENU,
-                        Commands.LEVEL_OWNERS);
+                        CommandPermissions.LEVEL_OWNERS);
     }
 
     @SuppressWarnings("null")
@@ -114,13 +116,12 @@ final class AdminMenuHandler {
 
     private static boolean hasCommand(CommandSourceStack source, String command) {
         // 固定命令没有重定向，完整解析即可复用模块当前的 Brigadier 权限和注册条件。
-        var parsed = parse(source, command);
-        return !parsed.getReader().canRead() && parsed.getExceptions().isEmpty()
-                && parsed.getContext().getCommand() != null;
-    }
-
-    private static ParseResults<CommandSourceStack> parse(CommandSourceStack source, String command) {
-        return source.getServer().getCommands().getDispatcher().parse(command, source);
+        try {
+            return !source.getServer().getCommands().parseBox().parse(command, net.minecraft.commands.ParseContext.of(source)).isEmpty()
+                    && source.getServer().getCommands().parseBox().parse(command, net.minecraft.commands.ParseContext.of(source)).unpack() != null;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException exception) {
+            return false;
+        }
     }
 
     private static String commandFor(Action action) {

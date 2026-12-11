@@ -50,11 +50,13 @@ public final class YouzaiWorldCoreTestScreen extends Screen implements YzuiMenuS
 
     @SuppressWarnings("null")
     @Override
-    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float tick) {
+    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float tick = g.partialTicks();
         YzuiMenuPanel.card(g, panelX, panelY, panelWidth, PANEL_HEIGHT);
         YzuiMenuPanel.header(g, font, title, text("description"), panelX, panelY, panelWidth);
-        super.extractRenderState(g, mouseX, mouseY, tick);
+        super.extractRenderState(g);
     }
 
     @Override

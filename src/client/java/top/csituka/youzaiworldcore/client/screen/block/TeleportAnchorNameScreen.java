@@ -79,13 +79,16 @@ public class TeleportAnchorNameScreen extends Screen implements YzuiPopupScreen 
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         int x = (width - PANEL_WIDTH) / 2, y = (height - PANEL_HEIGHT) / 2;
         YzuiTheme.card(guiGraphics, x, y, PANEL_WIDTH, PANEL_HEIGHT);
         YzuiTheme.label(guiGraphics, font, title, x + 24, y + 24, PANEL_WIDTH - 72, YzuiTheme.text(), false);
         YzuiTheme.wrapped(guiGraphics, font, Component.translatable("screen.youzaiworldcore.teleport_anchor_name.hint"),
                 x + 24, y + 54, PANEL_WIDTH - 48, 3, YzuiTheme.textMuted());
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     @Override
@@ -126,7 +129,10 @@ public class TeleportAnchorNameScreen extends Screen implements YzuiPopupScreen 
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 

@@ -20,8 +20,8 @@ public class MouseHandlerScrollMixin {
         MouseHandler self = (MouseHandler) (Object) this;
         var win = mc.getWindow();
         var frame = GuiAnimationController.inputFrame(screen);
-        double x = frame.toLocalX(MouseHandler.getScaledXPos(win, self.xpos()), screen.width);
-        double y = frame.toLocalY(MouseHandler.getScaledYPos(win, self.ypos()), screen.height);
+        double x = frame.toLocalX(self.getScaledXPos(win), screen.width);
+        double y = frame.toLocalY(self.getScaledYPos(win), screen.height);
         if (vertical == 0 || !TitleScreenScrollState.contains(x, y) || TitleScreenScrollState.getMaxScroll() <= 0) return;
         TitleScreenScrollState.setScrollOffset(TitleScreenScrollState.getScrollOffset() - vertical * 16);
         ci.cancel();

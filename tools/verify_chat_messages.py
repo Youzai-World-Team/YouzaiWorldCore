@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import tempfile
 
+from verify_java_types import minecraft_jar as current_minecraft_jar
+
 ROOT = Path(__file__).resolve().parents[1]
 P = "top/csituka/youzaiworldcore"
 STUBS = {}
@@ -1293,8 +1295,8 @@ def main():
         # MixinMerged 禁止直接出现在 Java 源码里，和 Mixin 一样从字节码添加。
         subprocess.run([str(binary / "java"), "-XX:-UsePerfData", "-cp", runtime_classpath, "MarkMergedFixture",
                         str(temporary / "net/minecraft/server/commands/MergedEmitter.class")], cwd=ROOT, check=True)
-        minecraft = ROOT / "minecraft_jar/26.3/26.3.jar"
-        assert minecraft.is_file(), "需要 Minecraft 26.3 原版 jar 来验证实际私信投递循环"
+        minecraft = current_minecraft_jar()
+        assert minecraft.is_file(), "需要当前 Minecraft 原版 jar 来验证实际私信投递循环"
         # 从原版 jar 提取真实循环，只把现有前缀及回执 Mixin 调用接入测试桥。
         subprocess.run([str(binary / "java"), "-XX:-UsePerfData", "-cp", runtime_classpath, "NativeTellFixture",
                         str(minecraft), str(temporary / "net/minecraft/server/commands/MsgCommand.class")], cwd=ROOT, check=True)

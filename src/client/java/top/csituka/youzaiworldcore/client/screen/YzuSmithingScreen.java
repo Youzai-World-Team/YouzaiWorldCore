@@ -6,7 +6,7 @@ import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.CyclingSlotBackground;
 import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -176,37 +176,46 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         drawMainPanel(g);
         drawTitle(g);
         drawInventoryLabel(g);
 
         // 空槽位图标循环（原版在 extractBackground 绘制，此处移到面板之上、槽位之下）
-        this.templateIcon.extractRenderState(this.menu, g, partialTick, this.leftPos, this.topPos);
-        this.baseIcon.extractRenderState(this.menu, g, partialTick, this.leftPos, this.topPos);
-        this.additionalIcon.extractRenderState(this.menu, g, partialTick, this.leftPos, this.topPos);
+        this.templateIcon.extractRenderState(this.menu, g, this.leftPos, this.topPos);
+        this.baseIcon.extractRenderState(this.menu, g, this.leftPos, this.topPos);
+        this.additionalIcon.extractRenderState(this.menu, g, this.leftPos, this.topPos);
 
         drawArmorStandPreview(g);
         drawErrorIcon(g);
         drawOperators(g);
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
     @Override
-    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         drawSlotBackgrounds(guiGraphics, mouseX, mouseY);
-        super.extractSlots(guiGraphics, mouseX, mouseY);
+        super.extractSlots(guiGraphics);
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         // no-op — 标题/背包标签由 YZUI 自绘
     }
 
@@ -227,7 +236,7 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
     /** 配方不可用错误图标（条件由菜单 DataSlot 驱动，原版 sprite）。 */
     private void drawErrorIcon(GuiGraphicsExtractor g) {
         if (this.menu.hasRecipeError()) {
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, ERROR_SPRITE,
+            g.blitSprite(GuiPipeline.TEXTURED, ERROR_SPRITE,
                     this.leftPos + ERROR_ICON_X, this.topPos + ERROR_ICON_Y,
                     ERROR_ICON_WIDTH, ERROR_ICON_HEIGHT);
         }
@@ -385,7 +394,7 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
      * </ul>
      */
     private void drawOperators(GuiGraphicsExtractor g) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW_SPRITE,
+        g.blitSprite(GuiPipeline.TEXTURED, ARROW_SPRITE,
                 this.leftPos + ARROW_X, this.topPos + ARROW_Y, ARROW_W, ARROW_H);
     }
 }

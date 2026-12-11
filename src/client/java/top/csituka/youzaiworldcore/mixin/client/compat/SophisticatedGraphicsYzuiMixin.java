@@ -1,10 +1,10 @@
 package top.csituka.youzaiworldcore.mixin.client.compat;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,11 +16,11 @@ import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 /** 仅在背包的 try/finally 提取范围内适配共享绘制入口，覆盖 GUI 插件的文字。 */
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class SophisticatedGraphicsYzuiMixin {
-    @Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
+    @Inject(method = "blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
             at = @At("HEAD"), cancellable = true)
-    private void youzaiworldcore$texture(RenderPipeline pipeline, Identifier texture, int x, int y,
+    private void youzaiworldcore$texture(GuiPipeline pipeline, Identifier texture, int x, int y,
             float u, float v, int width, int height, int textureWidth, int textureHeight, CallbackInfo ci) {
-        if (pipeline != RenderPipelines.GUI_TEXTURED || textureWidth != 256 || textureHeight != 256) return;
+        if (pipeline != GuiPipeline.TEXTURED || textureWidth != 256 || textureHeight != 256) return;
         if (YzuiSophisticatedStyle.texture((GuiGraphicsExtractor) (Object) this, texture, x, y,
                 u, v, width, height)) ci.cancel();
     }

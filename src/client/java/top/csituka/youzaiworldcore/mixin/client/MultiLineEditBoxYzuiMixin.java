@@ -15,9 +15,12 @@ import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 public class MultiLineEditBoxYzuiMixin {
     @Unique private final YzuiHover youzaiworldcore$hover = new YzuiHover();
     @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
-    private void youzaiworldcore$drawField(GuiGraphicsExtractor g, int x, int y, float tick, CallbackInfo ci) {
+    private void youzaiworldcore$drawField(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float tick = g.partialTicks();
         AbstractTextAreaWidget self = (AbstractTextAreaWidget) (Object) this;
-        if (YzuiTheme.enabled() && self.visible) {
+        if (YzuiTheme.enabled() && self.isVisible()) {
             YzuiTheme.field(g, self.getX(), self.getY(), self.getWidth(), self.getHeight(),
                     youzaiworldcore$hover.sample(self.isActive() && self.isMouseOver(x, y)),
                     self.isFocused(), self.isActive(), self.getAlpha());

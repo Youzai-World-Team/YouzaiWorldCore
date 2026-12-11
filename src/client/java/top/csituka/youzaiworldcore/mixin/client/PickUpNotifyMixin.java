@@ -44,12 +44,12 @@ public abstract class PickUpNotifyMixin {
         Minecraft client = Minecraft.getInstance();
         if (Thread.currentThread() != client.getRunningThread()) return;
         if (client.level == null || client.player == null) return;
-        if (client.player.getId() != packet.getPlayerId()) return;
+        if (client.player.getId() != packet.playerId()) return;
 
-        Entity entity = client.level.getEntity(packet.getItemId());
+        Entity entity = client.level.getEntity(packet.itemId());
         if (entity == null) return;
 
-        int amount = packet.getAmount();
+        int amount = packet.amount();
 
         if (entity instanceof ItemEntity itemEntity) {
             ItemStack stack = itemEntity.getItem();

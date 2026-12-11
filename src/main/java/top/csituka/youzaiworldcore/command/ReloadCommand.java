@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -38,7 +40,7 @@ public class ReloadCommand {
                                 .then(Commands.literal("reload")
                                                 .requires(source -> LuckPermsHelper.checkPermission(
                                                                 source, LuckPermsHelper.PERMISSION_RELOAD,
-                                                                Commands.LEVEL_ADMINS))
+                                                                CommandPermissions.LEVEL_ADMINS))
                                                 .executes(ReloadCommand::executeReload)));
                 DebugLogger.SERVER.exiting("ReloadCommand", "register");
         }

@@ -127,7 +127,7 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
             if (cursor >= 0) creationName.setCursorPosition(Math.min(cursor, name.length()));
             else creationName.setHighlightPos(0);
             var focus = focusedIndex >= 0 && focusedIndex < widgets.size() ? widgets.get(focusedIndex) : creationName;
-            if (focus.visible) setFocused(focus);
+            if (focus.isVisible()) setFocused(focus);
         }
     }
 
@@ -213,8 +213,11 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
             setTooltip(Tooltip.create(MapTexts.text("color").copy().append("  #" + color)));
         }
 
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-            super.extractWidgetRenderState(g, mx, my, delta);
+        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
+            super.extractWidgetRenderState(g);
             MapWaypointColors.render(g, previewColor(), getX() + 16, getY() + getHeight() / 2,
                     getAlpha() * externalAlpha());
         }
@@ -522,7 +525,7 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
             }); rebuild();
         }
     }
-    @Override public List<? extends GuiEventListener> children() { return widgets.stream().filter(w -> w.visible).toList(); }
+    @Override public List<? extends GuiEventListener> children() { return widgets.stream().filter(w -> w.isVisible()).toList(); }
     private boolean insidePanel(double mx, double my) { return mx >= x && mx < x + width && my >= y && my < y + height; }
     /** 小弹窗以整个屏幕拦截地图操作，表单滚动仍只在卡片内部生效。 */
     @Override public boolean isMouseOver(double mx, double my) {
@@ -530,12 +533,15 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
     }
     boolean covers(AbstractWidget widget) { return dialog || widget.getX() < x + width && widget.getX() + widget.getWidth() > x && widget.getY() < y + height && widget.getY() + widget.getHeight() > y; }
     @Override public ScreenRectangle getRectangle() { return dialog ? new ScreenRectangle(0, 0, owner.width, owner.height) : new ScreenRectangle(x, y, width, height); }
-    @Override public NarrationPriority narrationPriority() { return getFocused() == null ? NarrationPriority.NONE : NarrationPriority.FOCUSED; }
+    @Override public NarrationPriority narrationPriority(net.minecraft.client.gui.narration.NarrationTrigger trigger) { return getFocused() == null ? NarrationPriority.NONE : NarrationPriority.FOCUSED; }
     @Override public void updateNarration(NarrationElementOutput output) {
         output.add(NarratedElementType.TITLE, MapTexts.text(dimensions ? "dimension" : creating ? "new_point" : "point_actions"));
         if (getFocused() instanceof NarratableEntry entry) entry.updateNarration(output.nest());
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         g.nextStratum();
         if (dialog) g.fill(0, 0, owner.width, owner.height, YzuiTheme.scrim());
         YzuiTheme.card(g, x, y, width, height);
@@ -554,9 +560,9 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
                 dialog && creating ? YzuiTheme.textMuted() : YzuiTheme.text(), false);
         if (creationName != null) YzuiTheme.label(g, Minecraft.getInstance().font,
                 Component.literal(name.length() + "/64"), x + width - 56, creationName.getY() - 12, 40, YzuiTheme.textMuted(), false);
-        for (var widget : body) if (widget.visible) widget.extractRenderState(g, mx, my, delta);
+        for (var widget : body) if (widget.isVisible()) widget.extractRenderState(g);
         g.disableScissor();
-        for (var widget : widgets) if (!body.contains(widget)) widget.extractRenderState(g, mx, my, delta);
+        for (var widget : widgets) if (!body.contains(widget)) widget.extractRenderState(g);
         if (dialog && creating) g.fill(x + 16, bottom + 1, x + width - 16, bottom + 2,
                 YzuiTheme.alpha(YzuiTheme.outlineVariant(), 0.5F));
         YzuiTheme.label(g, Minecraft.getInstance().font, message, x + 16, y + height - 53, width - 32,
@@ -599,8 +605,8 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
     }
 
     private void updateBodyVisibility() {
-        for (var widget : body) widget.visible = widget.getY() >= top && widget.getY() + widget.getHeight() <= bottom;
-        if (getFocused() instanceof AbstractWidget focused && !focused.visible) setFocused(null);
+        for (var widget : body) widget.setVisible(widget.getY() >= top && widget.getY() + widget.getHeight() <= bottom);
+        if (getFocused() instanceof AbstractWidget focused && !focused.isVisible()) setFocused(null);
     }
 
     /** 滚动只移动已有控件，保留文本、光标及多行输入框自身的滚动位置。 */
@@ -629,7 +635,7 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
                 if (target.getY() < top) scrollCreation(scroll + target.getY() - top);
                 else if (target.getBottom() > bottom) scrollCreation(scroll + target.getBottom() - bottom);
             }
-            if (target.visible) { setFocused(target); return; }
+            if (target.isVisible()) { setFocused(target); return; }
         }
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean actual) {
@@ -639,7 +645,7 @@ final class MapDetailPanel extends AbstractContainerEventHandler implements Rend
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         if (!insidePanel(mx, my)) return dialog;
         if (dialog && creating && (my < top || my >= bottom)) return true;
-        for (var widget : body) if (widget.visible && widget instanceof MultiLineEditBox && widget.isMouseOver(mx, my)
+        for (var widget : body) if (widget.isVisible() && widget instanceof MultiLineEditBox && widget.isMouseOver(mx, my)
                 && widget.mouseScrolled(mx, my, horizontal, vertical)) return true;
         if (dialog && creating) { scrollCreation(scroll - (int) (vertical * 24)); return true; }
         scroll = Math.clamp(scroll - (int) (vertical * 24), 0, Math.max(0, contentHeight - (bottom - top))); rebuild(); return true;

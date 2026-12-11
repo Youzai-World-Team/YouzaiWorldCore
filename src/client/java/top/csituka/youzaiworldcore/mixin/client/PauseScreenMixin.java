@@ -340,7 +340,7 @@ public abstract class PauseScreenMixin extends Screen {
                 continue;
             if (shift > 0 && widget.getY() > iconRowY)
                 widget.setY(widget.getY() - shift);
-            if (widget.visible)
+            if (widget.isVisible())
                 bottom = Math.max(bottom, widget.getY() + widget.getHeight());
             if ("menu.options".equals(extractTranslationKey(widget.getMessage())))
                 options = widget;
@@ -390,8 +390,10 @@ public abstract class PauseScreenMixin extends Screen {
      * 不遮挡任何交互元素）。
      */
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void youzaiworldcore$renderPlayerModel(GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick, CallbackInfo ci) {
+    private void youzaiworldcore$renderPlayerModel(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (youzaiworldcore$pauseMenu != null) return;
         if (!this.youzaiworldcore$modelReady) {
             return;
@@ -400,10 +402,10 @@ public abstract class PauseScreenMixin extends Screen {
         if (mc.player == null) {
             return;
         }
-        InventoryScreen.extractEntityInInventoryFollowsMouse(g,
+        net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(g,
                 this.youzaiworldcore$modelX0, this.youzaiworldcore$modelY0,
                 this.youzaiworldcore$modelX1, this.youzaiworldcore$modelY1,
-                MODEL_SCALE, MODEL_LIFT, mouseX, mouseY, mc.player);
+                MODEL_SCALE, MODEL_LIFT, mc.player);
 
         // 玩家名字：模型区上方居中，底部与模型区上缘留 2px 间距（白字带阴影，可读性优先）
         if (this.youzaiworldcore$playerName != null && !this.youzaiworldcore$playerName.isEmpty()) {
@@ -417,15 +419,19 @@ public abstract class PauseScreenMixin extends Screen {
 
     /** 卡片先于原版按钮绘制，原版音乐和退出提示继续参与渲染。 */
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void youzaiworldcore$renderPauseMenu(GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick, CallbackInfo ci) {
+    private void youzaiworldcore$renderPauseMenu(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (youzaiworldcore$pauseMenu != null) youzaiworldcore$pauseMenu.render(g, mouseX, mouseY);
     }
 
     /** 游戏画面只加轻遮罩，不模糊；保留原版延迟字幕的提交。 */
     @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-    private void youzaiworldcore$renderPauseBackground(GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick, CallbackInfo ci) {
+    private void youzaiworldcore$renderPauseBackground(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (youzaiworldcore$pauseMenu == null) return;
         g.nextStratum();
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x0C0B1912);

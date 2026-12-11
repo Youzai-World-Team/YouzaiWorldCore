@@ -18,10 +18,13 @@ public class TitleScreenTextButton extends TransparentButton {
     public void setSelected(boolean value) { selected = value; }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         setStyle(selected ? YzuiTheme.ButtonStyle.FILLED
                 : YzuiTheme.isCustomScreen(Minecraft.getInstance().gui.screen())
                         ? YzuiTheme.ButtonStyle.TEXT : YzuiTheme.ButtonStyle.TONAL);
-        super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+        super.extractWidgetRenderState(g);
     }
 }

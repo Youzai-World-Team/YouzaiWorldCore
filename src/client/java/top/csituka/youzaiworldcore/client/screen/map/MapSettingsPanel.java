@@ -66,9 +66,12 @@ final class MapSettingsPanel extends AbstractContainerEventHandler implements Re
                 widgets.add(new DropdownButton(panelX + 12, listTop + i * 23, panelWidth - 28, panelWidth - 28, 22,
                         MapTexts.text(entry.key), labels, MapSettings.markerDisplay().ordinal(), false,
                         selected -> MapSettings.setMarkerDisplay(values[selected]), null) {
-                    @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
+                    @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float tick = g.partialTicks();
                         updateOptions(labels, MapSettings.markerDisplay().ordinal(), MapSettingsCategoryScreen.markerDisplayLabel().getString());
-                        super.extractWidgetRenderState(g, x, y, tick);
+                        super.extractWidgetRenderState(g);
                     }
                 });
                 continue;
@@ -77,7 +80,10 @@ final class MapSettingsPanel extends AbstractContainerEventHandler implements Re
             var switchState = new YzuiHover();
             var control = new TransparentButton(panelX + 12, listTop + i * 23, panelWidth - 28, 22,
                     MapTexts.text(entry.key), () -> activate(entry)) {
-                @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+                @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
                     boolean toggle = entry.toggle != null, on = toggle && MapSettings.enabled(entry.toggle);
                     Component value = entry == Entry.MARKERS ? MapSettingsCategoryScreen.markerDisplayLabel()
                             : toggle ? MapTexts.text(on ? "on" : "off") : Component.empty();
@@ -126,12 +132,15 @@ final class MapSettingsPanel extends AbstractContainerEventHandler implements Re
                 && widget.getY() < panelY + panelHeight && widget.getY() + widget.getHeight() > panelY;
     }
     @Override public ScreenRectangle getRectangle() { return new ScreenRectangle(panelX, panelY, panelWidth, panelHeight); }
-    @Override public NarrationPriority narrationPriority() { return getFocused() == null ? NarrationPriority.NONE : NarrationPriority.FOCUSED; }
+    @Override public NarrationPriority narrationPriority(net.minecraft.client.gui.narration.NarrationTrigger trigger) { return getFocused() == null ? NarrationPriority.NONE : NarrationPriority.FOCUSED; }
     @Override public void updateNarration(NarrationElementOutput output) {
         output.add(NarratedElementType.TITLE, MapTexts.text("settings"));
         if (getFocused() instanceof NarratableEntry entry) entry.updateNarration(output.nest());
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         g.nextStratum(); YzuiTheme.card(g, panelX, panelY, panelWidth, panelHeight);
         var font = Minecraft.getInstance().font;
         YzuiTheme.label(g, font, MapTexts.text("settings"), panelX + 14, panelY + 14, panelWidth - 50, YzuiTheme.text(), false);
@@ -143,7 +152,7 @@ final class MapSettingsPanel extends AbstractContainerEventHandler implements Re
             g.fill(panelX + panelWidth - 6, listTop, panelX + panelWidth - 4, listBottom, YzuiTheme.outlineVariant());
             g.fill(panelX + panelWidth - 6, y, panelX + panelWidth - 4, y + thumb, YzuiTheme.primary());
         }
-        for (var widget : widgets) widget.extractRenderState(g, mx, my, delta);
+        for (var widget : widgets) widget.extractRenderState(g);
         for (var widget : widgets) if (widget instanceof DropdownButton dropdown) {
             dropdown.renderPopup(g, mx, my, delta, listTop, listBottom, 0);
         }

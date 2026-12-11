@@ -94,7 +94,10 @@ public final class CosmeticPreviewScreen extends Screen implements YzuiMenuScree
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (usesMenuOverlay()) YzuiMenuPanel.card(g, panelX, panelY, panelWidth, panelHeight);
         else YzuiTheme.card(g, panelX, panelY, panelWidth, panelHeight);
         YzuiTheme.label(g, font, getTitle(), panelX + 16, panelY + 16, panelWidth - 68, YzuiTheme.text(), false);
@@ -106,7 +109,7 @@ public final class CosmeticPreviewScreen extends Screen implements YzuiMenuScree
         YzuiTheme.label(g, font, skinStatus, panelX + 16, statusY, statusWidth, statusColor(preview.skinFile()), false);
         YzuiTheme.label(g, font, cloakStatus, panelX + 24 + statusWidth, statusY, statusWidth,
                 statusColor(preview.cloakFile()), false);
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
         if (mouseX >= model.getX() && mouseX < model.getRight() && mouseY >= model.getY() && mouseY < model.getBottom())
             g.setTooltipForNextFrame(font, text("rotate"), mouseX, mouseY);
         if (mouseY >= statusY && mouseY < statusY + font.lineHeight + 4) {

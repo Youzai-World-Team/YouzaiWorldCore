@@ -75,29 +75,38 @@ public class YzuContainerScreen extends AbstractContainerScreen<ChestMenu> {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         // 面板、标题、强调条、背包标签在 super 之前绘制；关闭按钮由控件系统处理
         drawMainPanel(g);
         drawTitle(g);
         drawInventoryLabel(g);
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
     @Override
-    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         drawSlotBackgrounds(guiGraphics, mouseX, mouseY);
-        super.extractSlots(guiGraphics, mouseX, mouseY);
+        super.extractSlots(guiGraphics);
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         // no-op — 标题由 drawTitle 绘制（替换原版深灰文字）
     }
 

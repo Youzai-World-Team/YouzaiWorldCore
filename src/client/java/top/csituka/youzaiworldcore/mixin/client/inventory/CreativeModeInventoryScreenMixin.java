@@ -54,7 +54,7 @@ public abstract class CreativeModeInventoryScreenMixin
         super(menu, inventory, title);
     }
 
-    @Inject(method = "selectTab", at = @At("HEAD"))
+    @Inject(method = "showTab", at = @At("HEAD"))
     private void youzaiworldcore$selectGroupTab(CreativeModeTab tab, CallbackInfo ci) {
         if (youzaiworldcore$groupTab != tab) {
             youzaiworldcore$groups.clear();
@@ -62,7 +62,7 @@ public abstract class CreativeModeInventoryScreenMixin
         youzaiworldcore$groupTab = tab;
     }
 
-    @WrapOperation(method = "selectTab", at = @At(value = "INVOKE",
+    @WrapOperation(method = "showTab", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/CreativeModeTab;getDisplayItems()Ljava/util/Collection;"))
     private Collection<ItemStack> youzaiworldcore$groupTabItems(CreativeModeTab tab,
                                                                Operation<Collection<ItemStack>> original) {
@@ -123,8 +123,11 @@ public abstract class CreativeModeInventoryScreenMixin
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void youzaiworldcore$advanceGroupAnimations(GuiGraphicsExtractor graphics, int x, int y, float tick,
+    private void youzaiworldcore$advanceGroupAnimations(GuiGraphicsExtractor graphics,
                                                         CallbackInfo ci) {
+        int x = graphics.mouseX();
+        int y = graphics.mouseY();
+        float tick = graphics.partialTicks();
         if (selectedTab != null && youzaiworldcore$groupTab == selectedTab
                 && selectedTab.getType() == CreativeModeTab.Type.CATEGORY) {
             int row = youzaiworldcore$topRow();
@@ -167,8 +170,9 @@ public abstract class CreativeModeInventoryScreenMixin
     }
 
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
-    private void youzaiworldcore$preventGroupPickup(Slot slot, int slotId, int button, ContainerInput input,
+    private void youzaiworldcore$preventGroupPickup(net.minecraft.client.gui.components.inventory.SlotWidget widget, int slotId, int button, ContainerInput input,
                                                     CallbackInfo ci) {
+        Slot slot = widget == null ? null : widget.slot();
         CreativeItemGroups.Entry entry = youzaiworldcore$getGroupEntry(slot);
         if (entry != null && !entry.canTake()) {
             ci.cancel();
@@ -177,9 +181,9 @@ public abstract class CreativeModeInventoryScreenMixin
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$keyboardToggle(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        CreativeItemGroups.Entry entry = youzaiworldcore$getGroupEntry(hoveredSlot);
+        CreativeItemGroups.Entry entry = youzaiworldcore$getGroupEntry(getHoveredSlot() == null ? null : getHoveredSlot().slot());
         if (entry != null && entry.header() && (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER || event.key() == InputConstants.KEY_SPACE)) {
-            youzaiworldcore$toggleGroup(hoveredSlot);
+            youzaiworldcore$toggleGroup(getHoveredSlot().slot());
             cir.setReturnValue(true);
         }
     }

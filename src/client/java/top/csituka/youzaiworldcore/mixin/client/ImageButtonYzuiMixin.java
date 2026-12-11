@@ -87,7 +87,10 @@ public class ImageButtonYzuiMixin {
     private static final Component YZWC_NEXT_PAGE_MSG = Component.translatable("gui.recipebook.next_page");
 
     @Inject(method = "extractContents", at = @At("HEAD"), cancellable = true)
-    private void yzwc$imageButton(GuiGraphicsExtractor g, int mx, int my, float pt, CallbackInfo ci) {
+    private void yzwc$imageButton(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float pt = g.partialTicks();
         if (!yzwc$shouldApplyYzui())
             return;
 
@@ -113,7 +116,7 @@ public class ImageButtonYzuiMixin {
         YzuiTheme.button(g, x, y, w, h, hover, self.isFocused(), self.active, self.getAlpha(), YzuiTheme.ButtonStyle.TEXT);
 
         // 居中绘制 20×20 贴图（按钮 20×18，贴图略高 2px 容许）
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex,
+        g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, tex,
                 x, y, 0f, 0f, 20, 20, 20, 20);
 
         ci.cancel();

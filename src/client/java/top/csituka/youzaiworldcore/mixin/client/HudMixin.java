@@ -8,7 +8,7 @@
  */
 package top.csituka.youzaiworldcore.mixin.client;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -40,9 +40,10 @@ public abstract class HudMixin {
      * <p>拾取提示在原版及 YZUI HUD 之前进入渲染队列，因此始终位于所有 HUD
      * 组件下方，不会遮挡热键栏、状态栏、记分板或其他叠加信息。</p>
      */
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             at = @At("HEAD"))
-    private void onExtractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void onExtractRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         SharedStorage.resetData();
         DrawEntriesHandler.INSTANCE.render(graphics);
     }
@@ -50,9 +51,10 @@ public abstract class HudMixin {
     /**
      * 在 HUD 渲染结束时绘制魔力条。
      */
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             at = @At("RETURN"))
-    private void onRenderManaBar(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void onRenderManaBar(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         ManaHudRenderer.render(graphics);
         AdventureLevelHudRenderer.render(graphics);
     }
@@ -62,8 +64,8 @@ public abstract class HudMixin {
      */
     @Redirect(method = "extractHeart",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private void onExtractHeart(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline,
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private void onExtractHeart(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline,
                                 Identifier icons, int x, int y, int width, int height) {
         SharedStorage.declareIconAt(x, y);
         graphics.blitSprite(renderPipeline, icons, x, y, width, height);
@@ -75,8 +77,8 @@ public abstract class HudMixin {
      */
     @Redirect(method = "extractArmor",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private static void onExtractArmorPiece(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline,
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private static void onExtractArmorPiece(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline,
                                              Identifier icons, int x, int y, int width, int height) {
         SharedStorage.declareIconAt(x, y);
         graphics.blitSprite(renderPipeline, icons, x, y, width, height);
@@ -87,8 +89,8 @@ public abstract class HudMixin {
      */
     @Redirect(method = "extractFood",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private void onExtractFoodIcon(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline,
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private void onExtractFoodIcon(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline,
                                    Identifier icons, int x, int y, int width, int height) {
         SharedStorage.declareIconAt(x, y);
         graphics.blitSprite(renderPipeline, icons, x, y, width, height);
@@ -99,8 +101,8 @@ public abstract class HudMixin {
      */
     @Redirect(method = "extractVehicleHealth",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private void onExtractVehicleHeart(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline,
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private void onExtractVehicleHeart(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline,
                                        Identifier icons, int x, int y, int width, int height) {
         SharedStorage.declareIconAt(x, y);
         graphics.blitSprite(renderPipeline, icons, x, y, width, height);

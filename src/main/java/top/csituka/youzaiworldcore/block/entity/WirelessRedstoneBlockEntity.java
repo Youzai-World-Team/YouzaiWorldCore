@@ -195,7 +195,7 @@ public abstract class WirelessRedstoneBlockEntity extends BlockEntity {
      */
     @Override
     @NonNull
-    public CompoundTag getUpdateTag(HolderLookup.@NonNull Provider registries) {
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.@NonNull Provider registries) {
         return saveCustomOnly(registries);
     }
 }

@@ -66,8 +66,10 @@ public class CheckboxButton extends AbstractWidget {
 
     @SuppressWarnings("null")
     @Override
-    protected void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick) {
+    protected void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (!visible)
             return;
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
@@ -112,7 +114,7 @@ public class CheckboxButton extends AbstractWidget {
     }
 
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+        extractWidgetRenderState(g);
     }
 
     @Override

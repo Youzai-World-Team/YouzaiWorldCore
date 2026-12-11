@@ -83,7 +83,7 @@ public final class YzuiBackdrop {
         var previousContent = GuiAnimationController.suspendContent(true);
         try {
             YzuiTheme.screenCard(g, parent);
-            parent.extractRenderState(g, -10000, -10000, partialTick);
+            g.extractWithoutMouse(() -> parent.extractRenderState(g));
         } finally {
             GuiAnimationController.restoreContent(previousContent);
             YzuiViewport.beginRendering(previousViewport);

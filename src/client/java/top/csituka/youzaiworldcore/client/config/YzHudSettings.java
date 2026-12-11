@@ -59,7 +59,7 @@ public final class YzHudSettings {
     }
 
     public static float getOpacity(YzHudComponent c) {
-        return (float) Mth.clamp(opacity * OPACITIES.get(c), 0.0D, 1.0D);
+        return (float) Math.clamp(opacity * OPACITIES.get(c), 0.0D, 1.0D);
     }
 
     public static float getComponentOpacity(YzHudComponent c) {
@@ -112,15 +112,15 @@ public final class YzHudSettings {
     }
 
     public static void setPositionPreview(YzHudComponent c, double x, double y) {
-        POSITIONS.put(c, new Position(Mth.clamp(x, -1.0D, 1.0D), Mth.clamp(y, -1.0D, 1.0D)));
+        POSITIONS.put(c, new Position(Math.clamp(x, -1.0D, 1.0D), Math.clamp(y, -1.0D, 1.0D)));
     }
 
     public static void setOpacityPreview(double value) {
-        opacity = Mth.clamp(value, 0.0D, 1.0D);
+        opacity = Math.clamp(value, 0.0D, 1.0D);
     }
 
     public static void setComponentOpacityPreview(YzHudComponent c, double value) {
-        OPACITIES.put(c, Mth.clamp(value, 0.0D, 1.0D));
+        OPACITIES.put(c, Math.clamp(value, 0.0D, 1.0D));
     }
 
     public static void setScalePreview(YzHudComponent c, double value) {
@@ -129,7 +129,7 @@ public final class YzHudSettings {
             setLockedPositionPreview(c, YzHudLayout.componentLeft(c, window.getGuiScaledWidth()),
                     YzHudLayout.componentTop(c, window.getGuiScaledHeight()));
         }
-        SCALES.put(c, Mth.clamp(value, 0.25D, 4.0D));
+        SCALES.put(c, Math.clamp(value, 0.25D, 4.0D));
         SCALE_LOCKED.put(c, true);
         SCALE_REFERENCE.put(c, currentGuiScale());
         var window = Minecraft.getInstance().getWindow();

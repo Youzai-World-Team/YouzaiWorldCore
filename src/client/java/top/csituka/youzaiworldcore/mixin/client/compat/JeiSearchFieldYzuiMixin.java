@@ -18,8 +18,11 @@ public abstract class JeiSearchFieldYzuiMixin {
     @Shadow @Final private BooleanSupplier filterEmpty;
 
     @WrapMethod(method = "extractForegroundRenderState")
-    private void youzaiworldcore$text(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta,
+    private void youzaiworldcore$text(GuiGraphicsExtractor g,
             Operation<Void> original) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
         // 每帧读取色板，主题开关或明暗变化不需要重新输入搜索文字。
         if (filterEmpty != null && YzuiJeiStyle.inGame()) {
             ((EditBox) (Object) this).setTextColor(JeiGuiColors.getColor(filterEmpty.getAsBoolean()

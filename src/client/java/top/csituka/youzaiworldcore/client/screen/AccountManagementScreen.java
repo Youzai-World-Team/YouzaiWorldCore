@@ -316,7 +316,10 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
 
     @Override
     public void extractRenderState(
-            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         updateButtonState();
         int w = Math.min(440, width - 40), x = (width - w) / 2, y = containerTop();
         YzuiMenuPanel.card(graphics, x, y, w, containerHeight());
@@ -355,7 +358,7 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
                 YzuiTheme.label(graphics, font, field.getMessage(), field.getX(), field.getY() - 12,
                         field.getWidth(), YzuiTheme.textMuted(), false);
             }
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            widget.extractRenderState(graphics);
         }
         if (currentDialog != null && currentDialog.isVisible()) {
             currentDialog.render(graphics, width, height);
@@ -651,7 +654,8 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
             this.deactivateModeButton.active = this.loaded && !this.processing && !this.completed;
         }
         if (this.closeButton != null)
-            this.closeButton.active = this.closeButton.visible = canCloseMenu();
+            this.closeButton.active = canCloseMenu();
+        this.closeButton.setVisible(this.closeButton.active);
         if (windowCloseButton != null) windowCloseButton.refresh();
         if (this.submitPasswordButton != null) {
             this.submitPasswordButton.active = this.loaded && !this.processing && !this.completed;

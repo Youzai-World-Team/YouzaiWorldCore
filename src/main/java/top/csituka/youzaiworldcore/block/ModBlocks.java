@@ -10,7 +10,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import java.util.function.Function;
@@ -25,7 +25,7 @@ public class ModBlocks {
             props -> new DropExperienceBlock(UniformInt.of(2, 5), props),
             BlockBehaviour.Properties.of()
                     .strength(3.0f, 3.0f)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .requiresCorrectToolForDrops(),
             true
     );
@@ -35,7 +35,7 @@ public class ModBlocks {
             props -> new DropExperienceBlock(UniformInt.of(2, 5), props),
             BlockBehaviour.Properties.of()
                     .strength(4.5f, 3.0f)
-                    .sound(SoundType.DEEPSLATE)
+                    .sound(BlockSoundSets.DEEPSLATE)
                     .requiresCorrectToolForDrops(),
             true
     );
@@ -45,7 +45,7 @@ public class ModBlocks {
             Block::new,
             BlockBehaviour.Properties.of()
                     .strength(5.0f, 6.0f)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .requiresCorrectToolForDrops(),
             true
     );
@@ -55,7 +55,7 @@ public class ModBlocks {
             Block::new,
             BlockBehaviour.Properties.of()
                     .strength(5.0f, 6.0f)
-                    .sound(SoundType.METAL)
+                    .sound(BlockSoundSets.METAL)
                     .requiresCorrectToolForDrops(),
             true
     );
@@ -65,7 +65,7 @@ public class ModBlocks {
             DecompositionTableBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(3.0f, 3.0f)
-                    .sound(SoundType.METAL)
+                    .sound(BlockSoundSets.METAL)
                     .requiresCorrectToolForDrops(),
             true
     );
@@ -75,7 +75,7 @@ public class ModBlocks {
             FlyBeaconBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(3.0f, 3.0f)
-                    .sound(SoundType.METAL)
+                    .sound(BlockSoundSets.METAL)
                     .requiresCorrectToolForDrops()
                     .lightLevel(state -> state.getValue(FlyBeaconBlock.ACTIVE) ? 12 : 0),
             true
@@ -86,7 +86,7 @@ public class ModBlocks {
             TeleportAnchorBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(5.0f, 6.0f)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .requiresCorrectToolForDrops()
                     .lightLevel(state -> 15),
             true
@@ -111,7 +111,7 @@ public class ModBlocks {
             Block::new,
             BlockBehaviour.Properties.of()
                     .strength(5.0f, 1200.0f)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .requiresCorrectToolForDrops()
                     .lightLevel(state -> 2),
             true
@@ -131,7 +131,7 @@ public class ModBlocks {
             MobPressurePlateBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(0.5f, 0.5f) // 与原版压力板一致：低硬度易碎但不可爆炸
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .noCollision(), // 压力板不能用普通碰撞（26.2 修正了原版 noCollission 拼写）
             true
     );
@@ -147,7 +147,7 @@ public class ModBlocks {
             DuplicateBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(3.0f, 6.0f)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .requiresCorrectToolForDrops(),
             true
     );
@@ -172,7 +172,7 @@ public class ModBlocks {
             NotGateRedstoneRepeaterBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(3.0f, 6.0f)
-                    .sound(SoundType.STONE)
+                    .sound(BlockSoundSets.STONE)
                     .requiresCorrectToolForDrops(),
             true
     );
@@ -199,7 +199,7 @@ public class ModBlocks {
             WirelessRedstoneTransmitterBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(3.0f, 6.0f)
-                    .sound(SoundType.STONE),
+                    .sound(BlockSoundSets.STONE),
             true
     );
 
@@ -216,7 +216,7 @@ public class ModBlocks {
             WirelessRedstoneReceiverBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(3.0f, 6.0f)
-                    .sound(SoundType.STONE),
+                    .sound(BlockSoundSets.STONE),
             true
     );
 
@@ -230,20 +230,20 @@ public class ModBlocks {
     // 以及 10 个语言文件里的 block.youzaiworldcore.<id> 键与对应的挖掘工具 tag。
 
     // ── 木质：12 种木板（音效沿用各自木材在原版里的 SoundType）──
-    public static final LargeSignBlock OAK_PLANKS_LARGE_SIGN = registerWoodLargeSign("oak_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock SPRUCE_PLANKS_LARGE_SIGN = registerWoodLargeSign("spruce_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock BIRCH_PLANKS_LARGE_SIGN = registerWoodLargeSign("birch_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock JUNGLE_PLANKS_LARGE_SIGN = registerWoodLargeSign("jungle_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock ACACIA_PLANKS_LARGE_SIGN = registerWoodLargeSign("acacia_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock DARK_OAK_PLANKS_LARGE_SIGN = registerWoodLargeSign("dark_oak_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock MANGROVE_PLANKS_LARGE_SIGN = registerWoodLargeSign("mangrove_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock PALE_OAK_PLANKS_LARGE_SIGN = registerWoodLargeSign("pale_oak_planks_large_sign", SoundType.WOOD, true);
-    public static final LargeSignBlock CHERRY_PLANKS_LARGE_SIGN = registerWoodLargeSign("cherry_planks_large_sign", SoundType.CHERRY_WOOD, true);
-    public static final LargeSignBlock BAMBOO_PLANKS_LARGE_SIGN = registerWoodLargeSign("bamboo_planks_large_sign", SoundType.BAMBOO_WOOD, true);
+    public static final LargeSignBlock OAK_PLANKS_LARGE_SIGN = registerWoodLargeSign("oak_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock SPRUCE_PLANKS_LARGE_SIGN = registerWoodLargeSign("spruce_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock BIRCH_PLANKS_LARGE_SIGN = registerWoodLargeSign("birch_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock JUNGLE_PLANKS_LARGE_SIGN = registerWoodLargeSign("jungle_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock ACACIA_PLANKS_LARGE_SIGN = registerWoodLargeSign("acacia_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock DARK_OAK_PLANKS_LARGE_SIGN = registerWoodLargeSign("dark_oak_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock MANGROVE_PLANKS_LARGE_SIGN = registerWoodLargeSign("mangrove_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock PALE_OAK_PLANKS_LARGE_SIGN = registerWoodLargeSign("pale_oak_planks_large_sign", BlockSoundSets.WOOD, true);
+    public static final LargeSignBlock CHERRY_PLANKS_LARGE_SIGN = registerWoodLargeSign("cherry_planks_large_sign", BlockSoundSets.CHERRY_WOOD, true);
+    public static final LargeSignBlock BAMBOO_PLANKS_LARGE_SIGN = registerWoodLargeSign("bamboo_planks_large_sign", BlockSoundSets.BAMBOO_WOOD, true);
     /** 绯红大字牌：下界木不可燃，故 ignitedByLava 传 false。 */
-    public static final LargeSignBlock CRIMSON_PLANKS_LARGE_SIGN = registerWoodLargeSign("crimson_planks_large_sign", SoundType.NETHER_WOOD, false);
+    public static final LargeSignBlock CRIMSON_PLANKS_LARGE_SIGN = registerWoodLargeSign("crimson_planks_large_sign", BlockSoundSets.NETHER_WOOD, false);
     /** 诡异大字牌：下界木不可燃，故 ignitedByLava 传 false。 */
-    public static final LargeSignBlock WARPED_PLANKS_LARGE_SIGN = registerWoodLargeSign("warped_planks_large_sign", SoundType.NETHER_WOOD, false);
+    public static final LargeSignBlock WARPED_PLANKS_LARGE_SIGN = registerWoodLargeSign("warped_planks_large_sign", BlockSoundSets.NETHER_WOOD, false);
 
     // ── 矿物：7 种金属 / 宝石方块 ──
     public static final LargeSignBlock COPPER_BLOCK_LARGE_SIGN = registerMineralLargeSign("copper_block_large_sign");
@@ -294,7 +294,7 @@ public class ModBlocks {
      * @param ignitedByLava 是否可被岩浆点燃（下界木材传 false）
      * @return 已注册的方块
      */
-    private static LargeSignBlock registerWoodLargeSign(String name, SoundType soundType, boolean ignitedByLava) {
+    private static LargeSignBlock registerWoodLargeSign(String name, net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.sounds.BlockSoundSet> soundType, boolean ignitedByLava) {
         BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
                 .strength(1.0f)
                 .sound(soundType)
@@ -319,7 +319,7 @@ public class ModBlocks {
                 LargeSignBlock::new,
                 BlockBehaviour.Properties.of()
                         .strength(3.0f, 6.0f)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
                         .noCollision()
                         .requiresCorrectToolForDrops(),
                 true

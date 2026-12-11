@@ -15,7 +15,7 @@ public final class WidgetFocus {
     public static boolean keyPressed(KeyEvent event, List<? extends AbstractWidget> widgets) {
         if (event.key() == InputConstants.KEY_TAB) {
             @SuppressWarnings("null")
-            List<? extends AbstractWidget> available = widgets.stream().filter(w -> w.active && w.visible).toList();
+            List<? extends AbstractWidget> available = widgets.stream().filter(w -> w.active && w.isVisible()).toList();
             if (available.isEmpty())
                 return true;
             int current = -1;
@@ -30,7 +30,7 @@ public final class WidgetFocus {
         }
         for (AbstractWidget widget : widgets) {
             if (!(widget instanceof net.minecraft.client.gui.components.EditBox)
-                    && widget.active && widget.visible && widget.isFocused() && widget.keyPressed(event))
+                    && widget.active && widget.isVisible() && widget.isFocused() && widget.keyPressed(event))
                 return true;
         }
         return false;
@@ -39,7 +39,7 @@ public final class WidgetFocus {
     @SuppressWarnings("null")
     public static void mouseFocus(double x, double y, List<? extends AbstractWidget> widgets) {
         for (AbstractWidget widget : widgets)
-            widget.setFocused(widget.active && widget.visible && widget.isMouseOver(x, y));
+            widget.setFocused(widget.active && widget.isVisible() && widget.isMouseOver(x, y));
     }
 
     /** 菜单卡片按实际位置用方向键移动；表单和下拉框仍自行处理方向键。 */
@@ -64,7 +64,7 @@ public final class WidgetFocus {
         if (dx == 0 && dy == 0)
             return false;
         @SuppressWarnings("null")
-        var available = widgets.stream().filter(widget -> widget.active && widget.visible).toList();
+        var available = widgets.stream().filter(widget -> widget.active && widget.isVisible()).toList();
         @SuppressWarnings("null")
         var current = available.stream().filter(AbstractWidget::isFocused).findFirst().orElse(null);
         if (current instanceof net.minecraft.client.gui.components.EditBox)

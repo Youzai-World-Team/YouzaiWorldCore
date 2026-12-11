@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screens.inventory.CreativeInventoryListener;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -358,7 +358,10 @@ public class YzuCreativeInventoryScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mx, int my, float pt) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float pt = g.partialTicks();
         if (itemGroups.advanceAnimations()) {
             syncGroupItems();
         }
@@ -372,8 +375,8 @@ public class YzuCreativeInventoryScreen extends Screen {
         if (player != null) {
             g.enableScissor(lp + PM_X, tp + PM_Y, lp + PM_X + PM_W, tp + PM_Y + PM_H);
             try {
-                InventoryScreen.extractEntityInInventoryFollowsMouse(g, lp + PM_X, tp + PM_Y, lp + PM_X + PM_W,
-                        tp + PM_Y + PM_H, PM_SCALE, 0.0625f, mx, my, player);
+                net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(g, lp + PM_X, tp + PM_Y, lp + PM_X + PM_W,
+                        tp + PM_Y + PM_H, PM_SCALE, 0.0625f, player);
             } finally {
                 g.disableScissor();
             }
@@ -392,7 +395,7 @@ public class YzuCreativeInventoryScreen extends Screen {
                 if (ast.isEmpty()) {
                     Identifier iconId = slots.get(slotIdx).getNoItemIcon();
                     if (iconId != null) {
-                        g.blitSprite(RenderPipelines.GUI_TEXTURED, iconId, sx, sy, SS, SS);
+                        g.blitSprite(GuiPipeline.TEXTURED, iconId, sx, sy, SS, SS);
                     }
                 }
                 renderSlot(g, ast, sx, sy, 200 + slotIdx);
@@ -407,7 +410,7 @@ public class YzuCreativeInventoryScreen extends Screen {
         if (ost.isEmpty()) {
             Identifier offId = slots.get(45).getNoItemIcon();
             if (offId != null) {
-                g.blitSprite(RenderPipelines.GUI_TEXTURED, offId, ox, oy, SS, SS);
+                g.blitSprite(GuiPipeline.TEXTURED, offId, ox, oy, SS, SS);
             }
         }
         renderSlot(g, ost, ox, oy, 210);
@@ -436,7 +439,7 @@ public class YzuCreativeInventoryScreen extends Screen {
             ItemBorderRenderer.renderBorder(g, sx, hby, hst);
         }
 
-        super.extractRenderState(g, mx, my, pt);
+        super.extractRenderState(g);
         xm = mx;
         ym = my;
 
@@ -555,7 +558,7 @@ public class YzuCreativeInventoryScreen extends Screen {
                     Identifier iconId = TrinketHelper.getSlotIcon(slotInfo);
                     if (iconId != null) {
                         fillR(g, sx, baseY, SS, SS, 3, YzuiTheme.surfaceHigh());
-                        g.blitSprite(RenderPipelines.GUI_TEXTURED, iconId, sx, baseY, SS, SS);
+                        g.blitSprite(GuiPipeline.TEXTURED, iconId, sx, baseY, SS, SS);
                     } else {
                         fillR(g, sx, baseY, SS, SS, 3, YzuiTheme.surfaceHigh());
                     }

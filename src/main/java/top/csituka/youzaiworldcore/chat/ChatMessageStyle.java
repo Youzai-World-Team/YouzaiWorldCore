@@ -145,7 +145,7 @@ public final class ChatMessageStyle {
 
         MutableComponent result = Component.empty().setStyle(message.getStyle());
         int[] index = {0};
-        message.visit((style, segment) -> {
+        message.visitUnbounded((style, segment) -> {
             segment.codePoints().forEach(codePoint -> {
                 double position = length == 1 ? 0 : (double) index[0]++ / (length - 1);
                 result.append(Component.literal(new String(Character.toChars(codePoint)))

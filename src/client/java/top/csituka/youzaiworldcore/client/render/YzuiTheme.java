@@ -1,7 +1,7 @@
 package top.csituka.youzaiworldcore.client.render;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -507,7 +507,7 @@ public final class YzuiTheme {
             // 原版按钮纹理自带九宫格缩放，自定义控件画出与 AbstractButton 一致的外观。
             Identifier sprite = Identifier.withDefaultNamespace(!enabled ? "widget/button_disabled"
                     : hover > 0.02f || focused ? "widget/button_highlighted" : "widget/button");
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h, opacity);
+            g.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, w, h, opacity);
             return;
         }
         int base = switch (style) {

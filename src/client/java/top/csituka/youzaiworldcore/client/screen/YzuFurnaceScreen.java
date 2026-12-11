@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.recipebook.FurnaceRecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.SearchRecipeBookCategory;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -158,30 +158,39 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         drawMainPanel(g);
         drawTitle(g);
         drawInventoryLabel(g);
         drawFurnaceIndicators(g);
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
     @Override
-    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         drawSlotBackgrounds(guiGraphics, mouseX, mouseY);
         // 必须调 super（AbstractRecipeBookScreen.extractSlots），处理配方书打开时的槽位右移偏移
-        super.extractSlots(guiGraphics, mouseX, mouseY);
+        super.extractSlots(guiGraphics);
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         // no-op — 标题/背包标签由 YZUI 自绘
     }
 
@@ -210,7 +219,7 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
         // 2. 火焰（仅燃烧时显示，沿用 26.2 原版 10 参 blitSprite 截取逻辑）
         if (this.menu.isLit()) {
             int lit = Mth.ceil(13.0F * this.menu.getLitProgress()) + 1; // 1..14
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, kind.litProgressSprite,
+            g.blitSprite(GuiPipeline.TEXTURED, kind.litProgressSprite,
                     LIT_W, LIT_H,
                     0, LIT_H - lit,                // u=0, v=14-l 截取顶部 l 高度
                     ox + LIT_X, oy + LIT_Y + LIT_H - lit,  // 屏幕 (56, 50-l)

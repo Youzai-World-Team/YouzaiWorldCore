@@ -6,8 +6,8 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.RenderPipelines;
+import top.csituka.youzaiworldcore.client.render.DynamicImageTexture;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import top.csituka.youzaiworldcore.client.config.MapSettings;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
@@ -29,7 +29,7 @@ public final class MapCanvas implements AutoCloseable {
             Thread.ofPlatform().daemon().name("yzwc-map-raster").factory());
     private static int sequence;
     private final Identifier id = Identifier.fromNamespaceAndPath("youzaiworldcore", "map/canvas_" + sequence++);
-    private DynamicTexture texture;
+    private DynamicImageTexture texture;
     private int textureWidth, textureHeight;
     private long lastRequest;
     private Frame displayed;
@@ -171,20 +171,16 @@ public final class MapCanvas implements AutoCloseable {
             textureWidth = result.width;
             textureHeight = result.height;
             // 线性采样让重投影时的位移落在纹素之间，避免整格跳动。
-            texture = new DynamicTexture("悠哉地图", textureWidth, textureHeight, false) {
+            texture = new DynamicImageTexture("悠哉地图", textureWidth, textureHeight, false) {
                 @Override
                 public GpuSampler getSampler() {
                     return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
                 }
             };
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            Minecraft.getInstance().getTextureManager().registerProvider(id, texture);
         }
-        var pixels = texture.getPixels();
-        if (pixels != null) {
-            pixels.getPixelBytes().put(result.pixels);
-            texture.upload();
-            displayed = result.frame;
-        }
+        texture.update(result.pixels);
+        displayed = result.frame;
     }
 
     @SuppressWarnings("null")
@@ -204,7 +200,7 @@ public final class MapCanvas implements AutoCloseable {
                 graphics.pose().rotate((float) (source.angle() - view.angle()));
                 graphics.pose().scale(zoom, zoom);
                 graphics.pose().translate(-source.width() / 2f, -source.height() / 2f);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0,
+                graphics.blit(GuiPipeline.TEXTURED, id, 0, 0, 0, 0,
                         source.width(), source.height(), textureWidth, textureHeight,
                         textureWidth, textureHeight, YzuiTheme.alpha(0xFFFFFFFF, opacity));
             } finally {

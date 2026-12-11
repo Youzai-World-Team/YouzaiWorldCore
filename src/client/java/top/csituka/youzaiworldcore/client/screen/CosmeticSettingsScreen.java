@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -110,10 +110,13 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
                 ? showGuide || draft != null && !previewInvalid()
                         && System.nanoTime() >= retryAtNanos
                 : saved != null || failed);
-        reload.active = reload.visible = editing && !showGuide && !uploading;
-        folder.active = folder.visible = editing && !uploading;
+        reload.active = editing && !showGuide && !uploading;
+        reload.setVisible(reload.active);
+        folder.active = editing && !uploading;
+        folder.setVisible(folder.active);
         back.active = !uploading;
-        model.active = model.visible = preview != null;
+        model.active = preview != null;
+        model.setVisible(model.active);
         close.refresh();
     }
 
@@ -192,13 +195,16 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         YzuiMenuPanel.card(g, panelX, panelY, panelWidth, panelHeight);
         int x = panelX + 12;
         int y = panelY + 12;
         if (isMissingLocalFiles()) {
             drawUploadGuide(g, x, y, mouseX, mouseY);
-            super.extractRenderState(g, mouseX, mouseY, partialTick);
+            super.extractRenderState(g);
             return;
         }
         YzuiTheme.label(g, font, title, x, y, panelWidth - 56, YzuiTheme.text(), false);
@@ -233,11 +239,11 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
                 g.setTooltipForNextFrame(font, status, mouseX, mouseY);
             }
         }
-        if (model.visible && model.isMouseOver(mouseX, mouseY)) {
+        if (model.isVisible() && model.isMouseOver(mouseX, mouseY)) {
             g.setTooltipForNextFrame(font, Component.translatable("screen.youzaiworldcore.cosmetic_preview.rotate"),
                     mouseX, mouseY);
         }
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     private void drawUploadGuide(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
@@ -289,7 +295,7 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
                         (row / tile + col / tile) % 2 == 0 ? light : dark);
             }
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, atlas.texture(), textureX, textureY, 0f, 0f,
+        g.blit(GuiPipeline.TEXTURED, atlas.texture(), textureX, textureY, 0f, 0f,
                 textureWidth, textureHeight, 64, atlas.height(), 64, atlas.height());
     }
 

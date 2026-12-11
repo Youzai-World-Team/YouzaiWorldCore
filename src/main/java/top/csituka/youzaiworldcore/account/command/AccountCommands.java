@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.account.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -64,7 +66,7 @@ public class AccountCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                 Commands.CommandSelection environment) {
         DebugLogger.SERVER.entering("AccountCommands", "register");
-        if (!environment.includeDedicated) {
+        if (environment == Commands.CommandSelection.INTEGRATED) {
             DebugLogger.SERVER.exiting("AccountCommands", "register", "内置服务器跳过账户命令");
             return;
         }
@@ -102,7 +104,7 @@ public class AccountCommands {
                         )
                         // ===== 管理命令（需要 OP 权限） =====
                         .then(Commands.literal("mgr")
-                                .requires(src -> Commands.LEVEL_ADMINS.check(src.permissions()))
+                                .requires(src -> CommandPermissions.LEVEL_ADMINS.check(src.permissions()))
                                 .then(Commands.literal("create")
                                         .then(Commands.argument("player", StringArgumentType.string())
                                                 .then(Commands.argument("newPassword", StringArgumentType.string())
@@ -153,7 +155,7 @@ public class AccountCommands {
                             ctx.getSource().sendSuccess(() -> Component.translatable("youzaiworldcore.message.account.help_logout"), false);
                             ctx.getSource().sendSuccess(() -> Component.translatable("youzaiworldcore.message.account.help_deactivate"), false);
                             ctx.getSource().sendSuccess(() -> Component.translatable("youzaiworldcore.message.account.help_change_password"), false);
-                            if (Commands.LEVEL_ADMINS.check(ctx.getSource().permissions())) {
+                            if (CommandPermissions.LEVEL_ADMINS.check(ctx.getSource().permissions())) {
                                 ctx.getSource().sendSuccess(() -> Component.literal(""), false);
                                 ctx.getSource().sendSuccess(() -> Component.translatable("youzaiworldcore.message.account.help_admin_title"), false);
                                 ctx.getSource().sendSuccess(() -> Component.translatable("youzaiworldcore.message.account.help_admin_create"), false);

@@ -311,7 +311,7 @@ public final class HealthBarRenderer {
      * @return 预估可恢复 HP 数（0 表示无恢复）
      */
     private static int computePredictedHeal(Player player) {
-        if (!player.isHurt()) {
+        if (player.getHealth() >= player.getMaxHealth()) {
             return 0;
         }
 

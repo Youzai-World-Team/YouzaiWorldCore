@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.pet;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSource;
@@ -25,7 +27,7 @@ public final class PetMenuHandler {
         }
         var server = player.level().getServer();
         var source = player.createCommandSourceStack();
-        if (!LuckPermsHelper.checkPermission(source, PetCommand.PERMISSION_PET_LIST, Commands.LEVEL_ALL)) {
+        if (!LuckPermsHelper.checkPermission(source, PetCommand.PERMISSION_PET_LIST, CommandPermissions.LEVEL_ALL)) {
             ServerPlayNetworking.send(player, new PetMenuStatePayload(request.requestId(), false,
                     Component.translatable("screen.youzaiworldcore.pets.denied"), List.of()));
             return;
@@ -52,7 +54,7 @@ public final class PetMenuHandler {
                         public boolean acceptsFailure() { return true; }
                         public boolean shouldInformAdmins() { return false; }
                     };
-                    success = server.getCommands().getDispatcher().execute("yzwc pet " + command, source.withSource(collector)) > 0;
+                    success = top.csituka.youzaiworldcore.command.CommandExecution.forServer(server).execute("yzwc pet " + command, source.withSource(collector)) > 0;
                 } catch (Exception e) {
                     success = false; feedback[0] = Component.translatable("screen.youzaiworldcore.pets.failed");
                     DebugLogger.SERVER.exception("PetMenu", "execute", e);

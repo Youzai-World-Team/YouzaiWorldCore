@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import top.csituka.youzaiworldcore.client.config.YzHudSettings;
@@ -51,7 +51,7 @@ public final class MapWaypointBeams {
         ((FabricRenderState) context.levelState()).setData(FRAME, frame);
     }
 
-    private static void submit(LevelRenderContext context) {
+    private static void submit(LevelSubmitContext context) {
         var frame = ((FabricRenderState) context.levelState()).getDataOrDefault(FRAME, EMPTY);
         if (frame.beams().isEmpty()) return;
         var origin = context.levelState().cameraRenderState.pos;

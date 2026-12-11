@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.mail;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,12 +53,12 @@ public class MailPermissionHelper {
      */
     private static PermissionCheck levelToCheck(int level) {
         return switch (level) {
-            case 0 -> Commands.LEVEL_ALL;
-            case 1 -> Commands.LEVEL_MODERATORS;
-            case 2 -> Commands.LEVEL_GAMEMASTERS;
-            case 3 -> Commands.LEVEL_ADMINS;
-            case 4 -> Commands.LEVEL_OWNERS;
-            default -> Commands.LEVEL_ALL;
+            case 0 -> CommandPermissions.LEVEL_ALL;
+            case 1 -> CommandPermissions.LEVEL_MODERATORS;
+            case 2 -> CommandPermissions.LEVEL_GAMEMASTERS;
+            case 3 -> CommandPermissions.LEVEL_ADMINS;
+            case 4 -> CommandPermissions.LEVEL_OWNERS;
+            default -> CommandPermissions.LEVEL_ALL;
         };
     }
 
@@ -76,7 +78,7 @@ public class MailPermissionHelper {
         }
         String node = MailSettings.get().getMailPermissionNode();
         boolean result = LuckPermsHelper.checkPermission(
-                source, node, Commands.LEVEL_ADMINS);
+                source, node, CommandPermissions.LEVEL_ADMINS);
         DebugLogger.SERVER.exiting(MODULE, "checkPermission", "result=" + result);
         return result;
     }

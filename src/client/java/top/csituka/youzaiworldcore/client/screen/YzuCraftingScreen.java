@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.recipebook.CraftingRecipeBookComponent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -125,31 +125,40 @@ public class YzuCraftingScreen extends AbstractRecipeBookScreen<CraftingMenu> {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         drawMainPanel(g);
         drawTitle(g);
         drawInventoryLabel(g);
         drawCraftOperator(g);
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
     @Override
-    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         drawSlotBackgrounds(guiGraphics, mouseX, mouseY);
         // 注意：此处必须调 super（AbstractRecipeBookScreen.extractSlots），
         // 它会在配方书打开时处理槽位右移偏移。
-        super.extractSlots(guiGraphics, mouseX, mouseY);
+        super.extractSlots(guiGraphics);
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         // no-op — 标题/背包标签由 YZUI 自绘
     }
 
@@ -191,7 +200,7 @@ public class YzuCraftingScreen extends AbstractRecipeBookScreen<CraftingMenu> {
     /** 合成箭头：3×3 合成格与结果槽之间的"→"（自定义贴图 anvil_arrow.png 复用，
      * 透明背景，居中于合成格右缘 82 与结果槽左缘 124 之间的间隙）。 */
     private void drawCraftOperator(GuiGraphicsExtractor g) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW_SPRITE,
+        g.blitSprite(GuiPipeline.TEXTURED, ARROW_SPRITE,
                 this.leftPos + ARROW_X, this.topPos + ARROW_Y, ARROW_W, ARROW_H);
     }
 

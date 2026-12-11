@@ -132,7 +132,7 @@ abstract class MapOverlayPanel extends AbstractContainerEventHandler implements 
 
     @SuppressWarnings("null")
     @Override
-    public NarrationPriority narrationPriority() {
+    public NarrationPriority narrationPriority(net.minecraft.client.gui.narration.NarrationTrigger trigger) {
         return getFocused() == null ? NarrationPriority.NONE : NarrationPriority.FOCUSED;
     }
 
@@ -145,7 +145,10 @@ abstract class MapOverlayPanel extends AbstractContainerEventHandler implements 
     }
 
     @Override
-    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         g.nextStratum();
         YzuiTheme.card(g, panelX, panelY, panelWidth, panelHeight);
         label(g, title, panelX + 12, panelY + 14, titleWidth());
@@ -153,7 +156,7 @@ abstract class MapOverlayPanel extends AbstractContainerEventHandler implements 
         if (!error.getString().isEmpty())
             renderError(g);
         for (var widget : List.copyOf(widgets))
-            widget.extractRenderState(g, mx, my, delta);
+            widget.extractRenderState(g);
     }
 
     @Override

@@ -99,7 +99,10 @@ final class MusicMenuControls {
             return this;
         }
 
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float tick) {
+        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float tick = g.partialTicks();
             isHovered = isMouseOver(mx, my);
             YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), hover.sample(active && isHovered),
                     isFocused(), active, getAlpha(), style);
@@ -120,7 +123,10 @@ final class MusicMenuControls {
             setTooltip(Tooltip.create(getMessage()));
         }
 
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float tick) {
+        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float tick = g.partialTicks();
             isHovered = isMouseOver(mx, my);
             var style = selected ? YzuiTheme.ButtonStyle.TONAL : YzuiTheme.ButtonStyle.TEXT;
             YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), hover.sample(active && isHovered),
@@ -173,7 +179,10 @@ final class MusicMenuControls {
             if (active && value != before) commit.accept(value);
             return handled;
         }
-        @Override public void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float tick) {
+        @Override public void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float tick = g.partialTicks();
             isHovered = isMouseOver(mx, my);
             int x = getX() + 4, y = getY() + 6, extent = Math.max(1, getWidth() - 8);
             int filled = (int) Math.round(extent * value);

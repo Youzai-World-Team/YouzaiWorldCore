@@ -2,7 +2,7 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,7 +17,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 
 /**
- * Mixin 替换 {@link RecipeBookComponent#extractRenderState} 中的背景纹理 blit。
+ * Mixin 替换 {@link RecipeBookComponent#extractWidgetRenderState} 中的背景纹理 blit。
  * <p>
  * 使用 {@link Redirect} 而非 {@code @Inject(cancellable=true)}：
  * {@code ci.cancel()} 在 INVOKE 点会取消整个方法剩余部分（Tab/搜索框/配方网格全部不渲染），
@@ -42,14 +42,14 @@ public class RecipeBookBackgroundMixin {
     private static final String YZWC_BG_DBG = "RecipeBookBg";
 
     @Redirect(
-            method = "extractRenderState",
+            method = "extractWidgetRenderState",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"),
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"),
             require = 1
     )
     private void yzwc$recipeBookBackground(
             GuiGraphicsExtractor g,
-            RenderPipeline pipeline,
+            GuiPipeline pipeline,
             Identifier texture,
             int x, int y,
             float u, float v,

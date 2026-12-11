@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -107,7 +107,7 @@ public final class MapMobIcons {
                 int left = x + Math.round((face.x() - portrait.x()) * scale),
                         top = y + Math.round((face.y() - portrait.y()) * scale);
                 int w = Math.max(1, Math.round(face.w() * scale)), h = Math.max(1, Math.round(face.h() * scale));
-                g.blit(RenderPipelines.GUI_TEXTURED, portrait.texture(), left, top, face.u(), face.v(), w, h, face.uw(),
+                g.blit(GuiPipeline.TEXTURED, portrait.texture(), left, top, face.u(), face.v(), w, h, face.uw(),
                         face.vh(), 4096, 4096, tint);
             }
         } else if (portrait.fallback() != null) {

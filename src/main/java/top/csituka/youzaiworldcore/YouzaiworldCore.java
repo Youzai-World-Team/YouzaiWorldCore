@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -544,7 +546,7 @@ public class YouzaiworldCore implements ModInitializer {
                 // === teleport_world ===
                 .then(Commands.literal("teleport_world")
                         .requires(source -> LuckPermsHelper.checkPermission(source,
-                                LuckPermsHelper.PERMISSION_TELEPORT_WORLD, Commands.LEVEL_ADMINS))
+                                LuckPermsHelper.PERMISSION_TELEPORT_WORLD, CommandPermissions.LEVEL_ADMINS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("dimension", DimensionArgument.dimension())
                                         .executes(context -> executeTeleportWorld(
@@ -639,7 +641,7 @@ public class YouzaiworldCore implements ModInitializer {
                 // === open_menu ===
                 .then(Commands.literal("open_menu")
                         .requires(source -> LuckPermsHelper.checkPermission(source,
-                                LuckPermsHelper.PERMISSION_OPEN_MENU, Commands.LEVEL_ADMINS))
+                                LuckPermsHelper.PERMISSION_OPEN_MENU, CommandPermissions.LEVEL_ADMINS))
                         .then(Commands.argument("menu_name", StringArgumentType.word())
                                 .executes(context -> executeOpenMenu(
                                         context.getSource(),

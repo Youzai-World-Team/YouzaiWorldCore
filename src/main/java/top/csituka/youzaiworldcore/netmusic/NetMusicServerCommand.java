@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.netmusic;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -13,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.commands.arguments.selector.EntitySelectorParser;
@@ -237,7 +239,7 @@ public final class NetMusicServerCommand {
     }
 
     static boolean canAdmin(CommandSourceStack source) {
-        return LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_NET_MUSIC_ADMIN, Commands.LEVEL_ADMINS);
+        return LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_NET_MUSIC_ADMIN, CommandPermissions.LEVEL_ADMINS);
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> playerArgument() {
@@ -255,7 +257,7 @@ public final class NetMusicServerCommand {
             } catch (CommandSyntaxException ignored) {
                 // 补全时输入可能不完整，沿用解析器已找到的建议。
             }
-            return parser.fillSuggestions(builder, suggestions -> SharedSuggestionProvider.suggest(
+            return parser.fillSuggestions(builder, suggestions -> SuggestionContext.suggest(
                     NetMusicServer.get(source.getServer()).playerSuggestions(source, action), suggestions));
         });
     }

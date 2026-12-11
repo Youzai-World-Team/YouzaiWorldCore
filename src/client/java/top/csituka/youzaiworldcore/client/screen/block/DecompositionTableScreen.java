@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -79,8 +79,10 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         drawBackground(guiGraphics);
 
         drawInputSlot(guiGraphics, mouseX, mouseY);
@@ -89,7 +91,7 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
 
         drawPlayerInventory(guiGraphics, mouseX, mouseY);
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     private void drawBackground(GuiGraphicsExtractor guiGraphics) {
@@ -183,8 +185,10 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
         }
 
         @Override
-        protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-                float partialTick) {
+        protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
             boolean canDecompose = screen.canDecompose();
             int x = this.getX();
             int y = this.getY();
@@ -196,7 +200,7 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
                 RoundedRect.fillOrSquare(guiGraphics, x, y, this.width, this.height, 3, color);
             }
 
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, DECOMPOSITION_BUTTON_TEXTURE, x, y, 0, 0, this.width,
+            guiGraphics.blit(GuiPipeline.TEXTURED, DECOMPOSITION_BUTTON_TEXTURE, x, y, 0, 0, this.width,
                     this.height, this.width, this.height);
         }
 
@@ -213,7 +217,9 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         YzuiTheme.label(graphics, font, title, titleLabelX, titleLabelY,
                 imageWidth - titleLabelX - CLOSE_SIZE - 10, YzuiTheme.primary(), false);
         YzuiTheme.label(graphics, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,

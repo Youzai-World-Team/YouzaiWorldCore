@@ -177,7 +177,10 @@ public class RegistrationEmailScreen extends Screen implements YzuiMenuScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         int cardWidth = Math.min(CARD_WIDTH, width - 40);
         int x = (width - cardWidth) / 2, y = (height - CARD_HEIGHT) / 2;
         YzuiMenuPanel.card(g, x, y, cardWidth, CARD_HEIGHT);
@@ -196,7 +199,7 @@ public class RegistrationEmailScreen extends Screen implements YzuiMenuScreen {
                 YzuiTheme.label(g, font, input.getMessage(), input.getX(), input.getY() - 12,
                         input.getWidth(), YzuiTheme.textMuted(), false);
             }
-            widget.extractRenderState(g, mouseX, mouseY, partialTick);
+            widget.extractRenderState(g);
         }
         if (currentDialog != null && currentDialog.isVisible()) {
             currentDialog.render(g, width, height);

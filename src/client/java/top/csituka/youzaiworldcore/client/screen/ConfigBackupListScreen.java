@@ -121,14 +121,17 @@ public class ConfigBackupListScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         int listWidth = Math.min(LIST_WIDTH, width - 64);
         YzuiTheme.label(guiGraphics, font, title, (width - listWidth) / 2, 24, listWidth, YzuiTheme.text(), false);
         if (backupFiles.isEmpty()) {
             YzuiTheme.wrapped(guiGraphics, font, Component.translatable("screen.youzaiworldcore.config_io.backup_list_empty"),
                     (width - listWidth) / 2, LIST_START_Y + 20, listWidth, 4, YzuiTheme.textMuted());
         }
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
         int pageSize = Math.max(1, (height - 130) / (ENTRY_HEIGHT + 6));
         int pageCount = Math.max(1, (backupFiles.size() + pageSize - 1) / pageSize);
         if (pageCount > 1) {
@@ -145,7 +148,10 @@ public class ConfigBackupListScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 

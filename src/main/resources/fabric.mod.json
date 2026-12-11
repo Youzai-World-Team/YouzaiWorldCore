@@ -71,13 +71,13 @@
     "fabricloader": ">=${loader_version}",
     "java": ">=25",
     "fabric-api": ">=${fabric_version}",
-    "minecraft": ">=${minecraft_version} <26.4",
+    "minecraft": "${minecraft_version}",
     "placeholder-api": ">=${placeholder_version}",
     "modmenu": ">=${modmenu_version}",
     "moogs_structures": ">=${moogs_structures_min_version}",
-    "trinkets_updated": ">=${trinkets_version} <4.3",
+    "trinkets_updated": ">=${trinkets_version} <4.4",
     "geckolib": ">=${geckolib_version}",
-    "jei": ">=${jei_version} <32",
+    "jei": ">=${jei_version} <33",
     "mezz_config": ">=${mezz_config_version} <1"
   },
   "suggests": {

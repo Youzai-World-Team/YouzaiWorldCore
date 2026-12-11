@@ -38,10 +38,10 @@ public abstract class HudHotbarMixin {
      */
     @Inject(method = "extractSlot",
             at = @At("RETURN"))
-    private void afterExtractSlot(GuiGraphicsExtractor gui, int x, int y,
-                                  DeltaTracker tracker, Player player,
+    private void afterExtractSlot(GuiGraphicsExtractor gui, int x, int y, Player player,
                                   ItemStack item, int something,
                                   CallbackInfo ci) {
+        DeltaTracker tracker = gui.deltaTracker();
         ItemBorderRenderer.renderBorder(gui, x, y, item);
     }
 }

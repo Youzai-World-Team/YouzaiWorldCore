@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.luckperms;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import net.fabricmc.loader.api.FabricLoader;
@@ -46,7 +48,7 @@ import java.util.stream.Collectors;
  * <pre>{@code
  * // 在命令注册时：
  * .requires(source -> LuckPermsHelper.checkPermission(
- *     source, LuckPermsHelper.PERMISSION_TELEPORT_WORLD, Commands.LEVEL_ADMINS))
+ *     source, LuckPermsHelper.PERMISSION_TELEPORT_WORLD, CommandPermissions.LEVEL_ADMINS))
  *
  * // 或在需要时直接判断：
  * if (LuckPermsHelper.isLuckPermsLoaded()) {
@@ -236,8 +238,8 @@ public final class LuckPermsHelper {
      * @param source             命令执行源
      * @param permission         要检查的 LuckPerms 权限节点
      * @param fallbackPermission 当 LP 不可用时回退使用的原版 {@link PermissionCheck}
-     *                           （通常为 {@code Commands.LEVEL_ADMINS} 或
-     *                           {@code Commands.LEVEL_ALL}）
+     *                           （通常为 {@code CommandPermissions.LEVEL_ADMINS} 或
+     *                           {@code CommandPermissions.LEVEL_ALL}）
      * @return true 如果执行者拥有该权限
      */
     public static boolean checkPermission(CommandSourceStack source, String permission,

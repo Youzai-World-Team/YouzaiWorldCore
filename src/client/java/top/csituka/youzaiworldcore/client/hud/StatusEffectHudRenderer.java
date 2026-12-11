@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -437,7 +437,7 @@ public final class StatusEffectHudRenderer {
 
         int iconX = cellX + Math.max(0, (cellWidth - iconSize) / 2);
         int iconY = cellY + Math.max(0, (cellHeight - iconSize) / 2);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 Hud.getMobEffectSprite(instance.getEffect()),
                 iconX, iconY, iconSize, iconSize, ARGB.white(alpha));
 
@@ -461,7 +461,7 @@ public final class StatusEffectHudRenderer {
 
         int iconX = rowX + Math.max(0, (rowHeight - iconSize) / 2);
         int iconY = rowY + Math.max(0, (rowHeight - iconSize) / 2);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 Hud.getMobEffectSprite(instance.getEffect()),
                 iconX, iconY, iconSize, iconSize, ARGB.white(alpha));
 

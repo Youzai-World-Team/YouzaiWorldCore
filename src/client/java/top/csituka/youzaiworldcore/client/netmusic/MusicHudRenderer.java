@@ -3,7 +3,7 @@ package top.csituka.youzaiworldcore.client.netmusic;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
@@ -92,7 +92,7 @@ public final class MusicHudRenderer {
         int artY = y + (height - ART_SIZE) / 2;
         YzuiTheme.hudCard(graphics, x, y, width, height, opacity);
         if (cover != null) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, cover.texture(), artX, artY, 0, 0, ART_SIZE, ART_SIZE,
+            graphics.blit(GuiPipeline.TEXTURED, cover.texture(), artX, artY, 0, 0, ART_SIZE, ART_SIZE,
                     cover.width(), cover.height(), cover.width(), cover.height(), YzuiTheme.alpha(0xFFFFFFFF, opacity));
         } else {
             RoundedRect.fillOrSquare(graphics, artX, artY, ART_SIZE, ART_SIZE, 5,

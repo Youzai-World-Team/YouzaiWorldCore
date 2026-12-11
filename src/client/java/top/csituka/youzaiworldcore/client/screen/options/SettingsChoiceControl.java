@@ -89,7 +89,7 @@ final class SettingsChoiceControl {
 
         private void synchronize(AbstractWidget widget) {
             widget.active = source.active && !values.getSelectedList().isEmpty();
-            widget.visible = source.visible;
+            widget.setVisible(source.isVisible());
             widget.setAlpha(source.getAlpha());
             widget.setTabOrderGroup(source.getTabOrderGroup());
             Tooltip current = tooltipHolder.get();
@@ -117,7 +117,7 @@ final class SettingsChoiceControl {
 
         private void choose(T value) {
             try {
-                if (!source.active || !source.visible || !values.getSelectedList().contains(value)
+                if (!source.active || !source.isVisible() || !values.getSelectedList().contains(value)
                         || Objects.equals(source.getValue(), value))
                     return;
                 // setValue 本身不执行保存回调；直接应用一次目标值，避免循环经过中间选项。

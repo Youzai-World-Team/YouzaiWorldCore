@@ -73,7 +73,7 @@ final class SettingsWidgets {
 
     /** 检查全部文字片段，包括子组件中的链接，避免把可点击说明当作静态文字。 */
     static boolean hasClickableText(Component text) {
-        return text.<Boolean>visit((style, content) -> style.getClickEvent() != null
+        return text.<Boolean>visitUnbounded((style, content) -> style.getClickEvent() != null
                 ? Optional.of(true) : Optional.empty(), Style.EMPTY).orElse(false);
     }
 
@@ -87,7 +87,7 @@ final class SettingsWidgets {
     private static void collect(GuiEventListener listener, List<AbstractWidget> widgets,
                                 Set<GuiEventListener> visited) {
         if (!visited.add(listener)) return;
-        if (listener instanceof AbstractWidget widget && !widget.visible) return;
+        if (listener instanceof AbstractWidget widget && !widget.isVisible()) return;
         if (listener instanceof ContainerEventHandler container) {
             for (GuiEventListener child : container.children()) collect(child, widgets, visited);
         } else if (listener instanceof AbstractWidget widget) {

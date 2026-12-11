@@ -21,15 +21,17 @@ public class AbstractSliderButtonMixin {
     @Shadow protected boolean canChangeValue;
     @Unique private final YzuiHover youzaiworldcore$hover = new YzuiHover();
 
-    @Inject(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+    @Inject(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             at = @At("HEAD"), cancellable = true)
-    private void youzaiworldcore$renderSlider(GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick, CallbackInfo ci) {
+    private void youzaiworldcore$renderSlider(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         AbstractSliderButton self = (AbstractSliderButton) (Object) this;
         int override = YzuiStyleOverride.get(self);
         if (override == YzuiStyleOverride.STYLE_VANILLA
                 || override != YzuiStyleOverride.STYLE_YZUI && !YzuiTheme.enabled()) return;
-        if (!self.visible) return;
+        if (!self.isVisible()) return;
 
         int x = self.getX(), y = self.getY(), w = self.getWidth(), h = self.getHeight();
         float opacity = self.getAlpha() * (self.active ? 1f : 0.55f);

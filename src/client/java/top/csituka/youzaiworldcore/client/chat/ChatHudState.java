@@ -103,7 +103,7 @@ public final class ChatHudState {
             ALERTS.addLast(new Alert(info.sender(), body, System.currentTimeMillis() + 8000, category(info.kind())));
             while (ALERTS.size() > 3) ALERTS.removeFirst();
             if (ChatHudSettings.sound() && System.currentTimeMillis() - lastSound > 1500) {
-                lastSound = System.currentTimeMillis(); mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.4f));
+                lastSound = System.currentTimeMillis(); mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.4f, 1.0f));
             }
         }
     }
@@ -143,7 +143,7 @@ public final class ChatHudState {
     /** 对显示文本高亮，同时保留头像对象与原始点击、悬停、字体样式。 */
     public static Component highlight(Component source, String name) {
         var visible = new StringBuilder();
-        source.visit((style, text) -> { visible.append(text); return java.util.Optional.empty(); }, source.getStyle());
+        source.visitUnbounded((style, text) -> { visible.append(text); return java.util.Optional.empty(); }, source.getStyle());
         String full = visible.toString();
         var ranges = new java.util.ArrayList<int[]>();
         if (ChatHudSettings.mentions()) {
@@ -164,10 +164,10 @@ public final class ChatHudState {
         if (source.getContents() instanceof net.minecraft.network.chat.contents.ObjectContents) {
             // 对象在样式访问中占一个字形，但纯文本中可能为空；不能拆成普通字符或错移后续范围。
             result = net.minecraft.network.chat.MutableComponent.create(source.getContents()).setStyle(inherited);
-            source.getContents().visit((style, text) -> { cursor[0] += text.length(); return java.util.Optional.empty(); }, inherited);
+            source.getContents().visitUnbounded((style, text) -> { cursor[0] += text.length(); return java.util.Optional.empty(); }, inherited);
         } else {
             result = Component.empty().setStyle(inherited);
-            source.getContents().visit((style, text) -> {
+            source.getContents().visitUnbounded((style, text) -> {
                 text.codePoints().forEach(codepoint -> {
                     int index = cursor[0];
                     Style ink = ranges.stream().anyMatch(range -> index >= range[0] && index < range[1])

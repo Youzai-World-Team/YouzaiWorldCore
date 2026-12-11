@@ -10,6 +10,8 @@ import tempfile
 from verify_java_types import classpath_from_ide, with_runtime_mods
 from verify_logging import java_bin
 
+from verify_java_types import minecraft_jar as current_minecraft_jar
+
 ROOT = Path(__file__).resolve().parents[1]
 MIXIN = 'top/csituka/youzaiworldcore/mixin/compat/TrinketEntitySlotLoaderMixin'
 
@@ -26,7 +28,7 @@ def main():
     assert 'compat.TrinketEntitySlotLoaderMixin' in configuration['mixins'], '槽位移除 Mixin 未登记'
     with tempfile.TemporaryDirectory(prefix='yzwc-backpack-slots-') as directory:
         temporary = Path(directory)
-        libraries = with_runtime_mods([ROOT / 'minecraft_jar/26.3/26.3.jar', *libs],
+        libraries = with_runtime_mods([current_minecraft_jar(), *libs],
                                       args.runtime_mods, temporary)
         packs = temporary / 'packs'
         for library in libraries:

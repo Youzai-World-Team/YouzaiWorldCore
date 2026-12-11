@@ -11,8 +11,11 @@ import top.csituka.youzaiworldcore.client.render.YzuiJeiStyle;
 @Mixin(value = RecipesGui.class, remap = false)
 public abstract class JeiRecipesScreenYzuiMixin {
     @WrapMethod(method = "extractRenderState")
-    private void youzaiworldcore$content(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta,
+    private void youzaiworldcore$content(GuiGraphicsExtractor g,
             Operation<Void> original) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
         // 世界卸载后不继续让配方/提示插件访问旧玩家或注册表。
         if (!YzuiJeiStyle.inGame()) return;
         boolean previous = YzuiJeiStyle.beginContent();

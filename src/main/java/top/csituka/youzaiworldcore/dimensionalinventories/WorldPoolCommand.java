@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.dimensionalinventories;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
@@ -33,7 +35,7 @@ public final class WorldPoolCommand {
         dispatcher.register(Commands.literal("yzwc")
             .then(Commands.literal("world_pool")
                 .requires(source -> LuckPermsHelper.checkPermission(
-                        source, PERMISSION_WORLD_POOL, Commands.LEVEL_ADMINS))
+                        source, PERMISSION_WORLD_POOL, CommandPermissions.LEVEL_ADMINS))
 
                 .then(Commands.literal("teleport")
                     .then(Commands.argument("targets", EntityArgument.players())

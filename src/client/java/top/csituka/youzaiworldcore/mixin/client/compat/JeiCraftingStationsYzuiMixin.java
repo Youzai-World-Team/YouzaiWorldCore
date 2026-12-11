@@ -46,7 +46,7 @@ public abstract class JeiCraftingStationsYzuiMixin implements YzuiJeiRouteRail {
     }
 
     @Inject(method = "draw", at = @At("TAIL"))
-    private void youzaiworldcore$selected(GuiGraphicsExtractor g, int mouseX, int mouseY,
+    private void youzaiworldcore$selected(GuiGraphicsExtractor g,
             CallbackInfoReturnable<Optional<IRecipeSlotDrawable>> cir) {
         if (!YzuiJeiStyle.enabled() || youzaiworldcore$selectedRoute < 0 || youzaiworldcore$selectedRoute >= recipeSlots.size()) return;
         var area = recipeSlots.get(youzaiworldcore$selectedRoute).getAreaIncludingBackground();

@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.event;
 
+import top.csituka.youzaiworldcore.util.VanillaSoundEvents;
+
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -92,7 +94,7 @@ public class LadderExtendHandler {
                     .setValue(LadderBlock.FACING, facing);
             level.setBlock(belowPos, ladderState, Block.UPDATE_ALL_IMMEDIATE);
 
-            level.playSound(null, belowPos, SoundEvents.LADDER_PLACE,
+            level.playSound(null, belowPos, VanillaSoundEvents.LADDER_PLACE,
                     SoundSource.BLOCKS, 1.0f, 1.0f);
 
             placed++;

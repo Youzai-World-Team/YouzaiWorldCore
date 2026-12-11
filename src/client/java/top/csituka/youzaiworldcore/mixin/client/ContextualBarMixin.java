@@ -58,10 +58,10 @@ public abstract class ContextualBarMixin {
      * </p>
      */
     @Inject(method = "extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-            + "Lnet/minecraft/client/DeltaTracker;)V",
+            + ")V",
             at = @At("HEAD"), cancellable = true)
-    private void yzwc$onExtractBackground(GuiGraphicsExtractor graphics,
-            DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void yzwc$onExtractBackground(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         if (!ClientExternalSettings.isYzuiEnabled()) return;
 
         Minecraft client = Minecraft.getInstance();

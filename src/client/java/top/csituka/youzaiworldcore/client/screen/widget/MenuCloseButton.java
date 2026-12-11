@@ -21,7 +21,10 @@ public final class MenuCloseButton extends TransparentButton {
     public void refresh() { active = visible = owner.canCloseMenu(); }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float tick = g.partialTicks();
         refresh();
         if (!visible) return;
         YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), isMouseOver(mouseX, mouseY) ? 1f : 0f,

@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
@@ -33,7 +35,7 @@ public class UpdateCommand {
         dispatcher.register(Commands.literal("yzwc")
                 .then(Commands.literal("update")
                         .requires(source -> LuckPermsHelper.checkPermission(
-                                source, LuckPermsHelper.PERMISSION_UPDATE_CHECK, Commands.LEVEL_ADMINS))
+                                source, LuckPermsHelper.PERMISSION_UPDATE_CHECK, CommandPermissions.LEVEL_ADMINS))
                         .executes(UpdateCommand::checkUpdate)
                         .then(Commands.literal("check").executes(UpdateCommand::checkUpdate))
                 )

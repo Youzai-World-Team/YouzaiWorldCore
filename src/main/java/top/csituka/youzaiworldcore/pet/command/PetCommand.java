@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.pet.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -8,7 +10,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -75,7 +77,7 @@ public class PetCommand {
                         })
                         .then(Commands.literal("list")
                                 .requires(src -> LuckPermsHelper.checkPermission(
-                                        src, PERMISSION_PET_LIST, Commands.LEVEL_ALL))
+                                        src, PERMISSION_PET_LIST, CommandPermissions.LEVEL_ALL))
                                 .executes(PetCommand::executeList)
                         )
                         .then(Commands.literal("set")
@@ -83,21 +85,21 @@ public class PetCommand {
                                         .suggests(petNameSuggestions)
                                         .then(Commands.literal("rename")
                                                 .requires(src -> LuckPermsHelper.checkPermission(
-                                                        src, PERMISSION_PET_SET, Commands.LEVEL_ALL))
+                                                        src, PERMISSION_PET_SET, CommandPermissions.LEVEL_ALL))
                                                 .then(Commands.argument("newDisplayName", StringArgumentType.string())
                                                         .executes(PetCommand::executeRename)
                                                 )
                                         )
                                         .then(Commands.literal("mode")
                                                 .requires(src -> LuckPermsHelper.checkPermission(
-                                                        src, PERMISSION_PET_SET, Commands.LEVEL_ALL))
+                                                        src, PERMISSION_PET_SET, CommandPermissions.LEVEL_ALL))
                                                 .then(Commands.argument("mode", StringArgumentType.word())
                                                         .suggests((ctx, builder) -> {
                                                             var pet = PetGlobalState.get(ctx.getSource().getServer())
                                                                     .findByInternalName(StringArgumentType.getString(ctx, "internalName")
                                                                             .toUpperCase(Locale.ROOT))
                                                                     .orElse(null);
-                                                            return SharedSuggestionProvider.suggest(pet == null ? java.util.stream.Stream.empty()
+                                                            return SuggestionContext.suggest(pet == null ? java.util.stream.Stream.empty()
                                                                     : pet.availableModes().stream().map(PetMode::getSerializedName), builder);
                                                         })
                                                         .executes(PetCommand::executeSetMode)
@@ -105,7 +107,7 @@ public class PetCommand {
                                         )
                                         .then(Commands.literal("trust")
                                                 .requires(src -> LuckPermsHelper.checkPermission(
-                                                        src, PERMISSION_PET_SET, Commands.LEVEL_ALL))
+                                                        src, PERMISSION_PET_SET, CommandPermissions.LEVEL_ALL))
                                                 .then(Commands.literal("add")
                                                         .then(Commands.argument("player", GameProfileArgument.gameProfile())
                                                                 .executes(PetCommand::executeTrustAdd)
@@ -122,7 +124,7 @@ public class PetCommand {
                                         )
                                         .then(Commands.literal("release_life")
                                                 .requires(src -> LuckPermsHelper.checkPermission(
-                                                        src, PERMISSION_PET_SET, Commands.LEVEL_ALL))
+                                                        src, PERMISSION_PET_SET, CommandPermissions.LEVEL_ALL))
                                                 .executes(ctx -> executeReleaseLife(ctx, false))
                                                 .then(Commands.argument("force", BoolArgumentType.bool())
                                                         .executes(ctx -> executeReleaseLife(
@@ -131,7 +133,7 @@ public class PetCommand {
                                         )
                                         .then(Commands.literal("transfer")
                                                 .requires(src -> LuckPermsHelper.checkPermission(
-                                                        src, PERMISSION_PET_SET, Commands.LEVEL_ALL))
+                                                        src, PERMISSION_PET_SET, CommandPermissions.LEVEL_ALL))
                                                 .then(Commands.argument("newOwner", GameProfileArgument.gameProfile())
                                                         .executes(PetCommand::executeTransfer)
                                                 )
@@ -140,7 +142,7 @@ public class PetCommand {
                         )
                         .then(Commands.literal("highlight")
                                 .requires(src -> LuckPermsHelper.checkPermission(
-                                        src, PERMISSION_PET_HIGHLIGHT, Commands.LEVEL_ALL))
+                                        src, PERMISSION_PET_HIGHLIGHT, CommandPermissions.LEVEL_ALL))
                                 .then(Commands.argument("internalName", StringArgumentType.word())
                                         .suggests(petNameSuggestions)
                                         .executes(PetCommand::executeHighlight)

@@ -31,7 +31,7 @@ public class AbstractButtonMixin {
             return;
         AbstractButton button = (AbstractButton) (Object) this;
         yzwc$buttonGraphics = g;
-        youzaiworldcore$hoverProgress = youzaiworldcore$hover.sample(button.active && button.isHoveredOrFocused());
+        youzaiworldcore$hoverProgress = youzaiworldcore$hover.sample(button.active && (button.isHovered() || button.isFocused()));
         if (PauseButtonStyle.background(g, button, youzaiworldcore$hoverProgress)) {
             ci.cancel();
             return;

@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Hud.class)
 public abstract class ChatHudAlertMixin {
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void youzaiworldcore$alerts(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+    private void youzaiworldcore$alerts(GuiGraphicsExtractor g, CallbackInfo ci) {
+        DeltaTracker delta = g.deltaTracker();
         var mc = Minecraft.getInstance();
         if (mc.player != null && !(mc.gui.screen() instanceof ChatScreen))
             top.csituka.youzaiworldcore.client.chat.YzuiChatRenderer.alerts(g, mc.font);

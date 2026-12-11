@@ -258,7 +258,10 @@ public final class WelcomeGuideScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         YzuiTheme.card(graphics, panelX, panelY, panelWidth, panelHeight);
 
         drawCentered(graphics, title, panelY + 14, textColor());
@@ -279,7 +282,7 @@ public final class WelcomeGuideScreen extends Screen {
             }
         }
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     private void drawWelcomeContent(GuiGraphicsExtractor graphics) {
@@ -341,9 +344,9 @@ public final class WelcomeGuideScreen extends Screen {
             int mouseX, int mouseY, float partialTick) {
         boolean selected = widget.selected.getAsBoolean();
         boolean childHighlighted = widget.previewButton != null
-                && (widget.previewButton.isHoveredOrFocused()
-                        || widget.previewSlider.isHoveredOrFocused());
-        boolean highlighted = widget.isHoveredOrFocused() || childHighlighted;
+                && ((widget.previewButton.isHovered() || widget.previewButton.isFocused())
+                        || (widget.previewSlider.isHovered() || widget.previewSlider.isFocused()));
+        boolean highlighted = (widget.isHovered() || widget.isFocused()) || childHighlighted;
         int border = selected || highlighted ? accentColor() : YzuiTheme.outlineVariant();
         int fill = selected ? YzuiTheme.primaryContainer() : YzuiTheme.surfaceLow();
         RoundedRect.fillWithBorder(graphics, widget.getX(), widget.getY(),
@@ -381,8 +384,8 @@ public final class WelcomeGuideScreen extends Screen {
             PreviewOptionWidget widget, int mouseX, int mouseY, float partialTick) {
         // 两侧使用相同的预览容器，仅由真实按钮和滑块呈现原版/YZUI差异。
         RoundedRect.fill(graphics, x, y, w, h, 5, YzuiTheme.surfaceHigh());
-        widget.previewButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        widget.previewSlider.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        widget.previewButton.extractRenderState(graphics);
+        widget.previewSlider.extractRenderState(graphics);
     }
 
     private void drawFontPreview(GuiGraphicsExtractor graphics, int x, int y, int w, int h,
@@ -405,7 +408,10 @@ public final class WelcomeGuideScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
@@ -486,7 +492,10 @@ public final class WelcomeGuideScreen extends Screen {
 
         @Override
         protected void extractContents(
-                GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+                GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
             renderPreviewCard(graphics, this, mouseX, mouseY, partialTick);
         }
 

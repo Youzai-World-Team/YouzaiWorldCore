@@ -93,7 +93,7 @@ public class TeleportAnchorBlockEntity extends BlockEntity {
 
     @Override
     @NonNull
-    public CompoundTag getUpdateTag(HolderLookup.@NonNull Provider registries) {
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.@NonNull Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         int[] uuids = new int[activators.size() * 4];
         int i = 0;

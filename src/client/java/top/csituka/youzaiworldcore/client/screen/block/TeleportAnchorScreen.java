@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -754,7 +754,7 @@ public class TeleportAnchorScreen extends Screen {
             int cursorX = x;
             guiGraphics.text(font, prefix, cursorX, y, color, false);
             cursorX += font.width(prefix);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, STONE_ICON,
+            guiGraphics.blit(GuiPipeline.TEXTURED, STONE_ICON,
                     cursorX, y + (font.lineHeight - STONE_ICON_SIZE) / 2 - 1,
                     0, 0, STONE_ICON_SIZE, STONE_ICON_SIZE, STONE_ICON_SIZE, STONE_ICON_SIZE);
             cursorX += STONE_ICON_SIZE;
@@ -776,7 +776,7 @@ public class TeleportAnchorScreen extends Screen {
             int cursorX = x;
             guiGraphics.text(font, prefix, cursorX, y, color, false);
             cursorX += font.width(prefix);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SCROLL_ICON,
+            guiGraphics.blit(GuiPipeline.TEXTURED, SCROLL_ICON,
                     cursorX, y + (font.lineHeight - SCROLL_ICON_SIZE) / 2 - 1,
                     0, 0, SCROLL_ICON_SIZE, SCROLL_ICON_SIZE, SCROLL_ICON_SIZE, SCROLL_ICON_SIZE);
             cursorX += SCROLL_ICON_SIZE;
@@ -938,7 +938,10 @@ public class TeleportAnchorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         editModeProgress = !GuiAnimationController.isEnabled() ? (editMode ? 1f : 0f)
                 : Math.min(1f, editModeProgress + (YzuiTheme.frosted() ? 0.08f : 0.18f));
         if (!confirmingDelete && !renameMode)
@@ -970,7 +973,7 @@ public class TeleportAnchorScreen extends Screen {
             guiGraphics.fill(x, listTopY, x + 3, listBottomY, YzuiTheme.surfaceHigh());
             guiGraphics.fill(x, thumbY, x + 3, thumbY + thumbHeight, YzuiTheme.outline());
         }
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
         if (showEmptyHint) {
             Component hint = Component.translatable(points.isEmpty()
                     ? "screen.youzaiworldcore.teleport_anchor.empty"
@@ -1085,7 +1088,7 @@ public class TeleportAnchorScreen extends Screen {
             TransparentButton btn = pointButtons.get(i);
             int iconX = btn.getX() + 4;
             int iconY = btn.getY() + (ITEM_HEIGHT - LOCATION_ICON_SIZE) / 2;
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, LOCATION_ICON,
+            guiGraphics.blit(GuiPipeline.TEXTURED, LOCATION_ICON,
                     iconX, iconY,
                     0, 0,
                     LOCATION_ICON_SIZE, LOCATION_ICON_SIZE,
@@ -1172,7 +1175,10 @@ public class TeleportAnchorScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
@@ -1205,10 +1211,12 @@ public class TeleportAnchorScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-                float partialTick) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
             // 先绘制主题容器，再用主题文字色着色图标。
-            super.extractWidgetRenderState(guiGraphics, mouseX, mouseY, partialTick);
+            super.extractWidgetRenderState(guiGraphics);
             if (texture == null)
                 return;
             float vis = Math.min(1f, Math.max(0f, this.getAlpha()));
@@ -1217,7 +1225,7 @@ public class TeleportAnchorScreen extends Screen {
             int x = this.getX();
             int y = this.getY();
             int size = Math.min(20, Math.min(getWidth(), getHeight()) - 6);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture,
+            guiGraphics.blit(GuiPipeline.TEXTURED, texture,
                     x + (getWidth() - size) / 2, y + (getHeight() - size) / 2,
                     0, 0, size, size, size, size,
                     YzuiTheme.alpha(active ? YzuiTheme.onPrimaryContainer() : YzuiTheme.textMuted(),

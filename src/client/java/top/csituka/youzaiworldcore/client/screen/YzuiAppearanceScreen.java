@@ -63,8 +63,10 @@ public final class YzuiAppearanceScreen extends Screen implements YzuiMenuScreen
 
     @SuppressWarnings("null")
     @Override
-    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         // 原版风格不铺面板，标题与选项直接浮在暗化后的世界上。
         if (!YzuiTheme.vanilla()) {
             if (usesMenuOverlay())
@@ -89,7 +91,7 @@ public final class YzuiAppearanceScreen extends Screen implements YzuiMenuScreen
                 RoundedRect.fill(g, panelX + 16 + i * 22, panelY + panelHeight - 33, 18, 18, 9, colors[i]);
             }
         }
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     private static Component text(String suffix) {

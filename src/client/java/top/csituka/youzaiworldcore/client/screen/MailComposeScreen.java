@@ -361,9 +361,9 @@ public class MailComposeScreen extends MailBaseScreen {
         renderHeader(graphics, contentX, contentY);
         graphics.enableScissor(formViewport.x(), formViewport.y(), formViewport.right(), formViewport.bottom());
         renderFormBackground(graphics, contentX, contentY);
-        for (AbstractWidget widget : formWidgets) widget.extractRenderState(graphics, contentX, contentY, partialTick);
+        for (AbstractWidget widget : formWidgets) widget.extractRenderState(graphics);
         graphics.disableScissor();
-        closeButton.extractRenderState(graphics, contentX, contentY, partialTick);
+        closeButton.extractRenderState(graphics);
         if (formRect.height() > formViewport.height()) {
             int thumb = Math.max(12, formViewport.height() * formViewport.height() / formRect.height());
             int thumbY = formViewport.y() + (formViewport.height() - thumb) * formScroll / Math.max(1, formRect.height() - formViewport.height());

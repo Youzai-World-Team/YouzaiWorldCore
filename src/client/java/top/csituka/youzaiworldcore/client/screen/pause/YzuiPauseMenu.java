@@ -123,8 +123,8 @@ public final class YzuiPauseMenu {
         var model = layout.model();
         g.enableScissor(model.x(), model.y(), model.right(), model.bottom());
         try {
-            InventoryScreen.extractEntityInInventoryFollowsMouse(g, model.x(), model.y(), model.right(), model.bottom(),
-                    Math.min(54, Math.max(20, (model.height() - 12) / 2)), 0.0625f, mouseX, mouseY, client.player);
+            net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(g, model.x(), model.y(), model.right(), model.bottom(),
+                    Math.min(54, Math.max(20, (model.height() - 12) / 2)), 0.0625f, client.player);
         } finally {
             g.disableScissor();
         }
@@ -149,7 +149,7 @@ public final class YzuiPauseMenu {
     public boolean restoreFocus() {
         if (lastFocus == null)
             return false;
-        var button = buttons.stream().filter(value -> value.active && value.visible
+        var button = buttons.stream().filter(value -> value.active && value.isVisible()
                 && lastFocus.equals(translationKey(value.getMessage()))).findFirst().orElse(null);
         if (button == null)
             return false;

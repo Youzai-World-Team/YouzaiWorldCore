@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Youzai-World-Team"><img src="https://img.shields.io/badge/Organization-Youzai_World_Team-blue?style=for-the-badge&logo=github" alt="Organization"></a>
-  <a><img src="https://img.shields.io/badge/Minecraft-Java_26.3-brightgreen?style=for-the-badge&logo=minecraft" alt="Minecraft Version"></a>
+  <a><img src="https://img.shields.io/badge/Minecraft-Java_26.4-brightgreen?style=for-the-badge&logo=minecraft" alt="Minecraft Version"></a>
   <a><img src="https://img.shields.io/badge/Mod_Loader-Fabric-orange?style=for-the-badge" alt="Mod Loader"></a>
   <a><img src="https://img.shields.io/badge/License-Apache_2.0-green?style=for-the-badge" alt="License"></a>
   <a href="https://nightly.link/Youzai-World-Team/YouzaiWorldCore/workflows/build/main/youzaiworldcore.zip"><img src="https://img.shields.io/badge/Download-Latest_Build-blue?style=for-the-badge&logo=githubactions" alt="Download Latest Build"></a>
@@ -30,7 +30,7 @@
 | **Survival Players**      | Use Youzai tools, advancement system, teleport anchors, sit interaction, mana staves, pets and attribute growth, the YZUI interface and trinket slots for gameplay |
 | **Mod Developers**        | Understand the mod architecture, extend functionality, or contribute code                                                                                          |
 
-> **Version note**: This mod targets Minecraft **Java 26.3**. From 26.1 onward Mojang adopted new naming/source conventions; the game jar is deobfuscated and can be decompiled directly for reference.
+> **Version note**: This mod targets Minecraft **Java 26.4**. From 26.1 onward Mojang adopted new naming/source conventions; the game jar is deobfuscated and can be decompiled directly for reference.
 
 ---
 
@@ -108,7 +108,7 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 #### Sidebar and Tab list
 
 - The sidebar uses a built-in mint-green template with alternating Chinese and English titles. It shows a greeting, dimension, server date and time, player count, TPS and MSPT, personal ping, and the server address.
-- The Tab list has a rainbow header with the current player count and limit. The footer shows the chat group number, server address, `fabric 26.3`, TPS, and personal ping.
+- The Tab list has a rainbow header with the current player count and limit. The footer shows the chat group number, server address, `fabric 26.4`, TPS, and personal ping.
 - Both server templates and their animation timing are fixed. The old `sidebar_module` and `tablist_module` sections can be removed from `global_settings.json`.
 
 ### 3. Title Screen Overhaul
@@ -122,7 +122,7 @@ Fully redesigned Minecraft main menu via `TitleScreenMixin`: a left panel with c
 ### 4. Window Customization
 
 - **Custom Window Icon**: Loads `jar_icon.png` at runtime via Java ImageIO to replace taskbar and title bar icons
-- **Custom Window Title**: `WindowTitleMixin` intercepts `Window.setTitle()`, replacing the title with `Youzai World Server · Wanderer v<version> | [Minecraft JAVA 26.3]`
+- **Custom Window Title**: `WindowTitleMixin` intercepts `Window.setTitle()`, replacing the title with `Youzai World Server · Wanderer v<version> | [Minecraft JAVA 26.4]`
 - **Quit Confirmation**: `MinecraftQuitMixin` hijacks the window close event — clicking "Quit Game" on the title screen or the window X / Alt+F4 shows a confirmation dialog (`QuitConfirmationScreen`); the game only exits after confirmation
 - **Respawn Here** costs 2 vanilla XP levels per use. Players respawn at the death location, keep their inventory and Heart of Guardianship, and gain Resistance V for 10 seconds. Each pool tracks successful uses separately. Legacy account counts are imported into the survival pool. Configure it in the `respawn_module` section of `yzwc/server/config/global_settings.json`. Only `survival_world_pool` is enabled by default.
 
@@ -614,7 +614,7 @@ Trinkets 4.2 cosmetic slots are display-only. Heart of Guardianship death protec
 - **Four actions**: `ACTION_PLACE` (cursor → slot, 0), `ACTION_TAKE` (slot → cursor, 1), `ACTION_SWAP` (2), `ACTION_QUICK_MOVE` (Shift + left click, slot → main inventory 0–35, 3)
 - **Cursor validation**: The packet carries the client's current cursor stack (`cursor`). Survival trusts only the server's `containerMenu.getCarried()`, while creative may use its client-generated virtual cursor; slot state, stack limits, and validators always remain server-authoritative
 - **Local preview**: The client previews the result locally before the server confirmation arrives, removing perceived interaction latency
-- **Native slot suppression**: `SurvivalTrinketSlotYzuiMixin` forces Trinkets' `SurvivalTrinketSlot#isActive()` to return `false` while a YZUI screen is open, preventing its injected slots from rendering as "useless cells" beside the armor slots and from overlapping the YZUI indicator coordinates. With YZUI off nothing is intercepted, so the native Trinkets inventory behaves normally (the mixin targets `eu.pb4.trinkets.impl.slots.SurvivalTrinketSlot`, matching the implementation package in Trinkets 4.2.1+26.3)
+- **Native slot suppression**: `SurvivalTrinketSlotYzuiMixin` forces Trinkets' `SurvivalTrinketSlot#isActive()` to return `false` while a YZUI screen is open, preventing its injected slots from rendering as "useless cells" beside the armor slots and from overlapping the YZUI indicator coordinates. With YZUI off nothing is intercepted, so the native Trinkets inventory behaves normally (the mixin targets `eu.pb4.trinkets.impl.slots.SurvivalTrinketSlot`, matching the implementation package in Trinkets 4.3.1+26.4)
 
 Sophisticated Backpacks Fabric 26.3 **3.24.1.0** lacks a built-in Trinkets inventory handler, so Core supplies an optional bridge. **3.24.1.3** provides native integration; Core preserves its registration and uses `SophisticatedBackpackTrinketsMixin` to adapt slot reads, missing attachments and each player's inventory list. `SophisticatedBackpackTrinketTickMixin` prevents inactive slots from running upgrade ticks. Equipped backpacks retain the backpack mod's renderer. Hidden active slots remain functional and openable. Pseudo skips absent targets, and native handlers are never registered twice.
 
@@ -1057,27 +1057,27 @@ JEI ingredient lists, bookmarks, lookup history, recipes, search completions and
 
 | Dependency             | Version                                | Purpose                                                         |
 | ---------------------- | -------------------------------------- | --------------------------------------------------------------- |
-| Minecraft              | 26.3                                   | Engine                                                          |
+| Minecraft              | 26.4                                   | Engine                                                          |
 | Fabric Loader          | 0.20.1                                 | Mod loader                                                      |
-| Fabric API             | 0.169.0+26.3                           | Standard API                                                    |
-| ModMenu                | 21.0.2                                 | Mod menu integration                                            |
-| Placeholder API        | 3.2.0+26.3                             | Text placeholders                                               |
-| Trinkets               | >=4.2.1+26.3, <4.3 (`trinkets_updated`) | Trinket slots (verified against 4.2.1+26.3; hard dependency)    |
-| GeckoLib               | 5.5.7+                                 | Entity animation & model rendering (hard dependency)            |
-| Moog's Structure Lib   | 4.1.0-fabric-26.3                       | Declared dependency (referenced by village structure injection) |
-| Jade                   | 26.3.5+fabric (optional)                | YZUI theme integration                                          |
+| Fabric API             | 0.169.3+26.4                           | Standard API                                                    |
+| ModMenu                | 22.0.0-rc.1                                 | Mod menu integration                                            |
+| Placeholder API        | 3.3.0+26.4                             | Text placeholders                                               |
+| Trinkets               | >=4.3.1+26.4, <4.4 (`trinkets_updated`) | Trinket slots (verified against 4.3.1+26.4; hard dependency)    |
+| GeckoLib               | 5.6-alpha-1                                 | Entity animation & model rendering (hard dependency)            |
+| Moog's Structure Lib   | 4.1.1-fabric-26.4                       | Declared dependency (referenced by village structure injection) |
+| Jade                   | 26.4.1+fabric (optional)                | YZUI theme integration                                          |
 | Fabric Permissions API | 0.7.2 (bundled)                        | Cross-mod permission API                                        |
 | Reflect / unchecked    | 1.6.4 / 1.9.2 (bundled)                | Startup entrypoint tracing and reflection support                |
-| SQLite JDBC            | 3.54.1.0 (bundled)                     | Map persistence and native drivers                              |
+| SQLite JDBC            | 3.55.0.0 (bundled)                     | Map persistence and native drivers                              |
 | ASM / ASM Tree         | 9.11.1 (compile only)                  | Startup bytecode transformation; Loader supplies the runtime     |
 | LuckPerms              | 5.5 (suggested runtime)                | Advanced permission control                                     |
-| JEI / MezzConfig | 31.25.0.136 / 0.7.1 (required on both sides) | Recipes, ingredient lists and in-game YZUI styling |
-| MezzConfig GUI | mc26.3-0.6.6 (optional client GUI) | JEI configuration screens and themed controls |
+| JEI / MezzConfig | 32.2.0.2 / 0.7.3 (required on both sides) | Recipes, ingredient lists and in-game YZUI styling |
+| MezzConfig GUI | mc26.4-0.6.6 (optional client GUI) | JEI configuration screens and themed controls |
 | ZXing / JLayer / jFLAC | 3.5.4 / 1.0.1 / 1.5.2 (bundled) | Local music QR codes and audio decoding |
 
-**Build Requirements**: JDK 25+ · Gradle 9.9.3 (Fabric Loom 1.19.7) · Mod version in `gradle.properties`. Minecraft support is limited to the 26.3 series; 26.4 requires another API review.
+**Build Requirements**: JDK 25+ · Gradle 9.9.4 (Fabric Loom 1.20.1) · Mod version in `gradle.properties`. Minecraft support is limited to the 26.4 release. GeckoLib, ModMenu, JEI and MezzConfig currently use available 26.4 prereleases.
 
-Compatibility fixes and verification commands: [Minecraft 26.3 compatibility notes](docs/COMPATIBILITY_26_3.md). Versions were checked on 2026-12-06; see the [dependency update record](docs/DEPENDENCIES_2026_12_06.md) for versions and sources. The optional backpack bridge also passed checks against the Fabric continuation releases Backpacks 3.24.1.3 / Core 1.2.10.4; their files in `run/mods` have been replaced.
+See the [26.4 compatibility notes](docs/COMPATIBILITY_26_4.md) for migration details, dependency sources, lightweight checks and untested behavior. Files in `run/mods` were updated and backed up. Sophisticated Backpacks, Sophisticated Core, Multiverse, Advancement Plaques and Iceberg are temporarily excluded because compatible releases are unavailable. Earlier results remain in the [26.3 notes](docs/COMPATIBILITY_26_3.md).
 
 **Build & CI/CD**: GitHub Actions workflow (`.github/workflows/build.yml`) auto-builds on Ubuntu / Windows / macOS with JDK 25, with automatic Linux artifact upload.
 

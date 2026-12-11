@@ -601,7 +601,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 var ally = connect(server, level, UUID.randomUUID(), "NativePetAlly", new TestConnection(), false);
                 server.services().nameToIdCache().add(new NameAndId(ally.getGameProfile()));
                 var state = PetGlobalState.get(server);
-                var commands = server.getCommands().getDispatcher();
+                var commands = top.csituka.youzaiworldcore.command.CommandExecution.forServer(server);
                 var source = player.createCommandSourceStack();
                 trackPetChunk(level, player.blockPosition());
 
@@ -797,7 +797,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 parrot.tame(owner);
                 parrot.setHealth(3);
                 var entry = PetGlobalState.get(level.getServer()).findByEntityUUID(id).orElseThrow();
-                check(level.getServer().getCommands().getDispatcher().execute(
+                check(top.csituka.youzaiworldcore.command.CommandExecution.forServer(level.getServer()).execute(
                                 "yzwc pet set " + entry.internalName() + " rename " + name,
                                 owner.createCommandSourceStack()) == 1, "shoulder fixture is named");
                 owner.setOnGround(true);
@@ -818,7 +818,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 var state = PetGlobalState.get(server);
                 var leftEntry = state.findByEntityUUID(SHOULDER_RELEASED).orElseThrow();
                 var rightEntry = state.findByEntityUUID(SHOULDER_TRANSFERRED).orElseThrow();
-                var commands = server.getCommands().getDispatcher();
+                var commands = top.csituka.youzaiworldcore.command.CommandExecution.forServer(server);
                 var source = owner.createCommandSourceStack();
                 String leftCommand = "yzwc pet set " + leftEntry.internalName() + " ";
                 String rightCommand = "yzwc pet set " + rightEntry.internalName() + " ";
@@ -933,7 +933,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 server.getPlayerList().saveAll();
                 for (var id : List.of(REPERCH_LEFT, REPERCH_RIGHT)) {
                         var entry = PetGlobalState.get(server).findByEntityUUID(id).orElseThrow();
-                        check(server.getCommands().getDispatcher().execute("yzwc pet set " + entry.internalName()
+                        check(top.csituka.youzaiworldcore.command.CommandExecution.forServer(server).execute("yzwc pet set " + entry.internalName()
                                         + " transfer ReperchAlly", owner.createCommandSourceStack()) == 1,
                                         "transfer a perched parrot into a ready origin chunk");
                         var parrot = (Parrot) level.getEntity(id);
@@ -1069,7 +1069,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 Files.createDirectories(archive.getParent());
                 NbtIo.writeCompressed(root, archive);
 
-                int result = server.getCommands().getDispatcher().execute(
+                int result = top.csituka.youzaiworldcore.command.CommandExecution.forServer(server).execute(
                                 "yzwc pet set AUDITCOLDRELEASE release_life true", player.createCommandSourceStack());
                 PoolPets.tickPendingOriginReturns(server);
                 check(result == 1 && state.findByEntityUUID(COLD_RELEASED_PET).isEmpty()
@@ -1109,7 +1109,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 check(DimensionPoolManager.teleportToPool(owner, MAIN) && isParked(server, DEAD_RELEASED_PET),
                                 "wolf has a real parked snapshot");
                 awaitPetChunk(origin, DEAD_RELEASE_POS);
-                check(server.getCommands().getDispatcher().execute("yzwc pet set AUDITRELEASEDEATH release_life true",
+                check(top.csituka.youzaiworldcore.command.CommandExecution.forServer(server).execute("yzwc pet set AUDITRELEASEDEATH release_life true",
                                 owner.createCommandSourceStack()) == 1, "release the parked wolf");
                 var wild = (Wolf) origin.getEntity(DEAD_RELEASED_PET);
                 check(wild != null && !wild.isTame() && isParked(server, DEAD_RELEASED_PET),
@@ -1300,7 +1300,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 var pendingChunk = ChunkPos.containing(RESTORE_PENDING_POS);
                 petEntities(end).updateChunkStatus(pendingChunk, Visibility.TRACKED);
                 check(!end.areEntitiesActuallyLoadedAndTicking(pendingChunk), "pending release chunk cannot tick");
-                var commands = server.getCommands().getDispatcher();
+                var commands = top.csituka.youzaiworldcore.command.CommandExecution.forServer(server);
                 for (UUID id : List.of(RESTORE_SAVED, RESTORE_PENDING)) {
                         String name = state.findByEntityUUID(id).orElseThrow().internalName();
                         check(commands.execute("yzwc pet set " + name + " release_life true",

@@ -2,7 +2,7 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.resources.Identifier;
@@ -15,8 +15,8 @@ import top.csituka.youzaiworldcore.client.screen.YzuiWorkstationScreen;
 @Mixin(CartographyTableScreen.class)
 public abstract class CartographyTableScreenYzuiMixin {
     @WrapOperation(method = "extractResultingMap", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private void youzaiworldcore$themeMapFrame(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier sprite,
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private void youzaiworldcore$themeMapFrame(GuiGraphicsExtractor g, GuiPipeline pipeline, Identifier sprite,
             int x, int y, int w, int h, Operation<Void> original) {
         if (!((Object) this instanceof YzuiWorkstationScreen)
                 || !YzuiWorkstationStyle.drawSprite(g, sprite, x, y, w, h)) {

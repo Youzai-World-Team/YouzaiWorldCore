@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 
 
+from verify_java_types import minecraft_jar as current_minecraft_jar
+
 ROOT = Path(__file__).resolve().parents[1]
 ITEMS = ROOT / "src/main/java/top/csituka/youzaiworldcore/item/ModItems.java"
 
@@ -125,8 +127,8 @@ def main():
     checks = CHECKS.replace("__SONG_KEY__", song_key[1].replace("YouzaiworldCore.MOD_ID", mod_id[1]))
     checks = checks.replace("__PROPERTIES__", properties[1])
 
-    minecraft = ROOT / "minecraft_jar/26.3/26.3.jar"
-    assert minecraft.is_file(), "需要 Minecraft 26.3 原版 jar"
+    minecraft = current_minecraft_jar()
+    assert minecraft.is_file(), "需要当前 Minecraft 原版 jar"
     cache = Path.home() / ".gradle/caches/modules-2/files-2.1"
     libraries = sorted(p for p in cache.glob("*/*/*/*/*.jar")
                        if not p.name.endswith(("-sources.jar", "-javadoc.jar")))

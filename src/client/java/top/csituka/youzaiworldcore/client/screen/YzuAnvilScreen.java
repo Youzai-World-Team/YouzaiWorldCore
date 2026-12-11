@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
@@ -203,7 +203,10 @@ public class YzuAnvilScreen extends ItemCombinerScreen<AnvilMenu> {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         drawMainPanel(g);
         drawTitle(g);
         drawInventoryLabel(g);
@@ -213,23 +216,29 @@ public class YzuAnvilScreen extends ItemCombinerScreen<AnvilMenu> {
         drawOperators(g);
         drawErrorIcon(g);
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
     @Override
-    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         drawSlotBackgrounds(guiGraphics, mouseX, mouseY);
-        super.extractSlots(guiGraphics, mouseX, mouseY);
+        super.extractSlots(guiGraphics);
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         int cost = this.menu.getCost();
         if (cost <= 0) {
             return;
@@ -264,7 +273,7 @@ public class YzuAnvilScreen extends ItemCombinerScreen<AnvilMenu> {
     private void drawErrorIcon(GuiGraphicsExtractor g) {
         boolean hasInput = this.menu.getSlot(0).hasItem() || this.menu.getSlot(1).hasItem();
         if (hasInput && !this.menu.getSlot(this.menu.getResultSlot()).hasItem()) {
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, ERROR_SPRITE,
+            g.blitSprite(GuiPipeline.TEXTURED, ERROR_SPRITE,
                     this.leftPos + 99, this.topPos + 45, 28, 21);
         }
     }
@@ -277,9 +286,9 @@ public class YzuAnvilScreen extends ItemCombinerScreen<AnvilMenu> {
      * </ul>
      */
     private void drawOperators(GuiGraphicsExtractor g) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, PLUS_SPRITE,
+        g.blitSprite(GuiPipeline.TEXTURED, PLUS_SPRITE,
                 this.leftPos + PLUS_X, this.topPos + PLUS_Y, PLUS_W, PLUS_H);
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW_SPRITE,
+        g.blitSprite(GuiPipeline.TEXTURED, ARROW_SPRITE,
                 this.leftPos + ARROW_X, this.topPos + ARROW_Y, ARROW_W, ARROW_H);
     }
 

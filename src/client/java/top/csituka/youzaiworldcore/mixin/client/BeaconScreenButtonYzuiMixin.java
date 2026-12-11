@@ -2,7 +2,7 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -21,8 +21,8 @@ public abstract class BeaconScreenButtonYzuiMixin {
     private final YzuiHover youzaiworldcore$hover = new YzuiHover();
 
     @WrapOperation(method = "extractContents", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private void youzaiworldcore$themeBeaconButton(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier sprite,
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private void youzaiworldcore$themeBeaconButton(GuiGraphicsExtractor g, GuiPipeline pipeline, Identifier sprite,
             int x, int y, int w, int h, Operation<Void> original) {
         if (!(Minecraft.getInstance().gui.screen() instanceof YzuBeaconScreen)) {
             original.call(g, pipeline, sprite, x, y, w, h);
@@ -31,7 +31,7 @@ public abstract class BeaconScreenButtonYzuiMixin {
         AbstractButton button = (AbstractButton) (Object) this;
         boolean selected = sprite.getPath().equals("container/beacon/button_selected");
         YzuiTheme.button(g, x, y, w, h,
-                youzaiworldcore$hover.sample(button.active && button.isHoveredOrFocused()),
+                youzaiworldcore$hover.sample(button.active && (button.isHovered() || button.isFocused())),
                 button.isFocused(), button.active, button.getAlpha(),
                 selected ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL);
     }

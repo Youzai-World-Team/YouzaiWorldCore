@@ -1,7 +1,7 @@
 package top.csituka.youzaiworldcore.client.render;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector2f;
 
@@ -148,7 +148,7 @@ public final class RoundedRect {
     private static void blitBand(GuiGraphicsExtractor g, Identifier texture,
             int x, int y, int w, int h, float u, float v, int textureWidth, int textureHeight, int tint) {
         if (w > 0 && h > 0)
-            g.blit(RenderPipelines.GUI_TEXTURED, texture,
+            g.blit(GuiPipeline.TEXTURED, texture,
                     x, y, u, v, w, h, textureWidth, textureHeight, tint);
     }
 

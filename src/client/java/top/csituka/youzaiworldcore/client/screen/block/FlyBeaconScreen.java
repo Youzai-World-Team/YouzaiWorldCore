@@ -76,8 +76,10 @@ public class FlyBeaconScreen extends AbstractContainerScreen<FlyBeaconMenu> {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         drawBackground(guiGraphics);
         drawEnergyBar(guiGraphics, mouseX, mouseY);
         drawFuelSlot(guiGraphics, mouseX, mouseY);
@@ -85,7 +87,7 @@ public class FlyBeaconScreen extends AbstractContainerScreen<FlyBeaconMenu> {
 
         this.toggleButton.setToggled(this.menu.isActive());
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     private void drawBackground(GuiGraphicsExtractor guiGraphics) {
@@ -221,7 +223,9 @@ public class FlyBeaconScreen extends AbstractContainerScreen<FlyBeaconMenu> {
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         YzuiTheme.label(graphics, font, title, titleLabelX, titleLabelY,
                 imageWidth - titleLabelX - CLOSE_SIZE - 10, YzuiTheme.primary(), false);
         YzuiTheme.label(graphics, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,

@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.status;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -271,7 +273,7 @@ public final class StatsManager {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.literal("list")
                                         .requires(src -> LuckPermsHelper.checkPermission(
-                                                src, LuckPermsHelper.PERMISSION_STATUS_QUERY, Commands.LEVEL_ADMINS))
+                                                src, LuckPermsHelper.PERMISSION_STATUS_QUERY, CommandPermissions.LEVEL_ADMINS))
                                         .executes(ctx -> executeList(ctx, EntityArgument.getPlayer(ctx, "player")))))));
     }
 

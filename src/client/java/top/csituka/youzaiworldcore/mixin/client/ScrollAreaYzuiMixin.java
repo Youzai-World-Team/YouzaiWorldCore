@@ -1,6 +1,6 @@
 package top.csituka.youzaiworldcore.mixin.client;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.resources.Identifier;
@@ -14,8 +14,8 @@ import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 @Mixin(AbstractScrollArea.class)
 public class ScrollAreaYzuiMixin {
     @SuppressWarnings("null")
-    @Redirect(method = "extractScrollbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private void youzaiworldcore$scrollbar(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier sprite,
+    @Redirect(method = "extractScrollbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private void youzaiworldcore$scrollbar(GuiGraphicsExtractor g, GuiPipeline pipeline, Identifier sprite,
             int x, int y, int width, int height) {
         if (!YzuiTheme.enabled()) {
             g.blitSprite(pipeline, sprite, x, y, width, height);

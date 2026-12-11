@@ -147,13 +147,16 @@ final class MusicPlayerPickerScreen extends Screen implements YzuiMenuScreen {
     @Override public boolean isPauseScreen() { return false; }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         YzuiMenuPanel.card(graphics, left(), top(), panelWidth(), panelHeight());
         YzuiTheme.label(graphics, font, title, left() + 12, top() + 11, panelWidth() - 24, YzuiTheme.text(), false);
         if (!status.isEmpty()) {
             YzuiTheme.label(graphics, font, Component.literal(status), left() + 12, top() + 58,
                     panelWidth() - 24, failed ? YzuiTheme.warning() : YzuiTheme.textMuted(), false);
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 }

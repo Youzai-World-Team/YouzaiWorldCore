@@ -119,7 +119,10 @@ final class MapWaypointColorScreen extends MapScreen {
             this.hueStrip = hueStrip;
         }
 
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             if (hueStrip) {
                 for (int row = 0; row < h; row++)

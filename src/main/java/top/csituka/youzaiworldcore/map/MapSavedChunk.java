@@ -73,7 +73,7 @@ public final class MapSavedChunk implements MapSampler.Source {
     public Holder<Biome> biome(int x, int y, int z) {
         var section = sections.get(Math.floorDiv(y, 16));
         return section == null || section.chunkSection() == null ? data.containerFactory().defaultBiome()
-                : section.chunkSection().getNoiseBiome(Math.floorMod(Math.floorDiv(x, 4), 4),
+                : section.chunkSection().getBiome(Math.floorMod(Math.floorDiv(x, 4), 4),
                         Math.floorMod(Math.floorDiv(y, 4), 4), Math.floorMod(Math.floorDiv(z, 4), 4));
     }
 

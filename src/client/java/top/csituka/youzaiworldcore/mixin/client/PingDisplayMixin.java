@@ -31,7 +31,7 @@ public abstract class PingDisplayMixin {
      * 扩大 Tab 列表右侧预留的 ping 宽度（原版 13px 信号格 → 36px 文字区域）。
      * 对应的原版常量是 {@code extractRenderState} 中用来计算 slot 宽度的字面量 13。
      */
-    @ModifyConstant(method = "extractRenderState", constant = @Constant(intValue = 13))
+    @ModifyConstant(method = "extractContents", constant = @Constant(intValue = 13))
     private int yzwc$modifyPingAreaWidth(int original) {
         return original + 23;
     }

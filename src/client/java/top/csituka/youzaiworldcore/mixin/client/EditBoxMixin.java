@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -69,9 +69,12 @@ public class EditBoxMixin {
     @Shadow
     private net.minecraft.network.chat.Component hint;
 
-    @Inject(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"), cancellable = true)
     private void yzwc$replaceAll(
-            GuiGraphicsExtractor gfx, int mx, int my, float pt, CallbackInfo ci) {
+            GuiGraphicsExtractor gfx, CallbackInfo ci) {
+        int mx = gfx.mouseX();
+        int my = gfx.mouseY();
+        float pt = gfx.partialTicks();
         EditBox self = (EditBox) (Object) this;
         // JEI 的框体和正文是两次独立提取，内部 EditBox 已平移到正文起点。
         // 保留它的原生正文、格式化和光标，外层框体由 JEI 的主题入口绘制一次。
@@ -124,7 +127,7 @@ public class EditBoxMixin {
                 int hlX2 = textX + this.font.width(text.substring(this.displayPos, visEnd));
                 int hx1 = Math.min(hlX1, textX + w);
                 int hx2 = Math.min(hlX2, textX + w);
-                gfx.fill(RenderPipelines.GUI_TEXT_HIGHLIGHT, hx1, textY - 1, hx2 - 1, textY + 9, highlightColor());
+                gfx.fill(GuiPipeline.TEXT_HIGHLIGHT, hx1, textY - 1, hx2 - 1, textY + 9, highlightColor());
             }
         }
 
@@ -142,7 +145,7 @@ public class EditBoxMixin {
 
         // ---- 光标 ----
         if (self.isFocused() && cursorVisible()) {
-            int relCursor = Mth.clamp(this.cursorPos - this.displayPos, 0, clipped.length());
+            int relCursor = Math.clamp(this.cursorPos - this.displayPos, 0, clipped.length());
             int cursorX = textX + (relCursor > 0 ? this.font.width(clipped.substring(0, relCursor)) : 0);
             gfx.fill(cursorX, textY - 1, cursorX + 1, textY + 8, cursorColor());
         }

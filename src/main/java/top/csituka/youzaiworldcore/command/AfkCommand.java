@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -45,25 +47,25 @@ public class AfkCommand {
         dispatcher.register(Commands.literal("yzwc")
                 .then(Commands.literal("afk")
                         .requires(src -> LuckPermsHelper.checkPermission(
-                                src, LuckPermsHelper.PERMISSION_AFK_USE, Commands.LEVEL_ALL))
+                                src, LuckPermsHelper.PERMISSION_AFK_USE, CommandPermissions.LEVEL_ALL))
                         .executes(AfkCommand::toggle)
                         .then(Commands.literal("status")
                                 .executes(AfkCommand::querySelf)
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .requires(src -> LuckPermsHelper.checkPermission(
                                                 src, LuckPermsHelper.PERMISSION_AFK_ADMIN,
-                                                Commands.LEVEL_ADMINS))
+                                                CommandPermissions.LEVEL_ADMINS))
                                         .executes(AfkCommand::queryOther)))
                         .then(Commands.literal("list")
                                 .requires(src -> LuckPermsHelper.checkPermission(
                                         src, LuckPermsHelper.PERMISSION_AFK_ADMIN,
-                                        Commands.LEVEL_ADMINS))
+                                        CommandPermissions.LEVEL_ADMINS))
                                 .executes(AfkCommand::list))
                         // /yzwc afk settings <key> <value>
                         .then(Commands.literal("settings")
                                 .requires(src -> LuckPermsHelper.checkPermission(
                                         src, LuckPermsHelper.PERMISSION_AFK_ADMIN,
-                                        Commands.LEVEL_ADMINS))
+                                        CommandPermissions.LEVEL_ADMINS))
                                 .then(Commands.argument("key", StringArgumentType.word())
                                         .then(Commands.argument("value", StringArgumentType.greedyString())
                                                 .executes(AfkCommand::setSetting))))));

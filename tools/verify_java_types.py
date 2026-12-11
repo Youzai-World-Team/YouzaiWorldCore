@@ -11,6 +11,11 @@ from verify_logging import java_bin
 
 
 def classpath_from_ide():
+    exported = ROOT / '.tmp_decompile/verification-classpath.txt'
+    if exported.is_file():
+        libs = [p for p in exported.read_text().splitlines() if p.endswith('.jar')]
+        if libs and all(Path(p).is_file() for p in libs):
+            return libs
     storage = Path.home() / '.config/Code/User/workspaceStorage'
     candidates = []
     for path in storage.glob('*/redhat.java/jdt_ws/.metadata/.plugins/org.eclipse.core.resources/.projects/YouzaiWorldCore/.classpath'):
@@ -21,6 +26,13 @@ def classpath_from_ide():
     if not candidates:
         raise RuntimeError('未找到 IDE 已解析依赖，请使用 --classpath-file 指定每行一个依赖路径的文件。')
     return max(candidates, key=lambda item: item[0])[1]
+
+
+def minecraft_jar():
+    """验证当前构建版本，避免升级后仍读取旧版原版 JAR。"""
+    import re
+    version = re.search(r'^minecraft_version=(.+)$', (ROOT / 'gradle.properties').read_text(), re.M)[1].strip()
+    return ROOT / 'minecraft_jar' / version / (version + '.jar')
 
 
 def with_runtime_mods(libs, mods, temporary):

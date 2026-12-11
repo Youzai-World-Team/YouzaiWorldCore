@@ -17,7 +17,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -479,8 +479,9 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
 
         @SuppressWarnings("null")
         @Override
-        public void extractContent(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
-                boolean hovered, float tick) {
+        public void extractContent(@SuppressWarnings("null") GuiGraphicsExtractor g, boolean hovered) {
+            int mouseX = g.mouseX(), mouseY = g.mouseY();
+            float tick = g.partialTicks();
             widgets.forEach(SettingsChoiceControl::synchronize);
             positionWidgets();
             var font = Minecraft.getInstance().font;
@@ -500,7 +501,7 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
             }
             int textX = x + 10, textWidth = choice ? choiceTextWidth(width) : width - 20;
             if (icon != null) {
-                g.blit(RenderPipelines.GUI_TEXTURED, icon, textX, y + 9, 0, 0, 32, 32, 32, 32);
+                g.blit(GuiPipeline.TEXTURED, icon, textX, y + 9, 0, 0, 32, 32, 32, 32);
                 textX += 40;
                 textWidth -= 40;
             }
@@ -531,7 +532,7 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                             ? GuiGraphicsExtractor.HoveredTextEffects.TOOLTIP_AND_CURSOR
                             : GuiGraphicsExtractor.HoveredTextEffects.NONE));
                 } else
-                    widget.extractRenderState(g, mouseX, mouseY, tick);
+                    widget.extractRenderState(g);
             }
         }
 

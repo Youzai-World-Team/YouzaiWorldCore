@@ -49,11 +49,11 @@ public abstract class HotbarMixin {
      * @param ci           回调信息（用于取消原版逻辑）
      */
     @Inject(method = "extractItemHotbar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-            + "Lnet/minecraft/client/DeltaTracker;)V",
+            + ")V",
             at = @At("HEAD"),
             cancellable = true)
-    private void yzwc$onExtractItemHotbar(GuiGraphicsExtractor graphics,
-            DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void yzwc$onExtractItemHotbar(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         if (!yzwc$shouldApplyYzui()) {
             return;
         }

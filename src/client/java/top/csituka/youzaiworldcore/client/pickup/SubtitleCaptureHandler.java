@@ -62,7 +62,7 @@ public final class SubtitleCaptureHandler implements SoundEventListener {
     }
 
     @Override
-    public void onPlaySound(SoundInstance sound, WeighedSoundEvents soundEvent, float range) {
+    public void onPlaySound(SoundInstance sound, WeighedSoundEvents soundEvent, float range, boolean relative) {
         Component text = soundEvent.getSubtitle();
         if (text == null || range <= 0.0f) return;
 

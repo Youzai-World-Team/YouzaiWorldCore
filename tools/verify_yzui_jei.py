@@ -18,6 +18,8 @@ sys.dont_write_bytecode = True
 from verify_yzui_sophisticated import annotations
 from verify_yzui_workstations import describe, java_types, validate_arguments
 
+from verify_java_types import minecraft_jar as current_minecraft_jar
+
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / 'src/client/java/top/csituka/youzaiworldcore'
 STYLE = CLIENT / 'client/render/YzuiJeiStyle.java'
@@ -35,8 +37,8 @@ def main():
     jars = [args.jei or next((ROOT / 'run/mods').glob('jei-*.jar'), None),
             args.config or next((ROOT / 'run/mods').glob('mezz_config-*.jar'), None),
             args.config_gui or next((ROOT / 'run/mods').glob('mezz_config_gui-*.jar'), None),
-            ROOT / 'minecraft_jar/26.3/26.3.jar']
-    assert all(p and p.is_file() for p in jars), '缺少 JEI、MezzConfig、MezzConfig GUI 或 Minecraft 26.3 参考 JAR'
+            current_minecraft_jar()]
+    assert all(p and p.is_file() for p in jars), '缺少 JEI、MezzConfig、MezzConfig GUI 或 当前 Minecraft 参考 JAR'
     classpath = os.pathsep.join(map(str, jars))
     config = json.loads((ROOT / 'src/client/resources/youzaiworldcore.client.mixins.json').read_text())
     cache, checks = {}, 0

@@ -16,6 +16,8 @@ import zipfile
 sys.dont_write_bytecode = True
 from verify_yzui_workstations import describe, java_types, validate_arguments
 
+from verify_java_types import minecraft_jar as current_minecraft_jar
+
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "src/client/java/top/csituka/youzaiworldcore"
 COMPAT = CLIENT / "mixin/client/compat"
@@ -56,7 +58,7 @@ def main():
     assert javap and Path(javap).is_file(), "请通过 --java-home 指定含 javap 的 JDK 25"
     core = args.core or next(iter(sorted((ROOT / "run/mods").glob("sophisticatedcore-*.jar"))), None)
     backpacks = args.backpacks or next(iter(sorted((ROOT / "run/mods").glob("sophisticatedbackpacks-*.jar"))), None)
-    minecraft = ROOT / "minecraft_jar/26.3/26.3.jar"
+    minecraft = current_minecraft_jar()
     assert core and core.is_file() and backpacks and backpacks.is_file() and minecraft.is_file(), "缺少参考 JAR"
     classpath = os.pathsep.join(map(str, (core, backpacks, minecraft)))
     cache = {}

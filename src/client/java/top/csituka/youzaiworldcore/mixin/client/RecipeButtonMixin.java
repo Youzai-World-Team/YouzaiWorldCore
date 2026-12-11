@@ -2,7 +2,7 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,7 +16,7 @@ import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 
 /**
- * Mixin 替换 {@link RecipeButton#extractWidgetRenderState} 中的槽位背景 blitSprite，
+ * Mixin 替换 {@link RecipeButton#extractContents} 中的槽位背景 blitSprite，
  * 改为绘制 YZUI 半透明圆角背景。
  * <p>
  * 使用 {@link Redirect} 而非 {@code @Inject(cancellable=true)}：
@@ -33,14 +33,14 @@ import top.csituka.youzaiworldcore.client.render.RoundedRect;
 public class RecipeButtonMixin {
 
     @Redirect(
-            method = "extractWidgetRenderState",
+            method = "extractContents",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),
             require = 1
     )
     private void yzwc$recipeSlotBackground(
             GuiGraphicsExtractor g,
-            RenderPipeline pipeline,
+            GuiPipeline pipeline,
             Identifier sprite,
             int x, int y,
             int w, int h
@@ -53,7 +53,7 @@ public class RecipeButtonMixin {
 
         if (YzuiTheme.light()) {
             RecipeButton button = (RecipeButton) (Object) this;
-            YzuiTheme.drawSlot(g, x, y, w, h, 3, button.isHoveredOrFocused(),
+            YzuiTheme.drawSlot(g, x, y, w, h, 3, (button.isHovered() || button.isFocused()),
                     button.getCollection().hasCraftable() ? YzuiTheme.SlotStyle.ACCENT : YzuiTheme.SlotStyle.NORMAL);
         } else {
             RoundedRect.fill(g, x, y, w, h, 3, YzuiTheme.slot());

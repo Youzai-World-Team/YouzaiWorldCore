@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import top.csituka.youzaiworldcore.client.render.DynamicImageTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -476,7 +476,7 @@ public final class CosmeticClientManager {
         Identifier identifier = Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID,
                 texturePath + "/" + slot.category() + "/" + slot.model());
         NativeImage image = null;
-        DynamicTexture texture = null;
+        DynamicImageTexture texture = null;
         try {
             image = NativeImage.read(data);
             if (image.getWidth() != validation.width() || image.getHeight() != validation.height()) {
@@ -487,10 +487,10 @@ public final class CosmeticClientManager {
                 image = CosmeticSkinImages.prepare(image);
             }
             NativeImage ownedImage = image;
-            texture = new DynamicTexture(
+            texture = new DynamicImageTexture(
                     () -> "YouzaiWorldCore cosmetic " + ownerUuid + " " + slot.fileName(), ownedImage);
             image = null;
-            Minecraft.getInstance().getTextureManager().register(identifier, texture);
+            Minecraft.getInstance().getTextureManager().registerProvider(identifier, texture);
             texture = null;
             textureIds.add(identifier);
             return new CosmeticTexture(identifier, identifier);

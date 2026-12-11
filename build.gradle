@@ -13,6 +13,12 @@ base {
 loom {
     splitEnvironmentSourceSets()
 
+    runs.configureEach {
+        if (project.hasProperty('verification_run_dir')) {
+            runDir = project.property('verification_run_dir').toString()
+        }
+    }
+
     accessWidenerPath = file("src/client/resources/youzaiworldcore.client.accesswidener")
 
     mods {
@@ -48,12 +54,15 @@ repositories {
         }
         filter {
             includeGroup('me.lucko')
+            includeGroup('org.xerial')
+            includeGroupAndSubgroups('dev.yumi')
         }
     }
     maven {
         url = 'https://maven.nucleoid.xyz/'
         content {
             includeGroup('eu.pb4')
+            includeGroupAndSubgroups('dev.yumi')
         }
     }
     maven {
@@ -219,5 +228,24 @@ publishing {
     }
 
     repositories {
+    }
+}
+
+// 新版原版依赖的 POM 父项也来自 Central；保持同一内容的镜像以支持当前网络。
+repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { repository ->
+    if (repository.url.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+        repository.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+    }
+}
+
+// 回归脚本读取实际解析的 26.4 类路径，避免 IDE 尚未刷新时使用旧版依赖。
+def verificationClasspath = files(sourceSets.main.compileClasspath, sourceSets.client.compileClasspath,
+        sourceSets.test.compileClasspath)
+def verificationClasspathFile = layout.projectDirectory.file('.tmp_decompile/verification-classpath.txt')
+tasks.register('exportVerificationClasspath') {
+    outputs.file(verificationClasspathFile)
+    doLast {
+        verificationClasspathFile.asFile.parentFile.mkdirs()
+        verificationClasspathFile.asFile.text = verificationClasspath.files.findAll { it.name.endsWith('.jar') }.collect { it.absolutePath }.join('\n') + '\n'
     }
 }

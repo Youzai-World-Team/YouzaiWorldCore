@@ -2,7 +2,7 @@ package top.csituka.youzaiworldcore.client.inventory;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -99,7 +99,7 @@ public final class CreativeItemGroupRenderer {
                     hovered ? 1.0F : 0.0F, false, true, 1.0F, YzuiTheme.ButtonStyle.TONAL);
             foreground = YzuiTheme.buttonText(YzuiTheme.ButtonStyle.TONAL, true);
         } else {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+            graphics.blitSprite(GuiPipeline.TEXTURED,
                     hovered ? VANILLA_BUTTON_HIGHLIGHTED : VANILLA_BUTTON,
                     badgeX, badgeY, BADGE_SIZE, BADGE_SIZE);
             foreground = 0xFFFFFFFF;

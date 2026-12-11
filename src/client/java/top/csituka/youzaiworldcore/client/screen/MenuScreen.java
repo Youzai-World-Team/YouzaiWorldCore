@@ -16,7 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -150,7 +150,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         var buttons = buttonsFor(currentGroup);
         for (int i = 0; i < buttons.size(); i++) {
             var button = buttons.get(i);
-            button.setFocused(focus != null && i == focus && button.active && button.visible);
+            button.setFocused(focus != null && i == focus && button.active && button.isVisible());
         }
     }
 
@@ -343,7 +343,10 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         float progress = targetGroup == null ? 1f
                 : YzuiMotion.progress(
                         System.currentTimeMillis() - transitionStartTime,
@@ -432,7 +435,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             button.setFocused(false);
         try {
             // 原版入口同时维护提示计时和焦点朗读，不再绕过它直接画控件。
-            button.extractRenderState(g, interactive ? mouseX : -1, interactive ? mouseY : -1, partialTick);
+            button.extractRenderState(g);
         } finally {
             if (!interactive)
                 button.setFocused(focused);
@@ -461,7 +464,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         int iconSize = font.lineHeight * 2;
         String versionText = I18n.get("youzaiworldcore.message.gui.version_text", version);
         YzuiMenuPanel.card(g, x * 2 - 8, y * 2 - 10, font.width(versionText) + iconSize + 20, 28);
-        g.blit(RenderPipelines.GUI_TEXTURED, VERSION_ICON, x * 2, y * 2 - font.lineHeight / 2,
+        g.blit(GuiPipeline.TEXTURED, VERSION_ICON, x * 2, y * 2 - font.lineHeight / 2,
                 0, 0, iconSize, iconSize, iconSize, iconSize);
         g.text(font, versionText,
                 x * 2 + iconSize + 4, y * 2, YzuiTheme.textMuted(), false);
@@ -487,7 +490,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         }
         if (event.key() != InputConstants.KEY_TAB) {
             for (AbstractWidget button : currentButtons) {
-                if (button instanceof EditBox input && input.active && input.visible && input.isFocused()
+                if (button instanceof EditBox input && input.active && input.isVisible() && input.isFocused()
                         && input.keyPressed(event))
                     return true;
             }
@@ -502,7 +505,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             return true;
         currentGroup.updateButtons(buttonsFor(currentGroup));
         for (AbstractWidget button : currentButtons) {
-            if (button instanceof EditBox input && input.active && input.visible && input.isFocused()
+            if (button instanceof EditBox input && input.active && input.isVisible() && input.isFocused()
                     && input.charTyped(event))
                 return true;
         }
@@ -528,7 +531,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         }
         WidgetFocus.mouseFocus(event.x(), event.y(), currentButtons);
         for (AbstractWidget button : currentButtons) {
-            if (button.active && button.visible && button.mouseClicked(event, isActuallyClick))
+            if (button.active && button.isVisible() && button.mouseClicked(event, isActuallyClick))
                 return true;
         }
         return false;
@@ -550,7 +553,10 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制。
     }
 

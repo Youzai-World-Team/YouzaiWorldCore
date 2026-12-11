@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.map;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -417,7 +419,7 @@ public final class MapServerManager {
 
     public static boolean canTeleport(ServerPlayer player) {
         return MapServerSettings.allowTeleport && LuckPermsHelper.checkPermission(
-                player.createCommandSourceStack(), LuckPermsHelper.PERMISSION_MAP_TELEPORT, Commands.LEVEL_ADMINS);
+                player.createCommandSourceStack(), LuckPermsHelper.PERMISSION_MAP_TELEPORT, CommandPermissions.LEVEL_ADMINS);
     }
 
     private static boolean eligible(ServerPlayer player) {

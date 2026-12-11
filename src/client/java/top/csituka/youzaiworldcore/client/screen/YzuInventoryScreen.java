@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.recipebook.CraftingRecipeBookComponent;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -117,7 +117,10 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         drawMainPanel(g);
         // 在 2×2 合成格与输出槽之间绘制合成箭头
         drawCraftArrow(g);
@@ -127,21 +130,25 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
         if (TrinketHelper.isLoaded())
             trinketOverlayTick(g, mouseX, mouseY);
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
         this.xMouse = (float) mouseX;
         this.yMouse = (float) mouseY;
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-            float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
     @Override
-    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         drawSlotBackgrounds(guiGraphics, mouseX, mouseY);
-        super.extractSlots(guiGraphics, mouseX, mouseY);
+        super.extractSlots(guiGraphics);
     }
 
     /** 获取鼠标位置下的槽位（通过 isHovering 检测，getHoveredSlot 为 private 不可用）。 */
@@ -358,7 +365,7 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
         // 箭头位置：合成格右边缘 (left+132) 与输出槽左边缘 (left+154) 之间
         int ax = this.leftPos + 133;
         int ay = this.topPos + 30;
-        g.blitSprite(RenderPipelines.GUI_TEXTURED,
+        g.blitSprite(GuiPipeline.TEXTURED,
                 Identifier.parse("container/villager/trade_arrow"),
                 ax, ay, 20, 16);
     }
@@ -366,7 +373,7 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
     private void drawPlayerModel(@NonNull GuiGraphicsExtractor g) {
         var player = this.minecraft != null ? this.minecraft.player : null;
         if (player != null) {
-            InventoryScreen.extractEntityInInventoryFollowsMouse(
+            net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
                     g,
                     this.leftPos + ENTITY_X,
                     this.topPos + ENTITY_Y,
@@ -374,8 +381,6 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
                     this.topPos + ENTITY_H,
                     ENTITY_SIZE,
                     ENTITY_Y_OFFSET,
-                    this.xMouse,
-                    this.yMouse,
                     player);
         }
     }
@@ -426,7 +431,9 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
     // ========== 标签 ==========
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
     }
 
     @Override
@@ -520,7 +527,7 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
                     Identifier iconId = TrinketHelper.getSlotIcon(slotInfo);
                     if (iconId != null) {
                         g.fill(sx, baseY, sx + 16, baseY + 16, YzuiTheme.surfaceHigh());
-                        g.blitSprite(RenderPipelines.GUI_TEXTURED, Objects.requireNonNull(iconId), sx, baseY, 16, 16);
+                        g.blitSprite(GuiPipeline.TEXTURED, Objects.requireNonNull(iconId), sx, baseY, 16, 16);
                     } else {
                         g.fill(sx, baseY, sx + 16, baseY + 16, YzuiTheme.surfaceHigh());
                     }

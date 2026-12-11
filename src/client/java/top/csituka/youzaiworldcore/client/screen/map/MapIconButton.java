@@ -39,7 +39,10 @@ final class MapIconButton extends TransparentButton {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         isHovered = isMouseOver(mx, my);
         float opacity = getAlpha() * externalAlpha();
         YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), hover.sample(active && isHovered),

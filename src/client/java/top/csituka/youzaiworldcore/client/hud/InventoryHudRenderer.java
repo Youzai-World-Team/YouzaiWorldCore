@@ -5,7 +5,7 @@ import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -192,9 +192,9 @@ public final class InventoryHudRenderer {
         if (stack.isBarVisible()) {
             int barX = x + 2;
             int barY = y + 13;
-            graphics.fill(RenderPipelines.GUI, barX, barY, barX + 13, barY + 2,
+            graphics.fill(GuiPipeline.DEFAULT, barX, barY, barX + 13, barY + 2,
                     YzHudLayout.applyOpacity(0xFF000000, opacity));
-            graphics.fill(RenderPipelines.GUI, barX, barY,
+            graphics.fill(GuiPipeline.DEFAULT, barX, barY,
                     barX + stack.getBarWidth(), barY + 1,
                     YzHudLayout.applyOpacity(ARGB.opaque(stack.getBarColor()), opacity));
         }
@@ -208,7 +208,7 @@ public final class InventoryHudRenderer {
         if (cooldown > 0.0F) {
             int cooldownTop = y + Mth.floor(16.0F * (1.0F - cooldown));
             int cooldownBottom = cooldownTop + Mth.ceil(16.0F * cooldown);
-            graphics.fill(RenderPipelines.GUI, x, cooldownTop, x + 16, cooldownBottom,
+            graphics.fill(GuiPipeline.DEFAULT, x, cooldownTop, x + 16, cooldownBottom,
                     YzHudLayout.applyOpacity(0x7FFFFFFF, opacity));
         }
     }

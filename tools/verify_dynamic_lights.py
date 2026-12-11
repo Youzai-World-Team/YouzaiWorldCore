@@ -10,6 +10,7 @@ import re
 import subprocess
 import tempfile
 from verify_logging import java_bin
+from verify_java_types import minecraft_jar as current_minecraft_jar
 from verify_yzui_settings import ClassFile, unique_object
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,14 +139,14 @@ def check_resources(minecraft):
         for action in ('set', 'query'):
             for state in ('enabled', 'disabled'):
                 assert data['youzaiworldcore.message.command.function.' + action + '_' + state].count('%s') == 1, path
-    print('PASS 真实 Minecraft 26.3：三个 Mixin 目标、方块/流体调用链及十种语言')
+    print('PASS 当前 Minecraft：三个 Mixin 目标、方块/流体调用链及十种语言')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--java-home', type=Path)
     parser.add_argument('--minecraft-jar', type=Path,
-                        default=Path.home() / '.gradle/caches/fabric-loom/26.3/minecraft-client.jar')
+                        default=current_minecraft_jar())
     args = parser.parse_args()
     binary = java_bin(args.java_home)
     check_resources(args.minecraft_jar)

@@ -47,9 +47,12 @@ public class YzuiMapSettingsScreen extends Screen {
 
     @SuppressWarnings("null")
     @Override
-    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int x, int y, float tick) {
+    public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float tick = g.partialTicks();
         frame.render(g);
-        super.extractRenderState(g, x, y, tick);
+        super.extractRenderState(g);
         frame.content.renderPopups(g, x, y, tick);
     }
 

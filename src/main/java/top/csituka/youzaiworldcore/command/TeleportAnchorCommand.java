@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -33,7 +35,7 @@ public final class TeleportAnchorCommand {
         dispatcher.register(Commands.literal("yzwc")
             .then(Commands.literal("teleport_anchor")
                 .requires(source -> LuckPermsHelper.checkPermission(
-                        source, LuckPermsHelper.PERMISSION_TELEPORT_ANCHOR, Commands.LEVEL_ADMINS))
+                        source, LuckPermsHelper.PERMISSION_TELEPORT_ANCHOR, CommandPermissions.LEVEL_ADMINS))
                 .then(Commands.literal("list")
                     .executes(context -> executeList(context.getSource(), null))
                     .then(Commands.argument("player", EntityArgument.player())

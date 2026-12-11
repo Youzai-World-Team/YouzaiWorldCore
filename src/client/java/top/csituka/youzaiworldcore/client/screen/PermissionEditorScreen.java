@@ -433,7 +433,10 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         YzuiMenuPanel.card(graphics, left(), top(), panelWidth(), panelHeight());
         Component header = switch (page) {
             case PLAYERS -> title;
@@ -447,7 +450,7 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
         for (Line line : lines) {
             label(graphics, line.message(), contentLeft(), line.y(), contentWidth(), YzuiTheme.textMuted());
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         if (page == Page.PERMISSIONS) {
             for (int i = 0; i < Math.min(entries.size(), rows(entriesStart())); i++) {
                 Entry entry = entries.get(i);

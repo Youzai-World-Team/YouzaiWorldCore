@@ -49,7 +49,7 @@ public abstract class YzuiSuggestionListMixin implements YzuiSuggestionDescripti
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void youzaiworldcore$listCard(GuiGraphicsExtractor g, int mx, int my, CallbackInfo ci) {
+    private void youzaiworldcore$listCard(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (!youzaiworldcore$enabled()) return;
         YzuiTheme.card(g, rect.getX() - 4, rect.getY() - 4, rect.getWidth() + 8, rect.getHeight() + 8);
     }
@@ -77,7 +77,8 @@ public abstract class YzuiSuggestionListMixin implements YzuiSuggestionDescripti
     }
 
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void youzaiworldcore$description(GuiGraphicsExtractor g, int mx, int my, CallbackInfo ci) {
+    private void youzaiworldcore$description(GuiGraphicsExtractor g, CallbackInfo ci) {
+        int mx = g.mouseX(), my = g.mouseY();
         if (!youzaiworldcore$enabled() || suggestionList.isEmpty()) return;
         var dock = YzuiChatRenderer.layout().dock(rect.getHeight());
         if (dock.descriptionHeight() < 12) return;

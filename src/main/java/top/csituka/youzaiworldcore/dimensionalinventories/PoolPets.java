@@ -232,7 +232,7 @@ public final class PoolPets {
         var problems = new ProblemReporter.Collector(wolf.problemPath());
         var output = TagValueOutput.createWithContext(problems, wolf.registryAccess());
         wolf.saveWithoutId(output);
-        if (!problems.isEmpty()) {
+        if (problems.hasAnyProblems()) {
             throw new IOException(problems.getReport());
         }
         CompoundTag body = output.buildResult();
@@ -553,7 +553,7 @@ public final class PoolPets {
         }
         var problems = new ProblemReporter.Collector(wolf.problemPath());
         wolf.load(TagValueInput.create(problems, level.registryAccess(), stored.body));
-        if (!problems.isEmpty() || !id.equals(wolf.getUUID())) {
+        if (problems.hasAnyProblems() || !id.equals(wolf.getUUID())) {
             throw new IOException("宠物存档无效 " + id + "：" + problems.getReport());
         }
         String token = newToken();

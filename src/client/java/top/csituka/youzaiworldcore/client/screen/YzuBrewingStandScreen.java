@@ -225,7 +225,10 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     // ===== 渲染 =====
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         drawMainPanel(graphics);
         drawTitle(graphics);
         drawHeaderButtons(graphics, mouseX, mouseY);
@@ -235,23 +238,30 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
             drawGuide(graphics, mouseX, mouseY);
         }
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 
     @Override
-    protected void extractLabels(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NonNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // 标题与背包标签由本屏幕统一绘制。
     }
 
     @Override
-    protected void extractSlots(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(@NonNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         drawSlotBackgrounds(graphics, mouseX, mouseY);
-        super.extractSlots(graphics, mouseX, mouseY);
+        super.extractSlots(graphics);
     }
 
     private void drawMainPanel(GuiGraphicsExtractor graphics) {
@@ -307,7 +317,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         graphics.text(this.font, ellipsize(Component.translatable("screen.youzaiworldcore.brewing.fuel"), 35),
                 x + 7, y + 27, mutedColor(), false);
 
-        int fuelWidth = Mth.clamp((FUEL_BAR_W * this.menu.getFuel() + 19) / 20, 0, FUEL_BAR_W);
+        int fuelWidth = Math.clamp((FUEL_BAR_W * this.menu.getFuel() + 19) / 20, 0, FUEL_BAR_W);
         fillRounded(graphics, x + FUEL_BAR_X, y + FUEL_BAR_Y,
                 FUEL_BAR_W, FUEL_BAR_H, 2, fuelBarBg());
         if (fuelWidth > 0) {
@@ -317,7 +327,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
 
         int ticks = this.menu.getBrewingTicks();
         int brewWidth = ticks <= 0 ? 0
-                : Mth.clamp((int) (BREW_BAR_W * (1.0F - ticks / BREW_TIME_TICKS)), 0, BREW_BAR_W);
+                : Math.clamp((int) (BREW_BAR_W * (1.0F - ticks / BREW_TIME_TICKS)), 0, BREW_BAR_W);
         fillRounded(graphics, x + BREW_BAR_X, y + BREW_BAR_Y,
                 BREW_BAR_W, BREW_BAR_H, 3, brewBarBg());
         if (brewWidth > 0) {
@@ -338,7 +348,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
 
         int brewPercent = ticks <= 0
                 ? 0
-                : Mth.clamp((int) (100.0F * (1.0F - ticks / BREW_TIME_TICKS)), 0, 100);
+                : Math.clamp((int) (100.0F * (1.0F - ticks / BREW_TIME_TICKS)), 0, 100);
 
         if (isInside(mouseX, mouseY, x + FUEL_BAR_X, y + FUEL_BAR_Y, FUEL_BAR_W, FUEL_BAR_H)) {
             graphics.setTooltipForNextFrame(
@@ -469,7 +479,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
                 this.filteredRecipes.add(recipe);
             }
         }
-        this.guidePage = Mth.clamp(this.guidePage, 0, Math.max(0, pageCount() - 1));
+        this.guidePage = Math.clamp(this.guidePage, 0, Math.max(0, pageCount() - 1));
     }
 
     private boolean matchesQuery(BrewingGuideRecipe recipe, String query) {
@@ -552,7 +562,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
             return;
         }
         int oldPage = this.guidePage;
-        this.guidePage = Mth.clamp(this.guidePage + delta, 0, totalPages - 1);
+        this.guidePage = Math.clamp(this.guidePage + delta, 0, totalPages - 1);
         if (oldPage != this.guidePage) {
             DebugLogger.CLIENT.debug(MODULE, "切换酿造指南页码: {} -> {}", oldPage + 1, this.guidePage + 1);
         }

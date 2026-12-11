@@ -67,9 +67,12 @@ final class MapGroupCreatePanel extends MapOverlayPanel {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         g.nextStratum();
         g.fill(0, 0, width, height, YzuiTheme.scrim());
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 }

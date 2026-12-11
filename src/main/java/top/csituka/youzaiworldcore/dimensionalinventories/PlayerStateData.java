@@ -230,7 +230,7 @@ public final class PlayerStateData {
         var attachment = LivingEntityTrinketAttachment.get(player);
         checkTrinketOverflow(attachment);
         attachment.writeData(output);
-        if (!problems.isEmpty()) {
+        if (problems.hasAnyProblems()) {
             throw new IllegalStateException(problems.getReport());
         }
         return output.buildResult();
@@ -255,7 +255,7 @@ public final class PlayerStateData {
             }
         }
         attachment.readData(TagValueInput.create(problems, getLookup(player), data));
-        if (!problems.isEmpty()) {
+        if (problems.hasAnyProblems()) {
             throw new IllegalStateException(problems.getReport());
         }
         checkTrinketOverflow(attachment);

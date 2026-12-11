@@ -83,9 +83,12 @@ public abstract class TitleScreenMixin extends Screen {
                 (color >>> 24) / 255f), false);
     }
 
-    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/TitleScreen;extractPanorama(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V", shift = At.Shift.AFTER))
-    private void youzaiworldcore$renderMenu(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick,
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void youzaiworldcore$renderMenu(GuiGraphicsExtractor g,
             CallbackInfo ci) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (youzaiworldcore$menu == null) {
             if (youzaiworldcore$vanilla != null)
                 youzaiworldcore$vanilla.render(g);

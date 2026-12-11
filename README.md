@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Youzai-World-Team"><img src="https://img.shields.io/badge/Organization-Youzai_World_Team-blue?style=for-the-badge&logo=github" alt="Organization"></a>
-  <a><img src="https://img.shields.io/badge/Minecraft-Java_26.3-brightgreen?style=for-the-badge&logo=minecraft" alt="Minecraft Version"></a>
+  <a><img src="https://img.shields.io/badge/Minecraft-Java_26.4-brightgreen?style=for-the-badge&logo=minecraft" alt="Minecraft Version"></a>
   <a><img src="https://img.shields.io/badge/Mod_Loader-Fabric-orange?style=for-the-badge" alt="Mod Loader"></a>
   <a><img src="https://img.shields.io/badge/License-Apache_2.0-green?style=for-the-badge" alt="License"></a>
   <a href="https://nightly.link/Youzai-World-Team/YouzaiWorldCore/workflows/build/main/youzaiworldcore.zip"><img src="https://img.shields.io/badge/下载-最新构建-blue?style=for-the-badge&logo=githubactions" alt="Download Latest Build"></a>
@@ -30,7 +30,7 @@
 | **生存玩家**     | 使用悠哉系列工具、成就系统、传送锚点、坐姿交互、魔力法杖、宠物与属性成长、YZUI 界面与饰品槽进行游戏 |
 | **模组开发者**   | 了解模组架构、扩展功能或贡献代码                                                                    |
 
-> **版本说明**：本模组面向 Minecraft **Java 26.3**。26.1 起 Mojang 采用新的命名/源码规则，游戏 jar 已去除混淆，可直接反编译参考最新实现。
+> **版本说明**：本模组面向 Minecraft **Java 26.4**。26.1 起 Mojang 采用新的命名/源码规则，游戏 jar 已去除混淆，可直接反编译参考最新实现。
 
 ---
 
@@ -109,7 +109,7 @@
 #### 侧边栏与 Tab 列表
 
 - **侧边栏**使用内置薄荷绿模板，中英文标题交替播放。正文显示欢迎语、维度、日期时间、在线人数、TPS／MSPT、个人延迟及游玩地址。
-- **Tab 列表**使用彩虹抬头，显示在线人数与人数上限。页脚显示交流群号、游玩地址、`fabric 26.3`、TPS 和个人延迟。
+- **Tab 列表**使用彩虹抬头，显示在线人数与人数上限。页脚显示交流群号、游玩地址、`fabric 26.4`、TPS 和个人延迟。
 - 两者的服务端模板与动画节奏均固定。旧版 `sidebar_module` 和 `tablist_module` 分节可从 `global_settings.json` 删除。
 
 ### 3. 标题界面改造
@@ -123,7 +123,7 @@
 ### 4. 窗口定制化
 
 - **自定义窗口图标**：运行时通过 Java ImageIO 加载 `jar_icon.png` 替换任务栏与标题栏图标
-- **自定义窗口标题**：`WindowTitleMixin` 拦截 `Window.setTitle()`，标题替换为 `Youzai World Server · Wanderer v<版本> | [Minecraft JAVA 26.3]`
+- **自定义窗口标题**：`WindowTitleMixin` 拦截 `Window.setTitle()`，标题替换为 `Youzai World Server · Wanderer v<版本> | [Minecraft JAVA 26.4]`
 - **退出确认**：`MinecraftQuitMixin` 劫持窗口关闭事件，点击标题屏「退出游戏」或窗口 X / Alt+F4 时弹出确认对话框（`QuitConfirmationScreen`），确认后才真正退出
 - **原地重生**可在配置允许的维度每次固定消耗 2 级原版经验，在死亡坐标复活，保留物品栏和守护之心，并获得 10 秒抗性 V。各池独立记录成功次数，旧账户累计次数导入生存池。配置位于 `yzwc/server/config/global_settings.json` 的 `respawn_module` 分节，默认仅对 `survival_world_pool` 维度池开启。
 
@@ -620,7 +620,7 @@ Trinkets 4.2 的外观槽仅用于展示。守护之心的死亡保护、数量�
 - **四种操作**：`ACTION_PLACE`（光标→槽，0）、`ACTION_TAKE`（槽→光标，1）、`ACTION_SWAP`（互换，2）、`ACTION_QUICK_MOVE`（Shift+左键，槽→主物品栏 0–35，3）
 - **光标校验**：数据包携带客户端当前鼠标物品（`cursor`）。生存模式只信任服务端 `containerMenu.getCarried()`，创造模式才使用客户端生成的虚拟光标物品；槽位状态、堆叠上限与校验器始终以服务端为准
 - **本地预览**：客户端在收到服务端确认前先行本地预览，消除交互延迟感
-- **原生槽位屏蔽**：`SurvivalTrinketSlotYzuiMixin` 在 YZUI 屏幕下强制 Trinkets 的 `SurvivalTrinketSlot#isActive()` 返回 `false`，避免其注入槽位在装备位两侧渲染出"无用格子"并与 YZUI 指示器坐标重叠误触；YZUI 关闭时不拦截，Trinkets 原生物品栏行为不受影响（该 Mixin 以 `targets = "eu.pb4.trinkets.impl.slots.SurvivalTrinketSlot"` 字符串声明，适配 Trinkets 4.2.1+26.3 的实现包结构）
+- **原生槽位屏蔽**：`SurvivalTrinketSlotYzuiMixin` 在 YZUI 屏幕下强制 Trinkets 的 `SurvivalTrinketSlot#isActive()` 返回 `false`，避免其注入槽位在装备位两侧渲染出"无用格子"并与 YZUI 指示器坐标重叠误触；YZUI 关闭时不拦截，Trinkets 原生物品栏行为不受影响（该 Mixin 以 `targets = "eu.pb4.trinkets.impl.slots.SurvivalTrinketSlot"` 字符串声明，适配 Trinkets 4.3.1+26.4 的实现包结构）
 
 精妙背包 Fabric 26.3 **3.24.1.0** 未内置 Trinkets 库存处理器，Core 为其补充可选桥接。**3.24.1.3** 已提供原生联动，Core 保留作者的注册，通过 `SophisticatedBackpackTrinketsMixin` 统一饰品槽读取、缺失附件处理和每玩家槽位列表，再通过 `SophisticatedBackpackTrinketTickMixin` 排除无效槽的升级 tick。饰品背包继续使用背包自身的背负渲染；隐藏只影响显示，有效槽中的背包仍可打开并执行升级。未安装精妙背包时由 Pseudo 跳过，已有原生处理器时不重复注册。
 
@@ -1082,27 +1082,27 @@ JEI 的游戏内物品列表、书签、历史、配方页、搜索补全与可�
 
 | 依赖                   | 版本                                    | 用途                                   |
 | ---------------------- | --------------------------------------- | -------------------------------------- |
-| Minecraft              | 26.3                                    | 基础引擎                               |
+| Minecraft              | 26.4                                    | 基础引擎                               |
 | Fabric Loader          | 0.20.1                                  | 模组加载器                             |
-| Fabric API             | 0.169.0+26.3                            | Fabric 标准 API                        |
-| ModMenu                | 21.0.2                                  | 模组菜单集成                           |
-| Placeholder API        | 3.2.0+26.3                              | 文本占位符                             |
-| Trinkets               | >=4.2.1+26.3、<4.3（`trinkets_updated`） | 饰品槽系统（已核验 4.2.1+26.3，硬依赖） |
-| GeckoLib               | 5.5.7+                                  | 实体动画与模型渲染（硬依赖）           |
-| Moog's Structure Lib   | 4.1.0-fabric-26.3                        | 声明依赖（村庄结构注入所引用）         |
-| Jade                   | 26.3.5+fabric（可选）                    | YZUI 主题集成                          |
+| Fabric API             | 0.169.3+26.4                            | Fabric 标准 API                        |
+| ModMenu                | 22.0.0-rc.1                                  | 模组菜单集成                           |
+| Placeholder API        | 3.3.0+26.4                              | 文本占位符                             |
+| Trinkets               | >=4.3.1+26.4、<4.4（`trinkets_updated`） | 饰品槽系统（已核验 4.3.1+26.4，硬依赖） |
+| GeckoLib               | 5.6-alpha-1                                  | 实体动画与模型渲染（硬依赖）           |
+| Moog's Structure Lib   | 4.1.1-fabric-26.4                        | 声明依赖（村庄结构注入所引用）         |
+| Jade                   | 26.4.1+fabric（可选）                    | YZUI 主题集成                          |
 | Fabric Permissions API | 0.7.2（内置）                           | 跨模组权限 API                         |
 | Reflect / unchecked    | 1.6.4 / 1.9.2（内置）                   | 启动入口点追踪与反射支持               |
-| SQLite JDBC            | 3.54.1.0（内置）                        | 地图持久化与各平台原生驱动             |
+| SQLite JDBC            | 3.55.0.0（内置）                        | 地图持久化与各平台原生驱动             |
 | ASM / ASM Tree         | 9.11.1（仅编译）                        | 启动字节码转换，运行时由 Loader 提供    |
 | LuckPerms              | 5.5（建议运行时）                       | 高级权限控制                           |
-| JEI / MezzConfig | 31.25.0.136 / 0.7.1（两端必装） | 配方与物品列表，游戏内 YZUI 主题 |
-| MezzConfig GUI | mc26.3-0.6.6（客户端可选） | JEI 配置界面与主题控件 |
+| JEI / MezzConfig | 32.2.0.2 / 0.7.3（两端必装） | 配方与物品列表，游戏内 YZUI 主题 |
+| MezzConfig GUI | mc26.4-0.6.6（客户端可选） | JEI 配置界面与主题控件 |
 | ZXing / JLayer / jFLAC | 3.5.4 / 1.0.1 / 1.5.2（内置） | 本机音乐二维码及音频解码 |
 
-**构建要求**：JDK 25+ · Gradle 9.9.3（Fabric Loom 1.19.7）· 模组版本见 `gradle.properties`。加载范围为 Minecraft 26.3 系列；26.4 需重新核验接口。
+**构建要求**：JDK 25+ · Gradle 9.9.4（Fabric Loom 1.20.1）· 模组版本见 `gradle.properties`。仅声明支持 Minecraft 26.4 正式版。GeckoLib、ModMenu、JEI 与 MezzConfig 使用当前可用的 26.4 预发布版本。
 
-26.3 的兼容修复与验证命令见 [兼容说明](docs/COMPATIBILITY_26_3.md)。2026-12-06 的版本核对、更新范围与来源见 [依赖更新记录](docs/DEPENDENCIES_2026_12_06.md)；精妙背包的可选桥接另已通过 Fabric 维护分支 Backpacks 3.24.1.3 / Core 1.2.10.4 验证，开发目录 `run/mods` 已同步替换。
+26.4 的迁移、依赖来源、轻量验证结果和未测试范围见 [26.4 兼容说明](docs/COMPATIBILITY_26_4.md)。`run/mods` 已更新并备份；暂无兼容版的精妙背包、精妙核心、Multiverse、Advancement Plaques 与 Iceberg 暂不加载。较早版本的历史记录仍见 [26.3 兼容说明](docs/COMPATIBILITY_26_3.md)。
 
 **构建与 CI/CD**：GitHub Actions 工作流（`.github/workflows/build.yml`）在 Ubuntu / Windows / macOS 三平台使用 JDK 25 自动构建，Linux 构建产物自动上传。
 

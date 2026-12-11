@@ -3,7 +3,7 @@ package top.csituka.youzaiworldcore.client.map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import top.csituka.youzaiworldcore.client.config.MapSettings;
@@ -210,8 +210,8 @@ public final class MapRenderer {
                     if (skin != null) {
                         var texture = skin.body().texturePath();
                         int tint = YzuiTheme.alpha(0xFFFFFFFF, opacity);
-                        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x - 4, y - 4, 8, 8, 8, 8, 64, 64, tint);
-                        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x - 4, y - 4, 40, 8, 8, 8, 64, 64, tint); head = true;
+                        graphics.blit(GuiPipeline.TEXTURED, texture, x - 4, y - 4, 8, 8, 8, 8, 64, 64, tint);
+                        graphics.blit(GuiPipeline.TEXTURED, texture, x - 4, y - 4, 40, 8, 8, 8, 64, 64, tint); head = true;
                     }
                 }
                 if (!head) RoundedRect.fillRound(graphics, x - 2, y - 2, 5, 5, radar.player() ? 1 : 2, YzuiTheme.alpha(radar.color(), opacity));
@@ -228,8 +228,8 @@ public final class MapRenderer {
                 playerDirection(graphics, x, y, angle, YzuiTheme.alpha(YzuiTheme.primary(), opacity), opacity);
                 var texture = player.getSkin().body().texturePath();
                 int tint = YzuiTheme.alpha(0xFFFFFFFF, opacity);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x - 4, y - 4, 8, 8, 8, 8, 64, 64, tint);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x - 4, y - 4, 40, 8, 8, 8, 64, 64, tint);
+                graphics.blit(GuiPipeline.TEXTURED, texture, x - 4, y - 4, 8, 8, 8, 8, 64, 64, tint);
+                graphics.blit(GuiPipeline.TEXTURED, texture, x - 4, y - 4, 40, 8, 8, 8, 64, 64, tint);
             });
         }
         // 方位字母位于地图轮廓内部，旋转模式下同步旋转方位。

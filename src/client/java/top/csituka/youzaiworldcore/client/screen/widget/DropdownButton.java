@@ -118,8 +118,10 @@ public class DropdownButton extends AbstractWidget {
 
     @SuppressWarnings("null")
     @Override
-    protected void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float tick) {
+    protected void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float tick = g.partialTicks();
         if (!visible)
             return;
         var font = Minecraft.getInstance().font;
@@ -144,7 +146,7 @@ public class DropdownButton extends AbstractWidget {
     }
 
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
-        extractWidgetRenderState(g, mouseX, mouseY, tick);
+        extractWidgetRenderState(g);
     }
 
     public void renderPopup(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {

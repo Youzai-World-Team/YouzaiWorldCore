@@ -110,13 +110,16 @@ final class MusicMenuForm extends Screen implements YzuiMenuScreen {
     @Override public boolean isPauseScreen() { return false; }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         YzuiMenuPanel.card(graphics, left(), top(), panelWidth(), paneHeight());
         YzuiTheme.label(graphics, font, title, left() + 12, top() + 11, panelWidth() - 24, YzuiTheme.text(), false);
         if (!error.isEmpty()) {
             YzuiTheme.label(graphics, font, Component.literal(error), left() + 12, top() + paneHeight() - 44,
                     panelWidth() - 24, YzuiTheme.warning(), false);
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 }

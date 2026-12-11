@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,7 +32,7 @@ public final class TpaCommand {
         dispatcher.register(Commands.literal("tpa")
                 .requires(source -> source.getEntity() instanceof ServerPlayer
                         && LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_TPA,
-                                Commands.LEVEL_ALL))
+                                CommandPermissions.LEVEL_ALL))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> execute(context.getSource(),
                                 EntityArgument.getPlayer(context, "player")))));

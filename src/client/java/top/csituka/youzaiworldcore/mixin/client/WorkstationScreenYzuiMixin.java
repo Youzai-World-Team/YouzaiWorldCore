@@ -2,7 +2,7 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
@@ -23,30 +23,23 @@ import top.csituka.youzaiworldcore.client.screen.YzuiWorkstationScreen;
 public abstract class WorkstationScreenYzuiMixin {
     // super 调用的接收者是各具体屏幕；允许五种屏幕共用其父类参数。
     @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void youzaiworldcore$skipDuplicateBackdrop(@Coerce AbstractContainerScreen<?> screen, GuiGraphicsExtractor g,
-            int mouseX, int mouseY, float partialTick, Operation<Void> original) {
+            target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void youzaiworldcore$skipDuplicateBackdrop(@Coerce AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, Operation<Void> original) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (!(screen instanceof YzuiWorkstationScreen)) {
-            original.call(screen, g, mouseX, mouseY, partialTick);
+            original.call(screen, g);
         }
     }
 
     @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
-    private void youzaiworldcore$skipNativePanel(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier texture,
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
+    private void youzaiworldcore$skipNativePanel(GuiGraphicsExtractor g, GuiPipeline pipeline, Identifier texture,
             int x, int y, float u, float v, int w, int h, int textureWidth, int textureHeight, Operation<Void> original) {
         if (!((Object) this instanceof YzuiWorkstationScreen)) {
             original.call(g, pipeline, texture, x, y, u, v, w, h, textureWidth, textureHeight);
         }
     }
 
-    @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private void youzaiworldcore$themeControls(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier sprite,
-            int x, int y, int w, int h, Operation<Void> original) {
-        if (!((Object) this instanceof YzuiWorkstationScreen)
-                || !YzuiWorkstationStyle.drawSprite(g, sprite, x, y, w, h)) {
-            original.call(g, pipeline, sprite, x, y, w, h);
-        }
-    }
 }

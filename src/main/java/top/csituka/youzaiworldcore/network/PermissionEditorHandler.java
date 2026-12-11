@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.network;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -29,7 +31,7 @@ final class PermissionEditorHandler {
         if (player.hasDisconnected() || AuthPlayerHelper.shouldBlockActions(player))
             return false;
         var server = player.level().getServer();
-        return Commands.LEVEL_OWNERS.check(server.getProfilePermissions(new NameAndId(player.getGameProfile())));
+        return CommandPermissions.LEVEL_OWNERS.check(server.getProfilePermissions(new NameAndId(player.getGameProfile())));
     }
 
     static boolean available() {

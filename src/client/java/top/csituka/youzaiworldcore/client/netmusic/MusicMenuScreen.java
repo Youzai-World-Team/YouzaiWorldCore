@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -938,7 +938,10 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         YzuiMenuPanel.card(graphics, layout.x(), top(), panelWidth(), panelHeight());
         if (!layout.horizontal()) {
             if (!layout.rail()) {
@@ -971,7 +974,7 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
         }
         renderFeedback(graphics, mouseX, mouseY);
         renderPlayer(graphics, mouseX, mouseY);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     private void renderFeedback(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -1030,7 +1033,7 @@ public final class MusicMenuScreen extends Screen implements YzuiMenuScreen {
         var presentation = track == null ? null : MusicHudPresentation.forTrack(track.id());
         var cover = presentation == null ? null : presentation.cover();
         if (cover != null) {
-            g.blit(RenderPipelines.GUI_TEXTURED, cover.texture(), x, y, 0, 0, size, size,
+            g.blit(GuiPipeline.TEXTURED, cover.texture(), x, y, 0, 0, size, size,
                     cover.width(), cover.height(), cover.width(), cover.height(), YzuiTheme.alpha(0xFFFFFFFF, 1f));
         } else {
             RoundedRect.fillOrSquare(g, x, y, size, size, 8, YzuiTheme.alpha(YzuiTheme.primaryContainer(), 0.45f));

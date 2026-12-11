@@ -12,7 +12,7 @@ public class DecompositionInputSlot extends Slot {
     private final DecompositionTableMenu menu;
 
     public DecompositionInputSlot(Container container, int slot, int x, int y, DecompositionTableMenu menu) {
-        super(container, slot, x, y);
+        super(container, slot, x, y, Slot.Section.INPUT);
         this.menu = menu;
     }
 

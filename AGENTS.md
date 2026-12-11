@@ -37,32 +37,32 @@
 
 | 依赖 | 版本 | 来源 / 用途 |
 |------|------|------------|
-| Minecraft | **26.3** | `gradle.properties: minecraft_version` |
+| Minecraft | **26.4** | `gradle.properties: minecraft_version` |
 | Java | **25**（`targetJavaVersion = 25`，Mixin `compatibilityLevel: JAVA_25`） | 编译与运行均需 JDK 25+ |
-| Gradle | **9.9.3**（wrapper） | `gradle/wrapper/gradle-wrapper.properties` |
-| Fabric Loom | **1.19.7** | 构建插件，启用 `splitEnvironmentSourceSets()` |
+| Gradle | **9.9.4**（wrapper） | `gradle/wrapper/gradle-wrapper.properties` |
+| Fabric Loom | **1.20.1** | 构建插件，启用 `splitEnvironmentSourceSets()` |
 | Fabric Loader | 0.20.1 | — |
-| Fabric API | 0.169.0+26.3 | 事件 / 网络 / 命令 / 生物群系修改 |
-| Placeholder API (eu.pb4) | 3.2.0+26.3 | 文本占位符（硬依赖） |
-| Trinkets (eu.pb4) | 4.2.1+26.3（模组 ID `trinkets_updated`） | 饰品槽（硬依赖） |
-| GeckoLib | 5.5.7+ | 实体动画与模型渲染（硬依赖，老吴贴贴 Geo 模型等） |
-| Moog's Structure Lib | 4.1.0-fabric-26.3（Modrinth Maven） | 结构注入相关（硬依赖） |
-| ModMenu | 21.0.2 | `compileOnly`，配置入口（硬依赖声明） |
+| Fabric API | 0.169.3+26.4 | 事件 / 网络 / 命令 / 生物群系修改 |
+| Placeholder API (eu.pb4) | 3.3.0+26.4 | 文本占位符（硬依赖） |
+| Trinkets (eu.pb4) | 4.3.1+26.4（模组 ID `trinkets_updated`） | 饰品槽（硬依赖） |
+| GeckoLib | 5.6-alpha-1 | 实体动画与模型渲染（硬依赖，老吴贴贴 Geo 模型等） |
+| Moog's Structure Lib | 4.1.1-fabric-26.4（Modrinth Maven） | 结构注入相关（硬依赖） |
+| ModMenu | 22.0.0-rc.1 | `compileOnly`，配置入口（硬依赖声明） |
 | Fabric Permissions API | 0.7.2 | `include(implementation(...))`，已内置打包 |
-| JEI / MezzConfig | 31.25.0.136 / 0.7.1 | 两端必装，JEI 游戏内 YZUI 适配 |
-| MezzConfig GUI | mc26.3-0.6.6 | 开发客户端依赖，发行可选 |
+| JEI / MezzConfig | 32.2.0.2 / 0.7.3 | 两端必装，JEI 游戏内 YZUI 适配 |
+| MezzConfig GUI | mc26.4-0.6.6 | 开发客户端依赖，发行可选 |
 | LuckPerms API | 5.5 | `compileOnly`，运行时可选，缺失时回退原版 OP 等级 |
 | Gson | 随 MC 提供 | 非地图模块 JSON 配置持久化 |
-| SQLite JDBC | 3.54.1.0（内置打包） | YZMAP 配置与数据持久化 |
+| SQLite JDBC | 3.55.0.0（内置打包） | YZMAP 配置与数据持久化 |
 | SLF4J | 随 MC 提供 | 日志底座（经 `DebugLogger` 包装） |
 
-模组版本：`mod_version = 5.15.10-indev`，`maven_group = top.csituka`，`archives_base_name = YouzaiWorldCore`。
+模组版本：`mod_version = 5.18.0-indev`，`maven_group = top.csituka`，`archives_base_name = YouzaiWorldCore`。
 
-**`fabric.mod.json` 依赖声明**：`depends` 包含加载器/Java/Minecraft，以及 `fabric-api`、`placeholder-api`、`modmenu`、`moogs_structures`、`trinkets_updated`、`geckolib`、`jei`、`mezz_config`。JEI 与 MezzConfig 按用户要求为两端必装，最低版本分别为 31.25.0.136 / 0.7.1；MezzConfig GUI 为可选客户端配置入口。所有版本范围从 `gradle.properties` 展开；可选模组见 `suggests`。
+**`fabric.mod.json` 依赖声明**：`depends` 包含加载器/Java/Minecraft，以及 `fabric-api`、`placeholder-api`、`modmenu`、`moogs_structures`、`trinkets_updated`、`geckolib`、`jei`、`mezz_config`。JEI 与 MezzConfig 按用户要求为两端必装，最低版本分别为 32.2.0.2 / 0.7.3；MezzConfig GUI 为可选客户端配置入口。所有版本范围从 `gradle.properties` 展开；可选模组见 `suggests`。
 
 **Maven 仓库**：mavenCentral、mavenLocal、`maven.nucleoid.xyz`（eu.pb4）、`maven.lucko.me`（LuckPerms）、`maven.terraformersmc.com`（ModMenu）、`api.modrinth.com/maven`（Moog's Structure Lib）；JEI/Mezz 使用 `maven.blamejared.com`；插件仓库额外含 `maven.fabricmc.net` 与 SpongePowered。
 
-`me.lucko`（Fabric Permissions API）通过 `exclusiveContent` 专用 Google Maven Central 镜像解析，以绕过当前网络的 Central HTTP 403。版本和坐标保持不变；不再需要临时 init script，VS Code Gradle 导入直接使用仓库配置。
+`me.lucko`（Fabric Permissions API）、`org.xerial` 与 Yumi 通过 `exclusiveContent` 专用 Google Maven Central 镜像解析；Central 仓库及新版 POM 父项亦使用同内容镜像，以绕过当前网络的 Central HTTP 403。版本和坐标保持不变；不再需要临时 init script，VS Code Gradle 导入直接使用仓库配置。
 
 ---
 
@@ -73,13 +73,13 @@
 ```
 YouzaiWorldCore/
 ├── build.gradle / settings.gradle / gradle.properties   # 构建脚本与版本变量（改版本号只改 gradle.properties）
-├── gradlew / gradlew.bat / gradle/wrapper/              # Gradle Wrapper 9.9.3
+├── gradlew / gradlew.bat / gradle/wrapper/              # Gradle Wrapper 9.9.4
 ├── .github/workflows/build.yml                          # CI：JDK 25 + ./gradlew jar，上传 build/libs
 ├── README.md / README.EN.md                             # 面向用户的完整功能文档（含指令树、权限表、数据包表）
 ├── DESIGN.md                                            # 菜单草稿设计 + 固定的 AI 提示词
 ├── 邮件系统规划.md                                       # 邮件系统详细设计文档
 ├── AGENTS.md                                            # 本文件
-├── minecraft_jar/{26.1.1,26.2,26.3}/                    # ⚠️ 反编译参考用的原版 jar（已 gitignore）
+├── minecraft_jar/{26.1.1,26.2,26.3,26.4}/                    # ⚠️ 反编译参考用的原版 jar（已 gitignore）
 ├── json/                                                # 更新检查器远程 JSON 样例（版本/公告）
 ├── Resources/                                           # 设计源文件（.psd）与截图
 ├── run/                                                 # 开发运行目录（已 gitignore），运行期文件落在 run/yzwc/server/ 与 run/<world>/data/yzwc/
@@ -153,14 +153,16 @@ YouzaiWorldCore/
 
 ## 4. 开发规范
 
-### 4.1 Minecraft 26.3 映射（最重要）
+### 4.1 Minecraft 26.4 映射（最重要）
 
-- 26.1 之后 Mojang 采用**新命名规则且官方 jar 已去混淆**，可直接反编译 `minecraft_jar/26.3/26.3.jar` 查证实现。
+- 26.1 之后 Mojang 采用**新命名规则且官方 jar 已去混淆**，可直接反编译 `minecraft_jar/26.4/26.4.jar` 查证实现。
 - **实现新功能前务必先反编译核验签名**，不要凭旧版本（1.20.x / 1.21.x）记忆写代码，API 变动很大。
 - 已知重命名示例（本项目全量遵循）：
   - `ResourceLocation` → **`net.minecraft.resources.Identifier`**（构造用 `Identifier.fromNamespaceAndPath(MOD_ID, path)`），项目中 `ResourceLocation` 出现次数为 **0**。
   - `RenderType` 迁至 `net.minecraft.client.renderer.rendertype` 包（见 accesswidener）。
   - 权限检查相关：`net.minecraft.server.permissions.PermissionCheck`。
+- 26.3 → 26.4：GUI 绘制入口只接收 `GuiGraphicsExtractor`，鼠标与帧参数来自 `mouseX()/mouseY()/partialTicks()/deltaTracker()`。GUI 管线为 `GuiPipeline`；动态纹理由 `DynamicImageTexture` 提供并通过 `registerProvider` 注册；容器格改为 `SlotWidget`。命令解析/补全分为 `ParseBox` 与 `SuggestionBox`，补全源为 `SuggestionContext`；OP 回退常量移入 `CommandPermissions`。方块音效用 `BlockSoundSets` 资源键，唱片机循环注入 `tickWithRecord`。完整迁移与测试范围见 `docs/COMPATIBILITY_26_4.md`。
+- 新版回归优先读取 `./gradlew exportVerificationClasspath` 生成的实际依赖。`tools/verify_minecraft_mixins.py --side server|client --target <可选类名>` 提供独立 Mixin 变换检查，默认堆上限 256 MB，不启动游戏；未安装的精妙背包目标由 Pseudo 跳过。
 - 26.2 → 26.3 迁移要点（已全部完成，新代码请沿用）：
   - 窗口与输入改用 **SDL3**（不再有 `org.lwjgl.glfw`）：`KeyEvent.key()` 是 SDL 扫描码，鼠标左/中/右键为 1/2/3；一律使用 `InputConstants` 常量，不要写数字键码。容器点击协议仍是左 0 / 右 1 / 中 2，换算见 `ContainerMouseButtons`。
   - `RenderPipeline`、`ColorTargetState`、`GpuTexture` 等渲染类迁至 `com.mojang.renderpearl.api.*`；`PoseStack.mulPose(Quaternion)` 改为 `rotate`。
@@ -327,14 +329,14 @@ git push origin main
 
 ### 5.3 反编译原版 jar
 
-原版 jar 位于 `minecraft_jar/26.3/26.3.jar`（另有 `26.2/`、`26.1.1/` 可对比差异）。该目录已 gitignore；**若不存在请直接询问开发者路径**。
+原版 jar 位于 `minecraft_jar/26.4/26.4.jar`（另有 `26.2/`、`26.1.1/` 可对比差异）。该目录已 gitignore；**若不存在请直接询问开发者路径**。
 
 ```bash
 # 列出 jar 内类
-unzip -l minecraft_jar/26.3/26.3.jar | grep -i "ClassName"
+unzip -l minecraft_jar/26.4/26.4.jar | grep -i "ClassName"
 
 # 解出目标类到临时目录后用 javap 查看签名 / 字节码
-unzip -o -q minecraft_jar/26.3/26.3.jar "net/minecraft/<pkg>/<Class>.class" -d .tmp_decompile
+unzip -o -q minecraft_jar/26.4/26.4.jar "net/minecraft/<pkg>/<Class>.class" -d .tmp_decompile
 "/c/Program Files/Java/25/bin/javap" -p .tmp_decompile/net/minecraft/<pkg>/<Class>.class      # 成员签名
 "/c/Program Files/Java/25/bin/javap" -p -c .tmp_decompile/net/minecraft/<pkg>/<Class>.class   # 含字节码，可推断实现
 ```

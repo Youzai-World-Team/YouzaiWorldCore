@@ -37,15 +37,15 @@ public abstract class InventoryHudMixin {
 
     @Inject(
             method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-                    + "Lnet/minecraft/client/DeltaTracker;)V",
+                    + ")V",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/Hud;extractHotbarAndDecorations"
                             + "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-                            + "Lnet/minecraft/client/DeltaTracker;)V",
+                            + ")V",
                     shift = At.Shift.AFTER))
-    private void yzwc$afterExtractHotbarAndDecorations(GuiGraphicsExtractor graphics,
-            DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void yzwc$afterExtractHotbarAndDecorations(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         if (!ClientExternalSettings.isLeftHudEnabled()) {
             return;
         }
@@ -110,11 +110,11 @@ public abstract class InventoryHudMixin {
      */
     @Inject(
             method = "extractEffects(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-                    + "Lnet/minecraft/client/DeltaTracker;)V",
+                    + ")V",
             at = @At("HEAD"),
             cancellable = true)
-    private void yzwc$hideVanillaEffects(GuiGraphicsExtractor graphics,
-            DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void yzwc$hideVanillaEffects(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         if (ClientExternalSettings.isLeftHudEnabled()
                 && YzHudSettings.isEnabled(YzHudComponent.EFFECTS)) {
             ci.cancel();

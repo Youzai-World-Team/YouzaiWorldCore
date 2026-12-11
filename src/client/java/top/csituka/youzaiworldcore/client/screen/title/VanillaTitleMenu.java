@@ -55,7 +55,8 @@ public final class VanillaTitleMenu {
             entries.add(youzaiworldcore$add("title.youzaiworldcore.test_page", this::test));
         downloadButton = youzaiworldcore$add("title.youzaiworldcore.update_download_btn", this::download);
         ignoreButton = youzaiworldcore$add("title.youzaiworldcore.update_ignore_btn", this::ignore);
-        downloadButton.visible = ignoreButton.visible = false;
+        downloadButton.setVisible(false);
+        ignoreButton.setVisible(false);
         entries.add(downloadButton);
         entries.add(ignoreButton);
         DebugLogger.CLIENT.debug("VanillaTitleMenu", "原版标题页补充模组入口，起始 y={}", startY);
@@ -76,7 +77,7 @@ public final class VanillaTitleMenu {
     private static int youzaiworldcore$belowVanillaButtons(TitleScreen screen) {
         int bottom = 0;
         for (GuiEventListener child : screen.children()) {
-            if (child instanceof AbstractWidget widget && widget.visible)
+            if (child instanceof AbstractWidget widget && widget.isVisible())
                 bottom = Math.max(bottom, widget.getY() + widget.getHeight());
         }
         return bottom;
@@ -85,12 +86,12 @@ public final class VanillaTitleMenu {
     /** 每帧同步更新入口的可见性与位置，其余绘制完全交还原版标题页。 */
     public void render(GuiGraphicsExtractor g) {
         UpdateResult update = visibleUpdate();
-        downloadButton.visible = update != null;
-        ignoreButton.visible = update != null && !update.forcedUpdate();
+        downloadButton.setVisible(update != null);
+        ignoreButton.setVisible(update != null && !update.forcedUpdate());
         downloadButton.active = update != null && update.downloadUrl() != null && !update.downloadUrl().isBlank();
         int y = startY;
         for (Button button : entries) {
-            if (!button.visible) continue;
+            if (!button.isVisible()) continue;
             button.setY(y);
             y += STEP;
         }

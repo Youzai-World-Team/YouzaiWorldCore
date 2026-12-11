@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.invisibility;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -76,7 +78,7 @@ public final class InvisibilityManager {
     public static boolean hasPermission(ServerPlayer player) {
         DebugLogger.SERVER.entering("InvisibilityManager", "hasPermission", "player=" + player.getName().getString());
         // OP 检查（4 级）
-        if (Commands.LEVEL_ADMINS.check(player.permissions())) {
+        if (CommandPermissions.LEVEL_ADMINS.check(player.permissions())) {
             DebugLogger.SERVER.branch("InvisibilityManager", "OP 4级权限检查通过", true);
             DebugLogger.SERVER.exiting("InvisibilityManager", "hasPermission", "true (OP)");
             return true;

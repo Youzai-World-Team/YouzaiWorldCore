@@ -20,7 +20,7 @@ import top.csituka.youzaiworldcore.itemborder.ItemBorderRenderer;
  * <p>参照 {@link top.csituka.youzaiworldcore.mixin.client.highlightitem.AbstractContainerScreenMixin}
  * 的注入模式，均使用 26.2 的 Extractor 管线。</p>
  */
-@Mixin(AbstractContainerScreen.class)
+@Mixin(net.minecraft.client.gui.components.inventory.SlotWidget.class)
 public abstract class AbstractContainerScreenMixin {
 
     /**
@@ -32,9 +32,10 @@ public abstract class AbstractContainerScreenMixin {
      * @param y    槽位 Y 坐标
      * @param ci   回调信息
      */
-    @Inject(method = "extractSlot",
+    @Inject(method = "extractWidgetRenderState",
             at = @At("RETURN"))
-    private void afterExtractSlot(GuiGraphicsExtractor gui, Slot slot, int x, int y, CallbackInfo ci) {
-        ItemBorderRenderer.renderBorder(gui, slot);
+    private void afterExtractSlot(GuiGraphicsExtractor gui, CallbackInfo ci) {
+        var self = (net.minecraft.client.gui.components.inventory.SlotWidget) (Object) this;
+        ItemBorderRenderer.renderSlotBorder(gui, self.getX() + 1, self.getY() + 1, self.slot().getItem());
     }
 }

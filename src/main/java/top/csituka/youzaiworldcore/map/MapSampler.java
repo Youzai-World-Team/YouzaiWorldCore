@@ -75,7 +75,7 @@ public final class MapSampler {
         }
 
         public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome(int x, int y, int z) {
-            return chunk.getNoiseBiome(Math.floorDiv(x, 4), Math.floorDiv(y, 4), Math.floorDiv(z, 4));
+            return chunk.getBiome(Math.floorDiv(x, 4), Math.floorDiv(y, 4), Math.floorDiv(z, 4));
         }
 
         @SuppressWarnings("null")

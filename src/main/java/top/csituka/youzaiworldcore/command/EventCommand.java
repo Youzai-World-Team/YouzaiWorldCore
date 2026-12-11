@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.command;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -42,13 +44,13 @@ public class EventCommand {
         /** 使用原有查询节点授权命令和管理页读取。 */
         public static boolean canQuery(CommandSourceStack source) {
                 return LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_EVENT_QUERY,
-                                Commands.LEVEL_ALL);
+                                CommandPermissions.LEVEL_ALL);
         }
 
         /** 使用原有修改节点授权命令和管理页写入。 */
         public static boolean canSet(CommandSourceStack source) {
                 return LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_EVENT_SET,
-                                Commands.LEVEL_ADMINS);
+                                CommandPermissions.LEVEL_ADMINS);
         }
 
         public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {

@@ -14,7 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -122,7 +122,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
             }
         }
         for (var child : children()) {
-            if (!(child instanceof AbstractWidget widget) || !widget.visible) continue;
+            if (!(child instanceof AbstractWidget widget) || !widget.isVisible()) continue;
             Component label = widget instanceof EditBox ? widget.getMessage() : Component.empty();
             Component description = Component.empty();
             if (widget == configExportButton) {
@@ -907,9 +907,12 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         dynamicLightsToggle = new CheckboxButton(contentLeft, y, contentWidth, lightHeight, lightMessage,
                 DynamicLightsConfig.isEnabled(), () -> DynamicLightsConfig.setEnabled(!DynamicLightsConfig.isEnabled())) {
             @Override
-            protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+            protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
                 setChecked(DynamicLightsConfig.isEnabled());
-                super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+                super.extractWidgetRenderState(g);
             }
         };
         dynamicLightsToggle.setBarePage(true).setWrapMessage(true);
@@ -1047,7 +1050,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         int textX = contentLeft + ABOUT_ICON_SIZE + 10;
         int wrapWidth = Math.max(1, contentWidth - ABOUT_ICON_SIZE - 10);
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MOD_ICON_TEXTURE,
+        guiGraphics.blit(GuiPipeline.TEXTURED, MOD_ICON_TEXTURE,
                 iconX, iconY, 0, 0,
                 ABOUT_ICON_SIZE, ABOUT_ICON_SIZE,
                 ABOUT_ICON_SIZE, ABOUT_ICON_SIZE);
@@ -1171,7 +1174,10 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     // ========== 渲染 ==========
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
 
         if (!embedded) {
             int cx = this.width / 2;
@@ -1187,14 +1193,14 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
             drawCenteredWrappedText(guiGraphics, desc2, headerDesc2Y, headerWidth, descColor, false);
 
             // 固定位置组件必须在滚动裁剪外渲染。
-            if (closeButton != null) closeButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+            if (closeButton != null) closeButton.extractRenderState(guiGraphics);
             if (compactLayout) {
                 if (sectionDropdown != null) {
-                    sectionDropdown.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+                    sectionDropdown.extractRenderState(guiGraphics);
                 }
             } else {
                 for (TitleScreenTextButton button : sectionButtons) {
-                    button.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+                    button.extractRenderState(guiGraphics);
                 }
             }
         }
@@ -1260,7 +1266,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     contentLeft, contentTop, contentWidth, YzuiTheme.pageText(), false);
         }
 
-        super.extractRenderState(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick);
+        super.extractRenderState(guiGraphics);
         guiGraphics.disableScissor();
 
         if (debugModeDropdown != null) {
@@ -1337,7 +1343,10 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         // 背景由共用屏幕入口在内容变换之前绘制，避免重复模糊与叠加遮罩。
     }
 

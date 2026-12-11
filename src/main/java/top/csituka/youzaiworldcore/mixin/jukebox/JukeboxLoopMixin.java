@@ -29,7 +29,7 @@ public class JukeboxLoopMixin {
     private static final double PLAYER_RADIUS = 32.0;
     private static final double PLAYER_RADIUS_SQ = PLAYER_RADIUS * PLAYER_RADIUS;
 
-    @Inject(method = "tick", at = @At("TAIL"))
+    @Inject(method = "tickWithRecord", at = @At("TAIL"))
     private static void onTickEnd(Level level, BlockPos pos, BlockState state,
             JukeboxBlockEntity jukebox, CallbackInfo ci) {
         if (level.isClientSide()) {

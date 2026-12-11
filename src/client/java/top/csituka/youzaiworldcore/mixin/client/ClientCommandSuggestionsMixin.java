@@ -17,7 +17,11 @@ import top.csituka.youzaiworldcore.command.DynamicLightsClientCommand;
 public abstract class ClientCommandSuggestionsMixin {
     @Inject(method = "addCommands", at = @At("RETURN"), remap = false)
     private static void youzaiworldcore$restoreChatStyleSuggestions(
-            CommandDispatcher<FabricClientCommandSource> dispatcher, FabricClientCommandSource source, CallbackInfo ci) {
+            net.minecraft.client.multiplayer.ClientPacketListener listener, CallbackInfo ci) {
+        @SuppressWarnings("unchecked")
+        CommandDispatcher<FabricClientCommandSource> dispatcher = (CommandDispatcher<FabricClientCommandSource>)
+                (CommandDispatcher<?>) ((net.fabricmc.fabric.mixin.command.CommandBoxAccessor) listener.commandSuggestions())
+                        .fabric_getDispatcher();
         ChatStyleClientCommand.addCompletionNodes(dispatcher);
         DynamicLightsClientCommand.addCompletionNodes(dispatcher);
         NetMusicClientCommand.addCompletionNodes(dispatcher);

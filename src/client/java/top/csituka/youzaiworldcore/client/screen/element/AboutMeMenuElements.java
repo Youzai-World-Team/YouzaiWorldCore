@@ -91,9 +91,9 @@ public class AboutMeMenuElements implements MenuElementGroup {
         int modelWidth = Math.min(144, w / 3);
         guiGraphics.enableScissor(x + 8, top + 8, x + modelWidth - 8, top + 186);
         try {
-            InventoryScreen.extractEntityInInventoryFollowsMouse(guiGraphics,
+            net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(guiGraphics,
                     x + 10, top + 10, x + modelWidth - 10, top + 182,
-                    52, 0.0625f, mouseX, mouseY, player);
+                    52, 0.0625f, player);
         } finally {
             guiGraphics.disableScissor();
         }

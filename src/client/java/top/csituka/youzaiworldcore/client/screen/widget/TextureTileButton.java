@@ -21,7 +21,10 @@ public class TextureTileButton extends TransparentButton {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (!visible)
             return;
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
@@ -30,7 +33,7 @@ public class TextureTileButton extends TransparentButton {
         float opacity = externalAlpha() * getAlpha() * (active ? 1f : 0.45f);
         int radius = Math.min(12, h / 4);
         @SuppressWarnings("null")
-        var image = Minecraft.getInstance().getTextureManager().getTexture(texture).getTexture();
+        var image = Minecraft.getInstance().getTextureManager().getTexture(texture).textureView().texture();
         RoundedRect.texture(g, texture, x, y, w, h, radius, image.getWidth(0), image.getHeight(0),
                 YzuiTheme.alpha(0xFFFFFFFF, opacity));
         if (active && (hover > 0f || isFocused())) {

@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -402,7 +402,7 @@ public final class HotbarRenderer {
         int indicatorX = panelX + PANEL_WIDTH + ATTACK_INDICATOR_GAP;
         int indicatorY = panelY + (PANEL_HEIGHT - ATTACK_INDICATOR_SIZE) / 2;
 
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 ATTACK_INDICATOR_BG,
                 indicatorX, indicatorY,
                 ATTACK_INDICATOR_SIZE, ATTACK_INDICATOR_SIZE);
@@ -410,7 +410,7 @@ public final class HotbarRenderer {
         // 进度（根据冷却比例裁切宽度）
         int progressWidth = (int) (attackStrength * (float) ATTACK_INDICATOR_SIZE);
         if (progressWidth > 0) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+            graphics.blitSprite(GuiPipeline.TEXTURED,
                     ATTACK_INDICATOR_PROGRESS,
                     ATTACK_INDICATOR_SIZE, ATTACK_INDICATOR_SIZE,
                     0, 0,

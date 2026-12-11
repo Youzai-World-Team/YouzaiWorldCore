@@ -14,9 +14,12 @@ public class ToggleButton extends TransparentButton {
     public boolean isToggled() { return toggled; }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         setMessage(Component.literal(toggled ? "✓" : "−"));
         setStyle(toggled ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL);
-        super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+        super.extractWidgetRenderState(g);
     }
 }

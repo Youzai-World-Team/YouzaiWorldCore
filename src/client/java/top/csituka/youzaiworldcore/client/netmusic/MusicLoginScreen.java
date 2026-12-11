@@ -128,7 +128,10 @@ final class MusicLoginScreen extends Screen implements YzuiMenuScreen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         int size = qrSize();
         int left = (width - size) / 2;
         int top = panelTop() + 32;
@@ -153,7 +156,7 @@ final class MusicLoginScreen extends Screen implements YzuiMenuScreen {
         YzuiTheme.wrapped(graphics, font, Component.literal(hint), panelLeft() + 16, top + size + 10,
                 panelWidth() - 32, 2, finished ? YzuiTheme.warning() : YzuiTheme.textMuted());
         retry.active = finished && !working;
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     private int qrSize() {

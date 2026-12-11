@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.mixin.craftsound;
 
+import top.csituka.youzaiworldcore.util.VanillaSoundEvents;
+
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -56,7 +58,7 @@ public abstract class ResultSlotOnTakeMixin {
                 || item == Items.NETHERITE_HOE
                 || item == Items.NETHERITE_HELMET || item == Items.NETHERITE_CHESTPLATE
                 || item == Items.NETHERITE_LEGGINGS || item == Items.NETHERITE_BOOTS) {
-            return SoundEvents.ANCIENT_DEBRIS_BREAK;
+            return VanillaSoundEvents.ANCIENT_DEBRIS_BREAK;
         }
 
         if (item == Items.DIAMOND || item == Items.DIAMOND_BLOCK

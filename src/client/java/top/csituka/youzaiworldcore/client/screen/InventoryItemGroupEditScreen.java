@@ -116,7 +116,10 @@ public final class InventoryItemGroupEditScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float tick = graphics.partialTicks();
         YzuiTheme.label(graphics, font, title, left, 14, panelWidth, YzuiTheme.text(), false);
         for (int i = 0; i < FIELDS.size(); i++) {
             YzuiTheme.label(graphics, font, text(FIELDS.get(i)), left, 38 + i * 31,
@@ -124,7 +127,7 @@ public final class InventoryItemGroupEditScreen extends Screen {
         }
         YzuiTheme.label(graphics, font, text(invalidField == null ? "items_hint" : "invalid." + invalidField),
                 left, height - 45, panelWidth, invalidField == null ? YzuiTheme.textMuted() : YzuiTheme.error(), false);
-        super.extractRenderState(graphics, mouseX, mouseY, tick);
+        super.extractRenderState(graphics);
         tabPicker.renderPopup(graphics, mouseX, mouseY, tick);
     }
 
@@ -151,7 +154,10 @@ public final class InventoryItemGroupEditScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float tick = graphics.partialTicks();
         // 背景由统一屏幕入口绘制。
     }
 

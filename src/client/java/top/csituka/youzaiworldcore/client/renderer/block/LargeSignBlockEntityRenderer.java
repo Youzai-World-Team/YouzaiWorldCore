@@ -100,13 +100,13 @@ public class LargeSignBlockEntityRenderer
         int darkColor = darkColor(color, entity.isGlowing());
         state.glowing = entity.isGlowing();
         if (state.glowing) {
-            int bright = color.getTextColor();
+            int bright = (net.minecraft.client.renderer.blockentity.AbstractSignRenderer.BRIGHT_TEXT_COLORS.pick(color) & 0xFFFFFF);
             boolean customFont = ClientExternalSettings.isCustomFontEnabled();
             boolean outline = !customFont
-                    && (bright != DyeColor.BLACK.getTextColor() || isOutlineVisible(entity, cameraPos));
+                    && (bright != (net.minecraft.client.renderer.blockentity.AbstractSignRenderer.BRIGHT_TEXT_COLORS.pick(DyeColor.BLACK) & 0xFFFFFF) || isOutlineVisible(entity, cameraPos));
             // MCsans 的 12 像素位图字形不兼容原版八方向描边，会出现字形重叠。
             // 黑色发光字失去浅色描边后改用原版描边色作为正文，避免完全看不清。
-            state.textColor = customFont && bright == DyeColor.BLACK.getTextColor()
+            state.textColor = customFont && bright == (net.minecraft.client.renderer.blockentity.AbstractSignRenderer.BRIGHT_TEXT_COLORS.pick(DyeColor.BLACK) & 0xFFFFFF)
                     ? GLOWING_BLACK_TEXT_COLOR
                     : bright;
             state.outlineColor = outline ? darkColor : 0;
@@ -267,8 +267,8 @@ public class LargeSignBlockEntityRenderer
      * @return ARGB 颜色
      */
     private static int darkColor(DyeColor color, boolean glowing) {
-        int textColor = color.getTextColor();
-        if (textColor == DyeColor.BLACK.getTextColor() && glowing) {
+        int textColor = (net.minecraft.client.renderer.blockentity.AbstractSignRenderer.BRIGHT_TEXT_COLORS.pick(color) & 0xFFFFFF);
+        if (textColor == (net.minecraft.client.renderer.blockentity.AbstractSignRenderer.BRIGHT_TEXT_COLORS.pick(DyeColor.BLACK) & 0xFFFFFF) && glowing) {
             return GLOWING_BLACK_TEXT_COLOR;
         }
         return ARGB.scaleRGB(textColor, 0.4f);

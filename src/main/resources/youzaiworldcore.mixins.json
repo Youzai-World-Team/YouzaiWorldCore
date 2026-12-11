@@ -11,7 +11,8 @@
     "ChestBlockEntityCopperTitleMixin",
     "ShulkerBoxBlockEntityNameMixin",
     "sign.SignBlockEntityMixin",
-    "sign.InkSacItemMixin"
+    "sign.InkSacItemMixin",
+    "BoneMealSugarCaneDispenserMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -124,7 +124,7 @@ public final class ChatHudController {
         if (search.isVisible() && search.isMouseOver(event.x(), event.y())) {
             suggestions.hide(); screen.setFocused(search); return search.mouseClicked(event, false);
         }
-        for (var widget : widgets()) if (widget != search && widget.visible && widget.isMouseOver(event.x(), event.y())) {
+        for (var widget : widgets()) if (widget != search && widget.isVisible() && widget.isMouseOver(event.x(), event.y())) {
             if (widget.mouseClicked(event, false)) return true;
         }
         if (inputFocused() && suggestions.mouseClicked(event)) return true;
@@ -151,7 +151,7 @@ public final class ChatHudController {
                 && event.y() >= l.y() + l.height() - 12 && event.y() < l.y() + l.height()) resizing = true;
         else if (event.x() >= l.x() && event.x() < l.x() + l.width() && event.y() >= l.y()
                 && event.y() < l.y() + (l.compact() ? 3 : 24)
-                && widgets().stream().noneMatch(widget -> widget.visible && widget.isMouseOver(event.x(), event.y()))) moving = true;
+                && widgets().stream().noneMatch(widget -> widget.isVisible() && widget.isMouseOver(event.x(), event.y()))) moving = true;
         if (moving || resizing) { start = l; startX = event.x(); startY = event.y(); suggestions.hide(); screen.setDragging(true); return true; }
         return false;
     }

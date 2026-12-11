@@ -667,7 +667,7 @@ public final class DimensionPoolManager {
         var problems = new ProblemReporter.Collector(player.problemPath());
         var output = TagValueOutput.createWithContext(problems, player.registryAccess());
         player.saveWithoutId(output);
-        if (!problems.isEmpty()) {
+        if (problems.hasAnyProblems()) {
             throw new IOException(problems.getReport());
         }
         Path file = ModPaths.vanillaPlayerData(getServer(player), player.getUUID());

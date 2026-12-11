@@ -89,7 +89,7 @@ public final class DamageNumberRenderer {
         NUMBERS.removeIf(number -> now - number.createdAtMillis() >= LIFETIME_MILLIS);
     }
 
-    private static void render(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context) {
+    private static void render(net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext context) {
         if (NUMBERS.isEmpty()) {
             return;
         }
@@ -104,7 +104,7 @@ public final class DamageNumberRenderer {
         PoseStack poseStack = context.poseStack();
         OrderedSubmitNodeCollector collector = context.submitNodeCollector().order(0);
         for (DamageNumber number : NUMBERS) {
-            float progress = Mth.clamp(
+            float progress = Math.clamp(
                     (float) (now - number.createdAtMillis()) / LIFETIME_MILLIS, 0.0F, 1.0F);
             double renderX = number.x() + number.horizontalDrift() * progress;
             double renderY = number.y() + 0.85D * easeOutQuadratic(progress);
@@ -169,7 +169,7 @@ public final class DamageNumberRenderer {
     }
 
     private static int colorWithAlpha(int rgb, float alpha) {
-        int alphaByte = Mth.clamp(Math.round(alpha * 255.0F), 0, 255);
+        int alphaByte = Math.clamp(Math.round(alpha * 255.0F), 0, 255);
         return alphaByte << 24 | rgb;
     }
 

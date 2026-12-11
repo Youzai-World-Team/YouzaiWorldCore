@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.map.MapClient;
 import top.csituka.youzaiworldcore.client.map.MapTexts;
@@ -153,8 +153,10 @@ final class MapPlayersPanel extends MapOverlayPanel {
                                 }) {
                             @SuppressWarnings("null")
                             @Override
-                            protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my,
-                                    float delta) {
+                            protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
                                 var style = value == tab ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL;
                                 YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(),
                                         isMouseOver(mx, my) ? 1 : 0, isFocused(), true, 1, style);
@@ -362,9 +364,9 @@ final class MapPlayersPanel extends MapOverlayPanel {
             };
             add.setMessage(MapTexts.text(key));
             add.setTooltip(Tooltip.create(MapTexts.text(key)));
-            add.visible = tab != Tab.INCOMING;
-            add.active = editable() && add.visible;
-            search.setWidth(panelWidth - 24 - (add.visible ? 80 : 0));
+            add.setVisible(tab != Tab.INCOMING);
+            add.active = editable() && add.isVisible();
+            search.setWidth(panelWidth - 24 - (add.isVisible() ? 80 : 0));
         }
         var entries = new ArrayList<UUID>();
         if (picker != null) {
@@ -415,7 +417,10 @@ final class MapPlayersPanel extends MapOverlayPanel {
                 locate(id, false);
         }) {
             @Override
-            protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
                 YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), isMouseOver(mx, my) ? 1 : 0, isFocused(),
                         active, 1, YzuiTheme.ButtonStyle.TEXT);
                 var connection = Minecraft.getInstance().getConnection();
@@ -425,8 +430,8 @@ final class MapPlayersPanel extends MapOverlayPanel {
                 RoundedRect.fillRound(g, x, cy, 18, 18, 4, YzuiTheme.secondaryContainer());
                 if (info != null) {
                     var texture = info.getSkin().body().texturePath();
-                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 1, cy + 1, 8, 8, 16, 16, 8, 8, 64, 64);
-                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 1, cy + 1, 40, 8, 16, 16, 8, 8, 64, 64);
+                    g.blit(GuiPipeline.TEXTURED, texture, x + 1, cy + 1, 8, 8, 16, 16, 8, 8, 64, 64);
+                    g.blit(GuiPipeline.TEXTURED, texture, x + 1, cy + 1, 40, 8, 16, 16, 8, 8, 64, 64);
                 } else
                     YzuiTheme.label(g, font, Component.literal("?"), x, cy + 5, 18, YzuiTheme.textMuted(), true);
                 String statusKey = info == null ? "players_offline" : "players_online";
@@ -540,7 +545,7 @@ final class MapPlayersPanel extends MapOverlayPanel {
         }
         var add = rowWidgets.get("add");
         if (add != null)
-            add.active = editable() && add.visible;
+            add.active = editable() && add.isVisible();
     }
 
     private void showNotice(String key, boolean failure) {

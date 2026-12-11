@@ -112,9 +112,7 @@
     "InventoryScreenSwitchMixin",
     "YzuContainerScreenSwitchMixin",
     "WorkstationScreenYzuiMixin",
-    "CrafterScreenYzuiMixin",
     "EnchantmentScreenYzuiMixin",
-    "StonecutterScreenYzuiMixin",
     "CartographyTableScreenYzuiMixin",
     "BeaconScreenButtonYzuiMixin",
     "RecipeBookBackgroundMixin",
@@ -136,7 +134,10 @@
     "DeathScreenMixin",
     "PlayerInfoSkinMixin",
     "sign.AbstractSignRendererMixin",
-    "sign.SignRenderStateMixin"
+    "sign.SignRenderStateMixin",
+    "laowumeme.LaowuCatRendererRegistrationMixin",
+    "WorkstationSpriteYzuiMixin",
+    "ContainerHoveredSlotAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -16,6 +16,8 @@ sys.dont_write_bytecode = True
 from verify_java_types import classpath_from_ide, with_runtime_mods
 from verify_logging import java_bin
 
+from verify_java_types import minecraft_jar as current_minecraft_jar
+
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / 'src/client/java/top/csituka/youzaiworldcore'
 
@@ -35,7 +37,7 @@ def main():
         ide = classpath_from_ide()
         framework = [p for p in ide if '/mixinextras-' in p]
         libs = [*framework, *with_runtime_mods(ide, ROOT / 'run/mods', directory)]
-        libs = [ROOT / 'minecraft_jar/26.3/26.3.jar', *libs,
+        libs = [current_minecraft_jar(), *libs,
                 ROOT / 'build/classes/java/client', ROOT / 'build/classes/java/main']
         if args.without_config_gui:
             libs = [p for p in libs if 'mezz_config_gui' not in str(p)]

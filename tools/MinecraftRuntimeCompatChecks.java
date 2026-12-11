@@ -29,7 +29,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.util.CheckClassAdapter;
 
-/** 使用实际 26.3、Fabric、Trinkets 和 GeckoLib 类执行隔离回归，不启动游戏。 */
+/** 使用实际 26.4、Fabric、Trinkets 和 GeckoLib 类执行隔离回归，不启动游戏。 */
 public final class MinecraftRuntimeCompatChecks {
     private static int checks;
 
@@ -48,11 +48,13 @@ public final class MinecraftRuntimeCompatChecks {
                     .test(Version.parse(versions.get(entry.getKey()).getAsString())), "依赖版本不满足声明：" + entry.getKey());
         }
         var minecraft = VersionPredicate.parse(depends.get("minecraft").getAsString());
-        check(!minecraft.test(Version.parse("26.2")), "拒绝旧版 Minecraft");
-        check(!minecraft.test(Version.parse("26.4")), "未经核验的新版 Minecraft 不应自动放行");
+        check(minecraft.test(Version.parse("26.4")), "允许已经适配的正式版 Minecraft");
+        check(!minecraft.test(Version.parse("26.3")), "拒绝旧版 Minecraft");
+        check(!minecraft.test(Version.parse("26.4-rc-2")), "正式版不放行 RC");
+        check(!minecraft.test(Version.parse("26.5")), "未经核验的新版 Minecraft 不应自动放行");
         var trinkets = VersionPredicate.parse(depends.get("trinkets_updated").getAsString());
-        check(trinkets.test(Version.parse("4.2.2+26.3")), "允许同系列的 Trinkets 修订版");
-        check(!trinkets.test(Version.parse("4.3.0")), "不自动放行下一系列的 Trinkets");
+        check(trinkets.test(Version.parse("4.3.2+26.4")), "允许同系列的 Trinkets 修订版");
+        check(!trinkets.test(Version.parse("4.4.0")), "不自动放行下一系列的 Trinkets");
     }
 
     /** 使用实际 SQLite 原生驱动验证地图所需的 WAL、事务及二进制地形保存。 */
@@ -253,7 +255,7 @@ public final class MinecraftRuntimeCompatChecks {
         trinketEffects();
         startupLibrary();
         startupTransformer();
-        System.out.println("Minecraft 26.3 实际依赖回归通过：" + checks + " 项");
+        System.out.println("Minecraft 26.4 实际依赖回归通过：" + checks + " 项");
     }
 }
 

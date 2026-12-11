@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.backup;
 
+import top.csituka.youzaiworldcore.luckperms.CommandPermissions;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -31,8 +33,8 @@ public final class BackupCommand {
                 .then(Commands.literal("backup")
                         .requires(source -> source.isPlayer()
                                 ? LuckPermsHelper.checkPermission(source, LuckPermsHelper.PERMISSION_BACKUP_ADMIN,
-                                        Commands.LEVEL_ADMINS)
-                                : Commands.LEVEL_ADMINS.check(source.permissions()))
+                                        CommandPermissions.LEVEL_ADMINS)
+                                : CommandPermissions.LEVEL_ADMINS.check(source.permissions()))
                         .then(list)
                         .then(restore)));
     }

@@ -254,7 +254,7 @@ public final class YzuiOptionsScreen extends Screen
                         .toList()
                 : SettingsWidgets.flatten(source);
         for (AbstractWidget widget : widgets) {
-            if (!widget.visible)
+            if (!widget.isVisible())
                 continue;
             // 语言页只复用原版完成/返回回调，字体入口与提示不再混入语言列表。
             if (source instanceof LanguageSelectScreen) {
@@ -504,7 +504,7 @@ public final class YzuiOptionsScreen extends Screen
         frame = new SettingsFrame(this, List.of(), List.of(action(Component.translatable("gui.done"), this::onClose)),
                 this::addRenderableWidget, "", 0, false);
         removeWidget(frame.content);
-        frame.content.visible = false;
+        frame.content.setVisible(false);
         CoreSettingsSection[] sections = CoreSettingsSection.values();
         int tabWidth = (frame.bodyWidth - (sections.length - 1) * 6) / sections.length;
         for (int index = 0; index < sections.length; index++) {
@@ -555,9 +555,12 @@ public final class YzuiOptionsScreen extends Screen
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         frame.render(g);
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
         frame.content.renderPopups(g, mouseX, mouseY, partialTick);
     }
 
@@ -761,7 +764,7 @@ public final class YzuiOptionsScreen extends Screen
     public void onClose() {
         // ConfirmScreen 的 onClose 会直接离开游戏界面，取消必须走其 Escape 回调及延时校验。
         if (source instanceof ConfirmScreen)
-            source.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
+            source.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false));
         else if (!shouldCloseOnEsc())
             return;
         else if (source != null) {

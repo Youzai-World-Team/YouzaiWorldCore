@@ -125,7 +125,7 @@ final class MapPanelAnimation {
             // 只改变透明度，控件与文字、头像共用上下文，命中位置和布局保持一致。
             var previous = GuiAnimationController.pushContent(new YzuiMotion.Frame(opacity, 1f, 0f));
             try {
-                renderer.extractRenderState(graphics, mouseX, mouseY, delta);
+                renderer.extractRenderState(graphics);
             } finally {
                 GuiAnimationController.restoreContent(previous);
             }

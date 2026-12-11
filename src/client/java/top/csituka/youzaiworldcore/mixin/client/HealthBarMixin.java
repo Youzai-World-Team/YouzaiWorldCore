@@ -196,9 +196,9 @@ public abstract class HealthBarMixin {
     // 物品名称（extractSelectedItemName）在此之后才执行，自然覆盖在条之上。
 
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-            + "Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"))
-    private void yzwc$onRenderBars(GuiGraphicsExtractor graphics,
-            DeltaTracker deltaTracker, CallbackInfo ci) {
+            + ")V", at = @At("HEAD"))
+    private void yzwc$onRenderBars(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         if (!yzwc$shouldApplyYzui()) {
             return;
         }

@@ -8,7 +8,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
@@ -101,8 +101,10 @@ public class TransparentButton extends AbstractWidget {
 
     @SuppressWarnings("null")
     @Override
-    protected void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
-            float partialTick) {
+    protected void extractWidgetRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
         if (!visible)
             return;
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
@@ -135,7 +137,7 @@ public class TransparentButton extends AbstractWidget {
             boolean iconOnly = w < 76;
             int iconX = iconOnly ? x + (w - size) / 2 : x + 8;
             int iconY = y + (h - size) / 2;
-            g.blit(RenderPipelines.GUI_TEXTURED, icon, iconX, iconY, 0, 0,
+            g.blit(GuiPipeline.TEXTURED, icon, iconX, iconY, 0, 0,
                     size, size, size, size, YzuiTheme.alpha(0xFFFFFFFF, opacity));
             if (iconOnly)
                 return;
@@ -154,7 +156,7 @@ public class TransparentButton extends AbstractWidget {
     }
 
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+        extractWidgetRenderState(g);
     }
 
     @Override

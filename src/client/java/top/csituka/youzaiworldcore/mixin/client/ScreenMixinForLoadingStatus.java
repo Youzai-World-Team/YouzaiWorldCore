@@ -57,8 +57,10 @@ public class ScreenMixinForLoadingStatus {
     @SuppressWarnings("null")
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$drawLoadingStatus(GuiGraphicsExtractor graphics,
-            int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (!((Object) this instanceof GenericMessageScreen)
                 || !youzaiworldcore$isLoadingMessage()) {
             return;

@@ -218,28 +218,28 @@ public final class AdminEventMenuElements implements MenuElementGroup {
             for (Parameter parameter : PARAMETERS) {
                 int index = parameter.ordinal() * 2;
                 var input = (EditBox) buttons.get(index);
-                input.visible = ready;
+                input.setVisible(ready);
                 input.active = ready && !waiting;
                 input.setEditable(input.active);
                 if (ready && !input.getValue().equals(draft(parameter))) {
                     input.setValue(draft(parameter));
                 }
                 var save = buttons.get(index + 1);
-                save.visible = ready;
+                save.setVisible(ready);
                 save.active = ready && !waiting && !draft(parameter).equals(confirmedValues.get(parameter));
             }
             var refresh = buttons.getLast();
-            refresh.visible = !ready && canRequest();
-            refresh.active = refresh.visible && !waiting;
+            refresh.setVisible(!ready && canRequest());
+            refresh.active = refresh.isVisible() && !waiting;
             return;
         }
 
         for (int slot = 0; slot < slots; slot++) {
             var checkbox = (CheckboxButton) buttons.get(slot);
             int index = page * slots + slot;
-            checkbox.visible = ready && index < EVENTS.length;
-            checkbox.active = checkbox.visible && !waiting;
-            if (checkbox.visible) {
+            checkbox.setVisible(ready && index < EVENTS.length);
+            checkbox.active = checkbox.isVisible() && !waiting;
+            if (checkbox.isVisible()) {
                 ManagedEvent event = EVENTS[index];
                 Component label = EVENT_LABELS[index];
                 if (!label.equals(checkbox.getMessage())) {
@@ -251,15 +251,16 @@ public final class AdminEventMenuElements implements MenuElementGroup {
         }
         var previous = buttons.get(slots);
         var next = buttons.get(slots + 1);
-        previous.visible = next.visible = ready && pages > 1;
-        previous.active = previous.visible && page > 0;
-        next.active = next.visible && page + 1 < pages;
+        previous.setVisible(ready && pages > 1);
+        next.setVisible(ready && pages > 1);
+        previous.active = previous.isVisible() && page > 0;
+        next.active = next.isVisible() && page + 1 < pages;
         var settings = buttons.get(slots + 2);
-        settings.visible = ready;
+        settings.setVisible(ready);
         settings.active = ready && !waiting;
         var refresh = buttons.getLast();
-        refresh.visible = canRequest();
-        refresh.active = refresh.visible && !waiting;
+        refresh.setVisible(canRequest());
+        refresh.active = refresh.isVisible() && !waiting;
     }
 
     @Override

@@ -152,8 +152,10 @@ public final class YzHudSettingsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics,
-            int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         drawHudPreview(graphics);
         drawComponentOutlines(graphics);
 
@@ -168,7 +170,7 @@ public final class YzHudSettingsScreen extends Screen {
                     Math.max(0, height - BUTTON_HEIGHT * 3 - 30), lockedHintColor(), false);
         }
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     private void drawHudPreview(GuiGraphicsExtractor graphics) {

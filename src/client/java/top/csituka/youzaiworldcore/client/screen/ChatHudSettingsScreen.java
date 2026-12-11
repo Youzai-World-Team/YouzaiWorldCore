@@ -45,13 +45,16 @@ public final class ChatHudSettingsScreen extends Screen {
         var field = new EditBox(font, x, y + 12, w, 20, text(key)); field.setMaxLength(2000); field.setValue(value);
         row(field); return field;
     }
-    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
         g.text(font, getTitle(), (width - font.width(getTitle())) / 2, 12, top.csituka.youzaiworldcore.client.render.YzuiTheme.text(), false);
         g.enableScissor(0, 30, width, Math.max(31, height - 38));
         labels(g, keywords, "keywords"); labels(g, players, "blocked_players"); labels(g, phrases, "blocked_phrases");
-        content.keySet().forEach(widget -> widget.extractRenderState(g, mx, my, delta));
+        content.keySet().forEach(widget -> widget.extractRenderState(g));
         g.disableScissor();
-        footer.forEach(widget -> widget.extractRenderState(g, mx, my, delta));
+        footer.forEach(widget -> widget.extractRenderState(g));
     }
     private void labels(net.minecraft.client.gui.GuiGraphicsExtractor g, EditBox field, String key) {
         g.text(font, text(key), field.getX(), field.getY() - 12, top.csituka.youzaiworldcore.client.render.YzuiTheme.textMuted(), false);
