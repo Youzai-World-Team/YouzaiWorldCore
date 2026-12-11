@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/story/shiny_gear",
+  "route": "youzaiworldcore:vanilla",
+  "title": "升级钻石装备",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.shiny_gear.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:diamond_chestplate"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/shiny_gear",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/mine_diamond"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:diamond_chestplate",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%92%BB%E7%9F%B3%E8%83%B8%E7%94%B2"
+    }
+  ],
+  "order": 95
+}

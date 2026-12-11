@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:twilightforest/root",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.root"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.root.desc"
+      },
+      {
+        "text": "\n\n准备防具、食物、照明和返程记录。按照暮色森林的入口规则布置水池与周围环境，使用对应激活物品进入；服务器可以调整入口规则。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:twilight_portal_miniature_structure"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:root",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/obtain_armor"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120307
+}

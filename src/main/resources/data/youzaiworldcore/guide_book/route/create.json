@@ -1,0 +1,7 @@
+{
+  "title": "机械动力：工厂、物流与列车",
+  "order": 100,
+  "required_mods": [
+    "create"
+  ]
+}

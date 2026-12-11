@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/end/kill_dragon",
+  "route": "youzaiworldcore:vanilla",
+  "title": "挑战末影龙",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.end.kill_dragon.description"
+      },
+      {
+        "text": "\n\n先处理末影水晶，再选择合适时机攻击末影龙。注意爆炸、龙息和落差，保留安全移动路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:dragon_head"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:end/kill_dragon",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/end/root"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [
+    {
+      "type": "levels",
+      "amount": 1
+    }
+  ],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%BE%99%E9%A6%96"
+    }
+  ],
+  "order": 43
+}

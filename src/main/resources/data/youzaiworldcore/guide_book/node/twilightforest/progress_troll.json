@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_troll",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progress_troll"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progress_troll.desc",
+        "with": [
+          {
+            "translate": "item.twilightforest.lamp_of_cinders"
+          }
+        ]
+      },
+      {
+        "text": "\n\n结合地图与区域前置寻找目标，准备食物、防具和照明，记录入口及返程路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:lamp_of_cinders"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_troll",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/giants"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120301
+}

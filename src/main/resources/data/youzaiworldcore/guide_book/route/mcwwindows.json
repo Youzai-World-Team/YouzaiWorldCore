@@ -1,0 +1,7 @@
+{
+  "title": "Macaw：窗户与采光",
+  "order": 70,
+  "required_mods": [
+    "mcwwindows"
+  ]
+}

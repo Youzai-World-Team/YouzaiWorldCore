@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/contraption_actors",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.contraption_actors"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.contraption_actors.desc"
+      },
+      {
+        "text": "\n\n在移动结构上安装采掘、耕作或其他工作部件。先小规模测试，再准备存储和卸货接口。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:mechanical_harvester"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:contraption_actors",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/super_glue"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:mechanical_harvester",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100215
+}

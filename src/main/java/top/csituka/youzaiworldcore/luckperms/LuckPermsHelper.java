@@ -56,6 +56,7 @@ import java.util.stream.Collectors;
  */
 @SuppressWarnings("null")
 public final class LuckPermsHelper {
+    public static final String PERMISSION_GUIDE_BOOK_ADMIN = "youzaiworldcore.command.guide_book.admin";
     private static final DebugLogger.ModuleLogger MOD_LOG = DebugLogger.SERVER.module("LuckPermsHelper");
 
     // ===== 权限节点常量 =====

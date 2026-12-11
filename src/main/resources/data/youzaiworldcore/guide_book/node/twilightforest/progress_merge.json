@@ -1,0 +1,61 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_merge",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progress_merge"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progress_merge.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.hydra"
+          },
+          {
+            "translate": "entity.twilightforest.ur_ghast"
+          },
+          {
+            "translate": "entity.twilightforest.snow_queen"
+          }
+        ]
+      },
+      {
+        "text": "\n\n沼泽、黑暗森林与雪地区域在此汇合。完成三条区域路线后，再推进高地、洞穴和云上建筑。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:uberous_soil"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_merge",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_hydra"
+    ],
+    [
+      "youzaiworldcore:twilightforest/progress_ur_ghast"
+    ],
+    [
+      "youzaiworldcore:twilightforest/progress_glacier"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120299
+}

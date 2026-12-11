@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/deployer",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.deployer"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.deployer.desc"
+      },
+      {
+        "text": "\n\n把使用物品放入机械手，按思索演示调整朝向和作用距离。机械手可以参与加工，也能模拟多种交互。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:deployer"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:deployer",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/brass"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:deployer",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100221
+}

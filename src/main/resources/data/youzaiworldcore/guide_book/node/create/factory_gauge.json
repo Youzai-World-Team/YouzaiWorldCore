@@ -1,0 +1,54 @@
+{
+  "id": "youzaiworldcore:create/factory_gauge",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.factory_gauge"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.factory_gauge.desc"
+      },
+      {
+        "text": "\n\n为生产线设置合理目标和补货方式，观察实际库存变化。先测试一个物品的持续生产，再扩展到多种材料。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:factory_gauge"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:factory_gauge",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/packager"
+    ],
+    [
+      "youzaiworldcore:create/display_link"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:factory_gauge",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100230
+}

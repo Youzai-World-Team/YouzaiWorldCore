@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/adventure/very_very_frightening",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.adventure.very_very_frightening.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.adventure.very_very_frightening.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:trident"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:adventure/very_very_frightening",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/adventure/throw_trident"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E4%B8%89%E5%8F%89%E6%88%9F"
+    }
+  ],
+  "order": 34
+}

@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:vanilla/basics/torch",
+  "route": "youzaiworldcore:vanilla",
+  "title": "准备照明",
+  "description": "制作火把照亮工作区域与洞穴，为返程留下路标。",
+  "icon": {
+    "id": "minecraft:torch"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:torch",
+      "title": "拥有火把"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "minecraft:torch"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:torch",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%81%AB%E6%8A%8A"
+    }
+  ],
+  "order": 314,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

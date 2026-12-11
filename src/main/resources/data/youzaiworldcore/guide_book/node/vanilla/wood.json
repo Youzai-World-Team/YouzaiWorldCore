@@ -1,0 +1,37 @@
+{
+  "id": "youzaiworldcore:vanilla/wood",
+  "route": "youzaiworldcore:vanilla",
+  "title": "采集第一份原木",
+  "description": "寻找树木并采集原木。原木可以转换成木板与木棍，木材会支持工具、工作台和最初的庇护所。",
+  "icon": {
+    "id": "minecraft:oak_log"
+  },
+  "criteria": {
+    "wood": {
+      "type": "minecraft:inventory",
+      "tag": "minecraft:logs",
+      "title": "获得任意原木"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/move"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:oak_log",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%A9%A1%E6%9C%A8%E5%8E%9F%E6%9C%A8"
+    }
+  ],
+  "order": 2
+}

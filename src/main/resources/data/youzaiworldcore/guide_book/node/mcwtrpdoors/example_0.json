@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:mcwtrpdoors/example_0",
+  "route": "youzaiworldcore:mcwtrpdoors",
+  "title": "布置橡木谷仓活板门",
+  "description": "查看实际配方，选择适合建筑风格的材料。先做一个样品，观察放置朝向、连接和交互，再扩展到整套活板门与装饰。同一系列的其他木材与颜色款式可按需要替换。",
+  "icon": {
+    "id": "mcwtrpdoors:oak_barn_trapdoor"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "mcwtrpdoors:oak_barn_trapdoor",
+      "title": "拥有橡木谷仓活板门"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "mcwtrpdoors:oak_barn_trapdoor"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "mcwtrpdoors:oak_barn_trapdoor",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/macaws-trapdoors"
+    }
+  ],
+  "order": 69361,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

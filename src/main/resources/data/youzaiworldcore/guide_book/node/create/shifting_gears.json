@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/shifting_gears",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.shifting_gears"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.shifting_gears.desc"
+      },
+      {
+        "text": "\n\n利用大小齿轮、齿轮箱和离合器调整传动。改变转速时同时观察方向和应力，避免机械停机。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:cogwheel"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:shifting_gears",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/windmill"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:cogwheel",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100256
+}

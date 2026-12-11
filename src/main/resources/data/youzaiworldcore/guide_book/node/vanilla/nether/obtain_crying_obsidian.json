@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/nether/obtain_crying_obsidian",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.nether.obtain_crying_obsidian.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.nether.obtain_crying_obsidian.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:crying_obsidian"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:nether/obtain_crying_obsidian",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/nether/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E5%93%AD%E6%B3%A3%E7%9A%84%E9%BB%91%E6%9B%9C%E7%9F%B3"
+    }
+  ],
+  "order": 77
+}

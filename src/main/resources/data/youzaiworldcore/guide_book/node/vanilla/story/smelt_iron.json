@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/story/smelt_iron",
+  "route": "youzaiworldcore:vanilla",
+  "title": "冶炼铁锭",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.smelt_iron.description"
+      },
+      {
+        "text": "\n\n寻找铁矿，用石镐或更好的镐开采，再在熔炉中熔炼粗铁。注意准备照明、燃料和返程路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:iron_ingot"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/smelt_iron",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/upgrade_tools"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:iron_ingot",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%93%81%E9%94%AD"
+    }
+  ],
+  "order": 96
+}

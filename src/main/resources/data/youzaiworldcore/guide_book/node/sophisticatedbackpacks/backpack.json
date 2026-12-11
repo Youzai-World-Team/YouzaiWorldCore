@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:sophisticatedbackpacks/backpack",
+  "route": "youzaiworldcore:sophisticatedbackpacks",
+  "title": "获得背包",
+  "description": "按配方取得或升级背包。升级前阅读说明并检查已有物品与升级件，使用背包界面整理资源；佩戴与打开方式以当前按键和装备槽说明为准。",
+  "icon": {
+    "id": "sophisticatedbackpacks:backpack"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "sophisticatedbackpacks:backpack",
+      "title": "拥有背包"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "sophisticatedbackpacks:backpack"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "sophisticatedbackpacks:backpack",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Huziyang520/Sophisticated-Backpacks-Unofficial-Fabric-Continuation"
+    }
+  ],
+  "order": 15323,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

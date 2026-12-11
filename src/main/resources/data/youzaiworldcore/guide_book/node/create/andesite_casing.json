@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/andesite_casing",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.andesite_casing"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.andesite_casing.desc"
+      },
+      {
+        "text": "\n\n对去皮原木使用安山合金制作机壳。基础机壳是许多机械的外壳，按用途逐步建设生产线。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:andesite_casing"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:andesite_casing",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/andesite_alloy"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:andesite_casing",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100200
+}

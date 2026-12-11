@@ -1,0 +1,7 @@
+{
+  "title": "Macaw：门与入口",
+  "order": 64,
+  "required_mods": [
+    "mcwdoors"
+  ]
+}

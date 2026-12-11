@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/troll",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.troll"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.troll.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.troll"
+          }
+        ]
+      },
+      {
+        "text": "\n\n结合地图与区域前置寻找目标，准备食物、防具和照明，记录入口及返程路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:magic_beans"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:troll",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_merge"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120308
+}

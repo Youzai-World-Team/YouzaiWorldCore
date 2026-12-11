@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:vanilla/basics/chest",
+  "route": "youzaiworldcore:vanilla",
+  "title": "建立资源收纳",
+  "description": "制作箱子，把建材、食物和重要物资分类存放，留出随身采集空间。",
+  "icon": {
+    "id": "minecraft:chest"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:chest",
+      "title": "拥有箱子"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "minecraft:chest"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:chest",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%AE%B1%E5%AD%90"
+    }
+  ],
+  "order": 316,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

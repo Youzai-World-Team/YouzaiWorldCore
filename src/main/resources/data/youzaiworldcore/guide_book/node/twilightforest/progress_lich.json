@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_lich",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.kill_lich"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.kill_lich.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.lich"
+          }
+        ]
+      },
+      {
+        "text": "\n\n在护盾阶段反弹巫妖的远程攻击，观察护盾变化；随后处理召唤物并寻找攻击本体的机会。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:lich_tower_miniature_structure"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_lich",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_naga"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120298
+}

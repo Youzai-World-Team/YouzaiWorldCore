@@ -75,6 +75,8 @@ public class ModNetworking {
 
     
     public static void initialize() {
+        ServerPlayNetworking.registerGlobalReceiver(GuideBookPackets.Action.ID, (payload, context) ->
+                context.server().execute(() -> top.csituka.youzaiworldcore.guidebook.GuideBookManager.receive(context.player(), payload)));
         DebugLogger.SERVER.entering("ModNetworking", "initialize");
         ServerPlayNetworking.registerGlobalReceiver(ChatLocalRecordPayload.ID, (payload, context) ->
                 context.server().execute(() -> top.csituka.youzaiworldcore.chat.ChatArchive.local(context.player(), payload)));

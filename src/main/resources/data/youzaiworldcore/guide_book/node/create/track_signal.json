@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/track_signal",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.track_signal"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.track_signal.desc"
+      },
+      {
+        "text": "\n\n用信号划分轨道区段，并检查列车是否能够安全通行。先测试单车，再逐渐增加交会和多车运行。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:track_signal"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:track_signal",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/conductor"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:track_signal",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100269
+}

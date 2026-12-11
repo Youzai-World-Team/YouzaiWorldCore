@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_labyrinth",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progress_labyrinth"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progress_labyrinth.desc"
+      },
+      {
+        "text": "\n\n按地图探索地下迷宫，准备足够照明与食物。关注首领战利品和区域要求的特殊食物。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:meef_stroganoff"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_labyrinth",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_lich"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120297
+}

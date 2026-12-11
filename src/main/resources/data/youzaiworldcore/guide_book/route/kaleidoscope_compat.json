@@ -1,0 +1,9 @@
+{
+  "title": "森罗联动：两种厨房的交汇",
+  "order": 38,
+  "required_mods": [
+    "kaleidoscope_compat",
+    "kaleidoscope_cookery",
+    "farmersdelight"
+  ]
+}

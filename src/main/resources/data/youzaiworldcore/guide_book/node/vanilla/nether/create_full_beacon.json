@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:vanilla/nether/create_full_beacon",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.nether.create_full_beacon.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.nether.create_full_beacon.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:beacon"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:nether/create_full_beacon",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/nether/create_beacon"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:beacon",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E4%BF%A1%E6%A0%87"
+    }
+  ],
+  "order": 69
+}

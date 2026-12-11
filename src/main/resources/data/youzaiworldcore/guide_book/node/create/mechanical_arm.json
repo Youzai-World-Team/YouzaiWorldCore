@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/mechanical_arm",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.mechanical_arm"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.mechanical_arm.desc"
+      },
+      {
+        "text": "\n\n按物品提示设置输入、输出和交互位置。先用少量物品测试，再接入完整生产线。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:mechanical_arm"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:mechanical_arm",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/brass"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:mechanical_arm",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100241
+}

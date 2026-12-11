@@ -4,6 +4,7 @@
   "package": "top.csituka.youzaiworldcore.mixin.client",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "GuideBookKeyMixin",
     "compat.JeiScalableYzuiMixin",
     "compat.JeiSpriteYzuiMixin",
     "compat.JeiPaletteYzuiMixin",

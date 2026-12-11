@@ -1,0 +1,7 @@
+{
+  "title": "合金拓展：熔炉与金属工艺",
+  "order": 45,
+  "required_mods": [
+    "alloyed"
+  ]
+}

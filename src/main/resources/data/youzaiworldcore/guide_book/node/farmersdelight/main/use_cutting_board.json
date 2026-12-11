@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/use_cutting_board",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.use_cutting_board.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.use_cutting_board.description"
+      },
+      {
+        "text": "\n\n把物品放到砧板上，拿正确工具处理。先看切割配方，确认产物、工具和处理方式。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:cutting_board"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/use_cutting_board",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/craft_knife"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "farmersdelight:cutting_board",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20114
+}

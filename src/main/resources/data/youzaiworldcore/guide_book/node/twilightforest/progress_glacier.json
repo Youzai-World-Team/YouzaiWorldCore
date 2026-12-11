@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_glacier",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progress_glacier"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progress_glacier.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.snow_queen"
+          }
+        ]
+      },
+      {
+        "text": "\n\n沿冰川探索极光宫殿，留意冰晶屏障与俯冲攻击。利用首领攻击后的空档，完成冰雪女王挑战。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:snow_queen_trophy"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_glacier",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_yeti"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120294
+}

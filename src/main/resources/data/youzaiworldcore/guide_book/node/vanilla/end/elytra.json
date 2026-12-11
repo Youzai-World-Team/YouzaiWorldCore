@@ -1,0 +1,42 @@
+{
+  "id": "youzaiworldcore:vanilla/end/elytra",
+  "route": "youzaiworldcore:vanilla",
+  "title": "取得并使用鞘翅",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.end.elytra.description"
+      },
+      {
+        "text": "\n\n探索末地城与末地船，注意潜影贝和虚空。使用鞘翅前准备烟花火箭，先在安全区域练习起飞和着陆。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:elytra"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:end/elytra",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/end/find_end_city"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%9E%98%E7%BF%85"
+    }
+  ],
+  "order": 40
+}

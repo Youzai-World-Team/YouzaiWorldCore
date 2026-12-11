@@ -1,0 +1,9 @@
+{
+  "title": "作物乐事：联动食材",
+  "order": 39,
+  "required_mods": [
+    "croptopiadelight",
+    "croptopia",
+    "farmersdelight"
+  ]
+}

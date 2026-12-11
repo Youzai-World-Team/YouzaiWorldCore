@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/hose_pulley",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.hose_pulley"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.hose_pulley.desc"
+      },
+      {
+        "text": "\n\n把软管滑轮放在流体上方，逐步放下软管。检查抽取或填充的范围，再连接储罐和加工设备。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:hose_pulley"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:hose_pulley",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/water_supply"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:hose_pulley",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100238
+}

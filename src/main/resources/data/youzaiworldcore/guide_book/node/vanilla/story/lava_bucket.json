@@ -1,0 +1,53 @@
+{
+  "id": "youzaiworldcore:vanilla/story/lava_bucket",
+  "route": "youzaiworldcore:vanilla",
+  "title": "使用岩浆桶",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.lava_bucket.description"
+      },
+      {
+        "text": "\n\n用铁锭制作桶，收集岩浆源。岩浆可以供熔炼，也可与水配合形成黑曜石；操作前留出安全退路。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:lava_bucket"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/lava_bucket",
+      "title": "完成对应游玩目标"
+    },
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:lava_bucket",
+      "title": "拥有熔岩桶"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/smelt_iron"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%86%94%E5%B2%A9%E6%A1%B6"
+    }
+  ],
+  "order": 90,
+  "requirements": [
+    [
+      "native",
+      "own"
+    ]
+  ]
+}

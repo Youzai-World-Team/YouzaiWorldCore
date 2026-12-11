@@ -1,0 +1,52 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_naga",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.kill_naga"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.kill_naga.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.naga"
+          },
+          {
+            "translate": "item.twilightforest.naga_scale"
+          }
+        ]
+      },
+      {
+        "text": "\n\n先寻找娜迦庭院，准备能应对近战的装备。观察冲刺和转向，利用攻击空档推进战斗。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:naga_courtyard_miniature_structure"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_naga",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/root"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120300
+}

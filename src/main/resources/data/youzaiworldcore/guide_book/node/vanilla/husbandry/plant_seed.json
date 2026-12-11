@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/husbandry/plant_seed",
+  "route": "youzaiworldcore:vanilla",
+  "title": "种植第一片农田",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.husbandry.plant_seed.description"
+      },
+      {
+        "text": "\n\n在水源附近耕地并播种，保证光照和生长空间。收获后留出种子，逐渐扩大稳定的食物来源。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:wheat"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:husbandry/plant_seed",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/husbandry/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:wheat",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E5%B0%8F%E9%BA%A6"
+    }
+  ],
+  "order": 53
+}

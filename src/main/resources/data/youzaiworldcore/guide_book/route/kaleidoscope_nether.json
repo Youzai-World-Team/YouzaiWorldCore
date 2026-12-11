@@ -1,0 +1,8 @@
+{
+  "title": "森罗下界：探索与新食材",
+  "order": 65,
+  "required_mods": [
+    "kaleidoscope_nether",
+    "kaleidoscope_cookery"
+  ]
+}

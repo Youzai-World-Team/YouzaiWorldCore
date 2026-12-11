@@ -234,6 +234,7 @@ public final class YzHudLayout {
             case EFFECTS -> EFFECTS;
             case SCOREBOARD -> SCOREBOARD;
             case MUSIC -> MUSIC;
+            case GUIDE_BOOK -> new Geometry(230, 78, 58, 80, HorizontalAnchor.LEFT_CLAMPED, VerticalAnchor.TOP);
             case CHAT -> new Geometry(chatDimension(true), chatDimension(false), 8, 60, HorizontalAnchor.LEFT, VerticalAnchor.BOTTOM);
             case MINIMAP -> new Geometry(
                     top.csituka.youzaiworldcore.client.map.MapRenderer.cardWidth(),

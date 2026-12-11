@@ -1,0 +1,7 @@
+{
+  "title": "Macaw：围栏与庭院",
+  "order": 65,
+  "required_mods": [
+    "mcwfences"
+  ]
+}

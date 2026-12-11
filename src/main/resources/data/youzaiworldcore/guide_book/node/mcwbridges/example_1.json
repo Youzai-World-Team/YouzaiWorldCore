@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:mcwbridges/example_1",
+  "route": "youzaiworldcore:mcwbridges",
+  "title": "布置橡木铁路桥",
+  "description": "查看实际配方，选择适合建筑风格的材料。先做一个样品，观察放置朝向、连接和交互，再扩展到整套桥梁与跨越。同一系列的其他木材与颜色款式可按需要替换。",
+  "icon": {
+    "id": "mcwbridges:oak_rail_bridge"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "mcwbridges:oak_rail_bridge",
+      "title": "拥有橡木铁路桥"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "mcwbridges:oak_rail_bridge"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "mcwbridges:oak_rail_bridge",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/macaws-bridges"
+    }
+  ],
+  "order": 63346,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

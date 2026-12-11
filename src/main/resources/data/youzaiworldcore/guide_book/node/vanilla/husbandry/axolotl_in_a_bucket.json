@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/husbandry/axolotl_in_a_bucket",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.husbandry.axolotl_in_a_bucket.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.husbandry.axolotl_in_a_bucket.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:axolotl_bucket"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:husbandry/axolotl_in_a_bucket",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/husbandry/tactical_fishing"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%BE%8E%E8%A5%BF%E8%9E%88%E6%A1%B6"
+    }
+  ],
+  "order": 46
+}

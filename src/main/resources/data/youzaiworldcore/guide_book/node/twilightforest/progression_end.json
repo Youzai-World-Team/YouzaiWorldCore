@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:twilightforest/progression_end",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progression_end"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progression_end.desc"
+      },
+      {
+        "text": "\n\n结合前置战利品与地图继续探索最终区域。按当前模组版本已提供的内容安排目标，保留坐标用于后续建设和研究。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:structure_void"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progression_end",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_troll"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%BB%93%E6%9E%84%E7%A9%BA%E4%BD%8D"
+    }
+  ],
+  "order": 120305
+}

@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/saw_processing",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.saw_processing"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.saw_processing.desc"
+      },
+      {
+        "text": "\n\n在物品栏中按物品提示的思索按键查看操作演示，再结合配方入口完成目标。先做小规模测试，确认动力、材料与输出都正常后再扩大规模。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:mechanical_saw"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:saw_processing",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/fan_processing"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:mechanical_saw",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100254
+}

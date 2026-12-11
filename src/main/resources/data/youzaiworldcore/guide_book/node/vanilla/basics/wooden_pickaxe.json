@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:vanilla/basics/wooden_pickaxe",
+  "route": "youzaiworldcore:vanilla",
+  "title": "制作木镐",
+  "description": "用工作台制作木镐，开始采集石头。",
+  "icon": {
+    "id": "minecraft:wooden_pickaxe"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:wooden_pickaxe",
+      "title": "拥有木镐"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "minecraft:wooden_pickaxe"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:wooden_pickaxe",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%9C%A8%E9%95%90"
+    }
+  ],
+  "order": 312,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_trophy_pedestal",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progress_trophy_pedestal"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progress_trophy_pedestal.desc"
+      },
+      {
+        "text": "\n\n在黑暗森林入口处寻找战利品基座，按其规则放置已取得的战利品，再探索地下要塞。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:trophy_pedestal"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_trophy_pedestal",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_lich"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120302
+}

@@ -1,0 +1,53 @@
+{
+  "id": "youzaiworldcore:vanilla/nether/brew_potion",
+  "route": "youzaiworldcore:vanilla",
+  "title": "学习酿造药水",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.nether.brew_potion.description"
+      },
+      {
+        "text": "\n\n把酿造台、烈焰粉、水瓶和所需材料准备齐全。先查看配方，再按基础药水、效果材料和修饰材料的顺序操作。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:potion"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:nether/brew_potion",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/nether/obtain_blaze_rod"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [
+    {
+      "type": "effect",
+      "id": "minecraft:night_vision",
+      "duration": 600
+    }
+  ],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:potion",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E8%8D%AF%E6%B0%B4"
+    }
+  ],
+  "order": 66
+}

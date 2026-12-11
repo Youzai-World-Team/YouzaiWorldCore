@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/nether/find_fortress",
+  "route": "youzaiworldcore:vanilla",
+  "title": "探索下界要塞",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.nether.find_fortress.description"
+      },
+      {
+        "text": "\n\n从入口分段探索，留下明显路标。准备盾牌和食物，寻找烈焰人以及下界疣，并记录返回传送门的路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:nether_bricks"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:nether/find_fortress",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/nether/root"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:nether_bricks",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E4%B8%8B%E7%95%8C%E7%A0%96%E5%9D%97"
+    }
+  ],
+  "order": 72
+}

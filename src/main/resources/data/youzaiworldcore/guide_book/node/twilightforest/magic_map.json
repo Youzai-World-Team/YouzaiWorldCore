@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/magic_map",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.magic_map"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.magic_map.desc",
+        "with": [
+          {
+            "translate": "item.twilightforest.filled_magic_map"
+          }
+        ]
+      },
+      {
+        "text": "\n\n魔法地图会标记主要地标。结合地图与实地观察寻找入口，记录返回传送门的位置。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:filled_magic_map"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:magic_map",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/magic_map_focus"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120290
+}

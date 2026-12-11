@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:vanilla/basics/wooden_axe",
+  "route": "youzaiworldcore:vanilla",
+  "title": "制作木斧",
+  "description": "用木斧提高伐木效率，再按资源逐步升级工具。",
+  "icon": {
+    "id": "minecraft:wooden_axe"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:wooden_axe",
+      "title": "拥有木斧"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "minecraft:wooden_axe"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:wooden_axe",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%9C%A8%E6%96%A7"
+    }
+  ],
+  "order": 313,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

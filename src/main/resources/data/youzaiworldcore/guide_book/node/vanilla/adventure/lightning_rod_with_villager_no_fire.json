@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:vanilla/adventure/lightning_rod_with_villager_no_fire",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.adventure.lightning_rod_with_villager_no_fire.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.adventure.lightning_rod_with_villager_no_fire.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:lightning_rod"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:adventure/lightning_rod_with_villager_no_fire",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/adventure/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:lightning_rod",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%81%BF%E9%9B%B7%E9%92%88"
+    }
+  ],
+  "order": 12
+}

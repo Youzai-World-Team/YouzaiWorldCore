@@ -1,0 +1,53 @@
+{
+  "id": "youzaiworldcore:vanilla/story/obtain_armor",
+  "route": "youzaiworldcore:vanilla",
+  "title": "准备铁制防具",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.obtain_armor.description"
+      },
+      {
+        "text": "\n\n用铁锭制作并穿戴防具。进入深洞、下界或新的模组维度之前，补齐食物、盾牌和备用工具。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:iron_chestplate"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/obtain_armor",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/smelt_iron"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [
+    {
+      "type": "item",
+      "id": "minecraft:bread",
+      "count": 1
+    }
+  ],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:iron_chestplate",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%93%81%E8%83%B8%E7%94%B2"
+    }
+  ],
+  "order": 93
+}

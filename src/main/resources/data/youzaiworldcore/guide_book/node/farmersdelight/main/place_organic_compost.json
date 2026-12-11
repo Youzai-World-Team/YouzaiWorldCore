@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/place_organic_compost",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.place_organic_compost.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.place_organic_compost.description"
+      },
+      {
+        "text": "\n\n把有机堆肥放到合适环境中等待转化。结合周围条件观察分解，转化后的沃土可以改善种植。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:organic_compost"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/place_organic_compost",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/harvest_straw"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "farmersdelight:organic_compost",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20110
+}

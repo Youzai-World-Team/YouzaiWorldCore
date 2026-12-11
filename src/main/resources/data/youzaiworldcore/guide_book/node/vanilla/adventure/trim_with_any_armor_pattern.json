@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:vanilla/adventure/trim_with_any_armor_pattern",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.adventure.trim_with_any_armor_pattern.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.adventure.trim_with_any_armor_pattern.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:dune_armor_trim_smithing_template"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:adventure/trim_with_any_armor_pattern",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/adventure/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:dune_armor_trim_smithing_template",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%94%BB%E9%80%A0%E6%A8%A1%E6%9D%BF"
+    }
+  ],
+  "order": 31
+}

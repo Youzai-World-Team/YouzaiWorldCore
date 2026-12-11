@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/adventure/brush_armadillo",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.adventure.brush_armadillo.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.adventure.brush_armadillo.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:armadillo_scute"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:adventure/brush_armadillo",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/adventure/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%8A%B0%E7%8B%B3%E9%B3%9E%E7%94%B2"
+    }
+  ],
+  "order": 4
+}

@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:mcwfences/example_2",
+  "route": "youzaiworldcore:mcwfences",
+  "title": "布置橡木马栏",
+  "description": "查看实际配方，选择适合建筑风格的材料。先做一个样品，观察放置朝向、连接和交互，再扩展到整套围栏与庭院。同一系列的其他木材与颜色款式可按需要替换。",
+  "icon": {
+    "id": "mcwfences:oak_horse_fence"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "mcwfences:oak_horse_fence",
+      "title": "拥有橡木马栏"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "mcwfences:oak_horse_fence"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "mcwfences:oak_horse_fence",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/macaws-fences-and-walls"
+    }
+  ],
+  "order": 65352,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

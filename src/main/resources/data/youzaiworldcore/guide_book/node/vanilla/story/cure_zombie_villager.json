@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/story/cure_zombie_villager",
+  "route": "youzaiworldcore:vanilla",
+  "title": "治愈僵尸村民",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.cure_zombie_villager.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:golden_apple"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/cure_zombie_villager",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/enter_the_nether"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:golden_apple",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%87%91%E8%8B%B9%E6%9E%9C"
+    }
+  ],
+  "order": 82
+}

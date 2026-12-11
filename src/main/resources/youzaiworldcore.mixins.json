@@ -4,6 +4,10 @@
   "package": "top.csituka.youzaiworldcore.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "guidebook.GuideInventoryMixin",
+    "guidebook.GuidePickupMixin",
+    "guidebook.GuideAdvancementMixin",
+    "guidebook.GuideCraftingMixin",
     "compat.SophisticatedBackpackInventoryMixin",
     "compat.SophisticatedBackpackTrinketsMixin",
     "compat.SophisticatedBackpackTrinketTickMixin",

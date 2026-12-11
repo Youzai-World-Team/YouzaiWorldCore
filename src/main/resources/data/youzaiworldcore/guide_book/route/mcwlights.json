@@ -1,0 +1,7 @@
+{
+  "title": "Macaw：照明与氛围",
+  "order": 66,
+  "required_mods": [
+    "mcwlights"
+  ]
+}

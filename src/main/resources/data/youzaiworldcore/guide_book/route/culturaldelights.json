@@ -1,0 +1,8 @@
+{
+  "title": "文化乐事：拓展作物与料理",
+  "order": 35,
+  "required_mods": [
+    "culturaldelights",
+    "farmersdelight"
+  ]
+}

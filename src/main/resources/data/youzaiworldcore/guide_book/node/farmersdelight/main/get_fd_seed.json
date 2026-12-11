@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/get_fd_seed",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.get_fd_seed.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.get_fd_seed.description"
+      },
+      {
+        "text": "\n\n从野生作物、村庄物资或其他途径取得新作物。按物品说明种植，收获后保留种子。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:wild_onions"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/get_fd_seed",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/root"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20100
+}

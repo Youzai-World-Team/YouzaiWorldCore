@@ -46,6 +46,8 @@ public class ClientNetworking {
     }
 
     public static void initialize() {
+        ClientPlayNetworking.registerGlobalReceiver(GuideBookPackets.Snapshot.ID, (payload, context) ->
+                context.client().execute(() -> top.csituka.youzaiworldcore.client.guidebook.GuideBookClient.receive(payload)));
         DebugLogger.CLIENT.entering("ClientNetworking", "initialize");
         ClientPlayNetworking.registerGlobalReceiver(top.csituka.youzaiworldcore.netmusic.NetMusicMenuPackets.Reply.ID, (payload, context) ->
                 context.client().execute(() -> top.csituka.youzaiworldcore.client.netmusic.NetMusicClient.receiveMenu(context.client(), payload)));

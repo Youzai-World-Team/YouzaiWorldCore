@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/husbandry/kill_axolotl_target",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.husbandry.kill_axolotl_target.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.husbandry.kill_axolotl_target.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:tropical_fish_bucket"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:husbandry/kill_axolotl_target",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/husbandry/axolotl_in_a_bucket"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%83%AD%E5%B8%A6%E9%B1%BC%E6%A1%B6"
+    }
+  ],
+  "order": 49
+}

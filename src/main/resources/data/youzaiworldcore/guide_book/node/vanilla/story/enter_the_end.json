@@ -1,0 +1,42 @@
+{
+  "id": "youzaiworldcore:vanilla/story/enter_the_end",
+  "route": "youzaiworldcore:vanilla",
+  "title": "抵达末地",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.enter_the_end.description"
+      },
+      {
+        "text": "\n\n出发前准备食物、弓箭、方块和防具。进入末地后先建立安全落脚点，再观察黑曜石柱和末影龙的行动。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:end_stone"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/enter_the_end",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/follow_ender_eye"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%9C%AB%E5%9C%B0%E7%9F%B3"
+    }
+  ],
+  "order": 85
+}

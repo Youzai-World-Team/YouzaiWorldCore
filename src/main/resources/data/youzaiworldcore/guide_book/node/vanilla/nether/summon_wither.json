@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/nether/summon_wither",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.nether.summon_wither.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.nether.summon_wither.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:nether_star"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:nether/summon_wither",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/nether/get_wither_skull"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E4%B8%8B%E7%95%8C%E4%B9%8B%E6%98%9F"
+    }
+  ],
+  "order": 81
+}

@@ -88,6 +88,8 @@ public class Client implements ClientModInitializer {
                 top.csituka.youzaiworldcore.client.afk.AfkInputTracker.reset());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 top.csituka.youzaiworldcore.client.afk.AfkInputTracker.reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                top.csituka.youzaiworldcore.client.guidebook.GuideBookClient.clear());
 
         StartupLoadingStatus.beginStage("基础 HUD 渲染");
         DebugLogger.CLIENT.debug("Client", "注册魔力条 HUD 渲染...");

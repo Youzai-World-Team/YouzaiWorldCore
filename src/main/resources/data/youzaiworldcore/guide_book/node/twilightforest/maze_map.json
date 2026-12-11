@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/maze_map",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.maze_map"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.maze_map.desc",
+        "with": [
+          {
+            "translate": "item.twilightforest.filled_maze_map"
+          }
+        ]
+      },
+      {
+        "text": "\n\n迷宫地图适合追踪地下通道。边探索边标记分岔和资源，留出安全返程路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:filled_maze_map"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:maze_map",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/magic_map"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120292
+}

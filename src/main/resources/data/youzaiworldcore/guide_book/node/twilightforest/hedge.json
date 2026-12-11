@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:twilightforest/hedge",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.hedge"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.hedge.desc"
+      },
+      {
+        "text": "\n\n结合地图与区域前置寻找目标，准备食物、防具和照明，记录入口及返程路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:hedge"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:hedge",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/root"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120285
+}

@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:sophisticatedbackpacks/feeding_upgrade",
+  "route": "youzaiworldcore:sophisticatedbackpacks",
+  "title": "获得喂食升级",
+  "description": "先查看升级说明，再装入背包升级槽。按需要设置筛选和开关，少量测试后再用于日常采集；会删除物品的升级应先明确保留规则。",
+  "icon": {
+    "id": "sophisticatedbackpacks:feeding_upgrade"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "sophisticatedbackpacks:feeding_upgrade",
+      "title": "拥有喂食升级"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "sophisticatedbackpacks:feeding_upgrade"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:sophisticatedbackpacks/backpack"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "sophisticatedbackpacks:feeding_upgrade",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Huziyang520/Sophisticated-Backpacks-Unofficial-Fabric-Continuation"
+    }
+  ],
+  "order": 15332,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

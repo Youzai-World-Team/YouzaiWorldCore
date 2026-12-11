@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/husbandry/breed_an_animal",
+  "route": "youzaiworldcore:vanilla",
+  "title": "繁殖动物",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.husbandry.breed_an_animal.description"
+      },
+      {
+        "text": "\n\n为动物准备合适食物和围栏。留意不同动物需要的食物，繁殖后保留一部分成年动物维持生产。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:wheat"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:husbandry/breed_an_animal",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/husbandry/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:wheat",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E5%B0%8F%E9%BA%A6"
+    }
+  ],
+  "order": 47
+}

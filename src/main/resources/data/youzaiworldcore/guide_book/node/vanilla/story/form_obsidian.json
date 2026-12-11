@@ -1,0 +1,58 @@
+{
+  "id": "youzaiworldcore:vanilla/story/form_obsidian",
+  "route": "youzaiworldcore:vanilla",
+  "title": "获得黑曜石",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.form_obsidian.description"
+      },
+      {
+        "text": "\n\n让水接触岩浆源形成黑曜石。用合适的镐获取方块，也可以利用桶直接浇筑门框。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:obsidian"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/form_obsidian",
+      "title": "完成对应游玩目标"
+    },
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:obsidian",
+      "title": "拥有黑曜石"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/lava_bucket"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:obsidian",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%BB%91%E6%9B%9C%E7%9F%B3"
+    }
+  ],
+  "order": 88,
+  "requirements": [
+    [
+      "native",
+      "own"
+    ]
+  ]
+}

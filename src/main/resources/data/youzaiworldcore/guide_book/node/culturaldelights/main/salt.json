@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:culturaldelights/main/salt",
+  "route": "youzaiworldcore:culturaldelights",
+  "title": {
+    "translate": "advancement.culturaldelights.salt.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.culturaldelights.salt.description"
+      },
+      {
+        "text": "\n\n先阅读目标与物品说明，再查看实际配方、处理工具和获取途径。按当前阶段少量试做，观察结果后逐步扩展。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "culturaldelights:salt_spike"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "culturaldelights:main/salt",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/craft_knife"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://modrinth.com/mod/cultural-delights"
+    }
+  ],
+  "order": 35152
+}

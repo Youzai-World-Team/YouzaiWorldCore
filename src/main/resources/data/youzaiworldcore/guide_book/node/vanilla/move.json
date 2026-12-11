@@ -1,0 +1,39 @@
+{
+  "id": "youzaiworldcore:vanilla/move",
+  "route": "youzaiworldcore:vanilla",
+  "title": "熟悉移动与观察",
+  "description": "使用移动按键观察周围，至少走十格。默认使用 W/A/S/D 移动、Ctrl 冲刺、Shift 潜行；可在控制设置中修改。先观察落差与敌人，再选择采集地点。",
+  "icon": {
+    "id": "minecraft:leather_boots"
+  },
+  "criteria": {
+    "walk": {
+      "type": "minecraft:statistic",
+      "stat": "minecraft:custom",
+      "value": "minecraft:walk_one_cm",
+      "count": 1000,
+      "title": "行走十格"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/open_book"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:leather_boots",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%9A%AE%E9%9D%A9%E9%9D%B4%E5%AD%90"
+    }
+  ],
+  "order": 1
+}

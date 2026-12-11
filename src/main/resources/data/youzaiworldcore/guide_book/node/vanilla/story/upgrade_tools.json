@@ -1,0 +1,58 @@
+{
+  "id": "youzaiworldcore:vanilla/story/upgrade_tools",
+  "route": "youzaiworldcore:vanilla",
+  "title": "制作石制工具",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.upgrade_tools.description"
+      },
+      {
+        "text": "\n\n用圆石和木棍制作石制工具。优先准备石镐，再按采矿、伐木和挖土需求补充工具。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:stone_pickaxe"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/upgrade_tools",
+      "title": "完成对应游玩目标"
+    },
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:stone_pickaxe",
+      "title": "拥有石镐"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/mine_stone"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:stone_pickaxe",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%9F%B3%E9%95%90"
+    }
+  ],
+  "order": 97,
+  "requirements": [
+    [
+      "native",
+      "own"
+    ]
+  ]
+}

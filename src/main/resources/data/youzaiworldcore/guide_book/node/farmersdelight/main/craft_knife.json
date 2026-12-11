@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/craft_knife",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.craft_knife.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.craft_knife.description"
+      },
+      {
+        "text": "\n\n先用配方制作刀。刀可以处理植物和动物资源，再与砧板配合进行食材加工。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:flint_knife"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/craft_knife",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/root"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "farmersdelight:flint_knife",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20098
+}

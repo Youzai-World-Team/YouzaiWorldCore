@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/hydra_chop",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.hydra_chop"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.hydra_chop.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.hydra"
+          }
+        ]
+      },
+      {
+        "text": "\n\n结合地图与区域前置寻找目标，准备食物、防具和照明，记录入口及返程路线。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:hydra_chop"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:hydra_chop",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_hydra"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120289
+}

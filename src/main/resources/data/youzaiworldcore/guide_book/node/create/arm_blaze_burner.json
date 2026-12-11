@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:create/arm_blaze_burner",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.arm_blaze_burner"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.arm_blaze_burner.desc"
+      },
+      {
+        "text": "\n\n把燃料来源和燃烧室设为动力臂的交互目标，测试连续供给。确认燃料消耗、补货和停机条件。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:blaze_burner"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:arm_blaze_burner",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/mechanical_arm"
+    ],
+    [
+      "youzaiworldcore:create/burner"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100201
+}

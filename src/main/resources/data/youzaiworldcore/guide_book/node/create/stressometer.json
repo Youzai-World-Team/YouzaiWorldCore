@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/stressometer",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.stressometer"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.stressometer.desc"
+      },
+      {
+        "text": "\n\n检查整条动力网络的应力使用情况。增加负载或转速前，确认动力源还有足够容量。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:stressometer"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:stressometer",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/wrench_goggles"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:stressometer",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100263
+}

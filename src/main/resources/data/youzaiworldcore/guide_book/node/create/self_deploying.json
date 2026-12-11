@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/self_deploying",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.self_deploying"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.self_deploying.desc"
+      },
+      {
+        "text": "\n\n在物品栏中按物品提示的思索按键查看操作演示，再结合配方入口完成目标。先做小规模测试，确认动力、材料与输出都正常后再扩大规模。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "minecraft:rail"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:self_deploying",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/crusher_maxed_0000"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:rail",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%93%81%E8%BD%A8"
+    }
+  ],
+  "order": 100255
+}

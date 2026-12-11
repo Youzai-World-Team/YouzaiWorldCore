@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:mynethersdelight/example_3",
+  "route": "youzaiworldcore:mynethersdelight",
+  "title": "获得下界汉堡",
+  "description": "查看当前联动配方，把新食材纳入备餐。先确认加工设备、热源和所需容器，再尝试持续生产。",
+  "icon": {
+    "id": "mynethersdelight:nether_burger"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "mynethersdelight:nether_burger",
+      "title": "拥有下界汉堡"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "mynethersdelight:nether_burger"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/enter_the_nether"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "mynethersdelight:nether_burger",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/rotgruengelb/my-nethers-delight-refabricated"
+    }
+  ],
+  "order": 66382,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

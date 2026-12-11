@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:vanilla/husbandry/ride_a_boat_with_a_goat",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.husbandry.ride_a_boat_with_a_goat.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.husbandry.ride_a_boat_with_a_goat.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:oak_boat"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:husbandry/ride_a_boat_with_a_goat",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/husbandry/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:oak_boat",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%A9%A1%E6%9C%A8%E8%88%B9"
+    }
+  ],
+  "order": 56
+}

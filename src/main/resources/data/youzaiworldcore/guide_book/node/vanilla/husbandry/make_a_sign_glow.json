@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:vanilla/husbandry/make_a_sign_glow",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.husbandry.make_a_sign_glow.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.husbandry.make_a_sign_glow.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:glow_ink_sac"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:husbandry/make_a_sign_glow",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/husbandry/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:glow_ink_sac",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E8%8D%A7%E5%85%89%E5%A2%A8%E5%9B%8A"
+    }
+  ],
+  "order": 51
+}

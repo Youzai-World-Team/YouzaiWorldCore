@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/get_ham",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.get_ham.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.get_ham.description"
+      },
+      {
+        "text": "\n\n观察物品提示与配方，把种植、加工和取餐流程逐步连接起来。收获后保留继续生产的材料。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:ham"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/get_ham",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/craft_knife"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20101
+}

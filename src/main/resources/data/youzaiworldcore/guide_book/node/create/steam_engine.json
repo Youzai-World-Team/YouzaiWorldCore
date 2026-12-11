@@ -1,0 +1,54 @@
+{
+  "id": "youzaiworldcore:create/steam_engine",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.steam_engine"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.steam_engine.desc"
+      },
+      {
+        "text": "\n\n给锅炉持续供水并提供热源，按思索演示连接蒸汽引擎与传动杆。先保证水、热和输出都稳定。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:steam_engine"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:steam_engine",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/mechanical_pump_0"
+    ],
+    [
+      "youzaiworldcore:create/andesite_casing"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:steam_engine",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100259
+}

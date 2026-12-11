@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/story/mine_stone",
+  "route": "youzaiworldcore:vanilla",
+  "title": "收集圆石",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.mine_stone.description"
+      },
+      {
+        "text": "\n\n先制作木镐，用镐采集石头获得圆石。工具种类决定能否正确获取方块掉落物。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:wooden_pickaxe"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/mine_stone",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:wooden_pickaxe",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%9C%A8%E9%95%90"
+    }
+  ],
+  "order": 92
+}

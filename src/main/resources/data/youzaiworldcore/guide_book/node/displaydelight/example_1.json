@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:displaydelight/example_1",
+  "route": "youzaiworldcore:displaydelight",
+  "title": "获得Small Food Plate",
+  "description": "先制作餐盘，再按物品与模组提示将合适的餐食陈列到桌面。安排取用空间、照明和家具，逐步布置共享餐桌。",
+  "icon": {
+    "id": "displaydelight:small_food_plate"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "displaydelight:small_food_plate",
+      "title": "拥有Small Food Plate"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "displaydelight:small_food_plate"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/place_cooking_pot"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "displaydelight:small_food_plate",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/cargocats/DisplayDelight"
+    }
+  ],
+  "order": 37378,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

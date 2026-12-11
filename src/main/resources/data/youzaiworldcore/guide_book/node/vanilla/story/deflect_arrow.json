@@ -1,0 +1,47 @@
+{
+  "id": "youzaiworldcore:vanilla/story/deflect_arrow",
+  "route": "youzaiworldcore:vanilla",
+  "title": "学会使用盾牌",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.deflect_arrow.description"
+      },
+      {
+        "text": "\n\n装备盾牌，在攻击到来之前举盾。面对远程敌人时利用墙壁和转角，避免同时暴露在多个方向。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:shield"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/deflect_arrow",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/obtain_armor"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:shield",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%9B%BE%E7%89%8C"
+    }
+  ],
+  "order": 83
+}

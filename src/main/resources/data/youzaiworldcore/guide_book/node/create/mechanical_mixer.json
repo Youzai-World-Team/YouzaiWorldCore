@@ -1,0 +1,57 @@
+{
+  "id": "youzaiworldcore:create/mechanical_mixer",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.mechanical_mixer"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.mechanical_mixer.desc"
+      },
+      {
+        "text": "\n\n按思索演示把搅拌器与置物盆搭配，连接动力后放入配方材料。部分配方还需要下方热源。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:mechanical_mixer"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:mechanical_mixer",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/mechanical_press"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [
+    {
+      "type": "item",
+      "id": "minecraft:bread",
+      "count": 1
+    }
+  ],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:mechanical_mixer",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100243
+}

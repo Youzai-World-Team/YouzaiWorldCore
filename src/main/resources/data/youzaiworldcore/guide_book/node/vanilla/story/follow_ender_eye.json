@@ -1,0 +1,50 @@
+{
+  "id": "youzaiworldcore:vanilla/story/follow_ender_eye",
+  "route": "youzaiworldcore:vanilla",
+  "title": "制作末影之眼并寻找要塞",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.follow_ender_eye.description"
+      },
+      {
+        "text": "\n\n末影珍珠和烈焰粉汇合后可以合成末影之眼。投掷观察方向，分段前进并回收掉落的眼，准备足够材料补齐末地门。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:ender_eye"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/follow_ender_eye",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/end/pearl"
+    ],
+    [
+      "youzaiworldcore:vanilla/end/powder"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:ender_eye",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%9C%AB%E5%BD%B1%E4%B9%8B%E7%9C%BC"
+    }
+  ],
+  "order": 87
+}

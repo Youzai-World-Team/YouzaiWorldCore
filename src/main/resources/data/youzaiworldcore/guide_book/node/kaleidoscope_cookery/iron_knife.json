@@ -1,0 +1,50 @@
+{
+  "id": "youzaiworldcore:kaleidoscope_cookery/iron_knife",
+  "route": "youzaiworldcore:kaleidoscope_cookery",
+  "title": {
+    "translate": "advancements.kaleidoscope_cookery.iron_knife.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.kaleidoscope_cookery.iron_knife.description"
+      },
+      {
+        "text": "\n\n先阅读目标与物品说明，再查看实际配方、处理工具和获取途径。按当前阶段少量试做，观察结果后逐步扩展。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "kaleidoscope_cookery:iron_kitchen_knife"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "kaleidoscope_cookery:iron_knife",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:kaleidoscope_cookery/root"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "kaleidoscope_cookery:iron_kitchen_knife",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://modrinth.com/mod/kaleidoscope-cookery-refabricated"
+    }
+  ],
+  "order": 30129
+}

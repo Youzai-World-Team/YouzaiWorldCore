@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:mcwroofs/example_1",
+  "route": "youzaiworldcore:mcwroofs",
+  "title": "布置橡木顶端屋顶",
+  "description": "查看实际配方，选择适合建筑风格的材料。先做一个样品，观察放置朝向、连接和交互，再扩展到整套屋顶与造型。同一系列的其他木材与颜色款式可按需要替换。",
+  "icon": {
+    "id": "mcwroofs:oak_top_roof"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "mcwroofs:oak_top_roof",
+      "title": "拥有橡木顶端屋顶"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "mcwroofs:oak_top_roof"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "mcwroofs:oak_top_roof",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/macaws-roofs"
+    }
+  ],
+  "order": 67355,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

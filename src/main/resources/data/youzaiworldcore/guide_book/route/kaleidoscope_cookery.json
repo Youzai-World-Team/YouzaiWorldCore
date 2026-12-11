@@ -1,0 +1,7 @@
+{
+  "title": "森罗物语：农耕与中式烹饪",
+  "order": 30,
+  "required_mods": [
+    "kaleidoscope_cookery"
+  ]
+}

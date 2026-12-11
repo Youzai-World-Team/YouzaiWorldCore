@@ -22,6 +22,8 @@ public final class ModPayloadTypes {
 
         @SuppressWarnings("null")
         public static void initialize() {
+                PayloadTypeRegistry.serverboundPlay().register(GuideBookPackets.Action.ID, GuideBookPackets.Action.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(GuideBookPackets.Snapshot.ID, GuideBookPackets.Snapshot.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(ChatLocalRecordPayload.ID, ChatLocalRecordPayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(NetMusicMenuPackets.Request.ID, NetMusicMenuPackets.Request.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(NetMusicMenuPackets.Reply.ID, NetMusicMenuPackets.Reply.STREAM_CODEC);

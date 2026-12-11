@@ -1,0 +1,7 @@
+{
+  "title": "Macaw：道路与铺装",
+  "order": 71,
+  "required_mods": [
+    "mcwpaths"
+  ]
+}

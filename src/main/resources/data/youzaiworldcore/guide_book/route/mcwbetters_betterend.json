@@ -1,0 +1,11 @@
+{
+  "title": "Macaw：末地木材联动",
+  "order": 74,
+  "required_mods": [
+    "betterend",
+    "mcwbetters",
+    "mcwdoors",
+    "mcwroofs",
+    "mcwstairs"
+  ]
+}

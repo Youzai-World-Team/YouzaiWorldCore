@@ -766,6 +766,16 @@ Client display and layout settings, private records and terrain use `yzwc/client
 
 ---
 
+### Guide book
+
+Press the rebindable vanilla advancement key (default `L`) to open the YZUI guide tree. It supports routes, dragging and zooming, search, node details, JEI recipes, Wiki / image references, manual tracking, and pending rewards. Other vanilla and datapack advancements have a separate view. The guide HUD uses the existing layout editor and provides completion animation and sound.
+
+The bundled Chinese guide contains **29 routes and 394 nodes** covering vanilla Minecraft, Create, Farmer's Delight and addons, Kaleidoscope, Twilight Forest, Sophisticated Backpacks, and Macaw's mods. Dependencies support AND / OR groups and merging branches; conditions achieved before unlocking are retained. Routes requiring missing mods are hidden. Experience points are automatic; items, levels, and timed effects require manual claiming, with red-dot reminders.
+
+`/yzwc guide_book` shows personal status. Administrators can inspect, reset, modify completion or manual reward eligibility, and undo their own last modifying command once. Cancellation and undo retain issued reward history; reset clears it and permits rewards again. Issued rewards are not removed. Player records use `<world>/data/yzwc/data/guide_book_module/<UUID>.json`; definitions use `data/<namespace>/guide_book/{route,node}/` and vanilla `/reload`. See the [module guide (Chinese)](docs/GUIDE_BOOK.md) for commands, Java / MCFUNCTION conditions and validation, and the [coverage manifest](docs/GUIDE_BOOK_COVERAGE.json) for content versions.
+
+---
+
 ### Daily player data backups
 
 Backups start at 04:00 in the server's system time zone. A server started after 04:00 creates that day's backup if it is missing. A normal shutdown creates another backup after the final save. A crash that reaches the game's exception handler triggers a backup attempt. After a forced termination or power loss, the next startup archives data already saved to disk.
@@ -795,6 +805,14 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 
 ```
 /yzwc
+├── guide_book  # Personal route status, available to everyone
+│   ├── reset all | reset only <player>
+│   ├── view node <node_id> | view player <player> [node_id]
+│   ├── set all <node_id> <true|false> | set only <player> <node_id> <true|false>
+│   ├── set reward all <node_id> <true|false> | set reward only <player> <node_id> <true|false>
+│   ├── undo  # Undo own last modifying command once
+│   └── criterion <players> <node_id> <criterion>  # Submit conditions from vanilla functions
+│
 ├── backup list [module] | restore <module|all> [backup_id]  # Player data backups, admins
 │
 ├── chat_style [plain|gradient]  # Local chat palette; defaults to gradient, no name queries the current style
@@ -926,6 +944,7 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 | `youzaiworldcore.command.world_pool`                        | Dimension pool management                         | OP 4                     |
 | `youzaiworldcore.command.teleport_anchor`                   | Teleport anchor management                        | OP 4                     |
 | `youzaiworldcore.command.backup.admin` | List and restore player data backups | Vanilla administrator |
+| `youzaiworldcore.command.guide_book.admin` | Guide management and function conditions; personal status is public | Vanilla administrator |
 | `youzaiworldcore.command.map.teleport` | Teleport to a map coordinate | OP 4 and explicitly enabled in config |
 | `youzaiworldcore.command.function.invisibility`             | Invisibility function                             | OP 4                     |
 | `youzaiworldcore.command.function.double_doors`             | Double Doors function (self toggle / query)       | Everyone (self-only)     |
@@ -983,6 +1002,8 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 | Packet ID                   | Direction | Purpose                                                                                       |
 | --------------------------- | --------- | --------------------------------------------------------------------------------------------- |
 | `open_menu`                 | S→C       | Open GUI menu                                                                                 |
+| `guide_book_action` | C→S | Request own guide state, open, track, or claim rewards |
+| `guide_book_snapshot` | S→C | Bounded chunks of definitions, own progress, rewards, and native advancements |
 | `world_pool_menu_request`   | C→S       | Request the public world catalog or a switch, with a request ID                              |
 | `world_pool_menu_state`     | S→C       | Public world names, modes, availability, and the current world                               |
 | `world_pool_teleport_result` | S→C      | Confirmed switch result and original server feedback                                         |

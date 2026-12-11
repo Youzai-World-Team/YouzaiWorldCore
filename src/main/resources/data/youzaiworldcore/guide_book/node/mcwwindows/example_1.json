@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:mcwwindows/example_1",
+  "route": "youzaiworldcore:mcwwindows",
+  "title": "布置Oak Four Pane Window",
+  "description": "查看实际配方，选择适合建筑风格的材料。先做一个样品，观察放置朝向、连接和交互，再扩展到整套窗户与采光。同一系列的其他木材与颜色款式可按需要替换。",
+  "icon": {
+    "id": "mcwwindows:oak_four_window"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "mcwwindows:oak_four_window",
+      "title": "拥有Oak Four Pane Window"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "mcwwindows:oak_four_window"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/root"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "mcwwindows:oak_four_window",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/macaws-windows"
+    }
+  ],
+  "order": 70364,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

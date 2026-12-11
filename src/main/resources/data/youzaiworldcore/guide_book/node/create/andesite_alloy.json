@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/andesite_alloy",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.andesite_alloy"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.andesite_alloy.desc"
+      },
+      {
+        "text": "\n\n先从安山合金开始，再制作传动杆、齿轮和基础机壳。配方入口会展示当前整合环境的实际材料。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:andesite_alloy"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:andesite_alloy",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/root"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:andesite_alloy",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100199
+}

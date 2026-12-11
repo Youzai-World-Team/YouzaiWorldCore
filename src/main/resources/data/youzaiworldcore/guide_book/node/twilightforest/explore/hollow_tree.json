@@ -1,0 +1,32 @@
+{
+  "id": "youzaiworldcore:twilightforest/explore/hollow_tree",
+  "route": "youzaiworldcore:twilightforest",
+  "title": "到访空心树",
+  "description": "结合魔法地图寻找地标。准备照明、防具与食物，观察入口和内部路线；遇到区域限制时先完成首领主线。发现位置后保留坐标。",
+  "icon": {
+    "id": "minecraft:filled_map"
+  },
+  "criteria": {
+    "visit": {
+      "type": "minecraft:structure",
+      "id": "twilightforest:hollow_tree",
+      "title": "进入空心树"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/magic_map"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E5%9C%B0%E5%9B%BE"
+    }
+  ],
+  "order": 120387
+}

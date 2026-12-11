@@ -201,6 +201,7 @@ public class YouzaiworldCore implements ModInitializer {
         StartupLoadingStatus.beginStage("网络 Payload 类型");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化公共网络 Payload 类型...");
         ModPayloadTypes.initialize();
+        top.csituka.youzaiworldcore.guidebook.GuideDefinitions.register();
         StartupLoadingStatus.beginStage("座椅实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "注册座椅实体...");
         ModSeatEntities.initialize();
@@ -245,6 +246,7 @@ public class YouzaiworldCore implements ModInitializer {
         DamageNumberHandler.initialize();
         DebugLogger.SERVER.debug("YouzaiworldCore", "初始化服务端网络接收器...");
         ModNetworking.initialize();
+        top.csituka.youzaiworldcore.guidebook.GuideBookManager.initialize();
         top.csituka.youzaiworldcore.netmusic.NetMusicServer.initialize();
         top.csituka.youzaiworldcore.map.MapServerManager.initialize();
         DebugLogger.SERVER.debug("YouzaiworldCore", "初始化混合正版 UUID 登录认证...");
@@ -538,6 +540,7 @@ public class YouzaiworldCore implements ModInitializer {
         top.csituka.youzaiworldcore.command.MapCommand.register(dispatcher);
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: WorldPoolCommand");
         WorldPoolCommand.register(dispatcher);
+        top.csituka.youzaiworldcore.guidebook.GuideBookCommand.register(dispatcher);
         top.csituka.youzaiworldcore.netmusic.NetMusicServerCommand.register(dispatcher);
 
         dispatcher.register(Commands.literal("yzwc")

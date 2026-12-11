@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/husbandry/tactical_fishing",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.husbandry.tactical_fishing.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.husbandry.tactical_fishing.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:pufferfish_bucket"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:husbandry/tactical_fishing",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/husbandry/fishy_business"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%B2%B3%E8%B1%9A%E6%A1%B6"
+    }
+  ],
+  "order": 60
+}

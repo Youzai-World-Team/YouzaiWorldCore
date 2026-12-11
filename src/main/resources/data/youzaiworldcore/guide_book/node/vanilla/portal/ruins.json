@@ -1,0 +1,73 @@
+{
+  "id": "youzaiworldcore:vanilla/portal/ruins",
+  "route": "youzaiworldcore:vanilla",
+  "title": "寻找传送门遗迹",
+  "description": "探索传送门遗迹，检查已有框架和周围物资。准备材料修复门框，再选择合适方式点燃。",
+  "icon": {
+    "id": "minecraft:crying_obsidian"
+  },
+  "criteria": {
+    "place_0": {
+      "type": "minecraft:structure",
+      "id": "minecraft:ruined_portal",
+      "title": "发现传送门遗迹"
+    },
+    "place_1": {
+      "type": "minecraft:structure",
+      "id": "minecraft:ruined_portal_desert",
+      "title": "发现传送门遗迹"
+    },
+    "place_2": {
+      "type": "minecraft:structure",
+      "id": "minecraft:ruined_portal_jungle",
+      "title": "发现传送门遗迹"
+    },
+    "place_3": {
+      "type": "minecraft:structure",
+      "id": "minecraft:ruined_portal_mountain",
+      "title": "发现传送门遗迹"
+    },
+    "place_4": {
+      "type": "minecraft:structure",
+      "id": "minecraft:ruined_portal_nether",
+      "title": "发现传送门遗迹"
+    },
+    "place_5": {
+      "type": "minecraft:structure",
+      "id": "minecraft:ruined_portal_ocean",
+      "title": "发现传送门遗迹"
+    },
+    "place_6": {
+      "type": "minecraft:structure",
+      "id": "minecraft:ruined_portal_swamp",
+      "title": "发现传送门遗迹"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/smelt_iron"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E5%93%AD%E6%B3%A3%E7%9A%84%E9%BB%91%E6%9B%9C%E7%9F%B3"
+    }
+  ],
+  "order": 318,
+  "requirements": [
+    [
+      "place_0",
+      "place_1",
+      "place_2",
+      "place_3",
+      "place_4",
+      "place_5",
+      "place_6"
+    ]
+  ]
+}

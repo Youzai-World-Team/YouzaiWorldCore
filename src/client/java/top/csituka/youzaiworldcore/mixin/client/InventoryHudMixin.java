@@ -46,6 +46,7 @@ public abstract class InventoryHudMixin {
                     shift = At.Shift.AFTER))
     private void yzwc$afterExtractHotbarAndDecorations(GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker, CallbackInfo ci) {
+        youzaiworldcore$renderComponent(graphics, graphics.guiWidth(), graphics.guiHeight(), YzHudComponent.GUIDE_BOOK);
         if (!ClientExternalSettings.isLeftHudEnabled()) {
             return;
         }
@@ -91,6 +92,7 @@ public abstract class InventoryHudMixin {
                 case ARMOR -> ArmorHudRenderer.render(graphics, guiHeight);
                 case EFFECTS -> StatusEffectHudRenderer.render(graphics, guiHeight);
                 case MUSIC -> MusicHudRenderer.render(graphics);
+                case GUIDE_BOOK -> top.csituka.youzaiworldcore.client.guidebook.GuideBookHud.render(graphics);
                 case SCOREBOARD, MINIMAP -> {
                     // 记分板和地图由各自的 Mixin 在独立阶段渲染。
                 }

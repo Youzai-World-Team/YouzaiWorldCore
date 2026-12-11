@@ -1,0 +1,54 @@
+{
+  "id": "youzaiworldcore:create/train",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.train"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.train.desc"
+      },
+      {
+        "text": "\n\n准备连通的轨道、车站、车体与控制器，在车站按提示组装列车。先做短距离往返，再加入时刻表和自动停靠。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:track_station"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:train",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/track_0"
+    ],
+    [
+      "youzaiworldcore:create/train_casing_00"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:track_station",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100270
+}

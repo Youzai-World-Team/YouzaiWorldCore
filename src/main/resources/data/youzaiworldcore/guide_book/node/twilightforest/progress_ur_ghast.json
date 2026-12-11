@@ -1,0 +1,55 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_ur_ghast",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progress_ur_ghast"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progress_ur_ghast.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.ur_ghast"
+          }
+        ]
+      },
+      {
+        "text": "\n\n利用小恶魂为陷阱充能，在合适时机激活陷阱。观察暮色恶魂的攻击与落点，逐步完成战斗。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:ur_ghast_trophy"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_ur_ghast",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/ghast_trap"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [
+    {
+      "type": "item",
+      "id": "minecraft:bread",
+      "count": 1
+    }
+  ],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120303
+}

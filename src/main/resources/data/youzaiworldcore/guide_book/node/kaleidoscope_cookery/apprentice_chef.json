@@ -1,0 +1,50 @@
+{
+  "id": "youzaiworldcore:kaleidoscope_cookery/apprentice_chef",
+  "route": "youzaiworldcore:kaleidoscope_cookery",
+  "title": {
+    "translate": "advancements.kaleidoscope_cookery.apprentice_chef.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.kaleidoscope_cookery.apprentice_chef.description"
+      },
+      {
+        "text": "\n\n先阅读目标与物品说明，再查看实际配方、处理工具和获取途径。按当前阶段少量试做，观察结果后逐步扩展。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "kaleidoscope_cookery:borscht"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "kaleidoscope_cookery:apprentice_chef",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:kaleidoscope_cookery/make_soup"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "kaleidoscope_cookery:borscht",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://modrinth.com/mod/kaleidoscope-cookery-refabricated"
+    }
+  ],
+  "order": 30118
+}

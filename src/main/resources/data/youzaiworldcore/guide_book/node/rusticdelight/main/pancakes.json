@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:rusticdelight/main/pancakes",
+  "route": "youzaiworldcore:rusticdelight",
+  "title": {
+    "translate": "advancements.rusticdelight.pancakes.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.rusticdelight.pancakes.description"
+      },
+      {
+        "text": "\n\n先阅读目标与物品说明，再查看实际配方、处理工具和获取途径。按当前阶段少量试做，观察结果后逐步扩展。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "rusticdelight:pancakes"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "rusticdelight:main/pancakes",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:rusticdelight/main/batter"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "rusticdelight:pancakes",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/rustic-delight"
+    }
+  ],
+  "order": 36163
+}

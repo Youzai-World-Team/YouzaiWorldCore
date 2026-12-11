@@ -1,0 +1,54 @@
+{
+  "id": "youzaiworldcore:create/precision_mechanism",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.precision_mechanism"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.precision_mechanism.desc"
+      },
+      {
+        "text": "\n\n按照序列组装配方，让半成品依次经过所需工序。保留回流路径，并确认循环次数与输出筛选。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:precision_mechanism"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:precision_mechanism",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/deployer"
+    ],
+    [
+      "youzaiworldcore:create/mechanical_press"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:precision_mechanism",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100250
+}

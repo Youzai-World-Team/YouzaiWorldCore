@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_hydra",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.kill_hydra"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.kill_hydra.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.hydra"
+          }
+        ]
+      },
+      {
+        "text": "\n\n进入火焰区域前完成对应前置。观察九头蛇张嘴与喷火的时机，控制距离并留意多头攻击。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:hydra_trophy"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_hydra",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_labyrinth"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120295
+}

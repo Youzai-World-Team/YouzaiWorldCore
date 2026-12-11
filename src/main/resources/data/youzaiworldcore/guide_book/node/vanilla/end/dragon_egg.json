@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/end/dragon_egg",
+  "route": "youzaiworldcore:vanilla",
+  "title": {
+    "translate": "advancements.end.dragon_egg.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.end.dragon_egg.description"
+      },
+      {
+        "text": "\n\n根据目标逐步探索与实践。准备所需工具、食物和返程方式，配方入口会显示当前游戏中的实际制作途径。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:dragon_egg"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:end/dragon_egg",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/end/kill_dragon"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%BE%99%E8%9B%8B"
+    }
+  ],
+  "order": 39
+}

@@ -1,0 +1,48 @@
+{
+  "id": "youzaiworldcore:create/basics/cogwheel",
+  "route": "youzaiworldcore:create",
+  "title": "认识齿轮传动",
+  "description": "大小齿轮可以改变方向和转速，齿轮箱也能调整传动。先用一组齿轮观察变化，再连接生产设备。",
+  "icon": {
+    "id": "create:cogwheel"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "create:cogwheel",
+      "title": "拥有齿轮"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "create:cogwheel"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/basics/shaft"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:cogwheel",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100322,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

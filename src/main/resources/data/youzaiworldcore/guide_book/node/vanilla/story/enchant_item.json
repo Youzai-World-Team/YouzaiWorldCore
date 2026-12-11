@@ -1,0 +1,42 @@
+{
+  "id": "youzaiworldcore:vanilla/story/enchant_item",
+  "route": "youzaiworldcore:vanilla",
+  "title": "学习附魔",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.enchant_item.description"
+      },
+      {
+        "text": "\n\n准备附魔台、青金石和等级，按需要增加书架。先阅读附魔效果，再为常用工具和防具选择升级。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:enchanted_book"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/enchant_item",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/mine_diamond"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E9%99%84%E9%AD%94%E4%B9%A6"
+    }
+  ],
+  "order": 84
+}

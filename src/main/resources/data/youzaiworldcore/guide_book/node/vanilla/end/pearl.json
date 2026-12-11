@@ -1,0 +1,43 @@
+{
+  "id": "youzaiworldcore:vanilla/end/pearl",
+  "route": "youzaiworldcore:vanilla",
+  "title": "准备末影珍珠",
+  "description": "通过末影人、交易或其他实际途径获得末影珍珠，留出一部分用于末影之眼。与烈焰粉分支汇合后再出发。",
+  "icon": {
+    "id": "minecraft:ender_pearl"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:ender_pearl",
+      "title": "拥有末影珍珠"
+    },
+    "past": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/follow_ender_eye",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/iron_tools"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%9C%AB%E5%BD%B1%E7%8F%8D%E7%8F%A0"
+    }
+  ],
+  "order": 319,
+  "requirements": [
+    [
+      "own",
+      "past"
+    ]
+  ]
+}

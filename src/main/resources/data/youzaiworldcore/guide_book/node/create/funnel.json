@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/funnel",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.funnel"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.funnel.desc"
+      },
+      {
+        "text": "\n\n使用漏斗连接库存与传送带，观察输入输出方向。处理多种物品时加入筛选，避免生产线被杂物占满。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:andesite_funnel"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:funnel",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/belt"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:andesite_funnel",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100234
+}

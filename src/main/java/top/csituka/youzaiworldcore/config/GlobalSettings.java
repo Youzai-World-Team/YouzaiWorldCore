@@ -37,6 +37,8 @@ public final class GlobalSettings {
 
     /** 模组核心（开发者模式 / 日志开关） */
     public static final String CORE_MODULE = "core_module";
+    /** 世界内的游玩指引手册进度及奖励历史。 */
+    public static final String GUIDE_BOOK_MODULE = "guide_book_module";
     public static final String AFK_MODULE = "afk_module";
     public static final String NET_MUSIC_MODULE = "netmusic_module";
     public static final String EVENT_MODULE = "event_module";

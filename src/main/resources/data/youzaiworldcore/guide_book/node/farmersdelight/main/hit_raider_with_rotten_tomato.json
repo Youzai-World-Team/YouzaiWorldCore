@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/hit_raider_with_rotten_tomato",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.hit_raider_with_rotten_tomato.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.hit_raider_with_rotten_tomato.description"
+      },
+      {
+        "text": "\n\n观察物品提示与配方，把种植、加工和取餐流程逐步连接起来。收获后保留继续生产的材料。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:rotten_tomato"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/hit_raider_with_rotten_tomato",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/harvest_ropelogged_tomato"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "farmersdelight:rotten_tomato",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20106
+}

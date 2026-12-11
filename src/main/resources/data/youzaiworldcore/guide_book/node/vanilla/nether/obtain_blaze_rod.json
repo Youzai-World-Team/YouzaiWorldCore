@@ -1,0 +1,53 @@
+{
+  "id": "youzaiworldcore:vanilla/nether/obtain_blaze_rod",
+  "route": "youzaiworldcore:vanilla",
+  "title": "收集烈焰棒",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.nether.obtain_blaze_rod.description"
+      },
+      {
+        "text": "\n\n在下界要塞寻找烈焰人，利用掩体减少火焰伤害。烈焰棒可以转换成烈焰粉，用于酿造和末影之眼。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:blaze_rod"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:nether/obtain_blaze_rod",
+      "title": "完成对应游玩目标"
+    },
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:blaze_rod",
+      "title": "拥有烈焰棒"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/nether/find_fortress"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%83%88%E7%84%B0%E6%A3%92"
+    }
+  ],
+  "order": 76,
+  "requirements": [
+    [
+      "native",
+      "own"
+    ]
+  ]
+}

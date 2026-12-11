@@ -1,0 +1,55 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/place_cooking_pot",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.place_cooking_pot.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.place_cooking_pot.description"
+      },
+      {
+        "text": "\n\n把烹饪锅放在合适热源上，按配方加入食材。准备所需碗或其他容器，等待烹饪完成后取餐。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:cooking_pot"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/place_cooking_pot",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/place_campfire"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [
+    {
+      "type": "item",
+      "id": "minecraft:bread",
+      "count": 1
+    }
+  ],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "farmersdelight:cooking_pot",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20108
+}

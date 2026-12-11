@@ -1,0 +1,51 @@
+{
+  "id": "youzaiworldcore:create/portable_storage_interface",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.portable_storage_interface"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.portable_storage_interface.desc"
+      },
+      {
+        "text": "\n\n让移动结构与固定端接口在停靠时对接，测试库存交换。把卸货站与筛选、运输系统配合使用。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:portable_storage_interface"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:portable_storage_interface",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/contraption_actors"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "create:portable_storage_interface",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100248
+}

@@ -1,0 +1,43 @@
+{
+  "id": "youzaiworldcore:mcwbetters_betterend/example_2",
+  "route": "youzaiworldcore:mcwbetters_betterend",
+  "title": "使用拓展木材装饰",
+  "description": "在对应维度取得拓展木材，查看 Macaw 联动配方，试做一个装饰样品。观察材质、连接和放置方向，再纳入完整建筑。此路线需要对应木材模组与 Macaw 组件同时存在。",
+  "icon": {
+    "id": "mcwbetters:dragon_tree_bamboo_door"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "mcwbetters:dragon_tree_bamboo_door",
+      "title": "拥有Dragon Tree Mesh Door"
+    },
+    "craft": {
+      "type": "minecraft:event",
+      "event": "minecraft:craft_item",
+      "subject": "mcwbetters:dragon_tree_bamboo_door"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/enter_the_end"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "mcwbetters:dragon_tree_bamboo_door",
+      "title": "制作途径与工作方块"
+    }
+  ],
+  "order": 74376,
+  "requirements": [
+    [
+      "own",
+      "craft"
+    ]
+  ]
+}

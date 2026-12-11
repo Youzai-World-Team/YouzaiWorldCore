@@ -1,0 +1,46 @@
+{
+  "id": "youzaiworldcore:create/burner",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.burner"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.burner.desc"
+      },
+      {
+        "text": "\n\n制作空的烈焰人燃烧室，到下界要塞捕获烈焰人。按配方需要供给燃料，观察加热状态。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "create:blaze_burner"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:burner",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/mechanical_mixer"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/create-fly"
+    }
+  ],
+  "order": 100206
+}

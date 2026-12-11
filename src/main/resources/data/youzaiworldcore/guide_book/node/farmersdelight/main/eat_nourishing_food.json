@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/eat_nourishing_food",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.eat_nourishing_food.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.eat_nourishing_food.description"
+      },
+      {
+        "text": "\n\n观察物品提示与配方，把种植、加工和取餐流程逐步连接起来。收获后保留继续生产的材料。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:steak_and_potatoes"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/eat_nourishing_food",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/place_cooking_pot"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "farmersdelight:steak_and_potatoes",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20099
+}

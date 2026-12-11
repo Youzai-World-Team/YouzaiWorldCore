@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:farmersdelight/main/get_mushroom_colony",
+  "route": "youzaiworldcore:farmersdelight",
+  "title": {
+    "translate": "advancements.farmersdelight.get_mushroom_colony.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.farmersdelight.get_mushroom_colony.description"
+      },
+      {
+        "text": "\n\n在适合的沃土与光照条件下培养蘑菇，按物品提示采集菌落，保留继续生产的部分。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "farmersdelight:red_mushroom_colony"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "farmersdelight:main/get_mushroom_colony",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:farmersdelight/main/get_fd_seed"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated"
+    }
+  ],
+  "order": 20102
+}

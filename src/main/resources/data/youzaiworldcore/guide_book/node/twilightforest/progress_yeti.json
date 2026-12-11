@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/progress_yeti",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.progress_yeti"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.progress_yeti.desc",
+        "with": [
+          {
+            "translate": "entity.twilightforest.alpha_yeti"
+          }
+        ]
+      },
+      {
+        "text": "\n\n进入雪地区域前做好准备。注意雪怪投掷、冰块与落差，处理战利品并为冰川探索准备装备。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:alpha_yeti_fur"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:progress_yeti",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_lich"
+    ]
+  ],
+  "main": true,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120304
+}

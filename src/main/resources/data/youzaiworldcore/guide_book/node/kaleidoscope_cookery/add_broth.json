@@ -1,0 +1,45 @@
+{
+  "id": "youzaiworldcore:kaleidoscope_cookery/add_broth",
+  "route": "youzaiworldcore:kaleidoscope_cookery",
+  "title": {
+    "translate": "advancements.kaleidoscope_cookery.add_broth.title"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.kaleidoscope_cookery.add_broth.description"
+      },
+      {
+        "text": "\n\n先阅读目标与物品说明，再查看实际配方、处理工具和获取途径。按当前阶段少量试做，观察结果后逐步扩展。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "minecraft:lava_bucket"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "kaleidoscope_cookery:add_broth",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:kaleidoscope_cookery/stockpot"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%86%94%E5%B2%A9%E6%A1%B6"
+    }
+  ],
+  "order": 30116
+}

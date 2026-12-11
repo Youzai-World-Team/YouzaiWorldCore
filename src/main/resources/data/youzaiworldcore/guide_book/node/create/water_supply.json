@@ -1,0 +1,46 @@
+{
+  "id": "youzaiworldcore:create/water_supply",
+  "route": "youzaiworldcore:create",
+  "title": {
+    "translate": "advancement.create.water_supply"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "color": "#DBA213",
+        "translate": "advancement.create.water_supply.desc"
+      },
+      {
+        "text": "\n\n在物品栏中按物品提示的思索按键查看操作演示，再结合配方入口完成目标。先做小规模测试，确认动力、材料与输出都正常后再扩大规模。"
+      }
+    ]
+  },
+  "icon": {
+    "count": 1,
+    "id": "minecraft:water_bucket"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "create:water_supply",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:create/glass_pipe"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%B0%B4%E6%A1%B6"
+    }
+  ],
+  "order": 100274
+}

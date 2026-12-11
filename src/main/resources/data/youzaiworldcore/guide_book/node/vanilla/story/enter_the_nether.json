@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:vanilla/story/enter_the_nether",
+  "route": "youzaiworldcore:vanilla",
+  "title": "点燃并进入下界门",
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancements.story.enter_the_nether.description"
+      },
+      {
+        "text": "\n\n按自己的资源选择门框浇筑、遗迹修复或直接摆放黑曜石。点燃门框后进入下界，记下入口位置并保护传送门。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "minecraft:flint_and_steel"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "minecraft:story/enter_the_nether",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/portal/lava",
+      "youzaiworldcore:vanilla/portal/ruins",
+      "youzaiworldcore:vanilla/story/form_obsidian"
+    ]
+  ],
+  "main": true,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "recipe",
+      "item": "minecraft:flint_and_steel",
+      "title": "制作途径与工作方块"
+    },
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E6%89%93%E7%81%AB%E7%9F%B3"
+    }
+  ],
+  "order": 86
+}

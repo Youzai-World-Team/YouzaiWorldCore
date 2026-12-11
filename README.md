@@ -783,6 +783,16 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 
 ---
 
+### 游玩指引手册
+
+默认按 `L` 打开 YZUI 指引树，可在原版控制设置中修改按键。支持路线切换、拖动缩放、搜索、节点详情、JEI 制作途径、Wiki / 图片引用、手动追踪和未领取奖励直达；其余原版与数据包进度独立展示。指引 HUD 显示当前节点与奖励预览，复用现有 HUD 布局编辑，完成时播放动画和音效。
+
+内置 **29 条路线、394 个节点**，覆盖原版、机械动力、农夫乐事与附属、森罗系列、暮色森林、精妙背包和 Macaw 系列。支持分支汇合、多前置 AND / OR 及提前记录条件；缺少对应模组时隐藏路线。经验自动发放，物品、等级和限时效果手动领取，并用红点提醒。
+
+`/yzwc guide_book` 查询本人状态。管理员可重置、查询、修改完成或奖励开关，以及撤销本人上一条修改指令。取消与撤销保留已发放历史；重置清除历史，允许再次完成并领奖，已有奖励不追回。数据保存于 `<world>/data/yzwc/data/guide_book_module/<UUID>.json`；路线由 `data/<namespace>/guide_book/{route,node}/` 定义，支持原版 `/reload`。指令、Java / MCFUNCTION 条件接口和验证记录见 [手册说明](docs/GUIDE_BOOK.md)，内容版本见 [覆盖清单](docs/GUIDE_BOOK_COVERAGE.json)。
+
+---
+
 ### 统一玩家数据备份
 
 服务端按系统时区每天凌晨 04:00 开始备份。当日 04:00 后开服会补做当天的备份。正常关服在游戏保存完成后额外生成一份归档。游戏捕获到崩溃时也会尝试归档。遇到强制终止或断电，下次开服会用磁盘上已保存的数据补做崩溃归档。
@@ -812,6 +822,14 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 
 ```
 /yzwc
+├── guide_book  # 所有人查询本人路线状态
+│   ├── reset all | reset only <player>
+│   ├── view node <node_id> | view player <player> [node_id]
+│   ├── set all <node_id> <true|false> | set only <player> <node_id> <true|false>
+│   ├── set reward all <node_id> <true|false> | set reward only <player> <node_id> <true|false>
+│   ├── undo  # 撤销本人上一条修改指令，限一次
+│   └── criterion <players> <node_id> <criterion>  # 原版函数提交条件
+│
 ├── backup list [模块] | restore <模块|all> [备份编号]  # 玩家数据备份，管理员
 │
 ├── chat_style [plain|gradient]  # 本机聊天配色，默认 gradient；省略名称查询
@@ -944,6 +962,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | `youzaiworldcore.command.netmusic.mgr` | 管理网易云音乐模块与房间 | OP 4 |
 | `youzaiworldcore.command.reload`                            | 模组重载                               | OP 4                    |
 | `youzaiworldcore.command.backup.admin`                      | 查看和还原玩家数据备份                 | 原版管理员              |
+| `youzaiworldcore.command.guide_book.admin` | 手册管理与函数条件提交；无参数查询所有人可用 | 原版管理员 |
 | `youzaiworldcore.command.world_pool`                        | 维度池管理                             | OP 4                    |
 | `youzaiworldcore.command.teleport_anchor`                   | 传送锚点管理                           | OP 4                    |
 | `youzaiworldcore.command.tpa`                               | 玩家传送请求 `/tpa`                    | 所有玩家                |
@@ -1004,6 +1023,8 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | 数据包 ID                   | 方向 | 用途                                                               |
 | --------------------------- | ---- | ------------------------------------------------------------------ |
 | `open_menu`                 | S→C  | 打开 GUI 菜单                                                      |
+| `guide_book_action` | C→S | 请求本人手册状态、打开、追踪和领取奖励 |
+| `guide_book_snapshot` | S→C | 有界分片同步定义、本人进度、奖励及原版进度 |
 | `world_pool_menu_request`   | C→S  | 请求公开世界目录或申请切换，附请求 ID                              |
 | `world_pool_menu_state`     | S→C  | 公开世界名称、模式、可用状态与当前世界                             |
 | `world_pool_teleport_result` | S→C | 世界切换结果与原始服务端提示                                       |

@@ -1,0 +1,49 @@
+{
+  "id": "youzaiworldcore:twilightforest/beanstalk",
+  "route": "youzaiworldcore:twilightforest",
+  "title": {
+    "translate": "advancement.twilightforest.beanstalk"
+  },
+  "description": {
+    "text": "目标：",
+    "extra": [
+      {
+        "translate": "advancement.twilightforest.beanstalk.desc",
+        "with": [
+          {
+            "translate": "item.twilightforest.magic_beans"
+          }
+        ]
+      },
+      {
+        "text": "\n\n在巨魔洞穴寻找魔豆等关键材料，按规则种植巨大豆茎。前往高处前准备安全下落与返程方式。"
+      }
+    ]
+  },
+  "icon": {
+    "id": "twilightforest:huge_stalk"
+  },
+  "criteria": {
+    "native": {
+      "type": "minecraft:advancement",
+      "id": "twilightforest:beanstalk",
+      "title": "完成对应游玩目标"
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:twilightforest/progress_merge"
+    ]
+  ],
+  "main": false,
+  "experience": 8,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "模组资料",
+      "url": "https://github.com/Lonmo0208/twilightforest-Re26"
+    }
+  ],
+  "order": 120280
+}

@@ -1,0 +1,44 @@
+{
+  "id": "youzaiworldcore:vanilla/portal/lava",
+  "route": "youzaiworldcore:vanilla",
+  "title": "准备浇筑传送门",
+  "description": "准备岩浆桶和水桶，用水接触岩浆源逐块形成门框。留出安全站位，按照原版规则保持门框完整。",
+  "icon": {
+    "id": "minecraft:lava_bucket"
+  },
+  "criteria": {
+    "own": {
+      "type": "minecraft:inventory",
+      "item": "minecraft:lava_bucket",
+      "title": "拥有熔岩桶"
+    },
+    "used": {
+      "type": "minecraft:statistic",
+      "stat": "minecraft:used",
+      "value": "minecraft:lava_bucket",
+      "count": 1
+    }
+  },
+  "parents": [
+    [
+      "youzaiworldcore:vanilla/story/smelt_iron"
+    ]
+  ],
+  "main": false,
+  "experience": 5,
+  "rewards": [],
+  "references": [
+    {
+      "type": "wiki",
+      "title": "原版机制与物品资料",
+      "url": "https://zh.minecraft.wiki/w/%E7%86%94%E5%B2%A9%E6%A1%B6"
+    }
+  ],
+  "order": 317,
+  "requirements": [
+    [
+      "own",
+      "used"
+    ]
+  ]
+}
