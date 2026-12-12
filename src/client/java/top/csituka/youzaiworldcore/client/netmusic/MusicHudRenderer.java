@@ -24,8 +24,11 @@ public final class MusicHudRenderer {
     private static final int TEXT_LEFT = ART_SIZE + 6;
     private static final int TITLE_TOP = 1;
     private static final int ARTIST_TOP = 11;
-    private static final int LYRIC_TOP = 23;
+    private static final int DIVIDER_TOP = 22;
+    private static final int LYRIC_TOP = 26;
     private static final int LYRIC_STEP = 12;
+    /** 预览时进度线的示意位置。 */
+    private static final float PREVIEW_PROGRESS = 0.35f;
 
     private MusicHudRenderer() {}
 
@@ -42,17 +45,19 @@ public final class MusicHudRenderer {
         int y = YzHudLayout.defaultTop(COMPONENT, graphics.guiHeight(), YzHudLayout.componentHeight(COMPONENT));
         song(graphics, font, x, y, Component.literal(track.name()), Component.literal(track.artists()),
                 presentation == null ? null : presentation.cover(), opacity);
-        if (presentation == null || !presentation.lyricsReady()) return;
-        LyricTimeline timeline = presentation.lyrics();
         int lyricX = x + TEXT_LEFT;
         int lyricWidth = YzHudLayout.componentWidth(COMPONENT) - TEXT_LEFT;
+        long position = NetMusicClient.displayPosition();
+        progressLine(graphics, lyricX, y + DIVIDER_TOP, lyricWidth,
+                positionFraction(position, track.durationMs()), opacity);
+        if (presentation == null || !presentation.lyricsReady()) return;
+        LyricTimeline timeline = presentation.lyrics();
         int lyricY = y + LYRIC_TOP;
         if (timeline.cues().isEmpty()) {
             shadowLabel(graphics, font, text("no_lyrics"), lyricX, lyricY, lyricWidth,
                     YzuiTheme.textMuted(), opacity);
             return;
         }
-        long position = NetMusicClient.displayPosition();
         int index = timeline.indexAt(position);
         long elapsed = index < 0 ? 0 : position - timeline.cues().get(index).timeMs();
         boolean animated = !GuiAnimationController.prefersStaticVisuals();
@@ -83,13 +88,14 @@ public final class MusicHudRenderer {
         if (opacity <= 0) return;
         song(graphics, font, 0, 0, text("sample_title"), text("sample_artist"), null, opacity);
         int width = YzHudLayout.componentWidth(COMPONENT) - TEXT_LEFT;
+        progressLine(graphics, TEXT_LEFT, DIVIDER_TOP, width, PREVIEW_PROGRESS, opacity);
         shadowLabel(graphics, font, text("sample_lyric"), TEXT_LEFT, LYRIC_TOP, width,
                 YzuiTheme.text(), opacity);
         shadowLabel(graphics, font, text("sample_next"), TEXT_LEFT, LYRIC_TOP + LYRIC_STEP, width,
                 YzuiTheme.textMuted(), opacity);
     }
 
-    /** 左上角只有封面与文字，不绘制底板、描边或分隔线。 */
+    /** 左上角只有封面与文字，不绘制底板或描边。 */
     private static void song(GuiGraphicsExtractor graphics, Font font, int x, int y, Component title,
                              Component artist, @Nullable Cover cover, float opacity) {
         if (cover != null) {
@@ -142,6 +148,21 @@ public final class MusicHudRenderer {
         } finally {
             graphics.disableScissor();
         }
+    }
+
+    /** 标题与歌词之间的分隔线同时充当播放进度，已播放部分使用主色。 */
+    private static void progressLine(GuiGraphicsExtractor graphics, int x, int y, int width,
+                                     float fraction, float opacity) {
+        if (width <= 0) return;
+        graphics.fill(x, y, x + width, y + 1, YzuiTheme.alpha(YzuiTheme.textMuted(), 0.25f * opacity));
+        int filled = Math.round(width * Math.clamp(fraction, 0f, 1f));
+        if (filled > 0) {
+            graphics.fill(x, y, x + filled, y + 1, YzuiTheme.alpha(YzuiTheme.primary(), opacity));
+        }
+    }
+
+    private static float positionFraction(long position, long duration) {
+        return duration <= 0 ? 0f : (float) position / duration;
     }
 
     /** 截断到可用宽度后绘制带阴影的文字，不额外叠加底色。 */

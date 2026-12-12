@@ -23,7 +23,7 @@ public final class YzHudLayout {
 
     // 音乐 HUD 为无底板文字，直接紧贴屏幕左上角。
     private static final Geometry MUSIC = new Geometry(
-            196, 46, 0, 0, HorizontalAnchor.LEFT, VerticalAnchor.TOP);
+            196, 48, 0, 0, HorizontalAnchor.LEFT, VerticalAnchor.TOP);
 
     private YzHudLayout() {
     }
