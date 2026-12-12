@@ -18,6 +18,7 @@ public final class StartupEntrypointBridge {
     private static int progress;
     private static int maximum = 1;
     private static boolean failed;
+    private static String downloadStatus = "";
 
     private static String activeEntrypointKey = "";
     private static String activeEntrypointType = "";
@@ -37,6 +38,7 @@ public final class StartupEntrypointBridge {
             progress = 0;
             maximum = 1;
             failed = false;
+            downloadStatus = "";
             activeEntrypointKey = "";
             activeEntrypointType = "";
             activeEntrypointIndex = 0;
@@ -54,6 +56,7 @@ public final class StartupEntrypointBridge {
             progress = 0;
             maximum = 1;
             failed = false;
+            downloadStatus = "";
         }
     }
 
@@ -64,6 +67,7 @@ public final class StartupEntrypointBridge {
             stage = normalize(stageName, "正在加载");
             progress = 0;
             maximum = 1;
+            downloadStatus = "";
         }
     }
 
@@ -91,6 +95,11 @@ public final class StartupEntrypointBridge {
         }
     }
 
+    /** 用 JDK 字符串跨类加载器发布下载状态。 */
+    public static void setDownloadStatus(String text) {
+        synchronized (LOCK) { downloadStatus = text == null ? "" : text; }
+    }
+
     /** 标记启动失败，供 Fabric Loader 错误窗口显示前通知加载窗口。 */
     public static void markFailed(String failureMessage) {
         synchronized (LOCK) {
@@ -98,6 +107,7 @@ public final class StartupEntrypointBridge {
             stage = normalize(failureMessage, "启动失败，请查看日志以获取更多信息。");
             progress = maximum;
             failed = true;
+            downloadStatus = "";
         }
     }
 
@@ -162,7 +172,7 @@ public final class StartupEntrypointBridge {
      */
     public static Object[] snapshot() {
         synchronized (LOCK) {
-            return new Object[] {phase, stage, stageIndex, stageCount, progress, maximum, failed};
+            return new Object[] {phase, stage, stageIndex, stageCount, progress, maximum, failed, downloadStatus};
         }
     }
 
@@ -173,6 +183,7 @@ public final class StartupEntrypointBridge {
         stageCount = activeEntrypointCount;
         progress = 0;
         maximum = 1;
+        downloadStatus = "";
     }
 
     private static String describeEntrypoint(String key, String typeName) {

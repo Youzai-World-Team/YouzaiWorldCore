@@ -22,6 +22,7 @@ public final class StartupLoadingStatus {
     private static int progress;
     private static int maximum = 1;
     private static boolean failed;
+    private static String downloadStatus = "";
 
     private StartupLoadingStatus() {
     }
@@ -44,6 +45,7 @@ public final class StartupLoadingStatus {
             progress = 0;
             maximum = 1;
             failed = false;
+            downloadStatus = "";
         }
         DebugLogger.bootstrap().debug("StartupLoadingStatus", "启动状态已重置：{}", initialStage);
     }
@@ -61,6 +63,7 @@ public final class StartupLoadingStatus {
             progress = 0;
             maximum = 1;
             failed = false;
+            downloadStatus = "";
         }
         DebugLogger.bootstrap().debug("StartupLoadingStatus", "开始加载阶段：{}（共 {} 项）", phaseName, Math.max(0, totalStages));
     }
@@ -75,6 +78,7 @@ public final class StartupLoadingStatus {
             stage = normalize(stageName, "正在加载");
             progress = 0;
             maximum = 1;
+            downloadStatus = "";
         }
         DebugLogger.bootstrap().debug("StartupLoadingStatus", "开始加载项目：{}", stageName);
     }
@@ -112,6 +116,26 @@ public final class StartupLoadingStatus {
         }
     }
 
+    /** 发布下载速度与当前文件大小，窗口在 AWT 线程单独显示。 */
+    public static void setDownloadProgress(long received, long total, long bytesPerSecond) {
+        setDownloadStatus("速度 " + formatBytes(Math.max(0, bytesPerSecond)) + "/s  |  "
+                + formatBytes(Math.max(0, received)) + " / " + formatBytes(Math.max(0, total)));
+    }
+
+    public static void setDownloadStatus(String text) {
+        String value = text == null ? "" : text;
+        if (invokeBridge("setDownloadStatus", new Class<?>[]{String.class}, value)) return;
+        synchronized (LOCK) { downloadStatus = value; }
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        String[] units = {"KiB", "MiB", "GiB"};
+        double value = bytes / 1024.0; int unit = 0;
+        while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+        return String.format(java.util.Locale.ROOT, "%.1f %s", value, units[unit]);
+    }
+
     /** 标记启动失败，并保留窗口等待用户查看 Fabric 错误信息。 */
     public static void markFailed(String failureMessage) {
         if (invokeBridge("markFailed", new Class<?>[]{String.class}, failureMessage)) {
@@ -122,6 +146,7 @@ public final class StartupLoadingStatus {
             stage = normalize(failureMessage, "启动失败，请查看日志以获取更多信息。");
             progress = maximum;
             failed = true;
+            downloadStatus = "";
         }
         DebugLogger.bootstrap().error("StartupLoadingStatus", "启动失败：{}", stage);
     }
@@ -132,10 +157,10 @@ public final class StartupLoadingStatus {
         if (values != null && values.length >= 6) {
             return new Snapshot((String) values[0], (String) values[1],
                     (int) values[2], (int) values[3], (int) values[4], (int) values[5],
-                    values.length >= 7 && (boolean) values[6]);
+                    values.length >= 7 && (boolean) values[6], values.length >= 8 ? (String) values[7] : "");
         }
         synchronized (LOCK) {
-            return new Snapshot(phase, stage, stageIndex, stageCount, progress, maximum, failed);
+            return new Snapshot(phase, stage, stageIndex, stageCount, progress, maximum, failed, downloadStatus);
         }
     }
 
@@ -180,8 +205,12 @@ public final class StartupLoadingStatus {
             int stageCount,
             int progress,
             int maximum,
-            boolean failed
+            boolean failed,
+            String downloadStatus
     ) {
+        public Snapshot(String phase, String stage, int stageIndex, int stageCount, int progress, int maximum, boolean failed) {
+            this(phase, stage, stageIndex, stageCount, progress, maximum, failed, "");
+        }
         /** 当前项目进度（0.0 ~ 1.0）。 */
         public float progressRatio() {
             if (maximum <= 0) {

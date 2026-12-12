@@ -16,9 +16,14 @@ import java.util.Set;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.ExecutionException;
 import java.util.function.LongConsumer;
+import java.util.function.LongSupplier;
+import java.util.ArrayDeque;
+import top.csituka.youzaiworldcore.startup.StartupLoadingStatus;
 
-/** 无密钥公开传输，严格限制 JSON/文件大小、下载来源、重定向和完整响应超时。 */
+/** 无密钥公开传输，限制 JSON/文件大小与来源；文件持续收取数据时不限制总时长。 */
 public final class RequiredModsHttp implements RequiredModsUpdater.Transport {
     private static final Set<String> DOWNLOAD_HOSTS = Set.of("cdn.modrinth.com", "edge.forgecdn.net", "mediafilez.forgecdn.net");
     private final RequiredModsSettings settings;
@@ -45,14 +50,64 @@ public final class RequiredModsHttp implements RequiredModsUpdater.Transport {
     /** 下载白名单 jar 到暂存区，并按收到的字节上报进度。 */
     public void download(URI uri, Path target, long size, LongConsumer progress) throws Exception {
         validateDownload(uri);
+        transfer(uri, target, size, progress, 120);
+    }
+
+    /** 传输边界供本机 HTTP 回归使用；公开下载入口先验证 CDN 白名单。 */
+    void transfer(URI uri, Path target, long size, LongConsumer progress, int idleTimeoutSeconds) throws Exception {
         if (size <= 0 || size > 256L * 1024 * 1024) throw new IOException("更新文件大小非法");
         if (Files.exists(target)) throw new IOException("暂存文件已存在：" + target);
-        var future = client.sendAsync(request(uri), info -> new LimitedSubscriber<>(HttpResponse.BodySubscribers.ofFile(target), size, progress));
+        TransferProgress transfer = new TransferProgress(System::nanoTime);
+        // 文件请求不设置 HttpRequest.timeout；连接超时仍由 HttpClient 单独控制。
+        HttpRequest request = HttpRequest.newBuilder(uri)
+                .header("User-Agent", "YouzaiWorldCore/required-mods (https://mcyzw.top)").GET().build();
+        StartupLoadingStatus.setDownloadProgress(0, size, 0);
+        var future = client.sendAsync(request, info -> new LimitedSubscriber<>(HttpResponse.BodySubscribers.ofFile(target), size,
+                bytes -> { transfer.record(bytes); progress.accept(bytes); }));
         try {
-            HttpResponse<Path> response = future.get(settings.timeoutSeconds(), TimeUnit.SECONDS);
+            HttpResponse<Path> response;
+            for (;;) {
+                try { response = future.get(250, TimeUnit.MILLISECONDS); break; }
+                catch (TimeoutException waiting) {
+                    StartupLoadingStatus.setDownloadProgress(transfer.received(), size, transfer.speed());
+                    if (transfer.idleNanos() >= TimeUnit.SECONDS.toNanos(idleTimeoutSeconds))
+                        throw new IOException("下载停滞：" + target.getFileName() + "，连续 " + idleTimeoutSeconds
+                                + " 秒未收到数据，已下载 " + transfer.received() + "/" + size + " 字节，来源 " + uri, waiting);
+                }
+            }
             requireSuccess(response.statusCode());
             if (Files.size(target) != size) throw new IOException("下载文件大小不符：" + target);
-        } finally { if (!future.isDone()) future.cancel(true); }
+        } catch (ExecutionException error) {
+            throw error;
+        } finally {
+            if (!future.isDone()) future.cancel(true);
+            StartupLoadingStatus.setDownloadStatus("");
+        }
+    }
+
+    /** 只在收到新字节时重置停滞计时，速度使用最近两秒的采样窗口。 */
+    static final class TransferProgress {
+        private record Sample(long time, long bytes) { }
+        private final LongSupplier clock;
+        private final ArrayDeque<Sample> samples = new ArrayDeque<>();
+        private long received, lastAdvance;
+        TransferProgress(LongSupplier clock) {
+            this.clock = clock; lastAdvance = clock.getAsLong(); samples.addLast(new Sample(lastAdvance, 0));
+        }
+        synchronized void record(long bytes) {
+            if (bytes > received) { received = bytes; lastAdvance = clock.getAsLong(); }
+        }
+        synchronized long received() { return received; }
+        synchronized long idleNanos() { return clock.getAsLong() - lastAdvance; }
+        synchronized long speed() {
+            long now = clock.getAsLong();
+            while (samples.size() > 1 && samples.getFirst().time() < now - TimeUnit.SECONDS.toNanos(2)) samples.removeFirst();
+            Sample base = samples.getFirst();
+            long elapsed = now - base.time();
+            long result = elapsed > 0 ? (long) ((received - base.bytes()) * 1_000_000_000.0 / elapsed) : 0;
+            if (now > samples.getLast().time()) samples.addLast(new Sample(now, received));
+            return Math.max(0, result);
+        }
     }
 
     /** 统一验证下载来源，拒绝地址注入。 */

@@ -34,6 +34,7 @@ public final class ModPaths {
  public static Path clientLogFile(){return root().resolve("client.log");}
  public static Path serverLogFile(){return root().resolve("server.log");}
  public static Path globalSettingsFile(){return root().resolve("global_settings.json");}
+ public static Path serverData(String module){return root().resolve("server/data").resolve(module);}
 }
 """)
         libs = args.classpath_file.read_text().splitlines() if args.classpath_file else classpath_from_ide()
@@ -43,8 +44,11 @@ public final class ModPaths {
         files += [base / 'config' / (name + '.java') for name in ['ConfigSection', 'JsonFileStore', 'ConfigCrash']]
         files += [base / 'util' / (name + '.java') for name in ['DebugLogger', 'LogOutput']]
         files += [base / 'startup' / (name + '.java') for name in ['StartupLoadingStatus', 'StartupEntrypointBridge']]
-        subprocess.run([str(binary / 'javac'), '--release', '25', '-proc:none', '-cp', cp, '-d', str(out), str(paths), *map(str, files), str(ROOT / 'tools/RequiredModsStartupChecks.java')], check=True)
+        files += [ROOT / ('src/client/java/' + package + '/client/startup/' + name + '.java') for name in ['StartupSplashWindow', 'StartupLoadingIndicator']]
+        subprocess.run([str(binary / 'javac'), '--release', '25', '-proc:none', '-cp', cp, '-d', str(out), str(paths), *map(str, files),
+            str(ROOT / 'tools/RequiredModsStartupChecks.java'), str(ROOT / 'tools/StartupDownloadWindowChecks.java')], check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp, 'top.csituka.youzaiworldcore.update.required.RequiredModsStartupChecks', str(out / 'startup')], cwd=out, check=True)
+        subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp, 'StartupDownloadWindowChecks'], cwd=out, check=True)
         if args.real_index_fixture:
             if not args.older_jar:
                 parser.error('--real-index-fixture 需要 --older-jar')
