@@ -50,7 +50,7 @@ public final class ChatArchiveQueue implements AutoCloseable {
         upload = workers.scheduleWithFixedDelay(this::flush, 1, 5, TimeUnit.SECONDS);
     }
 
-    public void enqueue(List<JsonObject> records) {
+    public synchronized void enqueue(List<JsonObject> records) {
         if (records.isEmpty() || workers.isShutdown())
             return;
         @SuppressWarnings("null")
@@ -91,6 +91,7 @@ public final class ChatArchiveQueue implements AutoCloseable {
             var ids = new ArrayList<String>();
             var records = new JsonArray();
             synchronized (database) {
+                if (database.isClosed()) return;
                 try (var statement = database
                         .prepareStatement("SELECT id,payload FROM outbox ORDER BY time,id LIMIT ?")) {
                     statement.setInt(1, BATCH_LIMIT);
@@ -124,6 +125,7 @@ public final class ChatArchiveQueue implements AutoCloseable {
                 return;
             }
             synchronized (database) {
+                if (database.isClosed()) return;
                 try (var statement = database.prepareStatement("DELETE FROM outbox WHERE id=?")) {
                     for (String id : ids) {
                         statement.setString(1, id);
@@ -139,19 +141,40 @@ public final class ChatArchiveQueue implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        // 与 enqueue 的检查及提交互斥，停服时不会将拒绝执行异常抛回游戏线程。
         upload.cancel(true);
         workers.shutdown();
+        boolean interrupted = false;
         try {
-            if (!workers.awaitTermination(5, TimeUnit.SECONDS)) {
+            var initial = awaitWorkers(5);
+            interrupted = initial.interrupted();
+            if (!initial.terminated()) {
                 workers.shutdownNow();
-                workers.awaitTermination(2, TimeUnit.SECONDS);
+                interrupted |= awaitWorkers(2).interrupted();
             }
-            synchronized (database) {
-                database.close();
+        } finally {
+            try {
+                synchronized (database) {
+                    database.close();
+                }
+            } catch (Exception error) {
+                DebugLogger.SERVER.exception("ChatArchive", "关闭归档队列", error);
             }
-        } catch (Exception error) {
-            DebugLogger.SERVER.exception("ChatArchive", "关闭归档队列", error);
+            if (interrupted) Thread.currentThread().interrupt();
+        }
+    }
+
+    private record AwaitResult(boolean terminated, boolean interrupted) { }
+
+    /** 中断不跳过已接受记录的落盘等待，退出时仍保留调用者的中断状态。 */
+    private AwaitResult awaitWorkers(int seconds) {
+        boolean interrupted = false;
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+        for (;;) {
+            try {
+                return new AwaitResult(workers.awaitTermination(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS), interrupted);
+            } catch (InterruptedException error) { interrupted = true; }
         }
     }
 }

@@ -84,6 +84,57 @@ def sources():
     return result
 
 
+def verify_images(binary, temporary):
+    output = temporary / "image-boundaries"
+    output.mkdir()
+    stubs = {
+        "com/mojang/blaze3d/platform/NativeImage.java": '''package com.mojang.blaze3d.platform;
+public final class NativeImage implements AutoCloseable {
+ public static int live; private boolean closed; private int width,height;
+ public static NativeImage read(byte[] bytes) throws Exception {
+  var pixels=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+  var image=new NativeImage();image.width=pixels.getWidth();image.height=pixels.getHeight();live++;return image; }
+ public int getWidth(){return width;}public int getHeight(){return height;}
+ public void close(){if(!closed){closed=true;live--;}}
+}''',
+        "net/minecraft/resources/Identifier.java": '''package net.minecraft.resources;
+public record Identifier(String value){public static Identifier fromNamespaceAndPath(String namespace,String path){return new Identifier(namespace+":"+path);}}
+''',
+        "net/minecraft/client/renderer/texture/DynamicTexture.java": '''package net.minecraft.client.renderer.texture;
+import com.mojang.blaze3d.platform.NativeImage;
+public final class DynamicTexture implements AutoCloseable {
+ public static int live;public static boolean failConstructor;private final NativeImage image;private boolean closed;
+ public DynamicTexture(java.util.function.Supplier<String> label,NativeImage image){if(failConstructor)throw new IllegalStateException("创建失败");this.image=image;live++;}
+ public void close(){if(!closed){closed=true;image.close();live--;}}
+}''',
+        "net/minecraft/client/Minecraft.java": '''package net.minecraft.client;
+import net.minecraft.resources.Identifier;import net.minecraft.client.renderer.texture.DynamicTexture;
+public final class Minecraft {
+ private static final Minecraft INSTANCE=new Minecraft();private final TextureManager textures=new TextureManager();
+ public static Minecraft getInstance(){return INSTANCE;}public void execute(Runnable task){task.run();}
+ public TextureManager getTextureManager(){return textures;}
+ public static final class TextureManager {
+  public boolean failRegister;private final java.util.Map<Identifier,DynamicTexture> registered=new java.util.HashMap<>();
+  public void register(Identifier id,DynamicTexture texture){if(failRegister)throw new IllegalStateException("注册失败");registered.put(id,texture);}
+  public void release(Identifier id){var texture=registered.remove(id);if(texture!=null)texture.close();}
+ }
+}''',
+        P + "/util/DebugLogger.java": '''package top.csituka.youzaiworldcore.util;
+public final class DebugLogger {public static final DebugLogger CLIENT=new DebugLogger();public void exception(String module,String method,Throwable error){}}
+''',
+    }
+    files = []
+    for name, source in stubs.items():
+        path = output / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source)
+        files.append(path)
+    files += [ROOT / "src/client/java" / P / "client/guidebook/GuideBookImages.java", ROOT / "tools/GuideImageChecks.java"]
+    subprocess.run([str(binary / "javac"), "--release", "25", "-encoding", "UTF-8", "-d", str(output), *map(str, files)], check=True)
+    subprocess.run([str(binary / "java"), "-XX:-UsePerfData", "-Djava.awt.headless=true", "-cp", str(output),
+                    "top.csituka.youzaiworldcore.client.guidebook.GuideImageChecks"], check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java-home", type=Path)
@@ -92,6 +143,7 @@ def main():
     binary = java_bin(args.java_home)
     with tempfile.TemporaryDirectory(prefix="yzwc-guide-runtime-") as directory:
         temporary = Path(directory)
+        verify_images(binary, temporary)
         libs = args.classpath_file.read_text().splitlines() if args.classpath_file else libraries(temporary)
         output = temporary / "classes"
         output.mkdir()
