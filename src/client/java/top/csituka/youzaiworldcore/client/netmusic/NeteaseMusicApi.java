@@ -238,13 +238,15 @@ final class NeteaseMusicApi {
                     Map.of("id", id, "cp", false, "tv", 0, "lv", 0, "rv", 0,
                             "kv", 0, "yv", 0, "ytv", 0, "yrv", 0), cookieMap(cookie));
             requireSuccess(body);
-            return LyricTimeline.preferTimed(str(object(body, "yrc"), "lyric"), str(object(body, "lrc"), "lyric"));
+            return LyricTimeline.preferTimed(str(object(body, "yrc"), "lyric"), str(object(body, "lrc"), "lyric"),
+                    str(object(body, "ytlrc"), "lyric"), str(object(body, "tlyric"), "lyric"));
         } catch (IOException e) {
-            // 新版接口不可用时仍尝试取得普通 LRC。
+            // 新版接口不可用时仍尝试取得普通 LRC 及其译文。
             var body = desktop("/api/song/lyric",
                     Map.of("id", id, "lv", -1, "tv", -1, "rv", -1, "kv", -1, "_nmclfl", 1), cookieMap(cookie));
             requireSuccess(body);
-            return LyricTimeline.parse(str(object(body, "lrc"), "lyric"));
+            return LyricTimeline.parse(str(object(body, "lrc"), "lyric"))
+                    .withTranslation(str(object(body, "ytlrc"), "lyric"), str(object(body, "tlyric"), "lyric"));
         }
     }
 

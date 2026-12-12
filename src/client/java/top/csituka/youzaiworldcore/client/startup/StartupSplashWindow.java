@@ -18,6 +18,7 @@ import top.csituka.youzaiworldcore.config.ModPaths;
 import top.csituka.youzaiworldcore.update.required.RequiredModsSettings;
 import top.csituka.youzaiworldcore.update.required.RequiredModsUpdater;
 import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
@@ -25,9 +26,11 @@ import javax.swing.Timer;
 import javax.swing.WindowConstants;
 import java.awt.AlphaComposite;
 import java.awt.AWTError;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Font;
@@ -55,7 +58,8 @@ import top.csituka.youzaiworldcore.startup.StartupLoadingStatus;
  * Minecraft 主窗口显示前使用的轻量启动窗口。
  * <p>
  * 窗口默认使用浅绿色圆角无边框样式，左上角显示悠哉世界标志，
- * 左下角显示 8-bit 加载动画、当前初始化阶段与总体进度条；启动失败时切换为红色提示样式。
+ * 左下角显示 8-bit 加载动画、当前初始化阶段与总体进度条；启动失败时切换为红色提示样式，
+ * 并在中部显示自动换行、可滚动的错误详情。右上角提供最小化与关闭按钮。
  * 窗口使用独立任务栏入口，方便玩家在启动期间点击恢复或切回窗口。
  * Linux 使用不透明窗口与原生圆角裁剪，避免逐像素透明窗口更新元素时闪烁。
  * 所有 Swing 生命周期操作都在 AWT 事件调度线程执行。
@@ -93,12 +97,18 @@ public final class StartupSplashWindow {
 
     private static volatile JFrame window;
     private static volatile JPanel contentPanel;
+    private static volatile JPanel windowControls;
+    private static volatile JPanel errorPanel;
+    private static volatile JTextArea errorArea;
     private static volatile StartupLoadingIndicator loadingIndicator;
     private static volatile JLabel phaseLabel;
     private static volatile JLabel loadingLabel;
     private static volatile JLabel downloadLabel;
     private static volatile JProgressBar progressBar;
     private static volatile Timer statusRefreshTimer;
+    /** 终态窗口只能通过关闭按钮退出游戏，避免无窗口的进程常驻。 */
+    private static volatile boolean exitOnClose;
+    private static volatile int exitCode;
     private static boolean failureStyleApplied;
 
     private StartupSplashWindow() {}
@@ -218,6 +228,8 @@ public final class StartupSplashWindow {
                     window = splash;
                 }
                 splash.setTitle(failed ? "YouzaiWorldCore 启动失败" : "YouzaiWorldCore 模组更新已准备完毕");
+                exitOnClose = true;
+                exitCode = failed ? 1 : 0;
                 if (loadingIndicator != null) loadingIndicator.stopAnimation();
                 if (progressBar != null) progressBar.setValue(100);
                 JPanel result = new JPanel(new BorderLayout(12, 12));
@@ -234,9 +246,17 @@ public final class StartupSplashWindow {
                 JButton closeButton = new JButton("关闭游戏");
                 closeButton.addActionListener(event -> System.exit(failed ? 1 : 0));
                 result.add(closeButton, BorderLayout.PAGE_END);
+                // 加载阶段的错误详情区由终态正文替换，避免旧组件继续绘制。
+                JPanel previousError = errorPanel;
+                if (previousError != null && previousError.getParent() != null) {
+                    previousError.getParent().remove(previousError);
+                }
+                errorPanel = null;
+                errorArea = null;
                 splash.getContentPane().add(result, BorderLayout.CENTER);
                 splash.getRootPane().setDefaultButton(closeButton);
                 splash.setSize(620, failed ? 460 : 380);
+                installWindowControls(splash);
                 splash.setVisible(true);
                 splash.revalidate(); splash.repaint();
                 closeButton.requestFocusInWindow();
@@ -345,12 +365,35 @@ public final class StartupSplashWindow {
             loadingRow.add(statusText);
             content.add(loadingRow, BorderLayout.PAGE_END);
 
+            // 居中区域平时留白，启动失败时切换为自动换行且可滚动的错误详情。
+            JTextArea currentErrorArea = new JTextArea();
+            currentErrorArea.setEditable(false);
+            currentErrorArea.setLineWrap(true);
+            currentErrorArea.setWrapStyleWord(true);
+            currentErrorArea.setOpaque(false);
+            currentErrorArea.setFont(loadingFont.deriveFont(13.0F));
+            currentErrorArea.setForeground(FAILURE_TEXT_COLOR);
+            JScrollPane currentErrorScroll = new JScrollPane(currentErrorArea,
+                    JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            currentErrorScroll.setOpaque(false);
+            currentErrorScroll.getViewport().setOpaque(false);
+            currentErrorScroll.setBorder(null);
+            currentErrorScroll.getVerticalScrollBar().setUnitIncrement(12);
+            JPanel currentErrorPanel = new JPanel(new BorderLayout());
+            currentErrorPanel.setOpaque(false);
+            currentErrorPanel.setBorder(BorderFactory.createEmptyBorder(
+                    4, LOADING_LEFT_MARGIN, 4, 24));
+            currentErrorPanel.add(currentErrorScroll, BorderLayout.CENTER);
+            currentErrorPanel.setVisible(false);
+            content.add(currentErrorPanel, BorderLayout.CENTER);
+
             splash.setContentPane(content);
             splash.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
             splash.setLocationRelativeTo(null);
             if (!antialiasedCorners) {
                 applyNativeRoundedShape(splash);
             }
+            installWindowControls(splash);
 
             if (CLOSE_REQUESTED.get()) {
                 splash.dispose();
@@ -360,6 +403,10 @@ public final class StartupSplashWindow {
             window = splash;
             contentPanel = content;
             failureStyleApplied = false;
+            exitOnClose = false;
+            exitCode = 0;
+            errorPanel = currentErrorPanel;
+            errorArea = currentErrorArea;
             loadingIndicator = indicator;
             phaseLabel = currentPhaseLabel;
             loadingLabel = currentLoadingLabel;
@@ -393,6 +440,9 @@ public final class StartupSplashWindow {
                 downloadLabel = null;
                 progressBar = null;
                 contentPanel = null;
+                windowControls = null;
+                errorPanel = null;
+                errorArea = null;
             }
             throw e;
         }
@@ -622,6 +672,9 @@ public final class StartupSplashWindow {
             downloadLabel = null;
             progressBar = null;
             contentPanel = null;
+            windowControls = null;
+            errorPanel = null;
+            errorArea = null;
             failureStyleApplied = false;
         }
     }
@@ -633,7 +686,10 @@ public final class StartupSplashWindow {
         timer.setRepeats(true);
         statusRefreshTimer = timer;
         refreshStatusOnEventThread();
-        timer.start();
+        // 首次刷新已进入失败态时不再启动无意义的周期刷新。
+        if (!failureStyleApplied) {
+            timer.start();
+        }
     }
 
     /** 仅在 AWT 事件线程读取状态并更新组件，避免跨线程操作 Swing。 */
@@ -657,6 +713,7 @@ public final class StartupSplashWindow {
         }
         if (snapshot.failed()) {
             applyFailureStyle(currentPhaseLabel, currentLoadingLabel, currentProgressBar);
+            showFailureDetail(snapshot.stage());
             currentLoadingLabel.setToolTipText(snapshot.stage());
             return;
         }
@@ -731,22 +788,142 @@ public final class StartupSplashWindow {
             splash.setTitle("YouzaiWorldCore 启动失败");
         }
 
-        int textWidth = currentProgressBar.getWidth();
-        if (textWidth <= 0) {
-            textWidth = currentProgressBar.getPreferredSize().width;
-        }
         currentPhaseLabel.setForeground(FAILURE_TEXT_COLOR.darker());
         currentPhaseLabel.setText("启动失败");
         currentLoadingLabel.setForeground(FAILURE_TEXT_COLOR);
-        currentLoadingLabel.setText(truncateWithEllipsis(
-                StartupLoadingStatus.snapshot().stage(),
-                currentLoadingLabel.getFontMetrics(currentLoadingLabel.getFont()),
-                textWidth
-        ));
+        currentLoadingLabel.setText(FAILURE_MESSAGE);
         currentProgressBar.setForeground(FAILURE_TEXT_COLOR);
         currentProgressBar.setBackground(FAILURE_BAR_BACKGROUND_COLOR);
         currentProgressBar.setValue(100);
+        // 失败后状态不再变化，停止每 16 毫秒的刷新，错误详情由滚动区域静态展示。
+        Timer refreshTimer = statusRefreshTimer;
+        if (refreshTimer != null) {
+            refreshTimer.stop();
+        }
         DebugLogger.CLIENT.error("StartupSplash", FAILURE_MESSAGE);
+    }
+
+    // ===== 窗口按钮与失败详情 =====
+
+    /** 在无边框窗口右上角安装最小化与关闭按钮。 */
+    private static void installWindowControls(JFrame splash) {
+        JLayeredPane layers = splash.getRootPane().getLayeredPane();
+        JPanel previous = windowControls;
+        if (previous != null) {
+            layers.remove(previous);
+        }
+        WindowControlButton minimize = new WindowControlButton(false);
+        minimize.addActionListener(event -> splash.setState(Frame.ICONIFIED));
+        WindowControlButton close = new WindowControlButton(true);
+        close.addActionListener(event -> requestWindowClose());
+        JPanel controls = new JPanel();
+        controls.setOpaque(false);
+        controls.setLayout(new BoxLayout(controls, BoxLayout.X_AXIS));
+        controls.add(minimize);
+        controls.add(Box.createHorizontalStrut(2));
+        controls.add(close);
+        controls.setSize(controls.getPreferredSize());
+        windowControls = controls;
+        layers.add(controls, JLayeredPane.MODAL_LAYER);
+        positionWindowControls(splash.getWidth());
+    }
+
+    /** 窗口尺寸变化后把按钮保持在右上角。 */
+    private static void positionWindowControls(int windowWidth) {
+        JPanel controls = windowControls;
+        if (controls == null) return;
+        Dimension size = controls.getPreferredSize();
+        controls.setBounds(Math.max(0, windowWidth - size.width - 12), 8, size.width, size.height);
+    }
+
+    /** 关闭按钮在终态退出游戏；失败且没有其他窗口时也直接退出，加载阶段只关闭启动窗口。 */
+    private static void requestWindowClose() {
+        if (exitOnClose) {
+            System.exit(exitCode);
+            return;
+        }
+        if (StartupLoadingStatus.snapshot().failed() && !hasOtherVisibleWindow()) {
+            // 失败后关闭唯一的窗口会留下无法操作的进程，直接以失败码退出。
+            System.exit(1);
+            return;
+        }
+        close();
+    }
+
+    /** @return 除启动窗口外是否还存在可见窗口 */
+    private static boolean hasOtherVisibleWindow() {
+        JFrame splash = window;
+        for (Window candidate : Window.getWindows()) {
+            if (candidate != splash && candidate.isVisible()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 失败时展示完整错误，文本自动换行并可在区域内滚动。 */
+    private static void showFailureDetail(String detail) {
+        JTextArea area = errorArea;
+        JPanel panel = errorPanel;
+        if (area == null || panel == null) return;
+        String text = detail == null ? "" : detail;
+        if (!text.equals(area.getText())) {
+            area.setText(text);
+            area.setCaretPosition(0);
+        }
+        if (!panel.isVisible()) {
+            panel.setVisible(true);
+            panel.revalidate();
+            panel.repaint();
+        }
+    }
+
+    /** 无边框窗口自绘的标题栏按钮，用线段绘制图标以免依赖字体字形。 */
+    @SuppressWarnings("serial")
+    private static final class WindowControlButton extends JButton {
+        private final boolean close;
+
+        private WindowControlButton(boolean close) {
+            this.close = close;
+            Dimension size = new Dimension(30, 24);
+            setPreferredSize(size);
+            setMinimumSize(size);
+            setMaximumSize(size);
+            setBorderPainted(false);
+            setContentAreaFilled(false);
+            setFocusPainted(false);
+            setFocusable(false);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setToolTipText(close ? "关闭窗口" : "最小化窗口");
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D painter = (Graphics2D) graphics.create();
+            try {
+                painter.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                boolean active = getModel().isRollover() || getModel().isPressed();
+                if (active) {
+                    painter.setColor(close ? new Color(0xE3B4B4) : new Color(0xBFD6C7));
+                    painter.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                }
+                painter.setColor(close && active ? FAILURE_TEXT_COLOR : TEXT_COLOR);
+                painter.setStroke(new BasicStroke(1.6F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                int centerX = getWidth() / 2;
+                int centerY = getHeight() / 2;
+                int arm = 5;
+                if (close) {
+                    painter.drawLine(centerX - arm, centerY - arm, centerX + arm, centerY + arm);
+                    painter.drawLine(centerX - arm, centerY + arm, centerX + arm, centerY - arm);
+                } else {
+                    painter.drawLine(centerX - arm, centerY, centerX + arm, centerY);
+                }
+            } finally {
+                painter.dispose();
+            }
+        }
     }
 
     /** 将状态文字限制在进度条右端以内，超出时保留前缀并追加省略号。 */
