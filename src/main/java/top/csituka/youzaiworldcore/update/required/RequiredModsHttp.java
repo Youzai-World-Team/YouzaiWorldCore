@@ -17,7 +17,6 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.ExecutionException;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 import java.util.ArrayDeque;
@@ -26,10 +25,12 @@ import top.csituka.youzaiworldcore.startup.StartupLoadingStatus;
 /** 无密钥公开传输，限制 JSON/文件大小与来源；文件持续收取数据时不限制总时长。 */
 public final class RequiredModsHttp implements RequiredModsUpdater.Transport {
     private static final Set<String> DOWNLOAD_HOSTS = Set.of("cdn.modrinth.com", "edge.forgecdn.net", "mediafilez.forgecdn.net");
+    private static final int MAX_REDIRECTS = 5;
+    private static final Set<Integer> REDIRECT_STATUSES = Set.of(301, 302, 303, 307, 308);
     private final RequiredModsSettings settings;
     private final HttpClient client;
 
-    /** 使用既有 API 超时创建无重定向公开客户端。 */
+    /** 使用既有 API 连接超时创建公开客户端，禁止自动重定向。 */
     public RequiredModsHttp(RequiredModsSettings settings) {
         this.settings = settings;
         client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(settings.timeoutSeconds()))
@@ -53,37 +54,61 @@ public final class RequiredModsHttp implements RequiredModsUpdater.Transport {
         transfer(uri, target, size, progress, 120);
     }
 
-    /** 传输边界供本机 HTTP 回归使用；公开下载入口先验证 CDN 白名单。 */
+    /** 传输边界供本机 HTTP 回归使用；生产路径逐次验证重定向目标的 CDN 白名单。 */
     void transfer(URI uri, Path target, long size, LongConsumer progress, int idleTimeoutSeconds) throws Exception {
+        transfer(uri, target, size, progress, idleTimeoutSeconds, RequiredModsHttp::validateDownload);
+    }
+
+    /** 隔离测试可替换目标约束；公开下载路径固定使用 {@link #validateDownload}。 */
+    void transfer(URI uri, Path target, long size, LongConsumer progress, int idleTimeoutSeconds,
+            RedirectValidator validator) throws Exception {
         if (size <= 0 || size > 256L * 1024 * 1024) throw new IOException("更新文件大小非法");
         if (Files.exists(target)) throw new IOException("暂存文件已存在：" + target);
         TransferProgress transfer = new TransferProgress(System::nanoTime);
-        // 文件请求不设置 HttpRequest.timeout；连接超时仍由 HttpClient 单独控制。
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .header("User-Agent", "YouzaiWorldCore/required-mods (https://mcyzw.top)").GET().build();
         StartupLoadingStatus.setDownloadProgress(0, size, 0);
-        var future = client.sendAsync(request, info -> new LimitedSubscriber<>(HttpResponse.BodySubscribers.ofFile(target), size,
-                bytes -> { transfer.record(bytes); progress.accept(bytes); }));
+        URI current = uri;
         try {
-            HttpResponse<Path> response;
-            for (;;) {
-                try { response = future.get(250, TimeUnit.MILLISECONDS); break; }
-                catch (TimeoutException waiting) {
-                    StartupLoadingStatus.setDownloadProgress(transfer.received(), size, transfer.speed());
-                    if (transfer.idleNanos() >= TimeUnit.SECONDS.toNanos(idleTimeoutSeconds))
-                        throw new IOException("下载停滞：" + target.getFileName() + "，连续 " + idleTimeoutSeconds
-                                + " 秒未收到数据，已下载 " + transfer.received() + "/" + size + " 字节，来源 " + uri, waiting);
+            for (int redirects = 0; ; redirects++) {
+                URI source = current;
+                // 保留文件的停滞超时语义；禁止 JDK 自动跳转，先校验下一跳再发请求。
+                HttpRequest request = HttpRequest.newBuilder(source)
+                        .header("User-Agent", "YouzaiWorldCore/required-mods (https://mcyzw.top)").GET().build();
+                var future = client.sendAsync(request, info -> info.statusCode() == 200
+                        ? new LimitedSubscriber<>(HttpResponse.BodySubscribers.ofFile(target), size,
+                            bytes -> { transfer.record(bytes); progress.accept(bytes); })
+                        : new LimitedSubscriber<Path>(HttpResponse.BodySubscribers.replacing(null), 64 * 1024, ignored -> { }));
+                HttpResponse<Path> response;
+                try {
+                    for (;;) {
+                        try { response = future.get(250, TimeUnit.MILLISECONDS); break; }
+                        catch (TimeoutException waiting) {
+                            StartupLoadingStatus.setDownloadProgress(transfer.received(), size, transfer.speed());
+                            if (transfer.idleNanos() >= TimeUnit.SECONDS.toNanos(idleTimeoutSeconds))
+                                throw new IOException("下载停滞：" + target.getFileName() + "，连续 " + idleTimeoutSeconds
+                                        + " 秒未收到数据，已下载 " + transfer.received() + "/" + size + " 字节，来源 " + source, waiting);
+                        }
+                    }
+                } finally { if (!future.isDone()) future.cancel(true); }
+                if (REDIRECT_STATUSES.contains(response.statusCode())) {
+                    if (redirects >= MAX_REDIRECTS) throw new IOException("模组下载重定向次数超过限制");
+                    String location = response.headers().firstValue("location")
+                            .orElseThrow(() -> new IOException("模组下载重定向缺少目标地址"));
+                    URI next;
+                    try { next = source.resolve(location); }
+                    catch (IllegalArgumentException invalid) { throw new IOException("模组下载重定向地址无效", invalid); }
+                    validator.validate(next);
+                    current = next;
+                    continue;
                 }
+                requireSuccess(response.statusCode());
+                if (Files.size(target) != size) throw new IOException("下载文件大小不符：" + target);
+                return;
             }
-            requireSuccess(response.statusCode());
-            if (Files.size(target) != size) throw new IOException("下载文件大小不符：" + target);
-        } catch (ExecutionException error) {
-            throw error;
-        } finally {
-            if (!future.isDone()) future.cancel(true);
-            StartupLoadingStatus.setDownloadStatus("");
-        }
+        } finally { StartupLoadingStatus.setDownloadStatus(""); }
     }
+
+    @FunctionalInterface
+    interface RedirectValidator { void validate(URI uri) throws IOException; }
 
     /** 只在收到新字节时重置停滞计时，速度使用最近两秒的采样窗口。 */
     static final class TransferProgress {
