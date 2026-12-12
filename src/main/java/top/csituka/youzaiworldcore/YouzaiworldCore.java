@@ -307,6 +307,7 @@ public class YouzaiworldCore implements ModInitializer {
 
         // ===== 初始化 Tab 列表抬头 / 页脚定制（仿 Styled Player List 精简版，仅 Header/Footer） =====
         DebugLogger.SERVER.entering("YouzaiworldCore", "TabListSystem.init");
+        InvisibilityManager.registerPlaceholders();
         top.csituka.youzaiworldcore.tablist.TabListManager.initialize();
         LOGGER.notice("Tab 列表抬头 / 页脚定制已初始化");
         DebugLogger.SERVER.exiting("YouzaiworldCore", "TabListSystem.init");
@@ -430,10 +431,11 @@ public class YouzaiworldCore implements ModInitializer {
 
         DebugLogger.SERVER.entering("YouzaiworldCore", "InvisibilitySystem.init");
         InvisibilityTickHandler.register();
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> InvisibilityManager.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> InvisibilityManager.clear());
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             if (handler.getPlayer() instanceof ServerPlayer serverPlayer) {
                 DebugLogger.SERVER.debug("YouzaiworldCore", "玩家断开连接: {}", serverPlayer.getName().getString());
-                InvisibilityManager.onPlayerDisconnect(serverPlayer);
                 DimensionPoolManager.onPlayerDisconnect(serverPlayer);
                 AfkManager.onDisconnect(serverPlayer);
                 CosmeticManager.onPlayerDisconnect(serverPlayer);

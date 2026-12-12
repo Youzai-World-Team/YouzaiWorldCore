@@ -8,7 +8,6 @@ import net.minecraft.world.level.GameType;
 import org.jspecify.annotations.NonNull;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,9 +23,6 @@ public class InvisibilityTickHandler implements ServerTickEvents.StartTick {
 
     private static final int CHECK_INTERVAL = 10;
     private static int tickCounter = 0;
-
-    /** 上一次检查时隐身的玩家 UUID 快照 */
-    private static final Set<UUID> lastSnapshot = new HashSet<>();
 
     private InvisibilityTickHandler() {
     }
@@ -45,17 +41,15 @@ public class InvisibilityTickHandler implements ServerTickEvents.StartTick {
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
             if (player == null) continue;
 
-            // 如果玩家不再是创造模式，强制关闭隐身
-            if (player.gameMode() != GameType.CREATIVE) {
+            // 权限撤销也应自动显形；遍历的是不可变快照。
+            if (player.gameMode() != GameType.CREATIVE || !InvisibilityManager.hasPermission(player)) {
                 player.sendSystemMessage(Component.literal(
-                        "§c你已退出创造模式，隐身状态已自动关闭"
+                        "§c你已退出创造模式或失去权限，隐身状态已自动关闭"
                 ));
                 InvisibilityManager.forceDisable(player);
             }
         }
 
-        lastSnapshot.clear();
-        lastSnapshot.addAll(current);
     }
 
     public static void register() {

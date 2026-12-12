@@ -36,7 +36,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * </p>
  */
 @SuppressWarnings("null")
-public class DecompositionTableBlock extends BaseEntityBlock {
+public final class DecompositionTableBlock extends BaseEntityBlock {
 
     /**
      * 方块朝向属性，值为四个水平方向之一（NORTH / SOUTH / EAST / WEST）。

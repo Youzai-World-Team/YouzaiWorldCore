@@ -45,7 +45,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * @see BlockSetType#STONE
  */
 @SuppressWarnings("null")
-public class MobPressurePlateBlock extends BasePressurePlateBlock {
+public final class MobPressurePlateBlock extends BasePressurePlateBlock {
 
     /**
      * 数据驱动的红石信号属性（{@code powered=true} 时输出强度 15）。

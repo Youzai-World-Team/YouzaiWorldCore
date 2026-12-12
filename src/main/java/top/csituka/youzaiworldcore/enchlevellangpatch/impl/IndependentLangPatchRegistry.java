@@ -1,6 +1,5 @@
 package top.csituka.youzaiworldcore.enchlevellangpatch.impl;
 
-import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import com.google.common.collect.ImmutableBiMap;
 import org.jetbrains.annotations.Contract;
@@ -15,7 +14,7 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class IndependentLangPatchRegistry implements Serializable {
-    private final BiMap<NamespacedKey, EnchantmentLevelLangPatch> map = HashBiMap.create();
+    private final HashBiMap<NamespacedKey, EnchantmentLevelLangPatch> map = HashBiMap.create();
 
     private volatile transient ImmutableBiMap<String, EnchantmentLevelLangPatch> snapshot;
 

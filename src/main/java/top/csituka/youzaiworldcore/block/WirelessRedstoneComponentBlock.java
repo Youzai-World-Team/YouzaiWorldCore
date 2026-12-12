@@ -62,6 +62,8 @@ public abstract class WirelessRedstoneComponentBlock extends BaseEntityBlock {
     /** 薄板形状（{@code 16x2x16}），与原版红石中继器一致。 */
     protected static final VoxelShape SHAPE = Block.column(16.0, 0.0, 2.0);
 
+    // 原版状态定义已由 Block 初始化；final 的 registerDefaultState 只写入自身字段，不发布 this。
+    @SuppressWarnings("this-escape")
     protected WirelessRedstoneComponentBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(POWERED, Boolean.FALSE));

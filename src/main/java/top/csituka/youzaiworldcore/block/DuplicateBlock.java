@@ -37,7 +37,7 @@ import java.util.UUID;
  * 并用该起点上方方块填充两点之间的矩形区域。起点和终点本身也会一并替换。
  */
 @SuppressWarnings("null")
-public class DuplicateBlock extends BaseEntityBlock {
+public final class DuplicateBlock extends BaseEntityBlock {
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     private static final int RANGE = 16;

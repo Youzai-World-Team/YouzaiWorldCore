@@ -17,7 +17,7 @@ import top.csituka.youzaiworldcore.client.pickup.SubtitleCaptureHandler;
  * </p>
  */
 @SuppressWarnings("null")
-public class SubtitleDisplayEntry extends DisplayEntry<Void> {
+public final class SubtitleDisplayEntry extends DisplayEntry<Void> {
 
     private static final int TEXT_ICON_MARGIN = 0;
 

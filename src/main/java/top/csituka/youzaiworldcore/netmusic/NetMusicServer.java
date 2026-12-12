@@ -496,6 +496,7 @@ public final class NetMusicServer {
         try {
             String query = request.query().strip().toLowerCase(Locale.ROOT);
             var players = music.pickerCandidates(player, request)
+                    .filter(id -> top.csituka.youzaiworldcore.invisibility.InvisibilityManager.canSee(player, id))
                     .map(music::playerRow)
                     .filter(row -> row.name().toLowerCase(Locale.ROOT).contains(query) || row.id().toString().startsWith(query))
                     .sorted(Comparator.comparing(PlayerRow::name, String.CASE_INSENSITIVE_ORDER).thenComparing(PlayerRow::id))
@@ -554,7 +555,9 @@ public final class NetMusicServer {
     }
 
     private Stream<ServerPlayer> onlinePlayers() {
-        return server.getPlayerList().getPlayers().stream().filter(this::eligible).filter(player -> {
+        return server.getPlayerList().getPlayers().stream().filter(this::eligible)
+                .filter(player -> !top.csituka.youzaiworldcore.invisibility.InvisibilityManager.isInvisible(player))
+                .filter(player -> {
             Listener state = data.listeners.get(player.getUUID());
             return state == null || state.enabled;
         });

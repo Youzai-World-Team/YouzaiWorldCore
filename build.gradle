@@ -23,6 +23,17 @@ loom {
     }
 }
 
+// 独立验证入口参与 IDE 类型检查，避免 tools 下已验证的 Java 文件被当作非项目文件。
+// 这个源集不进入 main / client 的发行 JAR，脚本仍在临时目录执行隔离验证。
+sourceSets {
+    verification {
+        java.srcDir 'tools'
+        java.include 'InvisibilityChecks.java', 'JavaSourceAnalysis.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+}
+
 fabricApi {
     configureDataGeneration {
         client = true
@@ -37,8 +48,8 @@ tasks.named('test') {
 repositories {
     mavenCentral()
     mavenLocal()
-    // 当前网络访问 Maven Central 会返回 403；权限 API 使用内容一致的 Central 镜像。
-    // 独占 me.lucko 组，避免 Loom 注入的 Central 仓库先失败，VS Code 导入也无需临时 init script。
+    // 当前网络访问 Maven Central 会返回 403；权限 API 与编译期注解使用内容一致的 Central 镜像。
+    // 独占这两个组，避免 Loom 注入的 Central 仓库先失败，VS Code 导入也无需临时 init script。
     exclusiveContent {
         forRepository {
             maven {
@@ -48,6 +59,7 @@ repositories {
         }
         filter {
             includeGroup('me.lucko')
+            includeGroup('com.google.errorprone')
         }
     }
     maven {
@@ -117,6 +129,9 @@ dependencies {
     // 否则 Knot 与 app 类加载器会各自加载 ClassNode，破坏其它模组的 Mixin 插件。
     compileOnly("org.ow2.asm:asm:${project.asm_version}")
     compileOnly("org.ow2.asm:asm-tree:${project.asm_version}")
+
+    // Gson / Guava 在类文件中使用这些注解；仅用于编译分析，不打包到模组。
+    compileOnly("com.google.errorprone:error_prone_annotations:${project.error_prone_annotations_version}")
 
     // 地图持久化：内嵌 SQLite JDBC 及其各平台原生库。
     include(implementation("org.xerial:sqlite-jdbc:${project.sqlite_jdbc_version}"))

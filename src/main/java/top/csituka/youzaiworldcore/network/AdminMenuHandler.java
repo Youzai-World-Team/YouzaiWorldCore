@@ -138,7 +138,8 @@ final class AdminMenuHandler {
     @SuppressWarnings("null")
     private static void reply(ServerPlayer player, AdminMenuRequestPayload request, int allowed, Result result,
             Optional<MailSentListPayload> sentMail) {
-        int onlinePlayers = allowed == 0 ? 0 : player.level().getServer().getPlayerList().getPlayerCount();
+        int onlinePlayers = allowed == 0 ? 0 : top.csituka.youzaiworldcore.invisibility.InvisibilityManager
+                .visiblePlayers(player.level().getServer().getPlayerList(), player).size();
         ServerPlayNetworking.send(player,
                 new AdminMenuStatePayload(request.requestId(), allowed, onlinePlayers, result, sentMail));
     }

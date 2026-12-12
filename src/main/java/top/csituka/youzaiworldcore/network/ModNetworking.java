@@ -627,12 +627,15 @@ public class ModNetworking {
                 return;
             }
             server.execute(() -> {
-                if (!InvisibilityManager.hasPermission(player)) {
+                if (player.hasDisconnected()) return;
+                Boolean enabled = payload.enabled();
+                // 本人关闭隐身始终允许，防止模式或权限变化后无法清理。
+                if (!Boolean.FALSE.equals(enabled) && !InvisibilityManager.hasPermission(player)
+                        && !(enabled == null && InvisibilityManager.isInvisible(player))) {
                     player.sendSystemMessage(Component.literal("§c你没有权限使用隐身功能"));
                     DebugLogger.SERVER.exiting("ModNetworking", "InvisibilityPayload handler", "no permission");
                     return;
                 }
-                Boolean enabled = payload.enabled();
                 if (enabled == null) {
                     boolean cur = InvisibilityManager.isInvisible(player);
                     player.sendSystemMessage(Component.translatable(
@@ -641,8 +644,12 @@ public class ModNetworking {
                                     : "youzaiworldcore.message.command.function.invisibility.query_disabled"));
                     return;
                 }
-                // 创造模式检查（设置隐身才需要）
-                if (player.gameMode() != GameType.CREATIVE) {
+                if (enabled && top.csituka.youzaiworldcore.account.util.AuthPlayerHelper.shouldBlockActions(player)) {
+                    player.sendSystemMessage(Component.literal("§c请先登录账户再开启隐身功能"));
+                    return;
+                }
+                // 只有开启隐身要求创造模式。
+                if (enabled && player.gameMode() != GameType.CREATIVE) {
                     player.sendSystemMessage(Component.literal(
                             "§c只有创造模式才能使用隐身功能（请先切换到创造模式）"));
                     DebugLogger.SERVER.exiting("ModNetworking", "InvisibilityPayload handler", "not creative");

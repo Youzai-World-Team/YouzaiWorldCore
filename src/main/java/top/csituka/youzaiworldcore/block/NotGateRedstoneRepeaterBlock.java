@@ -58,7 +58,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * @see Orientation
  */
 @SuppressWarnings("null")
-public class NotGateRedstoneRepeaterBlock extends HorizontalDirectionalBlock {
+public final class NotGateRedstoneRepeaterBlock extends HorizontalDirectionalBlock {
 
     /**
      * 数据驱动的红石信号属性（{@code powered=true} 时向贴图上方输出强度 15）。

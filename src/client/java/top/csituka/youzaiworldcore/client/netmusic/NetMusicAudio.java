@@ -203,7 +203,7 @@ final class NetMusicAudio {
                             Clock latest = clock;
                             if (latest == null || !latest.state.playing()) return;
                             long desired = latest.expectedPosition() * sampleRate / 1000;
-                            skip = (int) Math.clamp(desired - decoded, 0, pcm.frames());
+                            skip = Math.clamp(desired - decoded, 0, pcm.frames());
                             if (skip < pcm.frames()) {
                                 startFrame = decoded + skip;
                                 line.start();

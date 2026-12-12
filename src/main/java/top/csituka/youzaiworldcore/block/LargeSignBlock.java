@@ -78,7 +78,7 @@ import java.util.Map;
 // isSolid() 被标记为 @Deprecated（原版「请通过 BlockState 调用」的约定式弃用），
 // 原版 WallSignBlock.canSurvive 同样使用它，此处沿用并抑制告警。
 @SuppressWarnings({ "null", "deprecation" })
-public class LargeSignBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
+public final class LargeSignBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
     /** 字牌朝向：牌面法线方向（背面贴着支撑方块）。 */
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;

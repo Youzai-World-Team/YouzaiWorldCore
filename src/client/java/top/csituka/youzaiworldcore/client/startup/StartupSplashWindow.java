@@ -598,6 +598,8 @@ public final class StartupSplashWindow {
      * 使用逐像素透明度绘制带抗锯齿边缘的圆角背景。
      */
     private static final class AntialiasedRoundedPanel extends JPanel {
+        @java.io.Serial
+        private static final long serialVersionUID = 1L;
 
         private AntialiasedRoundedPanel() {
             super(new BorderLayout());

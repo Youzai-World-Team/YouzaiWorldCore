@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 @SuppressWarnings("null")
-public class FlyBeaconBlock extends BaseEntityBlock {
+public final class FlyBeaconBlock extends BaseEntityBlock {
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public FlyBeaconBlock(BlockBehaviour.Properties properties) {

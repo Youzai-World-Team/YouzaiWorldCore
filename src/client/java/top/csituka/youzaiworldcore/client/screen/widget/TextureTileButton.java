@@ -10,7 +10,7 @@ import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 /** 整图导航按钮：图片覆盖全部按钮，名称仅用于悬停提示和无障碍朗读。 */
-public class TextureTileButton extends TransparentButton {
+public final class TextureTileButton extends TransparentButton {
     private final Identifier texture;
     private final YzuiHover hoverState = new YzuiHover();
 

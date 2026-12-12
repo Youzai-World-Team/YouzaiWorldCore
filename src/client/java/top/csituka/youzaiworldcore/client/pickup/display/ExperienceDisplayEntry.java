@@ -18,7 +18,7 @@ import net.minecraft.resources.Identifier;
  * </p>
  */
 @SuppressWarnings("null")
-public class ExperienceDisplayEntry extends DisplayEntry<Void> {
+public final class ExperienceDisplayEntry extends DisplayEntry<Void> {
 
     private static final int ICON_SIZE = 16;
     private static final int TEXT_ICON_MARGIN = 4;

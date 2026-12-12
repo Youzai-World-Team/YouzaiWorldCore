@@ -28,18 +28,24 @@ record LyricTimeline(List<Cue> cues) {
         Highlight highlightAt(long positionMs) {
             Segment active = null;
             for (Segment segment : segments) {
-                if (positionMs < segment.timeMs()) break;
+                if (positionMs < segment.timeMs())
+                    break;
                 active = segment;
             }
-            if (active == null) return new Highlight(0, 0, 0);
-            if (active.durationMs() == 0) return new Highlight(active.to(), active.to(), 0);
+            if (active == null)
+                return new Highlight(0, 0, 0);
+            if (active.durationMs() == 0)
+                return new Highlight(active.to(), active.to(), 0);
             float progress = (float) Math.clamp((double) (positionMs - active.timeMs()) / active.durationMs(), 0, 1);
             return new Highlight(active.from(), active.to(), progress);
         }
     }
 
-    record Segment(long timeMs, long durationMs, int from, int to) {}
-    record Highlight(int from, int to, float fraction) {}
+    record Segment(long timeMs, long durationMs, int from, int to) {
+    }
+
+    record Highlight(int from, int to, float fraction) {
+    }
 
     static LyricTimeline preferTimed(String yrc, String lrc, String ytlrc, String tlyric) {
         LyricTimeline timed = parseYrc(yrc);
@@ -49,41 +55,52 @@ record LyricTimeline(List<Cue> cues) {
 
     /** 按行开始时间为每行配上译文，时间对不上的行保留原文。 */
     LyricTimeline withTranslation(String ytlrc, String tlyric) {
-        if (cues.isEmpty()) return this;
+        if (cues.isEmpty())
+            return this;
         LyricTimeline translated = parseYrc(ytlrc);
-        if (translated.cues().isEmpty()) translated = parse(tlyric);
-        if (translated.cues().isEmpty()) return this;
+        if (translated.cues().isEmpty())
+            translated = parse(tlyric);
+        if (translated.cues().isEmpty())
+            return this;
         var byTime = new TreeMap<Long, String>();
-        for (Cue cue : translated.cues()) byTime.putIfAbsent(cue.timeMs(), cue.text());
+        for (Cue cue : translated.cues())
+            byTime.putIfAbsent(cue.timeMs(), cue.text());
         List<Cue> merged = new ArrayList<>(cues.size());
         for (Cue cue : cues()) {
             String line = byTime.get(cue.timeMs());
-            if (line == null) line = nearestLine(byTime, cue.timeMs());
+            if (line == null)
+                line = nearestLine(byTime, cue.timeMs());
             merged.add(line == null || line.isBlank() || line.equals(cue.text())
-                    ? cue : new Cue(cue.timeMs(), cue.text(), line, cue.segments()));
+                    ? cue
+                    : new Cue(cue.timeMs(), cue.text(), line, cue.segments()));
         }
         return new LyricTimeline(List.copyOf(merged));
     }
 
+    @SuppressWarnings("null")
     private static @Nullable String nearestLine(TreeMap<Long, String> lines, long timeMs) {
         var floor = lines.floorEntry(timeMs);
         var ceil = lines.ceilingEntry(timeMs);
         long floorDistance = floor == null ? Long.MAX_VALUE : timeMs - floor.getKey();
         long ceilDistance = ceil == null ? Long.MAX_VALUE : ceil.getKey() - timeMs;
-        if (Math.min(floorDistance, ceilDistance) > TRANSLATION_TOLERANCE_MS) return null;
+        if (Math.min(floorDistance, ceilDistance) > TRANSLATION_TOLERANCE_MS)
+            return null;
         return floorDistance <= ceilDistance ? floor.getValue() : ceil.getValue();
     }
 
     private static LyricTimeline parseYrc(String yrc) {
-        if (yrc.isBlank() || yrc.length() > MAX_LYRIC_LENGTH) return EMPTY;
+        if (yrc.isBlank() || yrc.length() > MAX_LYRIC_LENGTH)
+            return EMPTY;
         var ordered = new TreeMap<Long, Cue>();
         for (String raw : yrc.split("\\R")) {
             String line = raw.replace("\uFEFF", "").strip();
             var header = YRC_LINE.matcher(line);
-            if (!header.find()) continue;
+            if (!header.find())
+                continue;
             long lineStart = Long.parseLong(header.group(1));
             var markers = YRC_SEGMENT.matcher(line).region(header.end(), line.length());
-            if (!markers.find() || !line.substring(header.end(), markers.start()).isBlank()) continue;
+            if (!markers.find() || !line.substring(header.end(), markers.start()).isBlank())
+                continue;
             List<Segment> segments = new ArrayList<>();
             var words = new StringBuilder();
             long previousStart = -1;
@@ -104,7 +121,8 @@ record LyricTimeline(List<Cue> cues) {
                     segments.add(new Segment(start, duration, from, words.length()));
                     previousStart = start;
                 }
-                if (!hasNext) break;
+                if (!hasNext)
+                    break;
             }
             if (valid && !segments.isEmpty() && !words.toString().isBlank()) {
                 ordered.put(lineStart, new Cue(lineStart, words.toString(), "", List.copyOf(segments)));
@@ -115,7 +133,8 @@ record LyricTimeline(List<Cue> cues) {
 
     @SuppressWarnings("null") // 时间轴中的字符串均来自已验证的歌词行，TreeMap 与 Stream 未声明注解。
     static LyricTimeline parse(String lrc) {
-        if (lrc.isBlank() || lrc.length() > MAX_LYRIC_LENGTH) return EMPTY;
+        if (lrc.isBlank() || lrc.length() > MAX_LYRIC_LENGTH)
+            return EMPTY;
         var offsetTag = OFFSET.matcher(lrc);
         long offset = offsetTag.find() ? Integer.parseInt(offsetTag.group(1)) : 0;
         var ordered = new TreeMap<Long, String>();
@@ -123,19 +142,23 @@ record LyricTimeline(List<Cue> cues) {
             String line = raw.replace("\uFEFF", "").strip();
             var tags = TIMESTAMP.matcher(line);
             int end = 0;
-            while (tags.find() && tags.start() == end) end = tags.end();
-            if (end == 0) continue;
+            while (tags.find() && tags.start() == end)
+                end = tags.end();
+            if (end == 0)
+                continue;
             String words = line.substring(end).strip();
             tags.region(0, end);
             while (tags.find()) {
                 long time = (Long.parseLong(tags.group(1)) * 60 + Integer.parseInt(tags.group(2))) * 1000;
                 String fraction = tags.group(3);
-                if (fraction != null) time += Integer.parseInt(fraction + "0".repeat(3 - fraction.length()));
+                if (fraction != null)
+                    time += Integer.parseInt(fraction + "0".repeat(3 - fraction.length()));
                 // 正 offset 让歌词提前出现，负 offset 让歌词延后出现。
                 ordered.merge(Math.max(0, time - offset), words, (existing, next) -> next.isBlank() ? existing : next);
             }
         }
-        if (ordered.values().stream().allMatch(String::isBlank)) return EMPTY;
+        if (ordered.values().stream().allMatch(String::isBlank))
+            return EMPTY;
         return new LyricTimeline(ordered.entrySet().stream()
                 .map(entry -> new Cue(entry.getKey(), entry.getValue(), "", List.of())).toList());
     }
@@ -146,8 +169,10 @@ record LyricTimeline(List<Cue> cues) {
         int high = cues.size();
         while (low < high) {
             int middle = (low + high) >>> 1;
-            if (cues.get(middle).timeMs() <= positionMs) low = middle + 1;
-            else high = middle;
+            if (cues.get(middle).timeMs() <= positionMs)
+                low = middle + 1;
+            else
+                high = middle;
         }
         return low - 1;
     }

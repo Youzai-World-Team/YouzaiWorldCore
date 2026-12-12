@@ -34,7 +34,7 @@ public final class TabListManager {
             .build();
 
     private static final String ONLINE_PLAYERS =
-            "<color:#555555><strikethrough>        </strikethrough>[ </color><color:#FF5555>%server:online%</color>"
+            "<color:#555555><strikethrough>        </strikethrough>[ </color><color:#FF5555>%youzaiworldcore:visible_online%</color>"
                     + "<color:#666667>/</color><color:#FF5555>%server:max_players%</color>"
                     + "<color:#555555> ]<strikethrough>        </strikethrough></color>";
     private static final List<TextNode> HEADER_FRAMES =

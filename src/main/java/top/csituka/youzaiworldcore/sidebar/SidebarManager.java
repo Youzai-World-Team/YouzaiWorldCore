@@ -53,7 +53,7 @@ public final class SidebarManager {
             "<color:#a8e6cf>🕒> </color><color:#6bb39b>%server:time yyyy/MM/dd%</color>"
                     + "<color:#a8e6cf>  |  </color><color:#6bb39b>%server:time HH:mm:ss%</color>",
             DIVIDER,
-            "<color:#a8e6cf>👥> 在线玩家：</color><color:#6bb39b>%server:online% / %server:max_players%</color>"
+            "<color:#a8e6cf>👥> 在线玩家：</color><color:#6bb39b>%youzaiworldcore:visible_online% / %server:max_players%</color>"
                     + "<color:#a8e6cf> 人</color>",
             "<color:#a8e6cf>⚡> TPS：</color><color:#6bb39b>%server:tps_colored%</color>"
                     + "<color:#a8e6cf>  |  MSPT：</color><color:#6bb39b>%server:mspt_colored%</color>",

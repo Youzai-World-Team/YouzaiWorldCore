@@ -26,7 +26,7 @@ import top.csituka.youzaiworldcore.screen.slot.DecompositionOutputSlot;
 import java.util.*;
 
 @SuppressWarnings("null")
-public class DecompositionTableMenu extends AbstractContainerMenu {
+public final class DecompositionTableMenu extends AbstractContainerMenu {
 
     private static final int INPUT_SLOT = 0;
     private static final int OUTPUT_SLOT_START = 1;

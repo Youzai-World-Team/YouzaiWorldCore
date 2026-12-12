@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 /** 侧栏导航项，选中态使用填充胶囊；原版标题页保留原有按钮位置。 */
-public class TitleScreenTextButton extends TransparentButton {
+public final class TitleScreenTextButton extends TransparentButton {
     private boolean selected;
 
     public TitleScreenTextButton(int x, int y, int width, int height, Component message, Runnable onPress) {

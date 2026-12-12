@@ -84,7 +84,6 @@ public class YzuShulkerBoxScreen extends AbstractContainerScreen<ShulkerBoxMenu>
     private static int titleColor() { return YzuiTheme.primary(); }
     /** 槽位常态底色（~31% alpha） */
     private static int slotColor() { return YzuiTheme.slot(); }
-    /** 槽位悬停底色（~44% alpha） */
     /** 标题下方强调条色（~69% alpha） */
     private static int accentBarColor() { return YzuiTheme.primary(); }
     /** 标题区图标（跟随潜影盒颜色） */

@@ -52,6 +52,7 @@ public final class DeferredModUpdater {
             Path lockPath = staging.getParent().resolve("update.lock");
             try (FileChannel channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
                     FileLock lock = channel.lock()) {
+                if (!lock.isValid()) throw new IOException("更新锁已失效");
                 for (Entry entry : plan.entries())
                     apply(plan, entry);
                 cleanupOldFiles(plan);

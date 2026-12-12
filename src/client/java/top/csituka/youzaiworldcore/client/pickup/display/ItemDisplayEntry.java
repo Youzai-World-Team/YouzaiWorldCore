@@ -21,7 +21,7 @@ import top.csituka.youzaiworldcore.client.hud.CachedItemRenderer;
  * </p>
  */
 @SuppressWarnings("null")
-public class ItemDisplayEntry extends DisplayEntry<ItemStack> {
+public final class ItemDisplayEntry extends DisplayEntry<ItemStack> {
 
     /** 弹出动画初始 tick 数 */
     private static final int POP_TIME = 5;

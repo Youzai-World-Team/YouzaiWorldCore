@@ -21,7 +21,7 @@ import java.io.IOException;
  * 分节。
  * 所有运行时状态（开关、颜色、比较模式、通知偏好）均持久化于此。
  */
-public class Configurator {
+public final class Configurator {
 
     private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.CLIENT.module("HighlightItem");
 

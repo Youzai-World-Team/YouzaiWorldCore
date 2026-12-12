@@ -47,7 +47,7 @@ import java.util.Optional;
  * @see PaintingVariant
  */
 @SuppressWarnings("null")
-public class MemePaintingItem extends Item {
+public final class MemePaintingItem extends Item {
 
     /** {@code ResourceKey<PaintingVariant>} → {@code Item}，使 Mixin 可追溯到掉落物。 */
     public static final Map<ResourceKey<PaintingVariant>, Item> VARIANT_ITEM_MAP = new HashMap<>();

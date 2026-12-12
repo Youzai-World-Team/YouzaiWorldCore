@@ -1,434 +1,195 @@
 package top.csituka.youzaiworldcore.invisibility;
 
+import eu.pb4.placeholders.api.Placeholders;
+import eu.pb4.placeholders.api.PlaceholderResult;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.*;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.PositionMoveRotation;
-import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+import top.csituka.youzaiworldcore.chat.ChatFormatHelper;
+import top.csituka.youzaiworldcore.config.ChatFormatSettings;
+import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
+import top.csituka.youzaiworldcore.mixin.invisibility.InvisibilityChunkMapAccessor;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-
-/**
- * 隐身功能管理器。
- * <p>
- * 负责：</p>
- * <ul>
- *   <li>管理玩家的隐身状态</li>
- *   <li>创建/销毁白色 Boss 栏（标题「隐身中」）</li>
- *   <li>向其他玩家发送伪装退服/进服消息</li>
- *   <li>从 Tab 列表移除/恢复玩家</li>
- *   <li>从其他玩家视野中隐藏/恢复玩家实体</li>
- * </ul>
- */
+/** 服务端管理员隐身；状态仅属于当前连接，不修改或保存玩家的药水效果。 */
 @SuppressWarnings("null")
 public final class InvisibilityManager {
-
+    public static final String PERMISSION_INVISIBILITY = "youzaiworldcore.command.function.invisibility";
+    private static final InvisibilityState STATE = new InvisibilityState();
+    private static final Map<UUID, ServerBossEvent> BOSS_BARS = new HashMap<>();
+    private static final ThreadLocal<ServerPlayer> ACTOR = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> HIDING_PLAYER_INFO = new ThreadLocal<>();
     private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.SERVER.module("InvisibilityManager");
 
-    private static final Set<UUID> INVISIBLE_PLAYERS = new HashSet<>();
-    private static final Set<UUID> INVISIBLE_PLAYERS_VIEW = Collections.unmodifiableSet(INVISIBLE_PLAYERS);
+    private InvisibilityManager() { }
 
-    private static final Map<UUID, ServerBossEvent> BOSS_BARS = new HashMap<>();
-
-    /**
-     * 被隐身玩家交互的容器位置集合。
-     * 当隐身玩家打开容器时，记录该容器位置，用于抑制动画和声音的广播。
-     */
-    private static final Set<BlockPos> INVISIBLE_CONTAINER_INTERACTIONS = ConcurrentHashMap.newKeySet();
-
-    public static final String PERMISSION_INVISIBILITY = "youzaiworldcore.command.function.invisibility";
-
-    // ==================== 公开 API ====================
-
-    public static boolean isInvisible(ServerPlayer player) {
-        DebugLogger.SERVER.entering("InvisibilityManager", "isInvisible", "player=" + player.getName().getString());
-        boolean result = INVISIBLE_PLAYERS.contains(player.getUUID());
-        DebugLogger.SERVER.exiting("InvisibilityManager", "isInvisible", String.valueOf(result));
-        return result;
+    /** 抬头和侧边栏解析前注册，处理器按当前上下文读取人数，不捕获旧服务器。 */
+    public static void registerPlaceholders() {
+        Placeholders.registerServer(Identifier.fromNamespaceAndPath("youzaiworldcore", "visible_online"),
+                (context, argument) -> PlaceholderResult.value(String.valueOf(
+                        visiblePlayers(context.server().getPlayerList(), null).size())));
     }
 
-    /** 无分配地检查当前是否存在隐身玩家，供粒子广播热路径使用。 */
-    public static boolean hasInvisiblePlayers() {
-        return !INVISIBLE_PLAYERS.isEmpty();
+    public static boolean isInvisible(ServerPlayer player) { return isInvisible(player.getUUID()); }
+    public static boolean isInvisible(UUID uuid) { return STATE.isHidden(uuid); }
+    public static boolean isInvisible(Entity entity) {
+        return entity instanceof ServerPlayer player && isInvisible(player);
+    }
+    public static boolean hasInvisiblePlayers() { return !STATE.isEmpty(); }
+    public static Set<UUID> getInvisiblePlayers() { return STATE.snapshot(); }
+
+    /** 本人保留自己的信息；其他玩家均不能查看隐身者。 */
+    public static boolean canSee(@Nullable ServerPlayer viewer, UUID target) {
+        return !STATE.isHiddenTo(viewer == null ? null : viewer.getUUID(), target);
     }
 
-    /** 按 UUID 检查隐身状态，避免粒子广播路径反复构造玩家名称日志参数。 */
-    public static boolean isInvisible(UUID playerUuid) {
-        return INVISIBLE_PLAYERS.contains(playerUuid);
+    public static List<ServerPlayer> visiblePlayers(PlayerList players, @Nullable ServerPlayer viewer) {
+        return players.getPlayers().stream().filter(player -> canSee(viewer, player.getUUID())).toList();
     }
 
-    /**
-     * 判断玩家是否有权使用隐身功能。
-     * <p>只有 OP（原版 4 级）或拥有权限节点的玩家才能使用。</p>
-     */
+    /** 与其他命令保持一致：LuckPerms 的显式拒绝优先，未设置时回退 OP 4。 */
     public static boolean hasPermission(ServerPlayer player) {
-        DebugLogger.SERVER.entering("InvisibilityManager", "hasPermission", "player=" + player.getName().getString());
-        // OP 检查（4 级）
-        if (Commands.LEVEL_ADMINS.check(player.permissions())) {
-            DebugLogger.SERVER.branch("InvisibilityManager", "OP 4级权限检查通过", true);
-            DebugLogger.SERVER.exiting("InvisibilityManager", "hasPermission", "true (OP)");
-            return true;
-        }
-        DebugLogger.SERVER.branch("InvisibilityManager", "OP 4级权限检查未通过，检查 LuckPerms", false);
-        boolean hasLuckPerms = top.csituka.youzaiworldcore.luckperms.LuckPermsHelper.checkLuckPermsOnly(
-                player.getUUID(), PERMISSION_INVISIBILITY
-        );
-        DebugLogger.SERVER.branch("InvisibilityManager", "LuckPerms 权限检查", hasLuckPerms);
-        DebugLogger.SERVER.exiting("InvisibilityManager", "hasPermission", String.valueOf(hasLuckPerms));
-        return hasLuckPerms;
+        return LuckPermsHelper.checkPermission(player.createCommandSourceStack(), PERMISSION_INVISIBILITY,
+                Commands.LEVEL_ADMINS);
     }
 
-    /**
-     * 开启隐身。
-     *
-     * @param player 目标玩家
-     */
     public static void enable(ServerPlayer player) {
-        String playerName = player.getName().getString();
-        DebugLogger.SERVER.entering("InvisibilityManager", "enable", "player=" + playerName);
-        UUID uuid = player.getUUID();
-        if (INVISIBLE_PLAYERS.contains(uuid)) {
-            DebugLogger.SERVER.branch("InvisibilityManager", "玩家已处于隐身状态", true, playerName);
-            player.sendSystemMessage(Component.literal("§c你已经处于隐身状态了"));
-            DebugLogger.SERVER.exiting("InvisibilityManager", "enable");
-            return;
-        }
-        DebugLogger.SERVER.branch("InvisibilityManager", "玩家未隐身，开始执行启用流程", false);
-
-        MinecraftServer server = player.level().getServer();
-        PlayerList playerList = server.getPlayerList();
-        List<ServerPlayer> allPlayers = playerList.getPlayers();
-
-        // 1. 添加隐身状态效果（使本体及装备不可见）
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤1: 添加隐身状态效果", true);
-        player.addEffect(new MobEffectInstance(
-                MobEffects.INVISIBILITY,
-                MobEffectInstance.INFINITE_DURATION,
-                0,
-                false,
-                false,
-                false
-        ));
-
-        // 2. 仅从其他玩家的 Tab 列表中移除（自己保留，方便观察）
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤2: 从其他玩家 Tab 列表中移除", true);
-        ClientboundPlayerInfoRemovePacket removePacket =
-                new ClientboundPlayerInfoRemovePacket(List.of(uuid));
-        for (ServerPlayer other : allPlayers) {
-            if (other != player) {
-                other.connection.send(removePacket);
+        if (isInvisible(player)) return;
+        // 先结束原来的公开容器交互，避免其开启人数无法正确递减。
+        player.closeContainer();
+        STATE.hide(player.getUUID());
+        player.level().updateSleepingPlayerList();
+        var server = player.level().getServer();
+        server.invalidateStatus();
+        HIDING_PLAYER_INFO.set(true);
+        try {
+            var packet = new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID()));
+            for (ServerPlayer other : server.getPlayerList().getPlayers()) {
+                if (other != player) other.connection.send(packet);
             }
+        } finally {
+            HIDING_PLAYER_INFO.remove();
         }
-
-        // 3. 仅从其他玩家的视野中移除实体（自己不移除）
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤3: 从其他玩家视野中移除实体", true);
-        ClientboundRemoveEntitiesPacket removeEntityPacket =
-                new ClientboundRemoveEntitiesPacket(player.getId());
-        for (ServerPlayer other : allPlayers) {
-            if (other != player) {
-                other.connection.send(removeEntityPacket);
-            }
-        }
-
-        // 4. 仅给其他玩家发送伪装退服消息
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤4: 发送伪装退服消息给其他玩家", true);
-        Component leaveMessage = Component.translatable(
-                "multiplayer.player.left", player.getDisplayName()
-        );
-        for (ServerPlayer other : allPlayers) {
-            if (other != player) {
-                other.sendSystemMessage(leaveMessage);
-            }
-        }
-
-        player.sendSystemMessage(Component.literal("§7你已进入隐身状态"));
-
-        ServerBossEvent bossBar = new ServerBossEvent(
-                UUID.randomUUID(),
-                Component.literal("§f隐身中"),
-                BossEvent.BossBarColor.WHITE,
-                BossEvent.BossBarOverlay.PROGRESS
-        );
-        bossBar.setProgress(1.0f);
-        bossBar.setVisible(true);
-        bossBar.addPlayer(player);
-        BOSS_BARS.put(uuid, bossBar);
-
-        INVISIBLE_PLAYERS.add(uuid);
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "INVISIBLE_PLAYERS", "added");
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "BOSS_BARS", "created");
-        DebugLogger.SERVER.info("InvisibilityManager", "玩家 {} 已开启隐身", playerName);
-        LOGGER.info("玩家 {} 已开启隐身", player.getName().getString());
-        DebugLogger.SERVER.exiting("InvisibilityManager", "enable");
+        refreshTracking(player);
+        broadcastPresence(player, false);
+        var bar = new ServerBossEvent(UUID.randomUUID(), Component.literal("§f隐身中"),
+                BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
+        bar.setProgress(1.0f);
+        bar.addPlayer(player);
+        BOSS_BARS.put(player.getUUID(), bar);
+        LOGGER.notice("玩家 {} 已开启隐身", player.getScoreboardName());
     }
 
-    /**
-     * 关闭隐身。
-     *
-     * @param player 目标玩家
-     */
-    public static void disable(ServerPlayer player) {
-        String playerName = player.getName().getString();
-        DebugLogger.SERVER.entering("InvisibilityManager", "disable", "player=" + playerName);
-        UUID uuid = player.getUUID();
-        if (!INVISIBLE_PLAYERS.contains(uuid)) {
-            DebugLogger.SERVER.branch("InvisibilityManager", "玩家未处于隐身状态", true, playerName);
-            player.sendSystemMessage(Component.literal("§c你并未处于隐身状态"));
-            DebugLogger.SERVER.exiting("InvisibilityManager", "disable");
+    public static void disable(ServerPlayer player) { disable(player, true); }
+    public static void forceDisable(ServerPlayer player) { disable(player, false); }
+
+    private static void disable(ServerPlayer player, boolean announce) {
+        if (!isInvisible(player)) {
+            // 用户主动关闭时允许清理旧版已经存档的管理效果，有限时长的药水不受影响。
+            if (announce && isLegacyEffect(player.getEffect(MobEffects.INVISIBILITY))) {
+                player.removeEffect(MobEffects.INVISIBILITY);
+            }
             return;
         }
-        DebugLogger.SERVER.branch("InvisibilityManager", "玩家隐身中，开始执行关闭流程", false);
-
-        MinecraftServer server = player.level().getServer();
-        PlayerList playerList = server.getPlayerList();
-        List<ServerPlayer> allPlayers = playerList.getPlayers();
-
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤1: 移除隐身状态效果", true);
-        player.removeEffect(MobEffects.INVISIBILITY);
-
-        // 2. 仅向其他玩家重新发送玩家信息（恢复 Tab 列表）
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤2: 恢复其他玩家 Tab 列表", true);
-        ClientboundPlayerInfoUpdatePacket addToTabPacket =
-                new ClientboundPlayerInfoUpdatePacket(
-                        EnumSet.allOf(ClientboundPlayerInfoUpdatePacket.Action.class),
-                        List.of(player)
-                );
-        for (ServerPlayer other : allPlayers) {
-            if (other != player) {
-                other.connection.send(addToTabPacket);
-            }
+        // 隐身容器的 stopOpen 必须在显形前执行，不能误减普通玩家的开启人数。
+        player.closeContainer();
+        STATE.show(player.getUUID());
+        player.level().updateSleepingPlayerList();
+        removeBossBar(player.getUUID());
+        var server = player.level().getServer();
+        server.invalidateStatus();
+        var packet = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player));
+        for (ServerPlayer other : server.getPlayerList().getPlayers()) {
+            if (other != player) other.connection.send(packet);
         }
-
-        // 3. 仅向其他玩家重新发送玩家实体包（恢复可见）
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤3: 恢复其他玩家实体可见", true);
-        List<ServerPlayer> others = allPlayers.stream()
-                .filter(p -> p != player)
-                .toList();
-        resendPlayerEntity(player, others);
-
-        // 4. 发送伪装进服消息给其他玩家
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤4: 发送伪装进服消息给其他玩家", true);
-        Component joinMessage = Component.translatable(
-                "multiplayer.player.joined", player.getDisplayName()
-        );
-        for (ServerPlayer other : allPlayers) {
-            if (other != player) {
-                other.sendSystemMessage(joinMessage);
-            }
-        }
-
-        player.sendSystemMessage(Component.literal("§7你已退出隐身状态"));
-
-        ServerBossEvent bossBar = BOSS_BARS.remove(uuid);
-        if (bossBar != null) {
-            bossBar.removeAllPlayers();
-        }
-
-        INVISIBLE_PLAYERS.remove(uuid);
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "INVISIBLE_PLAYERS", "removed");
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "BOSS_BARS", "removed");
-        LOGGER.info("玩家 {} 已关闭隐身", player.getName().getString());
-        DebugLogger.SERVER.exiting("InvisibilityManager", "disable");
+        // 原版 updatePlayer 决定维度、距离和区块是否可见，并完整发送装备、属性及乘客。
+        refreshTracking(player);
+        if (announce) broadcastPresence(player, true);
+        LOGGER.notice("玩家 {} 已关闭隐身（主动={}）", player.getScoreboardName(), announce);
     }
 
-    /**
-     * 强制关闭指定玩家的隐身（不发送加入/离开提示）。
-     * 用于自动关闭场景（如切换生存模式、玩家登出等）。
-     */
-    public static void forceDisable(ServerPlayer player) {
-        String playerName = player.getName().getString();
-        DebugLogger.SERVER.entering("InvisibilityManager", "forceDisable", "player=" + playerName);
-        UUID uuid = player.getUUID();
-        if (!INVISIBLE_PLAYERS.contains(uuid)) {
-            DebugLogger.SERVER.branch("InvisibilityManager", "玩家未隐身，无需强制关闭", true, playerName);
-            DebugLogger.SERVER.exiting("InvisibilityManager", "forceDisable");
-            return;
-        }
-        DebugLogger.SERVER.branch("InvisibilityManager", "玩家隐身中，开始执行强制关闭流程", false);
-
-        MinecraftServer server = player.level().getServer();
-        PlayerList playerList = server.getPlayerList();
-        List<ServerPlayer> allPlayers = playerList.getPlayers();
-
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤1: 移除隐身效果", true);
-        player.removeEffect(MobEffects.INVISIBILITY);
-
-        // 2. 仅向其他玩家恢复 Tab 列表
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤2: 恢复其他玩家 Tab 列表", true);
-        ClientboundPlayerInfoUpdatePacket addToTabPacket =
-                new ClientboundPlayerInfoUpdatePacket(
-                        EnumSet.allOf(ClientboundPlayerInfoUpdatePacket.Action.class),
-                        List.of(player)
-                );
-        for (ServerPlayer other : allPlayers) {
-            if (other != player) {
-                other.connection.send(addToTabPacket);
-            }
-        }
-
-        // 3. 仅恢复其他玩家的实体可见
-        DebugLogger.SERVER.branch("InvisibilityManager", "步骤3: 恢复其他玩家实体可见", true);
-        List<ServerPlayer> others = allPlayers.stream()
-                .filter(p -> p != player)
-                .toList();
-        resendPlayerEntity(player, others);
-
-        ServerBossEvent bossBar = BOSS_BARS.remove(uuid);
-        if (bossBar != null) {
-            bossBar.removeAllPlayers();
-        }
-
-        INVISIBLE_PLAYERS.remove(uuid);
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "INVISIBLE_PLAYERS", "removed");
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "BOSS_BARS", "removed");
-        LOGGER.info("玩家 {} 隐身已被强制关闭", player.getName().getString());
-        DebugLogger.SERVER.exiting("InvisibilityManager", "forceDisable");
-    }
-
-    /**
-     * 当玩家登出时，清理其隐身状态（不向外广播）。
-     */
+    /** 在 PlayerList.remove 完成后清理，确保真正的退出消息和移除包仍能识别隐身者。 */
     public static void onPlayerDisconnect(ServerPlayer player) {
-        String playerName = player.getName().getString();
-        DebugLogger.SERVER.entering("InvisibilityManager", "onPlayerDisconnect", "player=" + playerName);
-        UUID uuid = player.getUUID();
-        if (!INVISIBLE_PLAYERS.contains(uuid)) {
-            DebugLogger.SERVER.branch("InvisibilityManager", "玩家未隐身，无需清理", true, playerName);
-            DebugLogger.SERVER.exiting("InvisibilityManager", "onPlayerDisconnect");
-            return;
+        STATE.show(player.getUUID());
+        removeBossBar(player.getUUID());
+    }
+
+    /** 重生时 Boss 栏跟随新的玩家对象，隐身仍由 UUID 决定。 */
+    public static void onPlayerRespawn(ServerPlayer player) {
+        var bar = BOSS_BARS.get(player.getUUID());
+        if (bar != null) {
+            bar.removeAllPlayers();
+            bar.addPlayer(player);
         }
-        DebugLogger.SERVER.branch("InvisibilityManager", "玩家隐身中，清理隐身状态", false);
+    }
 
-        ServerBossEvent bossBar = BOSS_BARS.remove(uuid);
-        if (bossBar != null) {
-            bossBar.removeAllPlayers();
+    public static void clear() {
+        BOSS_BARS.values().forEach(ServerBossEvent::removeAllPlayers);
+        BOSS_BARS.clear();
+        STATE.clear();
+        ACTOR.remove();
+        HIDING_PLAYER_INFO.remove();
+    }
+
+    public static boolean isHidingPlayerInfo() { return Boolean.TRUE.equals(HIDING_PLAYER_INFO.get()); }
+
+    /** 旧版管理效果的完整特征；仅在用户主动执行 false 时清理。 */
+    public static boolean isLegacyEffect(@Nullable MobEffectInstance effect) {
+        return effect != null && effect.getEffect().equals(MobEffects.INVISIBILITY) && effect.isInfiniteDuration()
+                && effect.getAmplifier() == 0 && !effect.isAmbient() && !effect.isVisible() && !effect.showIcon();
+    }
+
+    /** 用真实调用者关联声音、粒子和块事件；嵌套调用及异常均恢复上层上下文。 */
+    public static <T> T withActor(ServerPlayer player, Supplier<T> action) {
+        ServerPlayer previous = ACTOR.get();
+        ACTOR.set(player);
+        try { return action.get(); }
+        finally {
+            if (previous == null) ACTOR.remove();
+            else ACTOR.set(previous);
         }
-
-        INVISIBLE_PLAYERS.remove(uuid);
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "INVISIBLE_PLAYERS", "removed (disconnect)");
-        DebugLogger.SERVER.stateChange("InvisibilityManager", String.valueOf(uuid), "BOSS_BARS", "removed (disconnect)");
-        LOGGER.debug("玩家 {} 登出，已清理隐身状态", player.getName().getString());
-        DebugLogger.SERVER.exiting("InvisibilityManager", "onPlayerDisconnect");
     }
 
-    /**
-     * 获取当前所有隐身中的玩家 UUID 集合（只读视图）。
-     */
-    public static Set<UUID> getInvisiblePlayers() {
-        DebugLogger.SERVER.entering("InvisibilityManager", "getInvisiblePlayers");
-        Set<UUID> result = INVISIBLE_PLAYERS_VIEW;
-        DebugLogger.SERVER.exiting("InvisibilityManager", "getInvisiblePlayers", "size=" + result.size());
-        return result;
+    public static @Nullable ServerPlayer invisibleActor() {
+        ServerPlayer player = ACTOR.get();
+        return player != null && isInvisible(player) ? player : null;
     }
 
-    // ==================== 容器交互跟踪 ====================
-
-    /**
-     * 标记一个容器位置作为"被隐身玩家交互中"。
-     * 该标记会抑制该容器的动画和声音广播给其他玩家。
-     *
-     * @param pos 容器位置
-     */
-    public static void markContainerInteraction(BlockPos pos) {
-        INVISIBLE_CONTAINER_INTERACTIONS.add(pos);
-    }
-
-    /**
-     * 检查指定位置是否被隐身玩家交互（需要抑制动画/声音）。
-     *
-     * @param pos 容器位置
-     * @return 如果该位置被隐身玩家交互则返回 true
-     */
-    public static boolean isContainerInteractionBlocked(BlockPos pos) {
-        return INVISIBLE_CONTAINER_INTERACTIONS.contains(pos);
-    }
-
-    /**
-     * 清除指定位置的隐身容器交互标记。
-     *
-     * @param pos 容器位置
-     */
-    public static void clearContainerInteraction(BlockPos pos) {
-        INVISIBLE_CONTAINER_INTERACTIONS.remove(pos);
-    }
-
-    // ==================== 内部方法 ====================
-
-    /**
-     * 向指定玩家列表重新发送隐身玩家的实体包，使其恢复可见。
-     * <p>
-     * 由于之前通过 {@link ClientboundRemoveEntitiesPacket} 移除了实体，
-     * 服务器不会自动重新发送，需要手动发送添加实体包、同步数据和效果。
-     * </p>
-     */
-    @SuppressWarnings({"null"})
-    private static void resendPlayerEntity(ServerPlayer player, Collection<ServerPlayer> targets) {
-        String playerName = player.getName().getString();
-        DebugLogger.SERVER.entering("InvisibilityManager", "resendPlayerEntity",
-                "player=" + playerName + ", targetCount=" + targets.size());
-        int entityId = player.getId();
-        UUID uuid = player.getUUID();
-        double x = player.getX();
-        double y = player.getY();
-        double z = player.getZ();
-        float yRot = player.getYRot();
-        float xRot = player.getXRot();
-        float yHeadRot = player.getYHeadRot();
-        Vec3 velocity = player.getDeltaMovement();
-
-        ClientboundAddEntityPacket addEntityPacket = new ClientboundAddEntityPacket(
-                entityId,
-                uuid,
-                x, y, z,
-                xRot, yRot,
-                EntityTypes.PLAYER,
-                0,                  // data（玩家无额外数据）
-                velocity,
-                yHeadRot
-        );
-
-        List<SynchedEntityData.DataValue<?>> packedData =
-                player.getEntityData().getNonDefaultValues();
-
-        for (ServerPlayer target : targets) {
-            String targetName = target.getName().getString();
-            target.connection.send(addEntityPacket);
-            DebugLogger.SERVER.trace("InvisibilityManager", "发送添加实体包到 {} (entityId={})", targetName, entityId);
-
-            // 2. 发送实体同步数据（包括装备、状态等）
-            if (packedData != null && !packedData.isEmpty()) {
-                target.connection.send(new ClientboundSetEntityDataPacket(entityId, packedData));
-                DebugLogger.SERVER.trace("InvisibilityManager", "发送实体同步数据到 {} (entityId={})", targetName, entityId);
-            }
-
-            // 3. 发送位置同步包（确保位置精确）
-            target.connection.send(ClientboundTeleportEntityPacket.teleport(
-                    entityId,
-                    PositionMoveRotation.of(player),
-                    Collections.emptySet(),
-                    player.onGround()
-            ));
-            DebugLogger.SERVER.trace("InvisibilityManager", "发送位置同步包到 {} (entityId={})", targetName, entityId);
-
-            for (MobEffectInstance effect : player.getActiveEffects()) {
-                target.connection.send(new ClientboundUpdateMobEffectPacket(
-                        entityId, effect, false
-                ));
-                DebugLogger.SERVER.trace("InvisibilityManager", "发送状态效果到 {} (entityId={}, effect={})", targetName, entityId, effect.getEffect().getRegisteredName());
-            }
+    private static void refreshTracking(ServerPlayer player) {
+        Object tracked = ((InvisibilityChunkMapAccessor) player.level().getChunkSource().chunkMap)
+                .youzaiworldcore$invisibilityEntityMap().get(player.getId());
+        if (tracked instanceof InvisibilityTrackedEntity visibility) {
+            visibility.youzaiworldcore$refreshVisibility(player.level().getPlayers(p -> true));
         }
-        DebugLogger.SERVER.exiting("InvisibilityManager", "resendPlayerEntity");
+    }
+
+    private static void removeBossBar(UUID uuid) {
+        var bar = BOSS_BARS.remove(uuid);
+        if (bar != null) bar.removeAllPlayers();
+    }
+
+    private static void broadcastPresence(ServerPlayer player, boolean joined) {
+        Component message = ChatFormatSettings.isEnabled()
+                ? joined ? ChatFormatHelper.formatJoin(player) : ChatFormatHelper.formatLeft(player)
+                : Component.translatable(joined ? "multiplayer.player.joined" : "multiplayer.player.left", player.getDisplayName());
+        for (ServerPlayer other : player.level().getServer().getPlayerList().getPlayers()) {
+            if (other != player) other.sendSystemMessage(message);
+        }
     }
 }

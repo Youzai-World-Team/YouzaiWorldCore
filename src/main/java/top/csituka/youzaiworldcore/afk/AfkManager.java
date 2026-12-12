@@ -133,6 +133,11 @@ public final class AfkManager {
 
     private static void announce(ServerPlayer player, boolean afk) {
         if (AfkConfig.isBroadcastEnabled()) {
+            if (top.csituka.youzaiworldcore.invisibility.InvisibilityManager.isInvisible(player)) {
+                player.sendSystemMessage(Component.translatable(afk ? "youzaiworldcore.message.afk.entered"
+                        : "youzaiworldcore.message.afk.left", player.getDisplayName()));
+                return;
+            }
             player.level().getServer().getPlayerList().broadcastSystemMessage(
                     Component.translatable(afk ? "youzaiworldcore.message.afk.entered"
                             : "youzaiworldcore.message.afk.left", player.getDisplayName()), false);
@@ -181,7 +186,9 @@ public final class AfkManager {
         broadcastAfkState(player);
         if (ServerPlayNetworking.canSend(player, AfkStatePayload.ID)) {
             for (UUID uuid : getAfkPlayers()) {
-                ServerPlayNetworking.send(player, statePayload(uuid, true));
+                if (top.csituka.youzaiworldcore.invisibility.InvisibilityManager.canSee(player, uuid)) {
+                    ServerPlayNetworking.send(player, statePayload(uuid, true));
+                }
             }
         }
         DebugLogger.SERVER.debug(MODULE, "初始化 AFK 会话: {}", player.getName().getString());
@@ -203,7 +210,8 @@ public final class AfkManager {
         MinecraftServer server = player.level().getServer();
         AfkStatePayload payload = statePayload(player.getUUID(), isAfk(player));
         for (ServerPlayer recipient : server.getPlayerList().getPlayers()) {
-            if (!recipient.hasDisconnected() && ServerPlayNetworking.canSend(recipient, AfkStatePayload.ID)) {
+            if (!recipient.hasDisconnected() && ServerPlayNetworking.canSend(recipient, AfkStatePayload.ID)
+                    && top.csituka.youzaiworldcore.invisibility.InvisibilityManager.canSee(recipient, player.getUUID())) {
                 ServerPlayNetworking.send(recipient, payload);
             }
         }

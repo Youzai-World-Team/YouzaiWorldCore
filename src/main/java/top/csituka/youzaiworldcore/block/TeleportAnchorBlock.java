@@ -38,7 +38,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
  * 当至少一个玩家激活了此锚点时，ACTIVE=true 使方块发光。
  */
 @SuppressWarnings("null")
-public class TeleportAnchorBlock extends BaseEntityBlock {
+public final class TeleportAnchorBlock extends BaseEntityBlock {
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public TeleportAnchorBlock(Properties properties) {

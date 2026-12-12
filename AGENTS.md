@@ -315,6 +315,7 @@ if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
 | `./gradlew publishToMavenLocal` | 发布到本地 Maven（`maven-publish`） |
 
 - 无格式化 / lint / 测试任务：**项目未配置 checkstyle、spotless，也没有测试源集**，`./gradlew test` 无意义。
+- 离线 Java 警告检查：`python3 -B tools/verify_java_types.py --warnings --project-only --fail-on-warnings` 与 `python3 -B tools/verify_java_warnings.py`；后者使用 Eclipse 编译器验证空值、常规警告、诊断探针及序列化行为，不构建整包。依赖元数据警告仍单独报告，说明见 `docs/JAVA_WARNINGS.md`。
 - 依赖"安装"即 Gradle 自动解析，无需额外命令。
 - 本机 26.3 开发环境与 VS Code 配置见 `docs/DEV_ENVIRONMENT_26_3.md`。重新复制合金拓展 3.0.13 或森罗联动 1.0.7 的原版 JAR 后，应运行 `python3 -B tools/fix_dev_mod_recipes_26_3.py`：这些版本的三份联动配方仍使用旧格式，会阻止完整服务端载入。脚本只修正开发副本的 JSON，备份原始 JAR，支持重复执行；安装及修正哈希记录在 `run/mods/yzwc-26.3-manifest.json`。
 
