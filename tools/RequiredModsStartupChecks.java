@@ -155,9 +155,45 @@ public final class RequiredModsStartupChecks {
                     Thread.sleep(3000); exchange.getResponseBody().write(2); }
                 catch (Exception ignored) { } finally { exchange.close(); }
             });
+            var loopRequests = new java.util.concurrent.atomic.AtomicInteger();
+            server.createContext("/redirect-file", exchange -> {
+                try { byte[] body = "redirect-body".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().set("Location", "/final-file"); exchange.sendResponseHeaders(302, body.length); exchange.getResponseBody().write(body); }
+                finally { exchange.close(); }
+            });
+            server.createContext("/final-file", exchange -> {
+                try { exchange.sendResponseHeaders(200, 2); exchange.getResponseBody().write(new byte[]{1, 2}); }
+                finally { exchange.close(); }
+            });
+            server.createContext("/redirect-loop", exchange -> {
+                loopRequests.incrementAndGet(); exchange.getResponseHeaders().set("Location", "/redirect-loop"); exchange.sendResponseHeaders(302, -1); exchange.close();
+            });
+            server.createContext("/redirect-unsafe", exchange -> {
+                exchange.getResponseHeaders().set("Location", "https://127.0.0.1:12345/secret.jar"); exchange.sendResponseHeaders(302, -1); exchange.close();
+            });
+            server.createContext("/redirect-missing", exchange -> { exchange.sendResponseHeaders(302, -1); exchange.close(); });
             server.start();
             RequiredModsHttp client = new RequiredModsHttp(new RequiredModsSettings(true, false, URI.create("http://127.0.0.1:" + server.getAddress().getPort()), 1));
             URI local = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
+            RequiredModsHttp.RedirectValidator localOnly = uri -> {
+                if (!uri.getScheme().equals(local.getScheme()) || !uri.getAuthority().equals(local.getAuthority())) throw new IOException("本机回归拒绝跨源跳转");
+            };
+            Path redirectTarget = root.resolve("redirected.jar");
+            client.transfer(local.resolve("/redirect-file"), redirectTarget, 2, ignored -> { }, 2, uri -> {
+                localOnly.validate(uri);
+                if (Files.exists(redirectTarget)) throw new AssertionError("重定向响应体不应写入暂存 jar");
+            });
+            expect(java.util.Arrays.equals(Files.readAllBytes(redirectTarget), new byte[]{1, 2}), "白名单目标验证后跟随相对 302，重定向响应体不污染 jar");
+            try { client.transfer(local.resolve("/redirect-loop"), root.resolve("loop.jar"), 2, ignored -> { }, 2, localOnly);
+                throw new AssertionError("重定向循环不得无限请求"); }
+            catch (IOException expected) { expect(expected.getMessage().contains("重定向次数") && loopRequests.get() == 6, "客户端重定向循环受次数上限控制"); }
+            Path unsafeTarget = root.resolve("unsafe.jar");
+            try { client.transfer(local.resolve("/redirect-unsafe"), unsafeTarget, 2, ignored -> { }, 2);
+                throw new AssertionError("不能请求内网重定向目标"); }
+            catch (IOException expected) { expect(expected.getMessage().contains("白名单") && !Files.exists(unsafeTarget), "客户端在下一跳前拒绝非 CDN 地址"); }
+            try { client.transfer(local.resolve("/redirect-missing"), root.resolve("missing-location.jar"), 2, ignored -> { }, 2);
+                throw new AssertionError("缺失目标地址不得通过"); }
+            catch (IOException expected) { expect(expected.getMessage().contains("缺少目标"), "客户端缺失 Location 明确失败"); }
             Path downloaded = root.resolve("slow-file.jar");
             client.transfer(local.resolve("/slow-file"), downloaded, 12, ignored -> { }, 1);
             expect(Files.size(downloaded) == 12, "持续低速下载超过 API 和停滞阈值的总时长仍能成功");
