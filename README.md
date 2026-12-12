@@ -1121,9 +1121,11 @@ JEI 的游戏内物品列表、书签、历史、配方页、搜索补全与可�
 | MezzConfig GUI | mc26.3-0.6.6（客户端可选） | JEI 配置界面与主题控件 |
 | ZXing / JLayer / jFLAC | 3.5.4 / 1.0.1 / 1.5.2（内置） | 本机音乐二维码及音频解码 |
 
-**构建要求**：JDK 25+ · Gradle 9.9.3（Fabric Loom 1.19.7）· 模组版本见 `gradle.properties`。加载范围为 Minecraft 26.3 系列；26.4 需重新核验接口。
+**构建要求**：JDK 25+ · Gradle 9.9.4（Fabric Loom 1.19.7）· 模组版本见 `gradle.properties`。加载范围为 Minecraft 26.3 系列；26.4 需重新核验接口。
 
-26.3 的兼容修复与验证命令见 [兼容说明](docs/COMPATIBILITY_26_3.md)。2026-12-06 的版本核对、更新范围与来源见 [依赖更新记录](docs/DEPENDENCIES_2026_12_06.md)；精妙背包的可选桥接另已通过 Fabric 维护分支 Backpacks 3.24.1.3 / Core 1.2.10.4 验证，开发目录 `run/mods` 已同步替换。
+手册支持的内容模组及职业工作方块资料共 31 项已列入 `fabric.mod.json` 的 `recommends` 强烈推荐列表，包括机械动力、农夫乐事与附属、森罗系列、暮色森林、精妙背包、Macaw 系列，以及对应的 Croptopia / BetterNether / BetterEnd 主体。缺少推荐模组时手册隐藏对应路线，原有核心硬依赖仍由 `depends` 声明。开发目录 `run/mods` 已配置 55 个适用于 26.3 的模组，包含内容模组与所需前置。VS Code 构建修复、版本清单及验证说明见 [26.3 开发环境](docs/DEV_ENVIRONMENT_26_3.md)。
+
+26.3 的兼容修复与验证命令见 [兼容说明](docs/COMPATIBILITY_26_3.md)。2026-12-06 的版本核对、更新范围与来源见 [依赖更新记录](docs/DEPENDENCIES_2026_12_06.md)；精妙背包的可选桥接曾通过 Fabric 维护分支 Backpacks 3.24.1.3 / Core 1.2.10.4 验证。当前开发目录使用 Backpacks 3.24.1.6 / Core 1.2.10.10，JEI 与背包主题适配已通过真实 Mixin 变换。
 
 **构建与 CI/CD**：GitHub Actions 工作流（`.github/workflows/build.yml`）在 Ubuntu / Windows / macOS 三平台使用 JDK 25 自动构建，Linux 构建产物自动上传。
 

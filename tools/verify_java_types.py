@@ -31,7 +31,8 @@ def with_runtime_mods(libs, mods, temporary):
         library = runtime[index]
         with ZipFile(library) as archive:
             if 'fabric.mod.json' in archive.namelist():
-                metadata = json.loads(archive.read('fabric.mod.json'))
+                # 部分已被 Fabric 接受的内嵌元数据含字符串内原始换行，按加载器语义读取。
+                metadata = json.loads(archive.read('fabric.mod.json'), strict=False)
                 for nested in metadata.get('jars', []):
                     name = nested['file']
                     destination = Path(temporary) / 'runtime-mods' / str(index) / Path(name).name

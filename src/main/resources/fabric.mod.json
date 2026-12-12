@@ -84,7 +84,6 @@
     "luckperms": "*",
     "advancementplaques": "*",
     "enchdesc": "*",
-    "sophisticatedbackpacks": "*",
     "jade": "*",
     "mezz_config_gui": ">=${mezz_config_gui_min_version} <0.7"
   },
@@ -92,5 +91,38 @@
     "modmenu": {
       "update_checker": false
     }
+  },
+  "recommends": {
+    "alloyed": "*",
+    "betterend": "*",
+    "betternether": "*",
+    "create": "*",
+    "croptopia": "*",
+    "croptopiadelight": "*",
+    "culturaldelights": "*",
+    "displaydelight": "*",
+    "farmersdelight": "*",
+    "justenoughprofessions": "*",
+    "kaleidoscope_compat": "*",
+    "kaleidoscope_cookery": "*",
+    "kaleidoscope_end": "*",
+    "kaleidoscope_nether": "*",
+    "mcwbetters": "*",
+    "mcwbridges": "*",
+    "mcwdoors": "*",
+    "mcwfences": "*",
+    "mcwfurnitures": "*",
+    "mcwholidays": "*",
+    "mcwlights": "*",
+    "mcwpaintings": "*",
+    "mcwpaths": "*",
+    "mcwroofs": "*",
+    "mcwstairs": "*",
+    "mcwtrpdoors": "*",
+    "mcwwindows": "*",
+    "mynethersdelight": "*",
+    "rusticdelight": "*",
+    "sophisticatedbackpacks": "*",
+    "twilightforest": "*"
   }
 }

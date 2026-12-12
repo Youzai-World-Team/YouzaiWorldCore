@@ -40,7 +40,7 @@
 |------|------|------------|
 | Minecraft | **26.3** | `gradle.properties: minecraft_version` |
 | Java | **25**（`targetJavaVersion = 25`，Mixin `compatibilityLevel: JAVA_25`） | 编译与运行均需 JDK 25+ |
-| Gradle | **9.9.3**（wrapper） | `gradle/wrapper/gradle-wrapper.properties` |
+| Gradle | **9.9.4**（wrapper） | `gradle/wrapper/gradle-wrapper.properties` |
 | Fabric Loom | **1.19.7** | 构建插件，启用 `splitEnvironmentSourceSets()` |
 | Fabric Loader | 0.20.1 | — |
 | Fabric API | 0.169.0+26.3 | 事件 / 网络 / 命令 / 生物群系修改 |
@@ -59,7 +59,7 @@
 
 模组版本：`mod_version = 5.15.10-indev`，`maven_group = top.csituka`，`archives_base_name = YouzaiWorldCore`。
 
-**`fabric.mod.json` 依赖声明**：`depends` 包含加载器/Java/Minecraft，以及 `fabric-api`、`placeholder-api`、`modmenu`、`moogs_structures`、`trinkets_updated`、`geckolib`、`jei`、`mezz_config`。JEI 与 MezzConfig 按用户要求为两端必装，最低版本分别为 31.25.0.136 / 0.7.1；MezzConfig GUI 为可选客户端配置入口。所有版本范围从 `gradle.properties` 展开；可选模组见 `suggests`。
+**`fabric.mod.json` 依赖声明**：`depends` 包含加载器/Java/Minecraft，以及 `fabric-api`、`placeholder-api`、`modmenu`、`moogs_structures`、`trinkets_updated`、`geckolib`、`jei`、`mezz_config`。JEI 与 MezzConfig 按用户要求为两端必装，最低版本分别为 31.25.0.136 / 0.7.1；MezzConfig GUI 为可选客户端配置入口。所有版本范围从 `gradle.properties` 展开；手册内容模组、对应主体与职业工作方块资料共 31 项列在 `recommends`，其他可选模组见 `suggests`。本地 `run/mods` 已配置 55 个 26.3 模组及前置，版本清单和 VS Code 修复见 `docs/DEV_ENVIRONMENT_26_3.md`。
 
 **Maven 仓库**：mavenCentral、mavenLocal、`maven.nucleoid.xyz`（eu.pb4）、`maven.lucko.me`（LuckPerms）、`maven.terraformersmc.com`（ModMenu）、`api.modrinth.com/maven`（Moog's Structure Lib）；JEI/Mezz 使用 `maven.blamejared.com`；插件仓库额外含 `maven.fabricmc.net` 与 SpongePowered。
 
@@ -74,7 +74,7 @@
 ```
 YouzaiWorldCore/
 ├── build.gradle / settings.gradle / gradle.properties   # 构建脚本与版本变量（改版本号只改 gradle.properties）
-├── gradlew / gradlew.bat / gradle/wrapper/              # Gradle Wrapper 9.9.3
+├── gradlew / gradlew.bat / gradle/wrapper/              # Gradle Wrapper 9.9.4
 ├── .github/workflows/build.yml                          # CI：JDK 25 + ./gradlew jar，上传 build/libs
 ├── README.md / README.EN.md                             # 面向用户的完整功能文档（含指令树、权限表、数据包表）
 ├── DESIGN.md                                            # 菜单草稿设计 + 固定的 AI 提示词
@@ -316,6 +316,7 @@ if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
 
 - 无格式化 / lint / 测试任务：**项目未配置 checkstyle、spotless，也没有测试源集**，`./gradlew test` 无意义。
 - 依赖"安装"即 Gradle 自动解析，无需额外命令。
+- 本机 26.3 开发环境与 VS Code 配置见 `docs/DEV_ENVIRONMENT_26_3.md`。重新复制合金拓展 3.0.13 或森罗联动 1.0.7 的原版 JAR 后，应运行 `python3 -B tools/fix_dev_mod_recipes_26_3.py`：这些版本的三份联动配方仍使用旧格式，会阻止完整服务端载入。脚本只修正开发副本的 JSON，备份原始 JAR，支持重复执行；安装及修正哈希记录在 `run/mods/yzwc-26.3-manifest.json`。
 
 ### 5.2 Git
 
