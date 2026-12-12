@@ -50,6 +50,9 @@ public final class YzuiBackdrop {
 
     /** 调用方已经恢复物理 GUI 坐标；遮罩和全景图不参与卡片的位移与缩放。 */
     public static void render(GuiGraphicsExtractor g, Screen screen, float partialTick) {
+        // 父页面只绘制内容；其背景请求可能指向当前弹窗，重新遍历父层会递归绘制自身。
+        if (GuiAnimationController.isBackgroundRendering()) return;
+
         Minecraft client = Minecraft.getInstance();
         if (scene != client.level) {
             HISTORY.clear();

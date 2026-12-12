@@ -81,7 +81,7 @@ import java.util.List;
 import top.csituka.youzaiworldcore.client.render.YzuiViewport;
 public class GuiGraphicsExtractor {
     public final List<String> trace = new ArrayList<>();
-    public int strata, blurs, panoramas, lastFill;
+    public int strata, blurs, panoramas, fills, lastFill;
     private final Pose pose = new Pose();
     public int guiWidth() { var s = YzuiViewport.renderingScreen(); return s == null ? 854 : s.width; }
     public int guiHeight() { var s = YzuiViewport.renderingScreen(); return s == null ? 480 : s.height; }
@@ -89,12 +89,16 @@ public class GuiGraphicsExtractor {
     public void nextStratum() { strata++; }
     public void blurBeforeThisStratum() { blurs++; }
     public void fill(int x, int y, int right, int bottom, int color) {
+        fills++;
         lastFill = color;
         if ((color >>> 24) >= 255) throw new AssertionError("背景不得使用纯色覆盖");
     }
     public static final class Pose {
-        public int depth;
-        public void pushMatrix() { depth++; }
+        public int depth, maxDepth;
+        public void pushMatrix() {
+            if (depth == 16) throw new IllegalStateException("max stack size of 16 reached");
+            maxDepth = Math.max(maxDepth, ++depth);
+        }
         public void popMatrix() { if (--depth < 0) throw new AssertionError("矩阵栈不平衡"); }
         public void translate(float x, float y) {}
         public void scale(float x, float y) {}
@@ -155,6 +159,9 @@ public class YzuiTheme {
         return Math.round((color >>> 24) * opacity) << 24 | color & 0xFFFFFF;
     }
     public static void screenCard(GuiGraphicsExtractor g, Screen s) {}
+    public static void backdrop(GuiGraphicsExtractor g) {
+        YzuiBackdrop.render(g, net.minecraft.client.Minecraft.getInstance().gui.screen(), 0f);
+    }
 }
 """,
     "top/csituka/youzaiworldcore/util/DebugLogger.java": """
@@ -231,6 +238,58 @@ public final class YzuiTransitionCheck {
     private static void finishExit() throws Exception {
         age(null, "exitStartedAt", 10000);
         GuiAnimationController.tick();
+    }
+    private static void checkBackdropReentry(GuiAnimationMode mode, YzuiVisualStyle style,
+            boolean inWorld) {
+        var client = Minecraft.getInstance();
+        var gui = client.gui;
+        ClientExternalSettings.mode = mode;
+        ClientExternalSettings.style = style;
+        client.level = inWorld ? new Object() : null;
+        client.player = inWorld ? new net.minecraft.client.player.LocalPlayer() : null;
+        ChildPage guide = new ChildPage();
+        DialogPage options = new DialogPage(), nested = new DialogPage();
+        GuiAnimationController.setScreenImmediately(gui, guide);
+        GuiAnimationController.setScreenImmediately(gui, options);
+        GuiAnimationController.setScreenImmediately(gui, nested);
+        var graphics = new GuiGraphicsExtractor();
+        // 手册作为设置弹窗的背景时仍会请求当前弹窗的背景，必须在公共入口终止重入。
+        Runnable backdrop = () -> {
+            int strata = graphics.strata, blurs = graphics.blurs;
+            int panoramas = graphics.panoramas, fills = graphics.fills;
+            YzuiTheme.backdrop(graphics);
+            YzuiBackdrop.render(graphics, guide, 0f);
+            require(graphics.strata == strata && graphics.blurs == blurs
+                    && graphics.panoramas == panoramas && graphics.fills == fills,
+                    "父页面重复请求背景不能添加分层、模糊、全景图或遮罩");
+        };
+        guide.onRender = backdrop;
+        options.onRender = backdrop;
+        for (int frame = 0; frame < 2; frame++) {
+            graphics.trace.clear();
+            YzuiBackdrop.render(graphics, nested, 0f);
+            require(graphics.trace.equals(java.util.List.of("ChildPage", "DialogPage"))
+                    && graphics.panoramas == (inWorld ? 0 : frame + 1)
+                    && graphics.fills == frame + 1,
+                    "每帧父页面和父弹窗各绘制一次，场景背景与遮罩只提交一次");
+            require(graphics.pose().depth == 0 && graphics.pose().maxDepth == 1
+                    && YzuiViewport.renderingScreen() == null
+                    && !GuiAnimationController.isBackgroundRendering(),
+                    "重入后恢复矩阵、视口与背景状态，下一帧可以继续绘制");
+        }
+        guide.onRender = () -> { backdrop.run(); throw new IllegalStateException("expected"); };
+        try { YzuiBackdrop.render(graphics, nested, 0f); throw new AssertionError("应传播父页面异常"); }
+        catch (IllegalStateException expected) {
+            require("expected".equals(expected.getMessage()), "不能把重入矩阵溢出误判为预期异常");
+        }
+        require(graphics.pose().depth == 0 && YzuiViewport.renderingScreen() == null
+                && !GuiAnimationController.isBackgroundRendering(), "重入后父页面抛异常仍恢复上下文");
+        guide.onRender = backdrop;
+        graphics.trace.clear();
+        YzuiBackdrop.render(graphics, nested, 0f);
+        require(graphics.trace.equals(java.util.List.of("ChildPage", "DialogPage")),
+                "父页面异常后下一帧仍可正常绘制全部背景层");
+        GuiAnimationController.setScreenImmediately(gui, null);
     }
     private static void checkContainerDisconnect(GuiAnimationMode mode, boolean custom,
             boolean pending) throws Exception {
@@ -529,6 +588,11 @@ public final class YzuiTransitionCheck {
         finishExit();
         require(gui.screen() != container, "卸载前的返回目标不能复活旧容器");
 
+        for (var mode : GuiAnimationMode.values())
+            for (var style : YzuiVisualStyle.values())
+                for (boolean inWorld : new boolean[] {false, true})
+                    checkBackdropReentry(mode, style, inWorld);
+
         System.out.println("PASS YZUI backdrop lifecycle: " + checks + " assertions (native client and rendering stubbed)");
     }
 }
@@ -559,7 +623,7 @@ def main():
         subprocess.run([javac, "--release", "25", "-encoding", "UTF-8", "-d", str(temporary),
                         *map(str, sources), *map(str, temporary.rglob("*.java")), str(Path(__file__).resolve().parents[1] / "src/main/java/top/csituka/youzaiworldcore/util/LogValues.java")], cwd=ROOT, check=True)
         subprocess.run([java, "-cp", str(temporary), "YzuiTransitionCheck"], cwd=ROOT, check=True)
-    print("页面生命周期回归通过：普通页面场景背景、弹窗与同类窗口嵌套、延迟切换、返回/替换、模式与世界切换、异常恢复、模态及图片透明度，以及生存容器断线和重连。")
+    print("页面生命周期回归通过：普通页面场景背景、弹窗与同类窗口嵌套、父页面背景重入与矩阵栈上限、延迟切换、返回/替换、模式与世界切换、异常恢复、模态及图片透明度，以及生存容器断线和重连。")
 
 
 if __name__ == "__main__":
