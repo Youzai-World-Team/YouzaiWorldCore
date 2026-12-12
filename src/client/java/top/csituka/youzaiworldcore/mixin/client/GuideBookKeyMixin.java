@@ -12,10 +12,14 @@ import top.csituka.youzaiworldcore.network.GuideBookPackets;
 /** 复用原版可修改的进度按键（默认 L），只在服务端支持手册时接管该按键。 */
 @Mixin(Minecraft.class)
 public final class GuideBookKeyMixin {
+    @SuppressWarnings("null")
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
     private void youzaiworldcore$openGuideBook(CallbackInfo info) {
-        Minecraft minecraft = (Minecraft) (Object) this;
-        if (minecraft.player != null && minecraft.gui.screen() == null && ClientPlayNetworking.canSend(GuideBookPackets.Action.ID))
-            while (minecraft.options.keyAdvancements.consumeClick()) GuideBookClient.open();
+        try (Minecraft minecraft = (Minecraft) (Object) this) {
+            if (minecraft.player != null && minecraft.gui.screen() == null
+                    && ClientPlayNetworking.canSend(GuideBookPackets.Action.ID))
+                while (minecraft.options.keyAdvancements.consumeClick())
+                    GuideBookClient.open();
+        }
     }
 }

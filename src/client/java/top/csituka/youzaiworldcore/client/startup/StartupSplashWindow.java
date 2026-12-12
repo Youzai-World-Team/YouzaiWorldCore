@@ -8,6 +8,15 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JFrame;
+import javax.swing.JButton;
+import javax.swing.JTextArea;
+import javax.swing.JScrollPane;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import net.fabricmc.loader.api.FabricLoader;
+import top.csituka.youzaiworldcore.config.ModPaths;
+import top.csituka.youzaiworldcore.update.required.RequiredModsSettings;
+import top.csituka.youzaiworldcore.update.required.RequiredModsUpdater;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
@@ -163,6 +172,80 @@ public final class StartupSplashWindow {
         }
 
         DebugLogger.CLIENT.exiting("StartupSplash", "close");
+    }
+
+    /** 检查在工作线程执行；需要重启或失败时，PreLaunch 线程保持阻塞直到用户退出。 */
+    public static void checkRequiredMods() {
+        boolean announce = true;
+        try {
+            RequiredModsSettings settings = RequiredModsSettings.read();
+            announce = settings.announce();
+            if (!settings.enabled()) return;
+            FabricLoader loader = FabricLoader.getInstance();
+            String minecraft = loader.getModContainer("minecraft").map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("未知");
+            FutureTask<Boolean> work = new FutureTask<>(() -> new RequiredModsUpdater(
+                    loader.getGameDir().resolve("mods"), ModPaths.serverData("update_module").resolve("required-mods"), settings).run(minecraft));
+            Thread worker = new Thread(work, "YouzaiWorldCore-RequiredMods");
+            worker.setDaemon(true);
+            worker.start();
+            if (!work.get()) return;
+            StartupLoadingStatus.completeStage();
+            StartupLoadingStatus.setStage("模组更新已准备完毕");
+            holdStartup("模组更新已准备完毕，点击按钮关闭游戏，关闭后请再次启动游戏。", false);
+        } catch (Exception failure) {
+            Throwable cause = failure instanceof java.util.concurrent.ExecutionException && failure.getCause() != null ? failure.getCause() : failure;
+            String detail = "必需模组检查失败：" + cause.getMessage() + "\n日志：logs/youzaiworldcore-client.log\n更新数据：" + ModPaths.serverData("update_module").resolve("required-mods");
+            StartupLoadingStatus.markFailed(detail);
+            if (announce) DebugLogger.CLIENT.exception("RequiredMods", "客户端启动更新", cause);
+            holdStartup(detail, true);
+        }
+    }
+
+    /** 终态只提供关闭按钮；不返回到 Fabric 主入口，EDT 与原有刷新定时器继续运行。 */
+    private static void holdStartup(String message, boolean failed) {
+        if (GraphicsEnvironment.isHeadless()) throw new IllegalStateException(message);
+        CountDownLatch neverContinue = new CountDownLatch(1);
+        try {
+            EventQueue.invokeAndWait(() -> {
+                JFrame splash = window;
+                if (splash == null) {
+                    splash = new JFrame();
+                    splash.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+                    splash.setSize(620, 380);
+                    splash.setLocationRelativeTo(null);
+                    splash.setContentPane(new JPanel(new BorderLayout()));
+                    window = splash;
+                }
+                splash.setTitle(failed ? "YouzaiWorldCore 启动失败" : "YouzaiWorldCore 模组更新已准备完毕");
+                if (loadingIndicator != null) loadingIndicator.stopAnimation();
+                if (progressBar != null) progressBar.setValue(100);
+                JPanel result = new JPanel(new BorderLayout(12, 12));
+                result.setOpaque(false);
+                result.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
+                JTextArea text = new JTextArea(message);
+                text.setEditable(false); text.setLineWrap(true); text.setWrapStyleWord(true);
+                text.setFont(createLoadingFont().deriveFont(14.0F));
+                text.setForeground(failed ? FAILURE_TEXT_COLOR : TEXT_COLOR);
+                text.setOpaque(false);
+                JScrollPane scroll = new JScrollPane(text);
+                scroll.setOpaque(false); scroll.getViewport().setOpaque(false); scroll.setBorder(null);
+                result.add(scroll, BorderLayout.CENTER);
+                JButton closeButton = new JButton("关闭游戏");
+                closeButton.addActionListener(event -> System.exit(failed ? 1 : 0));
+                result.add(closeButton, BorderLayout.PAGE_END);
+                splash.getContentPane().add(result, BorderLayout.CENTER);
+                splash.getRootPane().setDefaultButton(closeButton);
+                splash.setSize(620, failed ? 460 : 380);
+                splash.setVisible(true);
+                splash.revalidate(); splash.repaint();
+                closeButton.requestFocusInWindow();
+            });
+        } catch (Exception | AWTError failure) { throw new IllegalStateException(message, failure); }
+        // 线程中断不能解除启动拦截；只有关闭按钮终止 JVM。
+        for (;;) {
+            try { neverContinue.await(); }
+            catch (InterruptedException ignored) { /* 不继续启动 */ }
+        }
     }
 
     // ===== 窗口创建与清理 =====
@@ -557,8 +640,10 @@ public final class StartupSplashWindow {
         }
         if (snapshot.failed()) {
             applyFailureStyle(currentPhaseLabel, currentLoadingLabel, currentProgressBar);
+            currentLoadingLabel.setToolTipText(snapshot.stage());
             return;
         }
+        currentLoadingLabel.setToolTipText(snapshot.stage());
         String phaseText = snapshot.stageCount() > 0
                 ? snapshot.phase() + "  " + snapshot.stageIndex() + "/" + snapshot.stageCount()
                 : snapshot.phase();
@@ -577,6 +662,9 @@ public final class StartupSplashWindow {
                 textWidth
         ));
         int percent = Math.round(snapshot.overallRatio() * 100.0F);
+        if (snapshot.phase().equals("检查必需模组") || snapshot.phase().equals("下载模组更新") || snapshot.phase().equals("替换模组文件")) {
+            currentPhaseLabel.setText(snapshot.phase() + "  " + percent + "%");
+        }
         currentProgressBar.setValue(Math.max(0, Math.min(100, percent)));
     }
 
@@ -634,7 +722,7 @@ public final class StartupSplashWindow {
         currentPhaseLabel.setText("启动失败");
         currentLoadingLabel.setForeground(FAILURE_TEXT_COLOR);
         currentLoadingLabel.setText(truncateWithEllipsis(
-                FAILURE_MESSAGE,
+                StartupLoadingStatus.snapshot().stage(),
                 currentLoadingLabel.getFontMetrics(currentLoadingLabel.getFont()),
                 textWidth
         ));

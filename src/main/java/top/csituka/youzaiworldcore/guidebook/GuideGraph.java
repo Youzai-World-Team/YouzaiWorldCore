@@ -13,7 +13,8 @@ import java.util.function.Predicate;
 
 /**
  * 指引网络的不可变有向无环图，支持跨路线连接、汇合和多前置条件。
- * <p>构造时拒绝缺失引用、自连接与循环依赖。排序、连线与递归共享同一份图；
+ * <p>
+ * 构造时拒绝缺失引用、自连接与循环依赖。排序、连线与递归共享同一份图；
  * 管理员设为完成时递归全部父节点，设为未完成时递归全部子节点。
  * 本类只计算依赖，不修改玩家状态或发放奖励。
  */
@@ -22,6 +23,7 @@ public final class GuideGraph<T> {
     private final Map<T, List<T>> children;
     private final List<T> topologicalOrder;
 
+    @SuppressWarnings("null")
     public GuideGraph(Map<T, GuideRequirements<T>> definitions) {
         Objects.requireNonNull(definitions, "节点定义不能为空");
         Map<T, GuideRequirements<T>> copied = new LinkedHashMap<>();
@@ -48,7 +50,8 @@ public final class GuideGraph<T> {
 
         ArrayDeque<T> ready = new ArrayDeque<>();
         parentCounts.forEach((id, count) -> {
-            if (count == 0) ready.addLast(id);
+            if (count == 0)
+                ready.addLast(id);
         });
         List<T> ordered = new ArrayList<>(copied.size());
         while (!ready.isEmpty()) {
@@ -57,10 +60,12 @@ public final class GuideGraph<T> {
             for (T child : childLists.get(id)) {
                 int remaining = parentCounts.get(child) - 1;
                 parentCounts.put(child, remaining);
-                if (remaining == 0) ready.addLast(child);
+                if (remaining == 0)
+                    ready.addLast(child);
             }
         }
         if (ordered.size() != copied.size()) {
+            @SuppressWarnings("null")
             List<T> unresolved = parentCounts.entrySet().stream()
                     .filter(entry -> entry.getValue() > 0).map(Map.Entry::getKey).toList();
             throw new IllegalArgumentException("指引网络存在循环依赖，无法排序的节点：" + unresolved);
@@ -80,7 +85,8 @@ public final class GuideGraph<T> {
     /** 返回节点的直接前置条件，保留任选其一的组结构。 */
     public GuideRequirements<T> requirements(T id) {
         GuideRequirements<T> required = requirements.get(id);
-        if (required == null) throw new IllegalArgumentException("不存在的指引节点：" + id);
+        if (required == null)
+            throw new IllegalArgumentException("不存在的指引节点：" + id);
         return required;
     }
 
@@ -119,7 +125,8 @@ public final class GuideGraph<T> {
             T current = pending.removeFirst();
             Iterable<T> adjacent = completing ? requirements.get(current).references() : children.get(current);
             for (T next : adjacent) {
-                if (visited.add(next)) pending.addLast(next);
+                if (visited.add(next))
+                    pending.addLast(next);
             }
         }
         List<T> order = completing ? topologicalOrder : topologicalOrder.reversed();

@@ -21,13 +21,17 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 /**
  * 游戏内左侧物品栏、装备耐久与状态效果 HUD Mixin。
  *
- * <p>在 {@link Hud#extractRenderState} 的 {@code extractHotbarAndDecorations}
+ * <p>
+ * 在 {@link Hud#extractRenderState} 的 {@code extractHotbarAndDecorations}
  * 调用之后注入，使三个 HUD 与热键栏处于同一渲染层级。其显示状态由独立的
- * {@code left_hud_enabled} 客户端配置控制，不跟随 YZUI 总开关。</p>
+ * {@code left_hud_enabled} 客户端配置控制，不跟随 YZUI 总开关。
+ * </p>
  *
- * <p>三个 HUD 直接以 GUI 单位坐标绘制（不做额外的响应式缩放），因此会像原版
+ * <p>
+ * 三个 HUD 直接以 GUI 单位坐标绘制（不做额外的响应式缩放），因此会像原版
  * 热键栏一样随 MC「界面缩放」设置等比例缩放，在不同 GUI 比例下保持与
- * 原版界面一致的大小。</p>
+ * 原版界面一致的大小。
+ * </p>
  */
 @SuppressWarnings("null")
 @Mixin(Hud.class)
@@ -35,15 +39,10 @@ public abstract class InventoryHudMixin {
 
     private static final String LOG_TAG = "InventoryHudMixin";
 
-    @Inject(
-            method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-                    + "Lnet/minecraft/client/DeltaTracker;)V",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/Hud;extractHotbarAndDecorations"
-                            + "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-                            + "Lnet/minecraft/client/DeltaTracker;)V",
-                    shift = At.Shift.AFTER))
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
+            + "Lnet/minecraft/client/DeltaTracker;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractHotbarAndDecorations"
+                    + "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
+                    + "Lnet/minecraft/client/DeltaTracker;)V", shift = At.Shift.AFTER))
     private void yzwc$afterExtractHotbarAndDecorations(GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker, CallbackInfo ci) {
         youzaiworldcore$renderComponent(graphics, graphics.guiWidth(), graphics.guiHeight(), YzHudComponent.GUIDE_BOOK);
@@ -70,7 +69,8 @@ public abstract class InventoryHudMixin {
             YzHudComponent component) {
         boolean pushed = false;
         try {
-            if (!YzHudSettings.isEnabled(component) || YzHudSettings.getOpacity(component) <= 0.0F) return;
+            if (!YzHudSettings.isEnabled(component) || YzHudSettings.getOpacity(component) <= 0.0F)
+                return;
             float scale = YzHudSettings.getScale(component);
             int baseWidth = YzHudLayout.componentWidth(component);
             int baseHeight = YzHudLayout.componentHeight(component);
@@ -96,6 +96,7 @@ public abstract class InventoryHudMixin {
                 case SCOREBOARD, MINIMAP -> {
                     // 记分板和地图由各自的 Mixin 在独立阶段渲染。
                 }
+                default -> throw new IllegalArgumentException("Unexpected value: " + component);
             }
         } catch (Exception e) {
             DebugLogger.CLIENT.exception(LOG_TAG, "render" + component.name(), e);
@@ -110,11 +111,8 @@ public abstract class InventoryHudMixin {
     /**
      * 左侧状态效果列表启用时，停用右上角原版效果图标，避免重复显示。
      */
-    @Inject(
-            method = "extractEffects(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
-                    + "Lnet/minecraft/client/DeltaTracker;)V",
-            at = @At("HEAD"),
-            cancellable = true)
+    @Inject(method = "extractEffects(Lnet/minecraft/client/gui/GuiGraphicsExtractor;"
+            + "Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"), cancellable = true)
     private void yzwc$hideVanillaEffects(GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker, CallbackInfo ci) {
         if (ClientExternalSettings.isLeftHudEnabled()

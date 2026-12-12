@@ -58,6 +58,19 @@ public final class StartupSplashPreLaunch implements PreLaunchEntrypoint {
             DebugLogger.bootstrap().exception("StartupSplash", "加载客户端启动窗口", e);
         }
 
+        // 必需模组检查是启动关键链路，不能落入“窗口失败仍继续启动”的可选界面兜底。
+        try {
+            if (!top.csituka.youzaiworldcore.update.required.RequiredModsSettings.read().enabled()) {
+                DebugLogger.bootstrap().exiting("StartupSplash", "onPreLaunch", "必需模组检查已关闭");
+                return;
+            }
+            Class<?> splashClass = Class.forName(CLIENT_SPLASH_CLASS, true, StartupSplashPreLaunch.class.getClassLoader());
+            splashClass.getMethod("checkRequiredMods").invoke(null);
+        } catch (Exception | LinkageError failure) {
+            StartupLoadingStatus.markFailed("必需模组检查无法执行，请查看日志：" + failure.getMessage());
+            throw new IllegalStateException("必需模组启动检查失败", failure);
+        }
+
         DebugLogger.bootstrap().exiting("StartupSplash", "onPreLaunch");
     }
 }

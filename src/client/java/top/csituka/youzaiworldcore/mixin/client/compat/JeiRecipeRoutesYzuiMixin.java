@@ -28,27 +28,41 @@ import top.csituka.youzaiworldcore.client.render.YzuiJeiStyle;
 /** 左侧工作方块改为当前物品的制作途径选择器，沿用原配方焦点与类别切换。 */
 @Mixin(value = RecipesGui.class, remap = false)
 public abstract class JeiRecipeRoutesYzuiMixin {
-    @Shadow @Final private IRecipeGuiLogic logic;
-    @Shadow @Final private CraftingStations craftingStations;
-    @Shadow public abstract boolean isOpen();
-    @Shadow private void updateLayout() { }
-    @Unique private List<YzuiJeiRecipeRoutes.Route> youzaiworldcore$routes = List.of();
-    @Unique private boolean youzaiworldcore$routeLayout;
+    @Shadow
+    @Final
+    private IRecipeGuiLogic logic;
+    @Shadow
+    @Final
+    private CraftingStations craftingStations;
 
-    @WrapOperation(method = "updateLayout", at = @At(value = "INVOKE",
-            target = "Lmezz/jei/gui/recipes/IRecipeGuiLogic;getCraftingStations()Ljava/util/stream/Stream;"))
+    @Shadow
+    public abstract boolean isOpen();
+
+    @Shadow
+    private void updateLayout() {
+    }
+
+    @Unique
+    private List<YzuiJeiRecipeRoutes.Route> youzaiworldcore$routes = List.of();
+    @Unique
+    private boolean youzaiworldcore$routeLayout;
+
+    @SuppressWarnings("null")
+    @WrapOperation(method = "updateLayout", at = @At(value = "INVOKE", target = "Lmezz/jei/gui/recipes/IRecipeGuiLogic;getCraftingStations()Ljava/util/stream/Stream;"))
     private Stream<Consumer<IIngredientAcceptor<?>>> youzaiworldcore$stations(IRecipeGuiLogic logic,
             Operation<Stream<Consumer<IIngredientAcceptor<?>>>> original) {
         youzaiworldcore$routeLayout = YzuiJeiStyle.enabled();
         youzaiworldcore$routes = youzaiworldcore$routeLayout
-                ? YzuiJeiRecipeRoutes.routes(logic, Internal.getJeiRuntime().getRecipeManager()) : List.of();
+                ? YzuiJeiRecipeRoutes.routes(logic, Internal.getJeiRuntime().getRecipeManager())
+                : List.of();
         return youzaiworldcore$routes.isEmpty() ? original.call(logic)
                 : youzaiworldcore$routes.stream().map(YzuiJeiRecipeRoutes.Route::station);
     }
 
     @Inject(method = "updateLayout", at = @At("TAIL"))
     private void youzaiworldcore$selection(CallbackInfo ci) {
-        if (!((Object) craftingStations instanceof YzuiJeiRouteRail rail)) return;
+        if (!((Object) craftingStations instanceof YzuiJeiRouteRail rail))
+            return;
         int selected = -1;
         for (int index = 0; index < youzaiworldcore$routes.size(); index++) {
             if (youzaiworldcore$routes.get(index).category().getRecipeType()
@@ -61,8 +75,10 @@ public abstract class JeiRecipeRoutesYzuiMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void youzaiworldcore$themeChanged(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (youzaiworldcore$routeLayout != YzuiJeiStyle.enabled()) updateLayout();
+    private void youzaiworldcore$themeChanged(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta,
+            CallbackInfo ci) {
+        if (youzaiworldcore$routeLayout != YzuiJeiStyle.enabled())
+            updateLayout();
     }
 
     @Inject(method = "registerInputCommands", at = @At("HEAD"))
@@ -70,9 +86,10 @@ public abstract class JeiRecipeRoutesYzuiMixin {
         commands.add("切换当前物品的制作途径",
                 input -> YzuiJeiStyle.enabled() && isOpen() && input.is(keys.getLeftClick()),
                 (screen, input) -> {
-                    if (!((Object) craftingStations instanceof YzuiJeiRouteRail rail)) return Optional.empty();
-                    return craftingStations.getSlotUnderMouse(input.getMouseX(), input.getMouseY()).flatMap(slot ->
-                            YzuiJeiRecipeRoutes.action(logic, () -> youzaiworldcore$routes,
+                    if (!((Object) craftingStations instanceof YzuiJeiRouteRail rail))
+                        return Optional.empty();
+                    return craftingStations.getSlotUnderMouse(input.getMouseX(), input.getMouseY())
+                            .flatMap(slot -> YzuiJeiRecipeRoutes.action(logic, () -> youzaiworldcore$routes,
                                     rail::youzaiworldcore$routeSlots, slot, () -> YzuiJeiStyle.enabled() && isOpen()));
                 });
     }

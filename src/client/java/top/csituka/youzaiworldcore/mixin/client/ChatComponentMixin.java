@@ -15,7 +15,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import top.csituka.youzaiworldcore.chat.ChatMessageStyle;
-import top.csituka.youzaiworldcore.client.chat.ChatMessageRenderer;
 import top.csituka.youzaiworldcore.client.chat.ChatRepeatTracker;
 import top.csituka.youzaiworldcore.client.higherchat.SharedStorage;
 import org.spongepowered.asm.mixin.Mixin;
@@ -76,7 +75,8 @@ public abstract class ChatComponentMixin {
         youzaiworldcore$repeats.retainHistory(allMessages);
         top.csituka.youzaiworldcore.client.chat.ChatHudState.retain(allMessages);
         // 长消息需要更多分行容量，但已被 2000 条原始历史淘汰的显示行不能继续留在 HUD。
-        trimmedMessages.removeIf(line -> top.csituka.youzaiworldcore.client.chat.ChatHudState.entry(line.parent()) == null);
+        trimmedMessages
+                .removeIf(line -> top.csituka.youzaiworldcore.client.chat.ChatHudState.entry(line.parent()) == null);
         chatScrollbarPos = Math.min(chatScrollbarPos, Math.max(0, trimmedMessages.size() - 1));
     }
 
