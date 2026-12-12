@@ -96,6 +96,7 @@ public final class StartupSplashWindow {
     private static volatile StartupLoadingIndicator loadingIndicator;
     private static volatile JLabel phaseLabel;
     private static volatile JLabel loadingLabel;
+    private static volatile JLabel downloadLabel;
     private static volatile JProgressBar progressBar;
     private static volatile Timer statusRefreshTimer;
     private static boolean failureStyleApplied;
@@ -300,6 +301,13 @@ public final class StartupSplashWindow {
             currentLoadingLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
             configureFixedWidthLabel(currentLoadingLabel, STATUS_TEXT_WIDTH);
 
+            JLabel currentDownloadLabel = new JLabel("", SwingConstants.LEFT);
+            currentDownloadLabel.setForeground(new Color(0x5E7C6B));
+            currentDownloadLabel.setFont(loadingFont.deriveFont(PHASE_FONT_SIZE));
+            currentDownloadLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            configureFixedWidthLabel(currentDownloadLabel, STATUS_TEXT_WIDTH);
+            currentDownloadLabel.setVisible(false);
+
             JProgressBar currentProgressBar = new JProgressBar(0, 100);
             currentProgressBar.setValue(0);
             currentProgressBar.setStringPainted(false);
@@ -319,6 +327,7 @@ public final class StartupSplashWindow {
             statusText.add(currentPhaseLabel);
             statusText.add(Box.createVerticalStrut(2));
             statusText.add(currentLoadingLabel);
+            statusText.add(currentDownloadLabel);
             statusText.add(Box.createVerticalStrut(6));
             statusText.add(currentProgressBar);
 
@@ -354,6 +363,7 @@ public final class StartupSplashWindow {
             loadingIndicator = indicator;
             phaseLabel = currentPhaseLabel;
             loadingLabel = currentLoadingLabel;
+            downloadLabel = currentDownloadLabel;
             progressBar = currentProgressBar;
             splash.setVisible(true);
             indicator.startAnimation();
@@ -380,6 +390,7 @@ public final class StartupSplashWindow {
                 }
                 phaseLabel = null;
                 loadingLabel = null;
+                downloadLabel = null;
                 progressBar = null;
                 contentPanel = null;
             }
@@ -608,6 +619,7 @@ public final class StartupSplashWindow {
             window = null;
             phaseLabel = null;
             loadingLabel = null;
+            downloadLabel = null;
             progressBar = null;
             contentPanel = null;
             failureStyleApplied = false;
@@ -637,6 +649,11 @@ public final class StartupSplashWindow {
         if (!snapshot.failed() && isFabricErrorWindowVisible()) {
             StartupLoadingStatus.markFailed(FAILURE_MESSAGE);
             snapshot = StartupLoadingStatus.snapshot();
+        }
+        JLabel currentDownloadLabel = downloadLabel;
+        if (currentDownloadLabel != null) {
+            currentDownloadLabel.setText(snapshot.downloadStatus());
+            currentDownloadLabel.setVisible(!snapshot.failed() && !snapshot.downloadStatus().isEmpty());
         }
         if (snapshot.failed()) {
             applyFailureStyle(currentPhaseLabel, currentLoadingLabel, currentProgressBar);

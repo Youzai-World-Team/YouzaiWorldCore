@@ -191,7 +191,7 @@ public final class RequiredModsUpdater {
             log("模组更新已准备完毕（{}），暂存区 {}", deferred ? "退出后落地" : "原地替换", staging);
             return true;
         } catch (Exception failure) {
-            throw new IOException("模组更新失败：" + failure.getMessage() + "；暂存区：" + staging + "；保留 .old 供人工恢复", failure);
+            throw new IOException("模组更新失败：" + failureMessage(failure) + "；暂存区：" + staging + "；保留 .old 供人工恢复", failure);
         }
     }
 
@@ -287,10 +287,36 @@ public final class RequiredModsUpdater {
             if (!filename.equals(urlFilename))
                 throw new IOException("下载文件名与目标文件名不一致");
             Path source = DeferredModUpdater.safeChild(staging, required.id() + ".jar");
-            StartupLoadingStatus.setStage("下载 " + required.id() + minecraftHint);
             int fileIndex = i;
-            http.download(uri, source, size, bytes -> StartupLoadingStatus.setProgress(
-                    fileIndex * 1000 + (int) Math.min(1000, bytes * 1000 / size), repairs.size() * 1000));
+            List<URI> urls = new ArrayList<>(); urls.add(uri);
+            JsonArray alternatives = item.getAsJsonArray("urls");
+            if (alternatives != null) {
+                if (alternatives.size() > 10) throw new IOException("备用下载地址数量超过上限");
+                for (JsonElement value : alternatives) {
+                    URI alternative = URI.create(value.getAsString());
+                    RequiredModsHttp.validateDownload(alternative);
+                    if (!urls.contains(alternative)) urls.add(alternative);
+                }
+            }
+            for (int attempt = 0; attempt < 3; attempt++) {
+                URI download = urls.get(attempt % urls.size());
+                Path partial = DeferredModUpdater.safeChild(staging, required.id() + ".attempt-" + (attempt + 1) + ".jar");
+                StartupLoadingStatus.setStage("下载 " + required.id() + "（第 " + (attempt + 1) + "/3 次）" + minecraftHint);
+                log("开始下载 {}：{} 字节，来源 {}，第 {}/3 次", required.id(), size, download, attempt + 1);
+                try {
+                    http.download(download, partial, size, bytes -> StartupLoadingStatus.setProgress(
+                            fileIndex * 1000 + (int) Math.min(1000, bytes * 1000 / size), repairs.size() * 1000));
+                    Files.move(partial, source);
+                    break;
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt(); throw interrupted;
+                } catch (Exception failure) {
+                    log("下载 {} 失败（第 {}/3 次）：{}", required.id(), attempt + 1, failureMessage(failure));
+                    // 独立尝试文件避免取消尚未完全释放的句柄影响下一次下载。
+                    if (attempt == 2) throw new IOException("下载 " + required.id() + " 连续 3 次失败：" + failureMessage(failure), failure);
+                    Thread.sleep(500L * (attempt + 1));
+                }
+            }
             if (!DeferredModUpdater.hash(source, required.algorithm()).equals(required.hash()))
                 throw new IOException("下载后整包哈希不符：" + required.id());
             Local actual = metadata(source);
@@ -453,6 +479,11 @@ public final class RequiredModsUpdater {
 
     private static String encode(String value) {
         return URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static String failureMessage(Throwable failure) {
+        return failure.getMessage() == null || failure.getMessage().isBlank()
+                ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     private void log(String message, Object... arguments) {

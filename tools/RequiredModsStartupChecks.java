@@ -36,6 +36,8 @@ public final class RequiredModsStartupChecks {
         private byte[] delivered;
         private final JsonObject required = new JsonObject();
         private int downloads;
+        private int failuresRemaining;
+        private final java.util.List<URI> downloadUris = new java.util.ArrayList<>();
         private boolean verified = true;
         private boolean offline;
         Platform(Path root, byte[] expected) throws Exception {
@@ -54,10 +56,17 @@ public final class RequiredModsStartupChecks {
             if (path.startsWith("/api/mods/verify")) { result.addProperty("verified", verified); return result; }
             JsonObject download = new JsonObject(); download.addProperty("name", "sample_mod"); download.addProperty("filename", "sample.jar");
             download.addProperty("url", "https://cdn.modrinth.com/data/project/versions/v/sample.jar"); download.addProperty("fileSize", expected.length);
+            JsonArray urls = new JsonArray(); urls.add("https://cdn.modrinth.com/data/project/versions/v/sample.jar");
+            urls.add("https://edge.forgecdn.net/files/1/2/sample.jar"); download.add("urls", urls);
             JsonArray mods = new JsonArray(); mods.add(download); result.add("mods", mods); result.addProperty("revision", "revision"); return result;
         }
         public void download(URI uri, Path target, long size, java.util.function.LongConsumer progress) throws Exception {
-            downloads++; Files.write(target, delivered); progress.accept(delivered.length);
+            downloads++; downloadUris.add(uri);
+            if (failuresRemaining-- > 0) {
+                Files.write(target, new byte[] {0}); progress.accept(1);
+                throw new java.util.concurrent.TimeoutException();
+            }
+            Files.write(target, delivered); progress.accept(delivered.length);
         }
     }
     private static RequiredModsUpdater updater(Path root, Platform transport) { return new RequiredModsUpdater(root.resolve("mods"), root.resolve("data"), SETTINGS, transport); }
@@ -80,6 +89,18 @@ public final class RequiredModsStartupChecks {
         Path missing = root.resolve("missing"); Files.createDirectories(missing); platform = new Platform(missing, correct);
         expect(updater(missing, platform).run("旧 MC") && Files.exists(missing.resolve("mods/sample.jar")), "缺失模组自动下载，MC 不一致仍检查");
         expect(StartupLoadingStatus.snapshot().stage().contains("清单要求 26.3"), "进度提示 MC 版本不一致");
+        Path retry = root.resolve("retry"); Files.createDirectories(retry); platform = new Platform(retry, correct);
+        platform.failuresRemaining = 2;
+        expect(updater(retry, platform).run("26.3") && platform.downloads == 3, "下载暂时超时会重试并最终成功");
+        expect(platform.downloadUris.get(1).getHost().equals("edge.forgecdn.net"), "重试优先轮换清单的备用地址");
+        expect(DeferredModUpdater.hash(retry.resolve("mods/sample.jar"), "sha512")
+                .equals(DeferredModUpdater.hash(retry.resolve("expected.jar"), "sha512")), "重试成功后仍执行整包校验");
+        Path timeout = root.resolve("timeout"); Files.createDirectories(timeout); platform = new Platform(timeout, correct);
+        platform.failuresRemaining = 3;
+        try { updater(timeout, platform).run("26.3"); throw new AssertionError("连续下载失败不能放行"); }
+        catch (IOException expected) { expect(expected.getMessage().contains("sample_mod") && expected.getMessage().contains("TimeoutException")
+                && !expected.getMessage().contains("失败：null"), "无消息的超时异常仍说明具体模组和失败类型"); }
+        expect(platform.downloads == 3 && !Files.exists(timeout.resolve("mods/sample.jar")), "达到重试上限后不修改 mods");
         Path modified = root.resolve("modified"); Files.createDirectories(modified.resolve("mods"));
         Files.write(modified.resolve("mods/local.jar"), jar("sample_mod", "1.0.0", "篡改内容")); platform = new Platform(modified, correct);
         expect(updater(modified, platform).run("26.3"), "同版本整包哈希不同必须修复");
@@ -122,14 +143,45 @@ public final class RequiredModsStartupChecks {
                 try { exchange.sendResponseHeaders(200, 0); exchange.getResponseBody().write('{'); exchange.getResponseBody().flush(); Thread.sleep(3_000); exchange.getResponseBody().write('}'); }
                 catch (Exception ignored) { } finally { exchange.close(); }
             });
+            server.createContext("/slow-file", exchange -> {
+                try { exchange.sendResponseHeaders(200, 12);
+                    for (int i = 0; i < 12; i++) {
+                        exchange.getResponseBody().write(i); exchange.getResponseBody().flush(); Thread.sleep(300);
+                    } }
+                catch (Exception ignored) { } finally { exchange.close(); }
+            });
+            server.createContext("/timeout-file", exchange -> {
+                try { exchange.sendResponseHeaders(200, 2); exchange.getResponseBody().write(1); exchange.getResponseBody().flush();
+                    Thread.sleep(3000); exchange.getResponseBody().write(2); }
+                catch (Exception ignored) { } finally { exchange.close(); }
+            });
             server.start();
             RequiredModsHttp client = new RequiredModsHttp(new RequiredModsSettings(true, false, URI.create("http://127.0.0.1:" + server.getAddress().getPort()), 1));
+            URI local = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
+            Path downloaded = root.resolve("slow-file.jar");
+            client.transfer(local.resolve("/slow-file"), downloaded, 12, ignored -> { }, 1);
+            expect(Files.size(downloaded) == 12, "持续低速下载超过 API 和停滞阈值的总时长仍能成功");
+            try { client.transfer(local.resolve("/timeout-file"), root.resolve("timed-out.jar"), 2, ignored -> { }, 1);
+                throw new AssertionError("持续不收取新数据必须失败"); }
+            catch (IOException expected) { expect(expected.getMessage().contains("连续 1 秒未收到数据") && expected.getMessage().contains("1/2 字节")
+                    && expected.getMessage().contains("/timeout-file"), "停滞日志包含无数据期限、已下载字节和来源"); }
+            expect(StartupLoadingStatus.snapshot().downloadStatus().isEmpty(), "下载结束或失败后清除实时速度");
             for (String endpoint : java.util.List.of("/status", "/large", "/slow")) {
                 long started = System.nanoTime();
                 try { client.json(endpoint); throw new AssertionError("非法或超时响应不得通过：" + endpoint); } catch (Exception expected) { checks++; }
                 if (endpoint.equals("/slow")) expect(System.nanoTime() - started < TimeUnit.SECONDS.toNanos(2), "超时覆盖响应体传输，不只等待响应头");
             }
         } finally { server.stop(0); }
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var transfer = new RequiredModsHttp.TransferProgress(now::get);
+        now.set(TimeUnit.SECONDS.toNanos(1)); transfer.record(1024);
+        expect(transfer.speed() == 1024 && transfer.idleNanos() == 0, "按实际接收字节和时间显示 KiB 每秒速度");
+        now.set(TimeUnit.SECONDS.toNanos(3));
+        expect(transfer.speed() == 0 && transfer.idleNanos() == TimeUnit.SECONDS.toNanos(2), "没有新数据时速度降为零并累计停滞时间");
+        transfer.record(1024);
+        expect(transfer.idleNanos() == TimeUnit.SECONDS.toNanos(2), "重复进度或零字节不能重置停滞计时");
+        transfer.record(2048);
+        expect(transfer.idleNanos() == 0, "收到新字节后重新计算停滞时间");
         System.out.println("真实启动更新流程检查通过：" + checks + " 项。");
     }
 }
