@@ -118,7 +118,7 @@ public final class StartupLoadingStatus {
 
     /** 发布下载速度与当前文件大小，窗口在 AWT 线程单独显示。 */
     public static void setDownloadProgress(long received, long total, long bytesPerSecond) {
-        setDownloadStatus("速度 " + formatBytes(Math.max(0, bytesPerSecond)) + "/s  |  "
+        setDownloadStatus("下载速度 " + formatBytes(Math.max(0, bytesPerSecond)) + "/s  |  "
                 + formatBytes(Math.max(0, received)) + " / " + formatBytes(Math.max(0, total)));
     }
 

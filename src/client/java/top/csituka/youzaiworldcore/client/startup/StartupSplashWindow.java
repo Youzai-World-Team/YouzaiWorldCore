@@ -81,6 +81,8 @@ public final class StartupSplashWindow {
     private static final int STATUS_REFRESH_INTERVAL_MILLIS = 16;
     private static final float LOADING_FONT_SIZE = 16.0F;
     private static final float PHASE_FONT_SIZE = 12.0F;
+    /** 下载速度行使用更小的字号，避免与当前文件状态争夺视线。 */
+    private static final float DOWNLOAD_FONT_SIZE = 11.0F;
     private static final String LOGO_RESOURCE =
             "/assets/youzaiworldcore/textures/gui/startup/logo.png";
     private static final String TASKBAR_ICON_RESOURCE =
@@ -329,7 +331,7 @@ public final class StartupSplashWindow {
 
             JLabel currentDownloadLabel = new JLabel("", SwingConstants.LEFT);
             currentDownloadLabel.setForeground(new Color(0x5E7C6B));
-            currentDownloadLabel.setFont(loadingFont.deriveFont(PHASE_FONT_SIZE));
+            currentDownloadLabel.setFont(loadingFont.deriveFont(DOWNLOAD_FONT_SIZE));
             currentDownloadLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
             configureFixedWidthLabel(currentDownloadLabel, STATUS_TEXT_WIDTH);
             currentDownloadLabel.setVisible(false);

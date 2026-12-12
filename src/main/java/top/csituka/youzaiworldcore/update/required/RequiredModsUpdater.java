@@ -301,7 +301,7 @@ public final class RequiredModsUpdater {
             for (int attempt = 0; attempt < 3; attempt++) {
                 URI download = urls.get(attempt % urls.size());
                 Path partial = DeferredModUpdater.safeChild(staging, required.id() + ".attempt-" + (attempt + 1) + ".jar");
-                StartupLoadingStatus.setStage("下载 " + required.id() + "（第 " + (attempt + 1) + "/3 次）" + minecraftHint);
+                StartupLoadingStatus.setStage("下载 " + required.id() + minecraftHint);
                 log("开始下载 {}：{} 字节，来源 {}，第 {}/3 次", required.id(), size, download, attempt + 1);
                 try {
                     http.download(download, partial, size, bytes -> StartupLoadingStatus.setProgress(
