@@ -65,23 +65,30 @@ public final class GuideBookImages {
         return null;
     }
 
+    @SuppressWarnings("null")
     private static void load(String url, byte[] bytes, int requestedEpoch) {
         if (epoch != requestedEpoch)
             return;
         NativeImage image = null;
         DynamicTexture texture = null;
         try {
-            try (var header = new javax.imageio.stream.MemoryCacheImageInputStream(new java.io.ByteArrayInputStream(bytes))) {
+            try (var header = new javax.imageio.stream.MemoryCacheImageInputStream(
+                    new java.io.ByteArrayInputStream(bytes))) {
                 var readers = javax.imageio.ImageIO.getImageReaders(header);
-                if (!readers.hasNext()) return;
+                if (!readers.hasNext())
+                    return;
                 var reader = readers.next();
                 try {
                     reader.setInput(header);
-                    if (reader.getWidth(0) > 2048 || reader.getHeight(0) > 2048) return;
-                } finally { reader.dispose(); }
+                    if (reader.getWidth(0) > 2048 || reader.getHeight(0) > 2048)
+                        return;
+                } finally {
+                    reader.dispose();
+                }
             }
             image = NativeImage.read(bytes);
-            if (image.getWidth() > 2048 || image.getHeight() > 2048) return;
+            if (image.getWidth() > 2048 || image.getHeight() > 2048)
+                return;
             Image value = new Image(Identifier.fromNamespaceAndPath("youzaiworldcore",
                     "guide_book/image_" + ++sequence), image.getWidth(), image.getHeight());
             texture = new DynamicTexture(() -> "指引手册图片", image);
@@ -92,8 +99,10 @@ public final class GuideBookImages {
         } catch (Exception error) {
             DebugLogger.CLIENT.exception("GuideBook", "加载指引图片", error);
         } finally {
-            if (texture != null) texture.close();
-            if (image != null) image.close();
+            if (texture != null)
+                texture.close();
+            if (image != null)
+                image.close();
         }
     }
 
@@ -103,17 +112,42 @@ public final class GuideBookImages {
         private Flow.Subscription subscription;
         private long received;
         private boolean done;
-        public CompletionStage<byte[]> getBody() { return delegate.getBody(); }
-        public void onSubscribe(Flow.Subscription value) { subscription = value; delegate.onSubscribe(value); }
-        public void onNext(List<ByteBuffer> buffers) {
-            if (done) return;
-            for (ByteBuffer buffer : buffers) received += buffer.remaining();
-            if (received > MAX_BYTES) {
-                done = true; subscription.cancel(); delegate.onError(new IOException("指引图片超过大小限制"));
-            } else delegate.onNext(buffers);
+
+        public CompletionStage<byte[]> getBody() {
+            return delegate.getBody();
         }
-        public void onError(Throwable error) { if (!done) { done = true; delegate.onError(error); } }
-        public void onComplete() { if (!done) { done = true; delegate.onComplete(); } }
+
+        public void onSubscribe(Flow.Subscription value) {
+            subscription = value;
+            delegate.onSubscribe(value);
+        }
+
+        public void onNext(List<ByteBuffer> buffers) {
+            if (done)
+                return;
+            for (ByteBuffer buffer : buffers)
+                received += buffer.remaining();
+            if (received > MAX_BYTES) {
+                done = true;
+                subscription.cancel();
+                delegate.onError(new IOException("指引图片超过大小限制"));
+            } else
+                delegate.onNext(buffers);
+        }
+
+        public void onError(Throwable error) {
+            if (!done) {
+                done = true;
+                delegate.onError(error);
+            }
+        }
+
+        public void onComplete() {
+            if (!done) {
+                done = true;
+                delegate.onComplete();
+            }
+        }
     }
 
     @SuppressWarnings("null")
