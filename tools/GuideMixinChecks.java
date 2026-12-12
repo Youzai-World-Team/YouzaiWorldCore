@@ -44,6 +44,11 @@ public final class GuideMixinChecks {
                 boolean injected = false;
                 for (var instruction : keys.instructions) if (instruction instanceof MethodInsnNode call && call.name.contains("$openGuideBook")) injected = true;
                 if (!injected) throw new AssertionError("原版按键处理没有调用手册入口");
+                var guideEntry = node.methods.stream().filter(method -> method.name.contains("$openGuideBook")).findFirst().orElseThrow();
+                for (var instruction : guideEntry.instructions)
+                    if (instruction instanceof MethodInsnNode call && call.owner.equals("net/minecraft/client/Minecraft")
+                            && call.name.equals("close"))
+                        throw new AssertionError("手册按键入口不能关闭 Minecraft 客户端");
             }
             if (entry.getKey().equals("net.minecraft.client.gui.Hud")) {
                 boolean rendersGuide = false;
