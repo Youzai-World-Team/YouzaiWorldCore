@@ -33,6 +33,7 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.EventQueue;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.FontMetrics;
@@ -244,8 +245,13 @@ public final class StartupSplashWindow {
                 scroll.setOpaque(false); scroll.getViewport().setOpaque(false); scroll.setBorder(null);
                 result.add(scroll, BorderLayout.CENTER);
                 JButton closeButton = new JButton("关闭游戏");
+                closeButton.setPreferredSize(new Dimension(132, 28));
                 closeButton.addActionListener(event -> System.exit(failed ? 1 : 0));
-                result.add(closeButton, BorderLayout.PAGE_END);
+                // 关闭按钮保持固定宽度并靠左，不横向拉伸占满整行。
+                JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+                actions.setOpaque(false);
+                actions.add(closeButton);
+                result.add(actions, BorderLayout.PAGE_END);
                 // 加载阶段的错误详情区由终态正文替换，避免旧组件继续绘制。
                 JPanel previousError = errorPanel;
                 if (previousError != null && previousError.getParent() != null) {
