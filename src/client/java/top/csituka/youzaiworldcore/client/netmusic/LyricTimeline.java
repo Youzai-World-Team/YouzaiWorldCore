@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
-/** 解析网易云 YRC 与 LRC，按播放位置查找当前行和下一行。 */
+/** 解析网易云 YRC 与 LRC 及其译文，按播放位置查找当前行和下一行。 */
 record LyricTimeline(List<Cue> cues) {
     static final LyricTimeline EMPTY = new LyricTimeline(List.of());
     private static final Pattern TIMESTAMP = Pattern.compile("\\[(\\d{1,5}):([0-5]?\\d)(?:[.:](\\d{1,3}))?\\]");
@@ -14,8 +15,15 @@ record LyricTimeline(List<Cue> cues) {
     private static final Pattern YRC_LINE = Pattern.compile("^\\[(\\d{1,10}),(\\d{1,9})\\]");
     private static final Pattern YRC_SEGMENT = Pattern.compile("\\((\\d{1,10}),(\\d{1,9}),-?\\d+\\)");
     private static final int MAX_LYRIC_LENGTH = 256 * 1024;
+    /** 原文与译文时间戳允许的偏差，超出即视为没有对应译文。 */
+    private static final long TRANSLATION_TOLERANCE_MS = 500;
 
-    record Cue(long timeMs, String text, List<Segment> segments) {
+    record Cue(long timeMs, String text, String translation, List<Segment> segments) {
+        /** @return 是否存在与原文不同的译文 */
+        boolean bilingual() {
+            return !translation.isBlank() && !translation.equals(text);
+        }
+
         /** 字符区间决定绘制宽度，百分比使用该词的真实起止时间。 */
         Highlight highlightAt(long positionMs) {
             Segment active = null;
@@ -33,9 +41,37 @@ record LyricTimeline(List<Cue> cues) {
     record Segment(long timeMs, long durationMs, int from, int to) {}
     record Highlight(int from, int to, float fraction) {}
 
-    static LyricTimeline preferTimed(String yrc, String lrc) {
+    static LyricTimeline preferTimed(String yrc, String lrc, String ytlrc, String tlyric) {
         LyricTimeline timed = parseYrc(yrc);
-        return timed.cues().isEmpty() ? parse(lrc) : timed;
+        LyricTimeline original = timed.cues().isEmpty() ? parse(lrc) : timed;
+        return original.withTranslation(ytlrc, tlyric);
+    }
+
+    /** 按行开始时间为每行配上译文，时间对不上的行保留原文。 */
+    LyricTimeline withTranslation(String ytlrc, String tlyric) {
+        if (cues.isEmpty()) return this;
+        LyricTimeline translated = parseYrc(ytlrc);
+        if (translated.cues().isEmpty()) translated = parse(tlyric);
+        if (translated.cues().isEmpty()) return this;
+        var byTime = new TreeMap<Long, String>();
+        for (Cue cue : translated.cues()) byTime.putIfAbsent(cue.timeMs(), cue.text());
+        List<Cue> merged = new ArrayList<>(cues.size());
+        for (Cue cue : cues()) {
+            String line = byTime.get(cue.timeMs());
+            if (line == null) line = nearestLine(byTime, cue.timeMs());
+            merged.add(line == null || line.isBlank() || line.equals(cue.text())
+                    ? cue : new Cue(cue.timeMs(), cue.text(), line, cue.segments()));
+        }
+        return new LyricTimeline(List.copyOf(merged));
+    }
+
+    private static @Nullable String nearestLine(TreeMap<Long, String> lines, long timeMs) {
+        var floor = lines.floorEntry(timeMs);
+        var ceil = lines.ceilingEntry(timeMs);
+        long floorDistance = floor == null ? Long.MAX_VALUE : timeMs - floor.getKey();
+        long ceilDistance = ceil == null ? Long.MAX_VALUE : ceil.getKey() - timeMs;
+        if (Math.min(floorDistance, ceilDistance) > TRANSLATION_TOLERANCE_MS) return null;
+        return floorDistance <= ceilDistance ? floor.getValue() : ceil.getValue();
     }
 
     private static LyricTimeline parseYrc(String yrc) {
@@ -71,7 +107,7 @@ record LyricTimeline(List<Cue> cues) {
                 if (!hasNext) break;
             }
             if (valid && !segments.isEmpty() && !words.toString().isBlank()) {
-                ordered.put(lineStart, new Cue(lineStart, words.toString(), List.copyOf(segments)));
+                ordered.put(lineStart, new Cue(lineStart, words.toString(), "", List.copyOf(segments)));
             }
         }
         return ordered.isEmpty() ? EMPTY : new LyricTimeline(List.copyOf(ordered.values()));
@@ -101,7 +137,7 @@ record LyricTimeline(List<Cue> cues) {
         }
         if (ordered.values().stream().allMatch(String::isBlank)) return EMPTY;
         return new LyricTimeline(ordered.entrySet().stream()
-                .map(entry -> new Cue(entry.getKey(), entry.getValue(), List.of())).toList());
+                .map(entry -> new Cue(entry.getKey(), entry.getValue(), "", List.of())).toList());
     }
 
     /** 返回当前行序号，尚未到第一行时返回 -1。 */

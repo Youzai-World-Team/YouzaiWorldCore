@@ -65,6 +65,8 @@ public final class MusicHudRenderer {
                 state.seekRevision(), index, elapsed, animated);
 
         int slide = Math.round(LYRIC_STEP * (1 - transition));
+        Cue current = index >= 0 ? timeline.cues().get(index) : null;
+        boolean bilingual = current != null && current.bilingual();
         graphics.enableScissor(lyricX, lyricY - 2, lyricX + lyricWidth, lyricY + 2 * LYRIC_STEP - 1);
         try {
             if (transition < 1 && index > 0) {
@@ -72,12 +74,15 @@ public final class MusicHudRenderer {
                 drawCue(graphics, font, timeline, index - 1, Math.max(0, boundary - 1), track.durationMs(),
                         lyricX, lyricY + slide - LYRIC_STEP, lyricWidth, opacity * (1 - transition), animated, true);
             }
-            if (index >= 0) {
+            if (current != null) {
                 drawCue(graphics, font, timeline, index, position, track.durationMs(),
                         lyricX, lyricY + slide, lyricWidth, opacity * (0.65f + 0.35f * transition), animated, true);
             }
-            shadowLabel(graphics, font, Component.literal(timeline.line(index + 1)), lyricX,
-                    lyricY + LYRIC_STEP + slide, lyricWidth, YzuiTheme.textMuted(), opacity * transition);
+            // 双语歌词的第二行显示当前行译文，颜色略浅；没有译文时仍显示下一句。
+            Component second = Component.literal(bilingual ? current.translation() : timeline.line(index + 1));
+            shadowLabel(graphics, font, second, lyricX, lyricY + LYRIC_STEP + slide, lyricWidth,
+                    YzuiTheme.textMuted(),
+                    opacity * (bilingual ? 0.65f + 0.35f * transition : transition));
         } finally {
             graphics.disableScissor();
         }
