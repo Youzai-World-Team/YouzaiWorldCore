@@ -208,6 +208,15 @@ Multi-world server management with independent state pools — players have sepa
 - **Cross-Pool Teleportation**: Supports dimension portals, commands, respawn events
 - **Storage**: Pool config in `dimensional_inventories_module.pools` of `yzwc/server/config/global_settings.json`, player state in `<world_name>/data/yzwc/data/dimensional_inventories_module/<pool-id>/<uuid>.json`
 
+### 10.1 Dynamic Dimension Management
+
+- `/yzwc md` creates, renames, binds, resets, deletes and imports dimensions at runtime. Only dimensions created or imported by this feature are managed.
+- Built-in Overworld, Nether, End, flat, void, glass and water templates accept vanilla seeds; custom templates use vanilla dimension JSON.
+- Bindings have one level and do not change dimension pools. Nether travel uses an 8:1 ratio; End exits return to a valid parent-world respawn point. Return portals follow the terrain; dragon fights are disabled for managed dimensions.
+- Changes other than renaming reject online players in affected dimensions. Deletion requires manual unbinding first.
+- `/yzwc md import <save-folder> <source-ID> <target-ID> [importEntity]` imports one dimension from `import_saves/`. Entities default to false, the source save is retained, and child dimensions or bindings are not imported. Vanilla save upgrades run on a temporary copy.
+- Configuration joins existing global backups; chunks and entities are excluded. See [dynamic dimension management](docs/DIMENSION_MANAGEMENT.md) for commands, templates, storage and isolated server validation.
+
 ### 11. Invisibility System
 
 Creative-mode administrator invisibility uses server visibility checks and entity tracking to hide information from other players.
@@ -944,6 +953,7 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 | `youzaiworldcore.command.netmusic.mgr` | Manage NetEase Cloud Music and rooms | OP 4 |
 | `youzaiworldcore.command.reload`                            | Mod reload                                        | OP 4                     |
 | `youzaiworldcore.command.world_pool`                        | Dimension pool management                         | OP 4                     |
+| `youzaiworldcore.command.md` | Create, bind, reset, delete and import managed dimensions | OP 4 |
 | `youzaiworldcore.command.teleport_anchor`                   | Teleport anchor management                        | OP 4                     |
 | `youzaiworldcore.command.backup.admin` | List and restore player data backups | Vanilla administrator |
 | `youzaiworldcore.command.guide_book.admin` | Guide management and function conditions; personal status is public | Vanilla administrator |

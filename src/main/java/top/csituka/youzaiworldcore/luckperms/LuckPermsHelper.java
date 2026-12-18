@@ -134,6 +134,8 @@ public final class LuckPermsHelper {
 
     /** 查看和恢复统一玩家数据备份。 */
     public static final String PERMISSION_BACKUP_ADMIN = "youzaiworldcore.command.backup.admin";
+    /** 创建、绑定、重置、删除和导入本功能管理的维度。 */
+    public static final String PERMISSION_DIMENSION_MANAGEMENT = "youzaiworldcore.command.md";
 
     // ===== 宠物模块权限 =====
 

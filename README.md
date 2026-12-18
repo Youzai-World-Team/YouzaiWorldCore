@@ -209,6 +209,15 @@
 - **跨池传送**：支持维度传送门、命令传送、复活事件等多种触发
 - **数据存储**：池配置在 `yzwc/server/config/global_settings.json` 的 `dimensional_inventories_module.pools`，玩家状态 `<world_name>/data/yzwc/data/dimensional_inventories_module/<pool-id>/<uuid>.json`
 
+### 10.1 动态维度管理
+
+- `/yzwc md` 支持运行时创建、命名、绑定、重置、删除和跨存档导入维度，只管理本功能创建或导入的维度。
+- 内置主世界、下界、末地、超平坦、虚空、白色玻璃和水世界模板，可扩展原版维度 JSON 模板，种子遵循原版规则。
+- 下界／末地只允许一层绑定，不改变维度池归属。下界坐标比例为 8:1，末地返回父维度有效重生点；返回门贴合地形，本期无末影龙战斗。
+- 除显示名称外，修改操作遇到相关维度内的在线玩家时拒绝执行。删除前必须手动解绑。
+- 导入指令为 `/yzwc md import <存档目录名称> <源维度ID> <目标维度ID> [importEntity]`，源存档放在 `import_saves/`，默认不导入实体，始终保留源存档；只导入指定维度，不导入绑定关系和子维度。
+- 配置随全局备份，区块和实体不备份。命令、模板、存储及隔离服务端验证见 [动态维度管理](docs/DIMENSION_MANAGEMENT.md)。
+
 ### 11. 隐身系统
 
 创造模式下的管理员巡查隐身，通过服务端可见性和实体追踪隐藏其他玩家可见的信息。
@@ -966,6 +975,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | `youzaiworldcore.command.backup.admin`                      | 查看和还原玩家数据备份                 | 原版管理员              |
 | `youzaiworldcore.command.guide_book.admin` | 手册管理与函数条件提交；无参数查询所有人可用 | 原版管理员 |
 | `youzaiworldcore.command.world_pool`                        | 维度池管理                             | OP 4                    |
+| `youzaiworldcore.command.md`                                | 动态维度创建、绑定、重置、删除和导入       | OP 4                    |
 | `youzaiworldcore.command.teleport_anchor`                   | 传送锚点管理                           | OP 4                    |
 | `youzaiworldcore.command.tpa`                               | 玩家传送请求 `/tpa`                    | 所有玩家                |
 | `youzaiworldcore.command.map.teleport` | 地图坐标传送 | OP 4，且配置开启 |

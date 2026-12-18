@@ -1,0 +1,304 @@
+package top.csituka.youzaiworldcore.dimension;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.authlib.GameProfile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
+import io.netty.buffer.ByteBufUtil;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.protocol.game.CommonPlayerSpawnInfo;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EndPortalBlock;
+import net.minecraft.world.level.block.NetherPortalBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.LevelResource;
+import top.csituka.youzaiworldcore.config.GlobalSettings;
+import top.csituka.youzaiworldcore.config.ModPaths;
+import top.csituka.youzaiworldcore.dimensionalinventories.DimensionPoolSettings;
+import top.csituka.youzaiworldcore.util.DebugLogger;
+
+/** 真正的 Fabric 服务端验收：动态加载、绑定、种子、删除重置、单维度导入及重启恢复。 */
+@SuppressWarnings({"null", "deprecation"})
+public final class DimensionRuntimeAudit implements DedicatedServerModInitializer {
+    private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.SERVER.module("DimensionAudit");
+    private static final BlockPos MARKER = new BlockPos(16, 6, 16);
+    private static final UUID PIG = UUID.fromString("3687d57a-6235-4bfa-8500-c4ed98d712e5");
+    private static int ticks;
+    private static boolean waiting;
+    @FunctionalInterface private interface Checked { void run() throws Exception; }
+
+    @Override public void onInitializeServer() {
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            try {
+                String phase = System.getProperty("yzwc.dimension.audit", "create");
+                switch (phase) {
+                    case "create" -> create(server);
+                    case "import" -> imports(server);
+                    case "restart" -> restart(server);
+                    default -> throw new AssertionError(phase);
+                }
+                if (!waiting) passed(phase);
+            } catch (Throwable error) { failed(error); }
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!waiting || ++ticks < 20) return;
+            if (!DimensionManager.get(server).manages(id("command_import")) && ticks < 120) return;
+            waiting = false;
+            try {
+                var manager = DimensionManager.get(server);
+                check(manager.level(id("without_entities")).getEntity(PIG) == null, "默认导入不保留实体");
+                check(manager.level(id("with_entities")).getEntity(PIG) != null, "显式导入保留实体");
+                check(manager.level(id("command_import")).getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "管理员异步导入命令");
+                check(manager.level(id("command_import")).getEntity(PIG) == null, "异步指令默认不导入实体");
+                passed("import");
+            } catch (Throwable error) { failed(error); }
+        });
+    }
+
+    private static void create(MinecraftServer server) throws Exception {
+        var manager = DimensionManager.get(server);
+        for (String[] pair : new String[][]{
+                {"main", "minecraft:grass_flat"}, {"child", "youzaiworldcore:glass_flat"},
+                {"end", "youzaiworldcore:water_flat"}, {"void", "youzaiworldcore:void"},
+                {"noise", "minecraft:overworld"}, {"nether", "youzaiworldcore:nether"}, {"native_end", "youzaiworldcore:end"}})
+            manager.create(id(pair[0]), Identifier.parse(pair[1]), pair[0].equals("main") ? "world_default" : "123456789");
+        check(manager.level(id("main")).getSeed() == server.getWorldGenSettings().options().seed(), "主存档种子");
+        var voidLevel = manager.level(id("void"));
+        check(voidLevel.getBlockState(new BlockPos(0, 0, 0)).is(Blocks.BEDROCK), "虚空出生基岩");
+        check(voidLevel.getBlockState(new BlockPos(1, 0, 0)).isAir(), "虚空不生成其他地形");
+        check(manager.level(id("child")).getBlockState(new BlockPos(3, 0, 3)).is(Blocks.STAINED_GLASS.white()), "玻璃层绝对 Y=0");
+        check(manager.level(id("end")).getBlockState(new BlockPos(10, 0, 10)).is(Blocks.BEDROCK), "水世界基岩");
+        check(manager.level(id("end")).getBlockState(new BlockPos(10, 5, 10)).is(Blocks.WATER), "水世界水层");
+        check(manager.level(id("native_end")).getDragonFight() == null, "不启动末影龙战斗");
+        check(manager.definition(id("native_end")).exit != null, "末地模板默认出口");
+        var noise = manager.level(id("noise"));
+        check(noise.getSeed() == 123456789L, "独立种子");
+        check(noise.getChunkSource().randomState().seed() == 123456789L, "原版地形随机状态使用独立种子");
+        manager.create(id("text_seed"), Identifier.parse("youzaiworldcore:void"), "文字 seed");
+        check(manager.level(id("text_seed")).getSeed() == WorldOptions.parseSeed("文字 seed").orElseThrow(), "原版文字种子");
+        reject(() -> manager.create(id("main"), Identifier.parse("youzaiworldcore:void"), "0"), "重复 ID");
+        reject(() -> manager.create(Identifier.parse("minecraft:overworld"), Identifier.parse("youzaiworldcore:void"), "0"), "原版维度保护");
+        reject(() -> manager.delete(Identifier.parse("youzaiworldcore:login_hall")), "未接管登录大厅");
+        reject(() -> DimensionManager.parseId("audit:../escape"), "目录穿越");
+
+        var entry = new JsonObject(); entry.addProperty("name", "非法模板");
+        var namespace = new JsonArray(); namespace.add("audit"); namespace.add("bad_template"); entry.add("namespace", namespace);
+        var bad = new JsonObject(); bad.addProperty("type", "minecraft:overworld"); bad.add("generator", new JsonObject()); entry.add("context", bad);
+        var templates = new JsonArray(); templates.add(entry);
+        GlobalSettings.section(GlobalSettings.DIMENSION_MANAGEMENT_MODULE).set("template", templates);
+        reject(() -> manager.create(id("bad"), id("bad_template"), "0"), "非法模板拦截");
+        check(!Files.exists(ModPaths.dimensionStorage(server, id("bad"))), "非法模板不创建目录");
+        GlobalSettings.section(GlobalSettings.DIMENSION_MANAGEMENT_MODULE).set("template", new JsonArray()); GlobalSettings.save();
+        var dispatcher = server.getCommands().getDispatcher();
+        check(dispatcher.execute("yzwc md create audit:command youzaiworldcore:void 0", server.createCommandSourceStack()) == 1, "管理员创建命令");
+        check(manager.manages(id("command")), "命令注册动态维度");
+        check(dispatcher.execute("yzwc md set audit:command nick 指令名称", server.createCommandSourceStack()) == 1, "显示名称命令");
+        check(dispatcher.execute("yzwc md delete audit:command", server.createCommandSourceStack()) == 1, "管理员删除命令");
+        check(dispatcher.execute("yzwc md create short_id youzaiworldcore:void 0", server.createCommandSourceStack()) == 0, "必须显式提供命名空间");
+        inlineType(server, manager);
+
+        String originalPool = DimensionPoolSettings.statePoolId(DimensionManager.key(id("child")));
+        manager.bind(id("child"), id("main"), ManagedDimension.Kind.NETHER);
+        manager.bind(id("end"), id("main"), ManagedDimension.Kind.END);
+        check(originalPool.equals(DimensionPoolSettings.statePoolId(DimensionManager.key(id("child")))), "绑定不修改维度池");
+        reject(() -> manager.bind(id("void"), id("main"), ManagedDimension.Kind.NETHER), "拒绝覆盖绑定");
+        reject(() -> manager.bind(id("child"), id("void"), ManagedDimension.Kind.END), "子维度唯一父维度");
+        reject(() -> manager.bind(id("main"), id("child"), ManagedDimension.Kind.END), "循环和多层绑定");
+        reject(() -> manager.delete(id("main")), "删除前要求手动解绑");
+        check(manager.definition(id("end")).exit.getY() == 6, "出口贴合水世界地形");
+        portals(server, manager);
+
+        var main = manager.level(id("main"));
+        var player = new ServerPlayer(server, main, new GameProfile(UUID.randomUUID(), "DimensionAudit"), ClientInformation.createDefault());
+        main.players().add(player);
+        try {
+            manager.nickname(id("main"), "测试主维度");
+            reject(() -> manager.reset(id("main"), ""), "在线玩家拒绝重置");
+            reject(() -> manager.unbind(id("main")), "在线玩家拒绝解绑");
+            reject(() -> manager.delete(id("main")), "在线玩家拒绝删除");
+        } finally { main.players().remove(player); }
+
+        main.setBlock(MARKER, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+        main.setBlock(MARKER.east(), Blocks.CHEST.defaultBlockState(), 3);
+        ((ChestBlockEntity) main.getBlockEntity(MARKER.east())).setItem(0, new ItemStack(Items.DIAMOND, 5));
+        var pig = EntityTypes.PIG.create(main, EntitySpawnReason.COMMAND);
+        pig.setUUID(PIG); pig.snapTo(16.5, 8, 16.5, 0, 0); check(main.addFreshEntity(pig), "测试实体生成");
+        main.save(null, true, false); server.saveAllChunks(false, true, true);
+        currentFixture(server);
+        oldFixture(server);
+        manager.level(id("child")).setBlock(MARKER, Blocks.EMERALD_BLOCK.defaultBlockState(), 3);
+        manager.reset(id("main"), "原生重置验收");
+        check(!manager.level(id("main")).getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "重置清除区块");
+        check(manager.level(id("main")).getEntity(PIG) == null, "重置清除实体");
+        check(manager.definition(id("main")).nick.equals("测试主维度") && manager.definition(id("main")).nether.equals(id("child")), "重置保留名称和绑定");
+        check(manager.level(id("child")).getBlockState(MARKER).is(Blocks.EMERALD_BLOCK), "重置只影响指定维度");
+        manager.unbind(id("main"));
+        check(manager.definition(id("child")).parent == null && manager.definition(id("end")).parent == null, "父维度一次解除所有绑定");
+        manager.bind(id("child"), id("main"), ManagedDimension.Kind.NETHER);
+        manager.unbind(id("child"));
+        check(manager.definition(id("main")).nether == null, "子维度可主动解绑");
+        manager.bind(id("child"), id("main"), ManagedDimension.Kind.NETHER);
+        manager.bind(id("end"), id("main"), ManagedDimension.Kind.END);
+        manager.delete(id("text_seed"));
+        check(server.getLevel(DimensionManager.key(id("text_seed"))) == null && !Files.exists(ModPaths.dimensionStorage(server, id("text_seed"))), "运行时删除维度");
+    }
+
+    private static void portals(MinecraftServer server, DimensionManager manager) {
+        var main = manager.level(id("main")); var child = manager.level(id("child")); var end = manager.level(id("end"));
+        var entry = new BlockPos(80, 1, 40); var exit = new BlockPos(10, 1, 5);
+        portal(main, entry); portal(child, exit);
+        var entity = new ItemEntity(main, 80.5, 1.0, 40.5, new ItemStack(Items.DIAMOND));
+        var nether = (NetherPortalBlock) Blocks.NETHER_PORTAL;
+        var transition = nether.getPortalDestination(main, entity, entry);
+        check(transition != null && transition.newLevel() == child && transition.position().x() < 30, "非下界模板按 8:1 传送非玩家实体");
+        var returning = nether.getPortalDestination(child, new ItemEntity(child, 10.5, 1, 5.5, new ItemStack(Items.DIAMOND)), exit);
+        check(returning != null && returning.newLevel() == main && returning.position().x() > 50, "下界返回父维度");
+        var unbound = manager.level(id("void"));
+        check(nether.getPortalDestination(unbound, new ItemEntity(unbound, 0, 1, 0, new ItemStack(Items.DIAMOND)), BlockPos.ZERO) == null, "未绑定下界禁止传送");
+        var endPortal = (EndPortalBlock) Blocks.END_PORTAL;
+        check(endPortal.getPortalDestination(unbound, entity, BlockPos.ZERO) == null, "未绑定末地禁止传送");
+        check(endPortal.getPortalDestination(main, entity, BlockPos.ZERO).newLevel() == end, "自定义末地路由");
+        var player = new ServerPlayer(server, end, new GameProfile(UUID.randomUUID(), "EndReturnAudit"), ClientInformation.createDefault());
+        var spawn = new BlockPos(21, 10, 21);
+        main.setBlock(spawn, Blocks.AIR.defaultBlockState(), 3); main.setBlock(spawn.above(), Blocks.AIR.defaultBlockState(), 3);
+        player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(main.dimension(), spawn, 25, 0), true), false);
+        var home = endPortal.getPortalDestination(end, player, manager.definition(id("end")).exit);
+        check(home != null && home.newLevel() == main && Math.abs(home.position().x() - 21.5) < 0.01, "末地返回父维度有效重生点");
+    }
+
+    private static void portal(ServerLevel level, BlockPos pos) {
+        for (int dx = -1; dx <= 2; dx++) for (int y = -1; y <= 3; y++)
+            level.setBlock(pos.offset(dx, y, 0), dx == -1 || dx == 2 || y == -1 || y == 3
+                    ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.NETHER_PORTAL.defaultBlockState(), 3);
+    }
+
+    private static void inlineType(MinecraftServer server, DimensionManager manager) throws Exception {
+        var context = DimensionTemplates.all().get(Identifier.parse("minecraft:grass_flat")).context().deepCopy();
+        context.add("type", DimensionType.DIRECT_CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), server.overworld().dimensionType()).getOrThrow());
+        var entry = new JsonObject(); entry.addProperty("name", "内联维度类型"); entry.add("context", context);
+        var namespace = new JsonArray(); namespace.add("audit"); namespace.add("inline_template"); entry.add("namespace", namespace);
+        var templates = new JsonArray(); templates.add(entry);
+        GlobalSettings.section(GlobalSettings.DIMENSION_MANAGEMENT_MODULE).set("template", templates); GlobalSettings.save();
+        manager.create(id("inline"), id("inline_template"), "234");
+        var level = manager.level(id("inline"));
+        var player = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), "InlineAudit"), ClientInformation.createDefault());
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+        try {
+            CommonPlayerSpawnInfo.STREAM_CODEC.encode(buf, player.createCommonSpawnInfo(level));
+            var decoded = CommonPlayerSpawnInfo.STREAM_CODEC.decode(buf);
+            check(decoded.dimension().equals(level.dimension()) && decoded.dimensionType().value().minY() == level.getMinY(), "内联类型原版重生包往返");
+        } finally { buf.release(); }
+        var normal = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+        var original = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+        try {
+            var type = player.createCommonSpawnInfo(server.overworld()).dimensionType();
+            DimensionType.STREAM_CODEC.encode(normal, type);
+            ByteBufCodecs.holderRegistry(Registries.DIMENSION_TYPE).encode(original, type);
+            check(ByteBufUtil.equals(normal, original), "注册类型保持原版协议");
+        } finally { normal.release(); original.release(); }
+    }
+
+    private static void currentFixture(MinecraftServer server) throws Exception {
+        Path source = ModPaths.dimensionImportRoot().resolve("current"); Files.createDirectories(source);
+        Files.copy(server.getWorldPath(LevelResource.ROOT).resolve("level.dat"), source.resolve("level.dat"));
+        Path metadata = source.resolve("data/yzwc/data/" + GlobalSettings.DIMENSION_MANAGEMENT_MODULE + "/data.json");
+        Files.createDirectories(metadata.getParent()); Files.copy(ModPaths.worldDataFile(server, GlobalSettings.DIMENSION_MANAGEMENT_MODULE), metadata);
+        DimensionFiles.copyTree(ModPaths.dimensionStorage(server, id("main")), source.resolve("dimensions/audit/main"));
+    }
+
+    private static void oldFixture(MinecraftServer server) throws Exception {
+        Path source = ModPaths.dimensionImportRoot().resolve("old"); Files.createDirectories(source);
+        var dimensions = new LinkedHashMap<net.minecraft.resources.ResourceKey<LevelStem>, LevelStem>();
+        for (var key : List.of(LevelStem.OVERWORLD, LevelStem.NETHER, LevelStem.END))
+            dimensions.put(key, server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM).getValue(key));
+        dimensions.put(LevelStem.OVERWORLD, DimensionTemplates.decode(server, DimensionManager.get(server).definition(id("main")).context));
+        var generation = new WorldGenSettings(new WorldOptions(998877L, true, false), new WorldDimensions(dimensions));
+        var data = new CompoundTag(); data.putInt("DataVersion", 4189); data.putString("LevelName", "旧存档升级验收");
+        data.putInt("GameType", 0); data.putByte("Difficulty", (byte) 2); data.putBoolean("initialized", true);
+        data.putInt("SpawnX", 0); data.putInt("SpawnY", 1); data.putInt("SpawnZ", 0);
+        data.put("WorldGenSettings", WorldGenSettings.CODEC.encodeStart(RegistryOps.create(NbtOps.INSTANCE, server.registryAccess()), generation).getOrThrow());
+        var root = new CompoundTag(); root.put("Data", data); NbtIo.writeCompressed(root, source.resolve("level.dat"));
+        DimensionFiles.copyTree(ModPaths.dimensionStorage(server, id("main")).resolve("region"), source.resolve("region"));
+    }
+
+    private static void imports(MinecraftServer server) throws Exception {
+        var manager = DimensionManager.get(server);
+        var dispatcher = server.getCommands().getDispatcher();
+        check(dispatcher.execute("yzwc backup list", server.createCommandSourceStack()) > 0, "新增模块前的全局备份仍可列出");
+        check(dispatcher.execute("yzwc backup restore all", server.createCommandSourceStack()) == 1, "旧全局备份可还原，缺失维度模块时不覆盖当前配置");
+        for (String name : List.of("without_entities", "with_entities")) {
+            var target = id(name); manager.reserve(target);
+            try (var prepared = DimensionImporter.prepare(server, "current", id("main"), target, name.equals("with_entities"))) {
+                manager.importPrepared(target, prepared);
+            } finally { manager.release(target); }
+            check(manager.definition(target).parent == null && manager.definition(target).nether == null && manager.definition(target).end == null, "导入不复制绑定");
+            var level = manager.level(target);
+            check(level.getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "指定维度区块导入");
+            check(((ChestBlockEntity) level.getBlockEntity(MARKER.east())).getItem(0).getCount() == 5, "不导入实体时仍保留箱子内容");
+            level.getChunk(MARKER);
+            server.getCommands().getDispatcher().execute("execute in " + target + " run forceload add 16 16", server.createCommandSourceStack());
+        }
+        var target = id("upgraded"); manager.reserve(target);
+        try (var prepared = DimensionImporter.prepare(server, "old", Identifier.parse("minecraft:overworld"), target, false)) {
+            manager.importPrepared(target, prepared);
+        } finally { manager.release(target); }
+        check(manager.level(target).getSeed() == 998877L && manager.level(target).getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "原版文件升级保留种子和区块");
+        check(Files.exists(ModPaths.dimensionImportRoot().resolve("old/region")), "旧源存档保留原目录");
+        reject(() -> manager.reserve(id("main")), "导入拒绝覆盖目标");
+        reject(() -> DimensionImporter.prepare(server, "../escape", id("main"), id("escaped"), false), "导入目录穿越");
+        check(dispatcher.execute("yzwc md import current audit:main audit:command_import", server.createCommandSourceStack()) == 1, "异步导入命令解析");
+        waiting = true;
+    }
+
+    private static void restart(MinecraftServer server) {
+        var manager = DimensionManager.get(server);
+        check(manager.level(id("noise")).getSeed() == 123456789L, "重启恢复独立种子");
+        check(manager.definition(id("main")).nick.equals("测试主维度"), "重启恢复显示名称");
+        check(manager.definition(id("main")).nether.equals(id("child")) && manager.definition(id("end")).parent.equals(id("main")), "重启恢复绑定");
+        check(manager.level(id("without_entities")).getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "重启恢复导入区块");
+        check(manager.level(id("command_import")).getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "旧全局备份还原后保留异步导入维度配置");
+        check(manager.level(id("native_end")).getDragonFight() == null, "重启不启动龙战斗");
+        check(!manager.manages(id("text_seed")), "删除后不重新注册");
+    }
+
+    private static Identifier id(String name) { return Identifier.fromNamespaceAndPath("audit", name); }
+    private static void reject(Checked operation, String label) throws Exception {
+        try { operation.run(); } catch (IllegalArgumentException error) { return; }
+        throw new AssertionError("未拦截：" + label);
+    }
+    private static void check(boolean condition, String label) { if (!condition) throw new AssertionError(label); }
+    private static void passed(String phase) { LOGGER.notice("DIMENSION AUDIT PASSED {}", phase); }
+    private static void failed(Throwable error) { LOGGER.error("DIMENSION AUDIT FAILED", error); }
+}

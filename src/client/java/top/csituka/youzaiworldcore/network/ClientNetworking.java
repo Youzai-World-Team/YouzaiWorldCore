@@ -46,6 +46,8 @@ public class ClientNetworking {
     }
 
     public static void initialize() {
+        ClientPlayNetworking.registerGlobalReceiver(DimensionsPayload.ID, (payload, context) ->
+                context.client().execute(() -> top.csituka.youzaiworldcore.client.dimension.DimensionNames.receive(context.client(), payload)));
         ClientPlayNetworking.registerGlobalReceiver(GuideBookPackets.Snapshot.ID, (payload, context) ->
                 context.client().execute(() -> top.csituka.youzaiworldcore.client.guidebook.GuideBookClient.receive(payload)));
         DebugLogger.CLIENT.entering("ClientNetworking", "initialize");
@@ -63,6 +65,7 @@ public class ClientNetworking {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> {
                     MailNavigationRequests.clear();
+                    top.csituka.youzaiworldcore.client.dimension.DimensionNames.clear();
                     top.csituka.youzaiworldcore.client.tpa.TpaToast.clear();
                 });
         ClientPlayNetworking.registerGlobalReceiver(WorldPoolMenuStatePayload.ID, (payload, context) ->

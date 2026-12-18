@@ -49,6 +49,7 @@ public final class DefaultSettingsWriter {
             CosmeticModuleSettings.writeDefaults();
             MailSettings.writeDefaults();
             DimensionPoolSettings.writeDefaults();
+            top.csituka.youzaiworldcore.dimension.DimensionTemplates.writeDefaults();
             // 运营
             UpdateCheckerConfig.writeDefaults();
         });

@@ -34,6 +34,8 @@
 
 聊天界面补充：`YzuiChatLayout` / `YzuiChatRenderer` 与 `ChatHudController` 提供可移动、独立调节宽高的聊天 HUD，五类标签、搜索、复制、时间戳、未读、屏蔽与 @ 提醒；玩家可选常驻或淡出。`ChatHudHistory` 仅保留本次连接的 2000 条原始消息，显示筛选不删除历史。`ChatArchive` 经服务端 HMAC 与持久化 SQLite outbox 同步至 API 后台；私信、定向和本机通知需独立权限。`CommandBranchHelp` 按真实 Brigadier 字面量路径匹配 236 项用途说明，原生 tooltip 优先。独立回归 `python3 -B tools/verify_yzui_chat.py --java-home <JDK25目录>` 使用真实依赖隔离编译和 Mixin 变换；说明与游戏验收见 `docs/YZUI_CHAT.md`。
 
+动态维度管理补充：`dimension/` 负责 `/yzwc md`、世界侧配置、原版 ServerLevel 生命周期和异步单维度导入；`mixin/dimension` 提供独立种子、传送门路由与原版内联维度类型同步。客户端 `client/dimension/DimensionNames` 同步在线维度列表和显示名称。绑定不改变维度池归属，不实现末影龙战斗；配置随全局备份，区块和实体不备份。完整说明见 `docs/DIMENSION_MANAGEMENT.md`。隔离验证 `python3 -B tools/verify_dimension_management.py`，不运行整包 Gradle 构建。
+
 ## 2. 技术栈
 
 | 依赖 | 版本 | 来源 / 用途 |

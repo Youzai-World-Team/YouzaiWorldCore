@@ -62,8 +62,14 @@ public final class PoolRespawnPoints {
         ((Access) player).youzaiworldcore$clearAllRespawnPoints();
     }
 
+    /** 查询指定目标维度池的重生点，供自定义末地返回使用。 */
+    public static @Nullable RespawnConfig get(ServerPlayer player, ResourceKey<Level> dimension) {
+        return ((Access) player).youzaiworldcore$getRespawnPoint(dimension);
+    }
+
     public interface Access {
         void youzaiworldcore$clearAllRespawnPoints();
+        @Nullable RespawnConfig youzaiworldcore$getRespawnPoint(ResourceKey<Level> dimension);
     }
 
     @SuppressWarnings("null")

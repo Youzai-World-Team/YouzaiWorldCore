@@ -320,9 +320,11 @@ final class MapWaypointPanel extends MapOverlayPanel {
     private final class BranchRow extends TransparentButton {
         private final Branch branch;
         private final String count;
+        private String dimensionName;
         BranchRow(Branch branch, long count, int y) {
             super(treeX, y, sidebar - (treeCount > treeCapacity ? 6 : 0), 24, branch.label(), () -> selectBranch(branch));
             this.branch = branch; this.count = Long.toString(count);
+            dimensionName = MapTexts.dimension(branch.dimension()).getString();
             setTooltip(Tooltip.create(MapTexts.dimension(branch.dimension()).copy().append(" / ").append(branch.label()).append(" · " + count)));
         }
         @Override public void onClick(MouseButtonEvent event, boolean actual) {
@@ -337,6 +339,13 @@ final class MapWaypointPanel extends MapOverlayPanel {
             return super.keyPressed(event);
         }
         @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            var dimensionLabel = MapTexts.dimension(branch.dimension());
+            if (!dimensionName.equals(dimensionLabel.getString())) {
+                dimensionName = dimensionLabel.getString();
+                if (branch.root()) setMessage(dimensionLabel);
+                setTooltip(Tooltip.create(dimensionLabel.copy().append(" / ")
+                        .append(branch.root() ? dimensionLabel : branch.label()).append(" · " + count)));
+            }
             boolean chosen = dimension.equals(branch.dimension()) && filter == branch.filter() && group.equals(branch.group());
             var style = chosen ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TEXT;
             int x = getX(), y = getY(), indent = branch.root() ? 0 : 20;
@@ -356,8 +365,9 @@ final class MapWaypointPanel extends MapOverlayPanel {
                 g.fill(x + 8, y + 11, x + 20, y + 13, lineColor);
             }
             int textX = x + (branch.root() ? 19 : 24), countWidth = font.width(count);
+            var label = branch.root() ? dimensionLabel : branch.label();
             var name = branch.root() && branch.dimension().equals(MapClient.dimension()) && !narrow
-                    ? Component.literal("◆ ").append(branch.label()) : branch.label();
+                    ? Component.literal("◆ ").append(label) : label;
             if (branch.filter() == Filter.GROUP) {
                 MapGroupIcons.render(g, branch.group(), textX + 2, y + 4, 16, textColor);
                 textX += 22;

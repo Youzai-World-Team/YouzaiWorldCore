@@ -54,6 +54,8 @@ public final class GlobalSettings {
     public static final String COSMETIC_MODULE = "cosmetic_module";
     /** 维度池（跨维度独立背包） */
     public static final String DIMENSIONAL_INVENTORIES_MODULE = "dimensional_inventories_module";
+    /** 动态维度管理（模板；维度配置随世界保存，区块使用原版格式）。 */
+    public static final String DIMENSION_MANAGEMENT_MODULE = "dimension_management_module";
     public static final String STATUS_MODULE = "status_module";
     /** 冒险等级与属性加点 */
     public static final String SKILL_MODULE = "skill_module";

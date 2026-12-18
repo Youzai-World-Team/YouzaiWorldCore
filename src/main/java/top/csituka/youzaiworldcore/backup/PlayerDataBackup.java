@@ -329,6 +329,8 @@ public final class PlayerDataBackup {
         }
         for (BackupModule module : BackupModule.values()) {
             if (!Files.isRegularFile(archiveFile(server, module, point))) {
+                // 新模块加入前的已完成全局备份仍然有效；缺少维度配置时保留当前配置。
+                if (module == BackupModule.DIMENSION_MANAGEMENT) continue;
                 return false;
             }
         }
@@ -344,6 +346,8 @@ public final class PlayerDataBackup {
         JsonObject modules = new JsonObject();
         String batch = module == null ? Files.readString(batchFile(server, point)) : null;
         for (BackupModule candidate : module == null ? BackupModule.values() : new BackupModule[] { module }) {
+            if (module == null && candidate == BackupModule.DIMENSION_MANAGEMENT
+                    && !Files.isRegularFile(archiveFile(server, candidate, point))) continue;
             JsonObject archive = readArchive(archiveFile(server, candidate, point));
             String id = point.daily() && !archive.has("id")
                     ? BackupFiles.string(archive.get("date"))
@@ -375,6 +379,7 @@ public final class PlayerDataBackup {
             RestorePlan plan = prepareRestore(server, modules);
             plan.files().apply();
             plan.databases().forEach(Runnable::run);
+            if (modules.has(GlobalSettings.DIMENSION_MANAGEMENT_MODULE)) GlobalSettings.load();
             if (modules.has(GlobalSettings.DOUBLE_DOORS_MODULE) || modules.has(GlobalSettings.FUNCTION_MODULE)) {
                 UserSettings.invalidateAll();
             }

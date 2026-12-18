@@ -4,6 +4,10 @@
   "package": "top.csituka.youzaiworldcore.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "dimension.MinecraftServerDimensionsAccessor",
+    "dimension.ServerLevelDimensionSeedMixin",
+    "dimension.NetherPortalDimensionMixin",
+    "dimension.EndPortalDimensionMixin",
     "backup.MinecraftServerBackupMixin",
     "map.ChunkMapAccessor",
     "map.MapChunkSaveMixin",

@@ -32,6 +32,7 @@ enum BackupModule {
     PET(GlobalSettings.PET_MODULE),
     SKILL(GlobalSettings.SKILL_MODULE),
     DIMENSIONAL_INVENTORIES(GlobalSettings.DIMENSIONAL_INVENTORIES_MODULE),
+    DIMENSION_MANAGEMENT(GlobalSettings.DIMENSION_MANAGEMENT_MODULE),
     STATUS(GlobalSettings.STATUS_MODULE),
     DOUBLE_DOORS(GlobalSettings.DOUBLE_DOORS_MODULE),
     FUNCTION(GlobalSettings.FUNCTION_MODULE),
@@ -57,6 +58,11 @@ enum BackupModule {
     JsonObject capture(MinecraftServer server, boolean live) throws IOException {
         JsonObject data = new JsonObject();
         switch (this) {
+            case DIMENSION_MANAGEMENT -> {
+                // 只随全局备份保存配置；不读取或备份维度区块、实体、POI。
+                data.add("definitions", BackupFiles.readFile(ModPaths.worldDataFile(server, id)));
+                data.add("templates", GlobalSettings.section(id).raw().deepCopy());
+            }
             case PET -> {
                 data.add("saved_data", BackupFiles.readFile(savedData(server)));
                 JsonObject parked = new JsonObject();
@@ -119,6 +125,12 @@ enum BackupModule {
     void prepareRestore(MinecraftServer server, JsonObject data, BackupFiles.Restore restore,
             List<Runnable> databases) throws IOException {
         switch (this) {
+            case DIMENSION_MANAGEMENT -> {
+                restore.file(ModPaths.worldDataFile(server, id), data.get("definitions"));
+                var settings = restore.readObject(ModPaths.globalSettingsFile());
+                settings.add(id, BackupFiles.object(data.get("templates")));
+                restore.object(ModPaths.globalSettingsFile(), settings);
+            }
             case PET -> preparePetRestore(server, data, restore);
             case TELEPORT_ANCHOR -> restore.file(savedData(server), data.get("saved_data"));
             case SKILL -> restore.file(ModPaths.serverDataFile(id), data.get("skill"));

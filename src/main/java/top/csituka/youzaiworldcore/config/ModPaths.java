@@ -260,6 +260,17 @@ public final class ModPaths {
         return worldData(server, module).resolve(DEFAULT_DATA_FILE_NAME);
     }
 
+    /** 外部存档导入入口；只读取源目录，在世界临时目录执行升级。 */
+    public static Path dimensionImportRoot() {
+        return FabricLoader.getInstance().getGameDir().resolve("import_saves").toAbsolutePath().normalize();
+    }
+
+    /** 维度区块、实体和 POI 严格使用原版维度目录。 */
+    public static Path dimensionStorage(MinecraftServer server, Identifier id) {
+        return DimensionType.getStorageFolder(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.DIMENSION, id), server.getWorldPath(LevelResource.ROOT));
+    }
+
     /** 世界备份根：{@code <world_name>/data/yzwc/backup} */
     public static Path worldBackupRoot(MinecraftServer server) {
         return worldRoot(server).resolve(BACKUP_DIR_NAME);

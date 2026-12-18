@@ -18,8 +18,7 @@ public final class MapTexts {
     }
 
     public static Component dimension(String id) {
-        return Component.translatableWithFallback(
-                "map.youzaiworldcore.dimension." + id.replace(':', '.').replace('/', '.'), id);
+        return top.csituka.youzaiworldcore.client.dimension.DimensionNames.display(id);
     }
 
     @SuppressWarnings("null")

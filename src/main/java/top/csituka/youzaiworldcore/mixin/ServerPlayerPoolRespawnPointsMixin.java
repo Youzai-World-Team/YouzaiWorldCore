@@ -87,6 +87,11 @@ public abstract class ServerPlayerPoolRespawnPointsMixin implements PoolRespawnP
     }
 
     @Override
+    public @Nullable RespawnConfig youzaiworldcore$getRespawnPoint(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return youzaiworldcore$respawnPoints.get(dimension);
+    }
+
+    @Override
     public PoolRespawnCounts youzaiworldcore$getPoolRespawnCounts() {
         return youzaiworldcore$respawnCounts;
     }

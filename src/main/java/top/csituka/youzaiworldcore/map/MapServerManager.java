@@ -250,6 +250,15 @@ public final class MapServerManager {
         return flags;
     }
 
+    /** 在线维度列表发生改变时重新发送地图维度信息，不改变玩家能力。 */
+    public static void refreshDimensions() {
+        if (server == null) return;
+        for (var player : server.getPlayerList().getPlayers()) {
+            var state = CLIENTS.get(player.getUUID());
+            if (state != null) { state.flags = -1; sendSession(player, state); }
+        }
+    }
+
     private static void sendSession(ServerPlayer player, Subscription state) {
         if (!ServerPlayNetworking.canSend(player, MapSessionPayload.ID))
             return;

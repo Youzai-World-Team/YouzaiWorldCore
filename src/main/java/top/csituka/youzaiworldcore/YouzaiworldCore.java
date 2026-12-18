@@ -246,6 +246,7 @@ public class YouzaiworldCore implements ModInitializer {
         DamageNumberHandler.initialize();
         DebugLogger.SERVER.debug("YouzaiworldCore", "初始化服务端网络接收器...");
         ModNetworking.initialize();
+        top.csituka.youzaiworldcore.dimension.DimensionManager.initialize();
         top.csituka.youzaiworldcore.guidebook.GuideBookManager.initialize();
         top.csituka.youzaiworldcore.netmusic.NetMusicServer.initialize();
         top.csituka.youzaiworldcore.map.MapServerManager.initialize();
@@ -542,6 +543,7 @@ public class YouzaiworldCore implements ModInitializer {
         top.csituka.youzaiworldcore.command.MapCommand.register(dispatcher);
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: WorldPoolCommand");
         WorldPoolCommand.register(dispatcher);
+        top.csituka.youzaiworldcore.dimension.DimensionCommand.register(dispatcher);
         top.csituka.youzaiworldcore.guidebook.GuideBookCommand.register(dispatcher);
         top.csituka.youzaiworldcore.netmusic.NetMusicServerCommand.register(dispatcher);
 
