@@ -73,7 +73,7 @@ def main():
     files += [CLIENT/('client/'+name+'.java') for name in ['Client','hud/YzHudLayout','screen/YzHudSettingsScreen','screen/ChatHudSettingsScreen','accessor/YzuiChatHistoryView']]
     files += [MAIN/(name+'.java') for name in ['YouzaiworldCore','config/ChatArchiveSettings','config/GlobalSettings','config/DefaultSettingsWriter','command/ReloadCommand','network/ChatLocalRecordPayload','network/ModNetworking','network/ModPayloadTypes']]
     # 编译实际主题，避免测试替身掩盖参数签名错误。
-    files += [CLIENT/'client/render/YzuiTheme.java', ROOT/'tools/ChatHudChecks.java',ROOT/'tools/ChatMixinChecks.java',ROOT/'tools/YzuiMixinService.java']
+    files += [CLIENT/'client/render/YzuiTheme.java', ROOT/'tools/ChatHudChecks.java',ROOT/'tools/ChatMixinChecks.java',ROOT/'src/verification/java/yzui/audit/YzuiMixinService.java']
     with tempfile.TemporaryDirectory(prefix='yzwc-chat-check-') as temp:
         out = args.output or Path(temp)
         out.mkdir(parents=True,exist_ok=True)

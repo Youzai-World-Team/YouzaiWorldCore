@@ -28,8 +28,9 @@ loom {
 sourceSets {
     verification {
         java.srcDir 'tools'
-        java.include 'InvisibilityChecks.java', 'JavaSourceAnalysis.java'
+        java.include 'InvisibilityChecks.java', 'JavaSourceAnalysis.java', 'yzui/audit/*.java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
         runtimeClasspath += output + compileClasspath
     }
 }

@@ -6,6 +6,7 @@ import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
@@ -80,7 +81,7 @@ public final class DimensionImporter {
             Path directory = sourceDimension(copy, sourceId);
             ManagedDimension definition = readDefinition(server, source, copy, sourceId, targetId);
             if (!importEntity) DimensionFiles.deleteTree(directory.resolve("entities"));
-            validateRegions(directory, sourceId, importEntity);
+            validateRegions(server, directory, sourceId, importEntity);
             return new Prepared(definition, directory, parent);
         } catch (IOException | RuntimeException error) {
             try { DimensionFiles.deleteTree(parent); } catch (IOException cleanup) { error.addSuppressed(cleanup); }
@@ -141,32 +142,62 @@ public final class DimensionImporter {
         if (Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) Files.copy(source, target);
     }
 
-    /** 提前读取全部区块，拦截损坏的区域文件，并清除旧版本内嵌实体；方块实体始终保留。 */
-    private static void validateRegions(Path directory, Identifier id, boolean importEntity) throws IOException {
-        Path folder = directory.resolve("region");
-        if (!Files.isDirectory(folder)) return;
-        var info = new RegionStorageInfo("dimension-import", DimensionManager.key(id), "chunk");
-        try (var storage = new RegionFileStorage(info, folder, false); var files = Files.list(folder)) {
-            for (Path file : files.toList()) {
-                var match = REGION.matcher(file.getFileName().toString());
-                if (!match.matches()) continue;
-                int regionX = Integer.parseInt(match.group(1)), regionZ = Integer.parseInt(match.group(2));
-                for (int x = 0; x < 32; x++) for (int z = 0; z < 32; z++) {
-                    var pos = new ChunkPos(regionX * 32 + x, regionZ * 32 + z);
-                    CompoundTag chunk = storage.read(pos);
-                    if (chunk == null) continue;
-                    if (!importEntity) {
-                        boolean changed = chunk.contains("Entities") || chunk.contains("entities");
-                        chunk.remove("Entities"); chunk.remove("entities");
-                        var legacy = chunk.getCompound("Level");
-                        if (legacy.isPresent() && legacy.get().contains("Entities")) {
-                            legacy.get().remove("Entities"); changed = true;
+    /** 提前检查区块、实体与 POI 的区域文件；不允许实体类型缺失后静默丢弃实体。 */
+    private static void validateRegions(MinecraftServer server, Path directory, Identifier id, boolean importEntity) throws IOException {
+        for (String kind : importEntity ? new String[]{"region", "entities", "poi"} : new String[]{"region", "poi"}) {
+            Path folder = directory.resolve(kind);
+            if (!Files.isDirectory(folder)) continue;
+            var info = new RegionStorageInfo("dimension-import", DimensionManager.key(id), kind);
+            try (var storage = new RegionFileStorage(info, folder, false); var files = Files.list(folder)) {
+                for (Path file : files.toList()) {
+                    var match = REGION.matcher(file.getFileName().toString());
+                    if (!match.matches()) continue;
+                    int regionX = Integer.parseInt(match.group(1)), regionZ = Integer.parseInt(match.group(2));
+                    for (int x = 0; x < 32; x++) for (int z = 0; z < 32; z++) {
+                        var pos = new ChunkPos(regionX * 32 + x, regionZ * 32 + z);
+                        CompoundTag chunk = storage.read(pos);
+                        if (chunk == null) continue;
+                        if (NbtUtils.getDataVersion(chunk) > SharedConstants.getCurrentVersion().dataVersion().version())
+                            throw new IOException("源 " + kind + " 区块数据版本高于当前服务器：" + pos);
+                        if (kind.equals("entities")) validateEntities(server, chunk, pos);
+                        if (kind.equals("region") && !importEntity) {
+                            boolean changed = chunk.contains("Entities") || chunk.contains("entities");
+                            chunk.remove("Entities"); chunk.remove("entities");
+                            var legacy = chunk.getCompound("Level");
+                            if (legacy.isPresent() && legacy.get().contains("Entities")) {
+                                legacy.get().remove("Entities"); changed = true;
+                            }
+                            if (changed) storage.write(pos, chunk);
                         }
-                        if (changed) storage.write(pos, chunk);
                     }
                 }
+                storage.flush();
             }
-            storage.flush();
+        }
+    }
+
+    private static void validateEntities(MinecraftServer server, CompoundTag chunk, ChunkPos pos) throws IOException {
+        var fixed = DataFixTypes.ENTITY_CHUNK.updateToCurrentVersion(server.getFixerUpper(), new Dynamic<>(NbtOps.INSTANCE, chunk),
+                NbtUtils.getDataVersion(chunk)).getValue();
+        if (!(fixed instanceof CompoundTag upgraded)) throw new IOException("实体区块不是 NBT 对象：" + pos);
+        var stored = upgraded.read("Position", ChunkPos.CODEC);
+        if (stored.isEmpty() || !stored.get().equals(pos)) throw new IOException("实体区块坐标错误：" + pos);
+        if (upgraded.contains("Entities") && upgraded.getList("Entities").isEmpty()) throw new IOException("Entities 必须为实体列表：" + pos);
+        for (var tag : upgraded.getListOrEmpty("Entities")) {
+            if (!(tag instanceof CompoundTag entity)) throw new IOException("实体列表包含非法 NBT：" + pos);
+            validateEntity(entity);
+        }
+    }
+
+    private static void validateEntity(CompoundTag entity) throws IOException {
+        String type = entity.getString("id").orElse("");
+        var id = Identifier.tryParse(type);
+        if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id))
+            throw new IOException("源实体类型不存在或对应模组未安装：" + type + "；请安装对应模组，或设置 importEntity=false");
+        if (entity.contains("Passengers") && entity.getList("Passengers").isEmpty()) throw new IOException("Passengers 必须为实体列表：" + type);
+        for (var tag : entity.getListOrEmpty("Passengers")) {
+            if (!(tag instanceof CompoundTag passenger)) throw new IOException("乘客列表包含非法实体：" + type);
+            validateEntity(passenger);
         }
     }
 }

@@ -47,7 +47,7 @@ def main():
     files = list((MAIN / 'invisibility').glob('*.java')) + list((MAIN / 'mixin/invisibility').glob('*.java'))
     files += [MAIN / 'mixin' / (name.replace('.', '/') + '.java') for name in related]
     files += [ROOT / 'tools/InvisibilityChecks.java', ROOT / 'tools/InvisibilityMixinChecks.java',
-              ROOT / 'tools/YzuiMixinService.java']
+              ROOT / 'src/verification/java/yzui/audit/YzuiMixinService.java']
     with tempfile.TemporaryDirectory(prefix='yzwc-invisibility-') as temporary:
         out = args.output or Path(temporary)
         out.mkdir(parents=True, exist_ok=True)

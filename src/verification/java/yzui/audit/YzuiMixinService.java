@@ -45,7 +45,8 @@ public final class YzuiMixinService extends MixinServiceAbstract
     @Override public Collection<IContainerHandle> getMixinContainers() { return List.of(); }
     @Override public InputStream getResourceAsStream(String name) { return getClass().getClassLoader().getResourceAsStream(name); }
     /** Mixin 的 IClassProvider 仍要求这个已弃用入口，隔离服务不提供 URL 类路径。 */
-    @Override @SuppressWarnings("deprecation") public URL[] getClassPath() { return new URL[0]; }
+    @Deprecated
+    @Override public URL[] getClassPath() { return new URL[0]; }
     @Override public Class<?> findClass(String name) throws ClassNotFoundException { return findClass(name, false); }
     @Override public Class<?> findClass(String name, boolean initialize) throws ClassNotFoundException {
         return Class.forName(name, initialize, getClass().getClassLoader());

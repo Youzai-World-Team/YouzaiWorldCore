@@ -150,7 +150,7 @@ def main():
         classpath = os.pathsep.join(map(str, [output, ROOT / "build/classes/java/main", ROOT / "build/classes/java/client", *libs]))
         production = sources()
         files = [*production, ROOT / "tools/GuideRuntimeChecks.java", ROOT / "tools/GuideDataChecks.java",
-                 ROOT / "tools/GuideClientChecks.java", ROOT / "tools/GuideMixinChecks.java", ROOT / "tools/YzuiMixinService.java"]
+                 ROOT / "tools/GuideClientChecks.java", ROOT / "tools/GuideMixinChecks.java", ROOT / "src/verification/java/yzui/audit/YzuiMixinService.java"]
         subprocess.run([str(binary / "javac"), "--release", "25", "-encoding", "UTF-8", "-proc:none", "-cp", classpath,
                         "-d", str(output), *map(str, files)], check=True)
         print(f"真实依赖隔离编译通过：{len(production)} 个手册及接入源文件。", flush=True)

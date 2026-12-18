@@ -81,7 +81,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('yzui.audit.YzuiMixinService\n')
         subprocess.run([str(binary / 'javac'), '-J-XX:-UsePerfData', '--release', '25', '-proc:none', '-encoding', 'UTF-8',
-                        '-cp', classpath, '-d', str(directory), str(ROOT / 'tools/YzuiMixinService.java'),
+                        '-cp', classpath, '-d', str(directory), str(ROOT / 'src/verification/java/yzui/audit/YzuiMixinService.java'),
                         str(ROOT / 'tools/YzuiMixinAudit.java'), str(ROOT / 'tools/YzuiJeiRouteChecks.java'),
                         *map(str, files), *map(str, support)], check=True)
         command = [str(binary / 'java'), '-XX:-UsePerfData', '-cp', str(directory) + os.pathsep + classpath,

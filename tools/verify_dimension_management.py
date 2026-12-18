@@ -29,14 +29,14 @@ def check_client(java, temporary, libraries):
         path = directory / ('META-INF/services/org.spongepowered.asm.service.' + service)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('yzui.audit.YzuiMixinService\n')
-    files = [ROOT / 'tools/YzuiMixinService.java', ROOT / 'tools/DimensionClientMixinChecks.java',
+    files = [ROOT / 'src/verification/java/yzui/audit/YzuiMixinService.java', ROOT / 'src/verification/java/yzui/audit/DimensionClientMixinChecks.java',
              ROOT / 'src/main/java/top/csituka/youzaiworldcore/network/DimensionsPayload.java',
              ROOT / 'src/client/java/top/csituka/youzaiworldcore/client/dimension/DimensionNames.java',
              ROOT / 'src/client/java/top/csituka/youzaiworldcore/mixin/client/dimension/ClientDimensionsAccessor.java']
     subprocess.run([str(java / 'javac'), '-J-XX:-UsePerfData', '--release', '25', '-proc:none', '-encoding', 'UTF-8',
                     '-cp', classpath, '-d', str(directory), *map(str, files)], check=True)
     subprocess.run([str(java / 'java'), '-XX:-UsePerfData', '-cp', str(directory) + os.pathsep + classpath,
-                    'yzui.audit.DimensionClientMixinChecks'], check=True)
+                    'yzui.audit.DimensionClientMixinChecks'], cwd=directory, check=True)
 
 
 def run(launch, game, log, phase, timeout):
@@ -92,13 +92,13 @@ def main():
         'dimensional_inventories_module': {'pools': [
             {'id': 'survival_world_pool', 'displayName': 'Native', 'gameMode': 'survival', 'dimensions': ['minecraft:overworld']},
             {'id': 'parent_pool', 'displayName': 'Parent', 'gameMode': 'survival', 'dimensions': ['audit:main']},
-            {'id': 'child_pool', 'displayName': 'Child', 'gameMode': 'survival', 'dimensions': ['audit:child', 'audit:end']},
+            {'id': 'child_pool', 'displayName': 'Child', 'gameMode': 'creative', 'dimensions': ['audit:child', 'audit:end']},
         ]},
     }), encoding='utf-8')
     (game / 'eula.txt').write_text('eula=true\n')
     (game / 'server.properties').write_text(
         'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nview-distance=2\nsimulation-distance=2\n')
-    for phase in ('create', 'import', 'restart'):
+    for phase in ('create', 'import', 'player', 'restart'):
         run(launch, game, temporary / (phase + '.log'), phase, args.timeout)
         if phase == 'create':
             # 模拟新增模块前的已完成备份：八个旧模块及完成标记保留，不提供维度模块归档。

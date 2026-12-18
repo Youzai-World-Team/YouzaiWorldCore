@@ -8,6 +8,29 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.util.Map;
+import java.util.TreeMap;
+import io.netty.channel.ChannelFutureListener;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
+import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.Vec3;
+import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -66,6 +89,7 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
                 switch (phase) {
                     case "create" -> create(server);
                     case "import" -> imports(server);
+                    case "player" -> players(server);
                     case "restart" -> restart(server);
                     default -> throw new AssertionError(phase);
                 }
@@ -256,6 +280,7 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
     private static void imports(MinecraftServer server) throws Exception {
         var manager = DimensionManager.get(server);
         var dispatcher = server.getCommands().getDispatcher();
+        var sourceSnapshot = digest(ModPaths.dimensionImportRoot());
         check(dispatcher.execute("yzwc backup list", server.createCommandSourceStack()) > 0, "新增模块前的全局备份仍可列出");
         check(dispatcher.execute("yzwc backup restore all", server.createCommandSourceStack()) == 1, "旧全局备份可还原，缺失维度模块时不覆盖当前配置");
         for (String name : List.of("without_entities", "with_entities")) {
@@ -278,8 +303,153 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         check(Files.exists(ModPaths.dimensionImportRoot().resolve("old/region")), "旧源存档保留原目录");
         reject(() -> manager.reserve(id("main")), "导入拒绝覆盖目标");
         reject(() -> DimensionImporter.prepare(server, "../escape", id("main"), id("escaped"), false), "导入目录穿越");
+        check(sourceSnapshot.equals(digest(ModPaths.dimensionImportRoot())), "导入及原版升级不改变任何源文件内容");
+        failedImports(server, manager);
         check(dispatcher.execute("yzwc md import current audit:main audit:command_import", server.createCommandSourceStack()) == 1, "异步导入命令解析");
         waiting = true;
+    }
+
+    /** 使用真实 ServerPlayer 和原版换维度流程，验证往返位置、网络包以及跨池背包。 */
+    private static void players(MinecraftServer server) throws Exception {
+        var manager = DimensionManager.get(server);
+        var main = manager.level(id("main")); var child = manager.level(id("child")); var end = manager.level(id("end"));
+        var entry = new BlockPos(80, 1, 40); var exit = new BlockPos(10, 1, 5);
+        portal(main, entry); portal(child, exit);
+        var profile = new GameProfile(UUID.randomUUID(), "ManagedPortalPlayer");
+        var connection = new TestConnection();
+        var player = new ServerPlayer(server, main, profile, ClientInformation.createDefault());
+        new ServerGamePacketListenerImpl(server, connection, player, CommonListenerCookie.createInitial(profile, false));
+        AuthPlayerHelper.setAuthenticated(player, true);
+        server.getPlayerList().getPlayers().add(player); server.getPlayerList().getPlayersByUUID().put(player.getUUID(), player);
+        main.addNewPlayer(player);
+        try {
+            try {
+                server.getCommands().getDispatcher().execute("yzwc md create audit:unauthorized youzaiworldcore:void 0", player.createCommandSourceStack());
+                throw new AssertionError("普通玩家执行了管理员命令");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) { }
+            player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+            player.snapTo(80.5, 1, 40.5, 0, 0);
+            var nether = (NetherPortalBlock) Blocks.NETHER_PORTAL;
+            travel(player, nether.getPortalDestination(main, player, entry), child);
+            check(player.getX() < 30, "真实玩家进入任意模板下界仍使用 8:1");
+            check(player.getInventory().getItem(0).isEmpty(), "进入其他池不携带父池背包");
+            check(player.gameMode.getGameModeForPlayer() == GameType.CREATIVE, "绑定保持独立的目标池模式");
+            manager.nickname(id("child"), "现场下界名称");
+            reject(() -> manager.reset(id("child"), ""), "真实在线玩家拒绝重置");
+            reject(() -> manager.delete(id("child")), "真实在线玩家拒绝删除");
+            reject(() -> manager.unbind(id("main")), "父维度解绑检查在线子维度");
+            reject(() -> manager.bind(id("child"), id("void"), ManagedDimension.Kind.END), "绑定检查在线子维度");
+            player.getInventory().setItem(0, new ItemStack(Items.EMERALD, 7));
+            player.snapTo(10.5, 1, 5.5, 0, 0);
+            travel(player, nether.getPortalDestination(child, player, exit), main);
+            check(player.getX() > 50 && player.getInventory().getItem(0).is(Items.DIAMOND)
+                    && player.getInventory().getItem(0).getCount() == 3, "返回父池恢复背包和 8:1 位置");
+            check(player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "返回父池恢复游戏模式");
+            var point = new BlockPos(21, 10, 21);
+            main.setBlock(point, Blocks.AIR.defaultBlockState(), 3); main.setBlock(point.above(), Blocks.AIR.defaultBlockState(), 3);
+            player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(main.dimension(), point, 25, 0), true), false);
+            var endPortal = (EndPortalBlock) Blocks.END_PORTAL;
+            travel(player, endPortal.getPortalDestination(main, player, entry), end);
+            check(player.getInventory().getItem(0).is(Items.EMERALD) && player.getInventory().getItem(0).getCount() == 7,
+                    "同一子维度池的下界和末地共享该池背包");
+            travel(player, endPortal.getPortalDestination(end, player, manager.definition(id("end")).exit), main);
+            check(Math.abs(player.getX() - 21.5) < 0.01, "真实末地返回父维度有效重生点");
+            main.setBlock(point, Blocks.STONE.defaultBlockState(), 3);
+            travel(player, endPortal.getPortalDestination(main, player, entry), end);
+            travel(player, endPortal.getPortalDestination(end, player, manager.definition(id("end")).exit), main);
+            check(player.blockPosition().distSqr(manager.definition(id("main")).spawn) < 1024,
+                    "无效重生点回退父维度出生区");
+            var inline = manager.level(id("inline"));
+            travel(player, new TeleportTransition(inline, Vec3.atBottomCenterOf(manager.definition(id("inline")).spawn), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING), inline);
+            travel(player, new TeleportTransition(main, Vec3.atBottomCenterOf(manager.definition(id("main")).spawn), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING), main);
+            int respawns = 0;
+            for (var packet : connection.packets) if (packet instanceof ClientboundRespawnPacket respawn) {
+                var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+                try {
+                    ClientboundRespawnPacket.STREAM_CODEC.encode(buf, respawn);
+                    check(ClientboundRespawnPacket.STREAM_CODEC.decode(buf).commonPlayerSpawnInfo().dimension()
+                            .equals(respawn.commonPlayerSpawnInfo().dimension()), "实际重生包序列化包括内联维度类型");
+                } finally { buf.release(); }
+                respawns++;
+            }
+            check(respawns >= 8, "所有真实玩家维度往返均发出原版重生包");
+        } finally {
+            var list = server.getPlayerList(); list.getPlayers().remove(player); list.getPlayersByUUID().remove(player.getUUID());
+            player.level().removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+        }
+    }
+
+    private static void travel(ServerPlayer player, TeleportTransition transition, ServerLevel expected) {
+        check(transition != null && player.teleport(transition) == player && player.level() == expected, "原版玩家换维度成功：" + expected.dimension());
+        player.hasChangedDimension();
+    }
+
+    private static final class TestConnection extends Connection {
+        final List<Packet<?>> packets = new ArrayList<>();
+        TestConnection() { super(PacketFlow.SERVERBOUND); }
+        @Override public void send(Packet<?> packet, ChannelFutureListener listener, boolean flush) { packets.add(packet); }
+        @Override public boolean isConnected() { return true; }
+        @Override public void flushChannel() { }
+        @Override public SocketAddress getRemoteAddress() { return new InetSocketAddress("127.0.0.1", 12345); }
+    }
+
+    private static void failedImports(MinecraftServer server, DimensionManager manager) throws Exception {
+        Path source = ModPaths.dimensionImportRoot().resolve("current");
+        Path unknown = ModPaths.dimensionImportRoot().resolve("unknown-entity");
+        DimensionFiles.copyTree(source, unknown);
+        Path entities = unknown.resolve("dimensions/audit/main/entities");
+        var pos = ChunkPos.containing(MARKER);
+        try (var storage = new RegionFileStorage(new RegionStorageInfo("audit", DimensionManager.key(id("main")), "entities"), entities, false)) {
+            var chunk = storage.read(pos); check(chunk != null, "实体导入测试数据存在");
+            for (var entity : chunk.getListOrEmpty("Entities")) ((CompoundTag) entity).putString("id", "missing:uninstalled_entity");
+            storage.write(pos, chunk); storage.flush();
+        }
+        expectFailedImport(server, manager, "unknown-entity", "unknown_entity_rejected", true);
+        try (var ignored = DimensionImporter.prepare(server, "unknown-entity", id("main"), id("unknown_entity_discarded"), false)) {
+            check(!Files.exists(ignored.directory().resolve("entities")), "不导入实体时无需源实体模组");
+        }
+        Path corrupt = ModPaths.dimensionImportRoot().resolve("corrupt-region");
+        DimensionFiles.copyTree(source, corrupt);
+        Path region = corrupt.resolve("dimensions/audit/main/region/r.0.0.mca");
+        try (var channel = java.nio.channels.FileChannel.open(region, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+            var header = ByteBuffer.allocate(4); channel.read(header, ((pos.x() & 31) + (pos.z() & 31) * 32) * 4L); header.flip();
+            long offset = (header.getInt() >>> 8) * 4096L; check(offset >= 8192, "区块扇区存在");
+            channel.write(ByteBuffer.wrap(new byte[]{0, 0, 0, 2, 3, 99}), offset);
+        }
+        expectFailedImport(server, manager, "corrupt-region", "corrupt_rejected", false);
+        var target = id("reserved_collision"); manager.reserve(target);
+        var destination = ModPaths.dimensionStorage(server, target);
+        try (var prepared = DimensionImporter.prepare(server, "current", id("main"), target, false)) {
+            Files.createDirectories(destination); Files.writeString(destination.resolve("keep.txt"), "existing data");
+            reject(() -> manager.importPrepared(target, prepared), "导入期间目标目录被占用时拒绝覆盖");
+            check(Files.readString(destination.resolve("keep.txt")).equals("existing data") && !manager.manages(target), "提交冲突保留既有文件");
+        } finally { manager.release(target); DimensionFiles.deleteTree(destination); }
+    }
+
+    private static void expectFailedImport(MinecraftServer server, DimensionManager manager, String folder, String targetName, boolean entities) throws Exception {
+        var target = id(targetName); var snapshot = digest(ModPaths.dimensionImportRoot().resolve(folder)); manager.reserve(target);
+        try {
+            try (var prepared = DimensionImporter.prepare(server, folder, id("main"), target, entities)) {
+                throw new AssertionError("非法导入被接受：" + folder + "，暂存于 " + prepared.directory());
+            } catch (IOException | IllegalArgumentException expected) { }
+            check(!manager.manages(target) && !Files.exists(ModPaths.dimensionStorage(server, target)), "导入失败不产生目标维度");
+            check(snapshot.equals(digest(ModPaths.dimensionImportRoot().resolve(folder))), "导入失败保留源文件逐字节内容");
+        } finally { manager.release(target); }
+    }
+
+    private static Map<String, String> digest(Path root) throws Exception {
+        var files = new TreeMap<String, String>();
+        try (var paths = Files.walk(root)) {
+            for (var file : paths.filter(Files::isRegularFile).toList()) {
+                var hash = MessageDigest.getInstance("SHA-256");
+                try (var input = Files.newInputStream(file)) {
+                    var buffer = new byte[8192]; int read;
+                    while ((read = input.read(buffer)) != -1) hash.update(buffer, 0, read);
+                }
+                files.put(root.relativize(file).toString(), java.util.HexFormat.of().formatHex(hash.digest()));
+            }
+        }
+        return files;
     }
 
     private static void restart(MinecraftServer server) {
