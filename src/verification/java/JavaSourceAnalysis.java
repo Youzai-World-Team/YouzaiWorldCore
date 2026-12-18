@@ -27,8 +27,8 @@ public final class JavaSourceAnalysis {
             if (showWarnings) options.add("-Xlint:all");
             var task = (JavacTask) compiler.getTask(null, manager, diagnostics, options, null,
                     manager.getJavaFileObjectsFromPaths(sources));
-            for (var tree : task.parse()) { }
-            for (var element : task.analyze()) { }
+            for (var _ : task.parse()) { }
+            for (var _ : task.analyze()) { }
             long errors = 0;
             long warnings = 0;
             long sourceWarnings = 0;
@@ -40,7 +40,8 @@ public final class JavaSourceAnalysis {
                         || diagnostic.getKind() == Diagnostic.Kind.MANDATORY_WARNING;
                 if (error) errors++;
                 if (warning) warnings++;
-                String file = diagnostic.getSource() == null ? "<classpath>" : diagnostic.getSource().getName();
+                var source = diagnostic.getSource();
+                String file = source == null ? "<classpath>" : source.getName();
                 if (warning && file.startsWith(project.resolve("src").toString() + java.io.File.separator)) sourceWarnings++;
                 if (!error && !(showWarnings && warning)) continue;
                 String message = diagnostic.getMessage(java.util.Locale.ROOT).replace('\n', ' ').replace('\t', ' ');

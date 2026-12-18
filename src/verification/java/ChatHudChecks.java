@@ -1,5 +1,6 @@
 
 import java.util.*;
+import java.util.function.Consumer;
 import com.mojang.brigadier.*;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.*;
@@ -10,9 +11,10 @@ import net.minecraft.network.chat.*;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+import org.jspecify.annotations.NonNull;
 import org.joml.Matrix3x2f;
 import top.csituka.youzaiworldcore.client.chat.*;
-import top.csituka.youzaiworldcore.client.render.*;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import top.csituka.youzaiworldcore.chat.*;
 public final class ChatHudChecks {
@@ -34,7 +36,7 @@ public final class ChatHudChecks {
    }
  }
  static Component message(boolean whisper,String text){return Component.translatable("%s >> %s",ChatMessageStyle.playerHeader(whisper,Component.literal("Alex"),4,Component.empty()),Component.literal(text));}
- static GuiMessage gui(Component text){return new GuiMessage(1,text,null,null,null);}
+ static GuiMessage gui(Component text){return new GuiMessage(1,text,null,GuiMessageSource.PLAYER,null);}
  static void history(){
   var history=new ChatHudHistory(2000);var originals=new ArrayList<GuiMessage>();
   for(int i=0;i<2005;i++){var m=gui(message(false,"hello "+i));originals.add(m);history.observe(m,1000+i,true);}
@@ -90,15 +92,20 @@ public final class ChatHudChecks {
   check(shown.getString().equals(source.getString()),"高亮保留头像对象和原始纯文本");
   StringBuilder highlighted=new StringBuilder();boolean[] sprite={false};
   shown.visit((style,text)->{
-   if(style.getFont() instanceof FontDescription.PlayerSprite face){sprite[0]=face.profile().partialProfile().id().equals(id)&&style.getHoverEvent().equals(hover);}
-   else if(style.isBold()){highlighted.append(text);check(style.getClickEvent().equals(click),"高亮保留正文点击事件");}
+   if(style.getFont() instanceof FontDescription.PlayerSprite face){sprite[0]=face.profile().partialProfile().id().equals(id)&&Objects.requireNonNull(style.getHoverEvent()).equals(hover);}
+   else if(style.isBold()){highlighted.append(text);check(Objects.requireNonNull(style.getClickEvent()).equals(click),"高亮保留正文点击事件");}
    return Optional.empty();
   },Style.EMPTY);
   check(sprite[0]&&highlighted.toString().equals("@Alex"),"头像占位与Unicode不偏移提及高亮范围");
  }
  static void help(){
   var strings=Map.of(CommandBranchHelp.PREFIX+"yzwc","根命令",CommandBranchHelp.PREFIX+"yzwc.function.dynamic_lights","本机动态光源",CommandBranchHelp.PREFIX+"yzwc.account.change_password","修改密码",CommandBranchHelp.PREFIX+"time.set","设置时间");
-  Language.inject(new Language(){public String getOrDefault(String k,String f){return strings.getOrDefault(k,f);}public boolean has(String k){return strings.containsKey(k);}public boolean isDefaultRightToLeft(){return false;}public FormattedCharSequence getVisualOrder(FormattedText t){return FormattedCharSequence.forward(t.getString(),Style.EMPTY);}});
+  Language.inject(new Language(){
+   public @NonNull String getOrDefault(@NonNull String k,@NonNull String f){return strings.getOrDefault(k,f);}
+   public boolean has(@NonNull String k){return strings.containsKey(k);}
+   public boolean isDefaultRightToLeft(){return false;}
+   public @NonNull FormattedCharSequence getVisualOrder(@NonNull FormattedText t){return FormattedCharSequence.forward(t.getString(),Style.EMPTY);}
+  });
   var dispatcher=new CommandDispatcher<Object>();
   dispatcher.register(lit("yzwc").then(lit("function").then(lit("dynamic_lights").then(arg("enabled")))).then(lit("account").then(lit("change_password").then(arg("old").then(arg("new").then(arg("confirm")))))));
   dispatcher.register(lit("time").then(lit("set").then(arg("value"))));
@@ -124,25 +131,26 @@ public final class ChatHudChecks {
  static void adapter()throws Exception{
   class Access implements ChatComponent.ChatGraphicsAccess {
    Matrix3x2f pose=new Matrix3x2f();int fills,tags,icons;FormattedCharSequence text;
-   public void updatePose(java.util.function.Consumer<Matrix3x2f> f){f.accept(pose);}
+   public void updatePose(@NonNull Consumer<Matrix3x2f> f){f.accept(pose);}
    public void fill(int a,int b,int c,int d,int color){fills++;}
-   public boolean handleMessage(int top,float opacity,FormattedCharSequence message){text=message;return true;}
-   public void handleTag(int a,int b,int c,int d,float opacity,GuiMessageTag tag){tags++;}
-   public void handleTagIcon(int l,int b,boolean visible,GuiMessageTag t,GuiMessageTag.Icon i){icons++;}
+   public boolean handleMessage(int top,float opacity,@NonNull FormattedCharSequence message){text=message;return true;}
+   public void handleTag(int a,int b,int c,int d,float opacity,@NonNull GuiMessageTag tag){tags++;}
+   public void handleTagIcon(int l,int b,boolean visible,@NonNull GuiMessageTag t,GuiMessageTag.@NonNull Icon i){icons++;}
   }
   Class<?> type=Class.forName("top.csituka.youzaiworldcore.client.chat.YzuiChatRenderer$ThemedAccess");
   var ctor=type.getDeclaredConstructors()[0];ctor.setAccessible(true);
   var l=YzuiChatLayout.of(640,360,320);
   for(float scale:List.of(.25f,.5f,1f)){
-   var original=new Access();var themed=(ChatComponent.ChatGraphicsAccess)ctor.newInstance(original,l,scale);
+   var original=new Access();var themed=Objects.requireNonNull((ChatComponent.ChatGraphicsAccess)ctor.newInstance(original,l,scale));
    themed.updatePose(pose->{pose.scale(scale,scale);pose.translate(4,0);});
    check(Math.abs(original.pose.m20()-l.textX())<.001,"显示和点击采集共享物理坐标");
    themed.fill(-4,0,100,9,0xff000000);themed.fill(100,0,102,9,0xff777777);
    check(original.fills==1,"统一底板不叠画，保留滚动条");
    Style style=Style.EMPTY.withColor(0xff5555).withInsertion("insert text").withClickEvent(new ClickEvent.SuggestCommand("/help"));
    check(themed.handleMessage(20,.5f,FormattedCharSequence.forward("A",style)),"保留原版悬停结果");
-   original.text.accept((index,s,cp)->{check(s.getClickEvent().equals(style.getClickEvent())&&s.getInsertion().equals(style.getInsertion())&&s.getShadowColor()!=null,"颜色转换保留交互并提供透景字形阴影");return true;});
-   themed.handleTag(0,0,1,9,1,null);themed.handleTagIcon(0,0,true,null,null);
+   original.text.accept((index,s,cp)->{check(Objects.requireNonNull(s.getClickEvent()).equals(style.getClickEvent())&&Objects.requireNonNull(s.getInsertion()).equals(style.getInsertion())&&s.getShadowColor()!=null,"颜色转换保留交互并提供透景字形阴影");return true;});
+   var tag=GuiMessageTag.chatModified("original");
+   themed.handleTag(0,0,1,9,1,tag);themed.handleTagIcon(0,0,true,tag,GuiMessageTag.Icon.CHAT_MODIFIED);
    check(original.tags==1&&original.icons==1,"标记与图标仍由原版处理");
   }
   check(YzuiChatRenderer.fade(0)==1&&YzuiChatRenderer.fade(180)==1&&YzuiChatRenderer.fade(190)>0&&YzuiChatRenderer.fade(200)==0,"与原版一致的消息寿命");

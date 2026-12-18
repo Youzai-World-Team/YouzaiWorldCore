@@ -17,7 +17,7 @@ python3 -B tools/verify_required_mods.py --java-home <JDK25目录>
 
 所有工具均可通过 `--classpath-file` 指定每行一个依赖路径的文件。IDE 尚未刷新时，分析工具会补齐项目已声明且已经缓存的 Error Prone 注解依赖。
 
-`tools/InvisibilityChecks.java` 和 `tools/JavaSourceAnalysis.java` 属于独立的 Gradle `verification` 源集，使用主源集的类路径进行 IDE 类型检查，发行 JAR 排除该源集。修改 Gradle 配置后，若 VS Code 仍显示“not on the classpath”，执行命令面板的 `Java: Reload Projects` 刷新项目模型。其他隔离辅助类仍由对应脚本按实际依赖和临时替身编译。
+全部 Java 验证入口位于标准目录 `src/verification/java`，包名与子目录一致，属于独立的 Gradle `verification` 源集。该源集同时使用 `main` 和 `client` 的类路径参与 IDE 类型检查，不进入发行 JAR；Python 脚本仍在临时目录按实际依赖和测试替身执行隔离验证。替身专用字段、构造器和事件触发器通过显式反射边界访问，避免将不存在于真实 Minecraft API 的成员混入源码类型检查。修改 Gradle 配置后，若 VS Code 仍显示“not on the classpath”，执行命令面板的 `Java: Reload Projects` 刷新项目模型。
 
 ## 已处理的警告
 

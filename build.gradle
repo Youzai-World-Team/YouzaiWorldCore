@@ -23,12 +23,10 @@ loom {
     }
 }
 
-// 独立验证入口参与 IDE 类型检查，避免 tools 下已验证的 Java 文件被当作非项目文件。
+// 所有验证入口使用标准目录和包路径，参与 IDE 类型检查。
 // 这个源集不进入 main / client 的发行 JAR，脚本仍在临时目录执行隔离验证。
 sourceSets {
     verification {
-        java.srcDir 'tools'
-        java.include 'InvisibilityChecks.java', 'JavaSourceAnalysis.java', 'yzui/audit/*.java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
         runtimeClasspath += output + compileClasspath

@@ -129,7 +129,7 @@ public final class DebugLogger {public static final DebugLogger CLIENT=new Debug
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(source)
         files.append(path)
-    files += [ROOT / "src/client/java" / P / "client/guidebook/GuideBookImages.java", ROOT / "tools/GuideImageChecks.java"]
+    files += [ROOT / "src/client/java" / P / "client/guidebook/GuideBookImages.java", ROOT / "src/verification/java/top/csituka/youzaiworldcore/client/guidebook/GuideImageChecks.java"]
     subprocess.run([str(binary / "javac"), "--release", "25", "-encoding", "UTF-8", "-d", str(output), *map(str, files)], check=True)
     subprocess.run([str(binary / "java"), "-XX:-UsePerfData", "-Djava.awt.headless=true", "-cp", str(output),
                     "top.csituka.youzaiworldcore.client.guidebook.GuideImageChecks"], check=True)
@@ -149,8 +149,8 @@ def main():
         output.mkdir()
         classpath = os.pathsep.join(map(str, [output, ROOT / "build/classes/java/main", ROOT / "build/classes/java/client", *libs]))
         production = sources()
-        files = [*production, ROOT / "tools/GuideRuntimeChecks.java", ROOT / "tools/GuideDataChecks.java",
-                 ROOT / "tools/GuideClientChecks.java", ROOT / "tools/GuideMixinChecks.java", ROOT / "src/verification/java/yzui/audit/YzuiMixinService.java"]
+        files = [*production, ROOT / "src/verification/java/GuideRuntimeChecks.java", ROOT / "src/verification/java/GuideDataChecks.java",
+                 ROOT / "src/verification/java/GuideClientChecks.java", ROOT / "src/verification/java/yzui/audit/GuideMixinChecks.java", ROOT / "src/verification/java/yzui/audit/YzuiMixinService.java"]
         subprocess.run([str(binary / "javac"), "--release", "25", "-encoding", "UTF-8", "-proc:none", "-cp", classpath,
                         "-d", str(output), *map(str, files)], check=True)
         print(f"真实依赖隔离编译通过：{len(production)} 个手册及接入源文件。", flush=True)

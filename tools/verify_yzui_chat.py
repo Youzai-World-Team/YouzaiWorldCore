@@ -41,7 +41,7 @@ public final class DebugLogger {public static final DebugLogger SERVER=new Debug
         file=fixture/name;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(source);files.append(file)
     runtime=str(fixture)+os.pathsep+cp
     subprocess.run([str(binary/'javac'),'--release','25','-proc:none','-cp',runtime,'-d',str(fixture),*map(str,files),
-      str(MAIN/'chat/ChatArchiveQueue.java'),str(ROOT/'tools/ChatArchiveQueueChecks.java')],check=True)
+      str(MAIN/'chat/ChatArchiveQueue.java'),str(ROOT/'src/verification/java/ChatArchiveQueueChecks.java')],check=True)
     subprocess.run([str(binary/'java'),'-XX:-UsePerfData','-cp',runtime,'ChatArchiveQueueChecks',str(fixture/'outbox.db')],cwd=fixture,check=True)
 
 def main():
@@ -73,7 +73,7 @@ def main():
     files += [CLIENT/('client/'+name+'.java') for name in ['Client','hud/YzHudLayout','screen/YzHudSettingsScreen','screen/ChatHudSettingsScreen','accessor/YzuiChatHistoryView']]
     files += [MAIN/(name+'.java') for name in ['YouzaiworldCore','config/ChatArchiveSettings','config/GlobalSettings','config/DefaultSettingsWriter','command/ReloadCommand','network/ChatLocalRecordPayload','network/ModNetworking','network/ModPayloadTypes']]
     # 编译实际主题，避免测试替身掩盖参数签名错误。
-    files += [CLIENT/'client/render/YzuiTheme.java', ROOT/'tools/ChatHudChecks.java',ROOT/'tools/ChatMixinChecks.java',ROOT/'src/verification/java/yzui/audit/YzuiMixinService.java']
+    files += [CLIENT/'client/render/YzuiTheme.java', ROOT/'src/verification/java/ChatHudChecks.java',ROOT/'src/verification/java/yzui/audit/ChatMixinChecks.java',ROOT/'src/verification/java/yzui/audit/YzuiMixinService.java']
     with tempfile.TemporaryDirectory(prefix='yzwc-chat-check-') as temp:
         out = args.output or Path(temp)
         out.mkdir(parents=True,exist_ok=True)

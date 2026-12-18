@@ -8,6 +8,10 @@ import top.csituka.youzaiworldcore.api.ApiHttp;
 /** 使用真实 SQLite 和队列实现，HTTP 边界替身控制确认结果。 */
 public final class ChatArchiveQueueChecks {
     private static int checks;
+    /** ack 是验证脚本提供的 HTTP 边界字段，不属于生产 ApiHttp。 */
+    private static void acknowledge(int count) throws ReflectiveOperationException {
+        ApiHttp.class.getField("ack").setInt(null, count);
+    }
     private static void check(boolean value, String label) { checks++; if (!value) throw new AssertionError(label); }
     private static int count(Path path) throws Exception {
         try (var db = DriverManager.getConnection("jdbc:sqlite:" + path); var statement = db.createStatement();
@@ -53,10 +57,10 @@ public final class ChatArchiveQueueChecks {
         check(count(path) == 25, "停止后仍保存全部记录，重复 ID 不重复落队列");
         var flush = ChatArchiveQueue.class.getDeclaredMethod("flush"); flush.setAccessible(true);
         try (var queue = new ChatArchiveQueue(path)) {
-            ApiHttp.ack = -1; flush.invoke(queue); check(count(path) == 25, "API 失败保留重试记录");
-            ApiHttp.ack = 0; flush.invoke(queue); check(count(path) == 25, "确认数量不符不删除记录");
-            ApiHttp.ack = 20; flush.invoke(queue); check(count(path) == 5, "完整确认后仅删除已发送批次");
-            ApiHttp.ack = 5; flush.invoke(queue); check(count(path) == 0, "重启后可继续补传全部剩余记录");
+            acknowledge(-1); flush.invoke(queue); check(count(path) == 25, "API 失败保留重试记录");
+            acknowledge(0); flush.invoke(queue); check(count(path) == 25, "确认数量不符不删除记录");
+            acknowledge(20); flush.invoke(queue); check(count(path) == 5, "完整确认后仅删除已发送批次");
+            acknowledge(5); flush.invoke(queue); check(count(path) == 0, "重启后可继续补传全部剩余记录");
         }
         shutdownRace(path.resolveSibling("race.db"), records.getFirst());
         var interrupted = new ChatArchiveQueue(path.resolveSibling("interrupted.db"));

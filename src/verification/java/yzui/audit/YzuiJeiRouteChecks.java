@@ -20,6 +20,8 @@ import mezz.jei.common.input.InputPhase;
 import mezz.jei.common.input.UserInput;
 import mezz.jei.gui.recipes.IRecipeGuiLogic;
 import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.MouseButtonInfo;
+import org.jspecify.annotations.NonNull;
 import top.csituka.youzaiworldcore.client.render.YzuiJeiRecipeRoutes;
 
 /** 使用实际 JEI 输入交互类执行制作途径选择，不启动 Minecraft。 */
@@ -123,11 +125,11 @@ public final class YzuiJeiRouteChecks {
         private Pointer(double x, double y) { this.x = x; this.y = y; }
         @Override public double getMouseX() { return x; }
         @Override public double getMouseY() { return y; }
-        @Override public UserInput withMousePosition(double x, double y) { return new Pointer(x, y); }
-        @Override public InputPhase getPhase() { return InputPhase.RELEASE; }
+        @Override public @NonNull UserInput withMousePosition(double x, double y) { return new Pointer(x, y); }
+        @Override public @NonNull InputPhase getPhase() { return InputPhase.RELEASE; }
         @Override public boolean isAllowedChatCharacter() { return false; }
-        @Override public InputConstants.Key getKey() { return null; }
+        @Override public InputConstants.@NonNull Key getKey() { return InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_LEFT); }
         @Override public int getModifiers() { return 0; }
-        @Override public InputWithModifiers getInputWithModifiers() { return null; }
+        @Override public @NonNull InputWithModifiers getInputWithModifiers() { return new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, getModifiers()); }
     }
 }

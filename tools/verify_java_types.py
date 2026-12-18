@@ -77,7 +77,7 @@ def main():
         classpath = output / 'classpath.txt'
         classpath.write_text('\n'.join(map(str, libs)))
         subprocess.run([str(binary/'javac'), '-J-XX:-UsePerfData', '--release', '25', '-proc:none',
-                        '-d', str(output), str(ROOT/'tools/JavaSourceAnalysis.java')], check=True)
+                        '-d', str(output), str(ROOT/'src/verification/java/JavaSourceAnalysis.java')], check=True)
         flags = []
         if args.warnings or args.fail_on_warnings: flags.append('--warnings')
         if args.fail_on_warnings: flags.append('--fail-on-warnings')

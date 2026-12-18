@@ -16,8 +16,8 @@ def main():
     binary = java_bin(args.java_home)
     production = ROOT / "src/main/java/top/csituka/youzaiworldcore/guidebook"
     names = ["GuideRequirements", "GuideGraph", "GuideRewardProgress", "GuideNodeProgress", "GuidePlayerProgress", "GuideUndoHistory", "GuideSnapshotAssembler"]
-    sources = [*[production / (name + ".java") for name in names], ROOT / "tools/GuideGraphChecks.java",
-               ROOT / "tools/GuideProgressChecks.java", ROOT / "tools/GuideSnapshotChecks.java"]
+    sources = [*[production / (name + ".java") for name in names], ROOT / "src/verification/java/GuideGraphChecks.java",
+               ROOT / "src/verification/java/GuideProgressChecks.java", ROOT / "src/verification/java/GuideSnapshotChecks.java"]
     with tempfile.TemporaryDirectory(prefix="yzwc-guide-book-") as directory:
         subprocess.run([str(binary / "javac"), "-J-XX:-UsePerfData", "--release", "25",
                         "-encoding", "UTF-8", "-proc:none", "-d", directory,

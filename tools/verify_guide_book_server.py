@@ -27,7 +27,7 @@ def main():
         auth.write_text("package top.csituka.youzaiworldcore.account.util; public final class AuthPlayerHelper { public static boolean shouldBlockActions(net.minecraft.server.level.ServerPlayer player) { return false; } }")
         main = ROOT / "src/main/java" / P
         files = [*sorted((main / "guidebook").glob("*.java")), main / "network/GuideBookPackets.java", main / "config/GlobalSettings.java",
-                 main / "luckperms/LuckPermsHelper.java", ROOT / "tools/GuideServerAudit.java", auth]
+                 main / "luckperms/LuckPermsHelper.java", ROOT / "src/verification/java/top/csituka/youzaiworldcore/guidebook/GuideServerAudit.java", auth]
         files += sorted((main / "mixin/guidebook").glob("*.java"))
         cp = os.pathsep.join(map(str, [classes, ROOT / "build/classes/java/main", *libs]))
         subprocess.run([str(binary / "javac"), "--release", "25", "-proc:none", "-encoding", "UTF-8", "-cp", cp,

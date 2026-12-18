@@ -114,8 +114,8 @@ public final class GuiAnimationController {
         source = ROOT / 'src/main/java/top/csituka/youzaiworldcore/util'
         configuration = ROOT / 'src/main/java/top/csituka/youzaiworldcore/config'
         client_configuration = ROOT / 'src/client/java/top/csituka/youzaiworldcore/client/config'
-        sources = generated + [source / 'DebugLogger.java', source / 'LogOutput.java', source / 'LogValues.java', ROOT / 'tools/LoggingRuntimeChecks.java',
-                               ROOT / 'tools/LoggingConfigChecks.java']
+        sources = generated + [source / 'DebugLogger.java', source / 'LogOutput.java', source / 'LogValues.java', ROOT / 'src/verification/java/top/csituka/youzaiworldcore/util/LoggingRuntimeChecks.java',
+                               ROOT / 'src/verification/java/top/csituka/youzaiworldcore/util/LoggingConfigChecks.java']
         sources += [configuration / (name + '.java') for name in
                     ['GlobalSettings', 'ServerExternalSettings', 'JsonFileStore', 'ConfigSection', 'ConfigCrash']]
         sources += [client_configuration / (name + '.java') for name in

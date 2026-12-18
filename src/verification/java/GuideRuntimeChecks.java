@@ -1,5 +1,6 @@
 import com.google.gson.*;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import top.csituka.youzaiworldcore.guidebook.*;
 import top.csituka.youzaiworldcore.network.GuideBookPackets;
@@ -56,7 +57,7 @@ public final class GuideRuntimeChecks {
         check(graph.nodes.get("test:node").title().getString().equals("测试节点"), "同步 JSON 不修改服务端定义");
     }
     private static void codecs() {
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), null);
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
         try {
             var request = new GuideBookPackets.Action("claim", "test:node");
             GuideBookPackets.Action.STREAM_CODEC.encode(buffer, request);

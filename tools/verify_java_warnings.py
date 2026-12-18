@@ -78,7 +78,7 @@ def main():
         implementation = ROOT / 'src/main/java/top/csituka/youzaiworldcore/enchlevellangpatch/impl'
         files = [implementation / (name + '.java') for name in
                  ['NumResultCacheMap', 'IndependentLangPatchRegistry', 'NamespacedKey']]
-        files.append(ROOT / 'tools/EnchantmentWarningChecks.java')
+        files.append(ROOT / 'src/verification/java/top/csituka/youzaiworldcore/enchlevellangpatch/impl/EnchantmentWarningChecks.java')
         subprocess.run([str(binary / 'javac'), '--release', '25', '-proc:none', '-Xlint:all',
                         '-cp', runtime, '-d', str(behavior), *map(str, files)], check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-cp', runtime,

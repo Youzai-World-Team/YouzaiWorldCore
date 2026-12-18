@@ -137,7 +137,9 @@ public final class BackpackSlotChecks {
         check(server.getEntitySlotTypes(EntityTypes.PLAYER).keySet().equals(expected), "保留全部其他饰品槽");
         check(server.getEntitySlotTypes(EntityTypes.PLAYER).get("chest/backpack") == backpack, "Core 背包槽定义保持不变");
         var remainingChest = server.getEntityGroups(EntityTypes.PLAYER).get("chest");
-        check(chest.order() == remainingChest.order() && chest.slotId() == remainingChest.slotId(), "保留胸部分组的位置和排序");
+        // 此用例验证旧式加载器的具体分组记录；接口已弃用 slotId，记录仍保留同步数据。
+        check(chest.order() == remainingChest.order()
+                && ((SlotGroupImpl) chest).slotId() == ((SlotGroupImpl) remainingChest).slotId(), "保留胸部分组的位置和排序");
         check(!server.getSlotTypes().containsKey("chest/back"), "清除没有实体使用的全局槽位索引");
 
         var groups = (Map<EntityType<?>, Map<String, SlotGroupImpl>>) field(server, "groups");
@@ -159,11 +161,11 @@ public final class BackpackSlotChecks {
         removed(server);
         check(server.getEntitySlotTypes(EntityTypes.PLAYER).keySet().equals(expected), "数据包重载后多余槽位不会回来");
 
-        FabricLoader.State.backpacks = false;
+        Class.forName(FabricLoader.class.getName() + "$State").getField("backpacks").setBoolean(null, false);
         server.load(assignments);
         remove(server, assignments);
         check(server.getEntitySlotTypes(EntityTypes.PLAYER).containsKey("chest/back"), "未安装精妙背包时不禁用其他模组的背部槽");
-        FabricLoader.State.backpacks = true;
+        Class.forName(FabricLoader.class.getName() + "$State").getField("backpacks").setBoolean(null, true);
 
         assignments.computeIfAbsent("minecraft:zombie", _ -> new HashMap<>())
                 .put("chest", new HashSet<>(Set.of("back")));

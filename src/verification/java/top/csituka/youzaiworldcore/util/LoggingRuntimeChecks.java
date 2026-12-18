@@ -176,7 +176,7 @@ public final class LoggingRuntimeChecks {
             var sources = paths.filter(p -> p.toString().endsWith(".java")).toList();
             var task = (com.sun.source.util.JavacTask) compiler.getTask(null, files, diagnostics,
                     List.of("--release", "25", "-proc:none"), null, files.getJavaFileObjectsFromPaths(sources));
-            for (var tree : task.parse()) { /* 强制解析全部源文件。 */ }
+            for (var _ : task.parse()) { /* 强制解析全部源文件。 */ }
             var errors = diagnostics.getDiagnostics().stream()
                     .filter(d -> d.getKind() == javax.tools.Diagnostic.Kind.ERROR).toList();
             if (!errors.isEmpty()) throw new AssertionError(errors.toString());

@@ -12,6 +12,17 @@ import java.util.concurrent.Flow;
 /** 验证真实图片加载器的响应边界和资源移交；图形设备边界由可计数替身提供。 */
 public final class GuideImageChecks {
     private static int checks;
+    /** 图形计数器与故障开关由验证脚本提供，避免将替身字段当成 Minecraft API。 */
+    private static int live(Class<?> type) throws ReflectiveOperationException {
+        return type.getField("live").getInt(null);
+    }
+    private static void failConstructor(boolean value) throws ReflectiveOperationException {
+        DynamicTexture.class.getField("failConstructor").setBoolean(null, value);
+    }
+    private static void failRegister(boolean value) throws ReflectiveOperationException {
+        var manager = Minecraft.getInstance().getTextureManager();
+        manager.getClass().getField("failRegister").setBoolean(manager, value);
+    }
     private static void check(boolean value, String message) { checks++; if (!value) throw new AssertionError(message); }
     private static final class Subscription implements Flow.Subscription {
         boolean cancelled;
@@ -38,19 +49,19 @@ public final class GuideImageChecks {
         var load = GuideBookImages.class.getDeclaredMethod("load", String.class, byte[].class, int.class); load.setAccessible(true);
         field = GuideBookImages.class.getDeclaredField("epoch"); field.setAccessible(true);
         int epoch = field.getInt(null);
-        DynamicTexture.failConstructor = true;
+        failConstructor(true);
         load.invoke(null, "constructor-failed", bytes.toByteArray(), epoch);
-        check(NativeImage.live == 0 && DynamicTexture.live == 0, "创建纹理失败释放已解码像素");
-        DynamicTexture.failConstructor = false; Minecraft.getInstance().getTextureManager().failRegister = true;
+        check(live(NativeImage.class) == 0 && live(DynamicTexture.class) == 0, "创建纹理失败释放已解码像素");
+        failConstructor(false); failRegister(true);
         load.invoke(null, "registration-failed", bytes.toByteArray(), epoch);
-        check(NativeImage.live == 0 && DynamicTexture.live == 0, "注册纹理失败释放纹理及像素");
-        Minecraft.getInstance().getTextureManager().failRegister = false;
+        check(live(NativeImage.class) == 0 && live(DynamicTexture.class) == 0, "注册纹理失败释放纹理及像素");
+        failRegister(false);
         load.invoke(null, "success", bytes.toByteArray(), epoch);
-        check(NativeImage.live == 1 && DynamicTexture.live == 1, "注册成功后纹理管理器拥有资源");
+        check(live(NativeImage.class) == 1 && live(DynamicTexture.class) == 1, "注册成功后纹理管理器拥有资源");
         GuideBookImages.clear();
-        check(NativeImage.live == 0 && DynamicTexture.live == 0, "离服释放注册成功的资源");
+        check(live(NativeImage.class) == 0 && live(DynamicTexture.class) == 0, "离服释放注册成功的资源");
         load.invoke(null, "stale", bytes.toByteArray(), epoch);
-        check(NativeImage.live == 0, "旧连接回调不创建纹理");
+        check(live(NativeImage.class) == 0, "旧连接回调不创建纹理");
         System.out.println("手册图片边界与资源生命周期验证通过：" + checks + " 项。");
     }
 }

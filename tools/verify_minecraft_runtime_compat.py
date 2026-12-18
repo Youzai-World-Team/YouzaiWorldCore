@@ -55,7 +55,8 @@ def main():
         for library in libs:
             with ZipFile(library) as archive:
                 if 'fabric.mod.json' in archive.namelist():
-                    mod = json.loads(archive.read('fabric.mod.json'))
+                    # 与 Fabric 已接受的元数据保持一致，允许字符串内的原始换行。
+                    mod = json.loads(archive.read('fabric.mod.json'), strict=False)
                     versions.setdefault(mod['id'], mod['version'])
                 if library == minecraft:
                     versions['minecraft'] = json.loads(archive.read('version.json'))['id']
@@ -65,7 +66,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
             files.append(path)
-        files.extend([ROOT / 'tools/MinecraftRuntimeCompatChecks.java',
+        files.extend([ROOT / 'src/verification/java/top/csituka/youzaiworldcore/startup/MinecraftRuntimeCompatChecks.java',
                       ROOT / f'src/main/java/{PACKAGE}/startup/StartupReflectAccess.java',
                       ROOT / f'src/main/java/{PACKAGE}/startup/StartupEntrypointTransformer.java',
                       ROOT / f'src/main/java/{PACKAGE}/util/TrinketHelper.java'])

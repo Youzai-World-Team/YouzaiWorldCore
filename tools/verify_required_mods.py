@@ -19,7 +19,7 @@ def main():
         out = Path(directory)
         subprocess.run([str(binary / 'javac'), '--release', '25', '-proc:none', '-d', str(out),
             str(ROOT / 'src/main/java/top/csituka/youzaiworldcore/update/required/DeferredModUpdater.java'),
-            str(ROOT / 'tools/RequiredModUpdaterChecks.java')], check=True)
+            str(ROOT / 'src/verification/java/RequiredModUpdaterChecks.java')], check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-cp', str(out), 'RequiredModUpdaterChecks', str(out / 'instance')], check=True)
         # 只替换 Fabric 游戏目录定位；配置、日志、HTTP 边界、状态与业务代码均为生产实现。
         package = 'top/csituka/youzaiworldcore'
@@ -46,13 +46,13 @@ public final class ModPaths {
         files += [base / 'startup' / (name + '.java') for name in ['StartupLoadingStatus', 'StartupEntrypointBridge']]
         files += [ROOT / ('src/client/java/' + package + '/client/startup/' + name + '.java') for name in ['StartupSplashWindow', 'StartupLoadingIndicator']]
         subprocess.run([str(binary / 'javac'), '--release', '25', '-proc:none', '-cp', cp, '-d', str(out), str(paths), *map(str, files),
-            str(ROOT / 'tools/RequiredModsStartupChecks.java'), str(ROOT / 'tools/StartupDownloadWindowChecks.java')], check=True)
+            str(ROOT / 'src/verification/java/top/csituka/youzaiworldcore/update/required/RequiredModsStartupChecks.java'), str(ROOT / 'src/verification/java/StartupDownloadWindowChecks.java')], check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp, 'top.csituka.youzaiworldcore.update.required.RequiredModsStartupChecks', str(out / 'startup')], cwd=out, check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp, 'StartupDownloadWindowChecks'], cwd=out, check=True)
         if args.real_index_fixture:
             if not args.older_jar:
                 parser.error('--real-index-fixture 需要 --older-jar')
-            source = ROOT / 'tools/RequiredModsRealIndexChecks.java'
+            source = ROOT / 'src/verification/java/top/csituka/youzaiworldcore/update/required/RequiredModsRealIndexChecks.java'
             subprocess.run([str(binary / 'javac'), '--release', '25', '-proc:none', '-cp', cp, '-d', str(out), str(source)], check=True)
             subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp,
                 'top.csituka.youzaiworldcore.update.required.RequiredModsRealIndexChecks', str(args.real_index_fixture.resolve()), str(out / 'real-index'), str(args.older_jar.resolve())], cwd=out, check=True)

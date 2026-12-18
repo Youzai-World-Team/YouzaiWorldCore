@@ -81,8 +81,41 @@ public final class DynamicLightChecks {
         }
     }
 
-    private record Region(DynamicLights.Snapshot youzaiworldcore$dynamicLightSnapshot)
-            implements DynamicLightRegion, BlockAndLightGetter {
+    /** 世界和事件替身的扩展字段只存在于验证脚本中，不作为生产 Minecraft API 使用。 */
+    private static Object read(Object owner, String name) {
+        try { return owner.getClass().getField(name).get(owner); }
+        catch (ReflectiveOperationException error) { throw new AssertionError("缺少测试边界字段：" + name, error); }
+    }
+
+    private static void write(Object owner, String name, Object value) {
+        try { owner.getClass().getField(name).set(owner, value); }
+        catch (ReflectiveOperationException error) { throw new AssertionError("不能设置测试边界字段：" + name, error); }
+    }
+
+    private static <T> T construct(Class<T> type, Class<?>[] parameters, Object... values) {
+        try { return type.getConstructor(parameters).newInstance(values); }
+        catch (ReflectiveOperationException error) { throw new AssertionError("缺少测试替身构造器：" + type.getName(), error); }
+    }
+
+    private static void fire(Object event, Minecraft client) {
+        try { event.getClass().getMethod("fire", Minecraft.class).invoke(event, client); }
+        catch (ReflectiveOperationException error) { throw new AssertionError("测试事件不能触发", error); }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.List<Entity> entities(ClientLevel level) {
+        return (java.util.List<Entity>) read(level, "entities");
+    }
+
+    private static Set<?> dirty(ClientLevel level) { return (Set<?>) read(level, "dirty"); }
+    private static int scans(ClientLevel level) { return (Integer) read(level, "scans"); }
+
+    private static BlockAndLightGetter region(DynamicLights.Snapshot snapshot) {
+        return (BlockAndLightGetter) java.lang.reflect.Proxy.newProxyInstance(DynamicLightChecks.class.getClassLoader(),
+                new Class<?>[]{DynamicLightRegion.class, BlockAndLightGetter.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("youzaiworldcore$dynamicLightSnapshot")) return snapshot;
+                    throw new UnsupportedOperationException(method.toString());
+                });
     }
 
     private static int sample(ClientLevel level, int x) {
@@ -91,83 +124,86 @@ public final class DynamicLightChecks {
 
     private static void lifecycle() {
         Minecraft client = Minecraft.getInstance();
-        ClientLevel world = new ClientLevel();
+        ClientLevel world = construct(ClientLevel.class, new Class<?>[]{});
         client.level = world;
-        var local = new LivingEntity(1, world, 0, 0, 0);
-        local.offhand = new ItemStack(Items.LAVA_BUCKET);
-        client.player = local;
-        var remote = new LivingEntity(2, world, 32, 0, 0);
-        remote.mainhand = new ItemStack(Items.TORCH);
-        world.entities.add(remote);
+        var parameters = new Class<?>[]{int.class, ClientLevel.class, double.class, double.class, double.class};
+        var local = construct(LivingEntity.class, parameters, 1, world, 0.0, 0.0, 0.0);
+        write(local, "offhand", new ItemStack(Items.LAVA_BUCKET));
+        write(client, "player", local);
+        var remote = construct(LivingEntity.class, parameters, 2, world, 32.0, 0.0, 0.0);
+        write(remote, "mainhand", new ItemStack(Items.TORCH));
+        entities(world).add(remote);
         DynamicLights.initialize();
-        ClientTickEvents.END_CLIENT_TICK.fire(client);
+        fire(ClientTickEvents.END_CLIENT_TICK, client);
         check(!DynamicLightsConfig.isEnabled(), "首次配置默认关闭");
         check(!ClientGlobalSettings.section(ClientGlobalSettings.DYNAMIC_LIGHTS_MODULE).getBoolean("enabled", true),
                 "默认关闭状态已保存");
-        check(world.scans == 0 && sample(world, 0) == 0, "默认关闭不扫描实体、不增加光照");
+        check(scans(world) == 0 && sample(world, 0) == 0, "默认关闭不扫描实体、不增加光照");
         DynamicLightsConfig.setEnabled(true);
         check(sample(world, 0) > 0, "自己副手光源可照明");
         check(sample(world, 32) > 0, "其他玩家主手光源可照明，无需额外网络状态");
         check(DynamicLights.apply(remote, 1, 0) == 224, "实体探测位置接受动态照明");
         check(ClientGlobalSettings.section(ClientGlobalSettings.DYNAMIC_LIGHTS_MODULE).getBoolean("enabled", false),
                 "开启持久化到本机分节");
-        var region = new Region(DynamicLights.snapshotFor(world));
-        world.dirty.clear();
-        remote.x = 64;
+        var region = region(DynamicLights.snapshotFor(world));
+        dirty(world).clear();
+        write(remote, "x", 64.0);
         DynamicLights.refresh(client);
         check(sample(world, 32) == 0 && sample(world, 64) > 0, "移动清除旧位置并点亮新位置");
-        check(world.dirty.contains(new Section(2, 0, 0)) && world.dirty.contains(new Section(4, 0, 0)),
+        check(dirty(world).contains(new Section(2, 0, 0)) && dirty(world).contains(new Section(4, 0, 0)),
                 "移动提交新旧分节重编译");
         check(DynamicLights.apply(region, new BlockPos(32, 1, 0), 0) > 0, "一次编译区域保留一致快照");
-        world.dirty.clear();
+        dirty(world).clear();
         DynamicLights.refresh(client);
-        check(world.dirty.isEmpty(), "静止时不重复请求区块编译");
-        remote.mainhand = ItemStack.EMPTY;
-        remote.offhand = new ItemStack(Items.TORCH);
+        check(dirty(world).isEmpty(), "静止时不重复请求区块编译");
+        write(remote, "mainhand", ItemStack.EMPTY);
+        write(remote, "offhand", new ItemStack(Items.TORCH));
         DynamicLights.refresh(client);
         check(sample(world, 64) > 0, "换到副手仍发光");
-        remote.offhand = ItemStack.EMPTY;
+        write(remote, "offhand", ItemStack.EMPTY);
         DynamicLights.refresh(client);
         check(sample(world, 64) == 0, "收起光源立即清除");
-        remote.onFire = true;
+        write(remote, "onFire", true);
         DynamicLights.refresh(client);
         check(sample(world, 64) > 0, "燃烧实体发光");
-        remote.invisible = true;
+        write(remote, "invisible", true);
         DynamicLights.refresh(client);
         check(sample(world, 64) == 0, "不暴露隐身实体的位置");
-        remote.invisible = false;
-        remote.spectator = true;
+        write(remote, "invisible", false);
+        write(remote, "spectator", true);
         DynamicLights.refresh(client);
         check(sample(world, 64) == 0, "旁观者不发光");
-        remote.spectator = false;
-        remote.onFire = false;
-        remote.head = new ItemStack(Items.TORCH);
+        write(remote, "spectator", false);
+        write(remote, "onFire", false);
+        write(remote, "head", new ItemStack(Items.TORCH));
         DynamicLights.refresh(client);
         check(sample(world, 64) > 0, "头部发光方块装备可照明");
-        world.entities.clear();
-        var drop = new ItemEntity(3, world, 64, 0, 0, new ItemStack(Items.TORCH));
-        world.entities.add(drop);
+        entities(world).clear();
+        var drop = construct(ItemEntity.class,
+                new Class<?>[]{int.class, ClientLevel.class, double.class, double.class, double.class, ItemStack.class},
+                3, world, 64.0, 0.0, 0.0, new ItemStack(Items.TORCH));
+        entities(world).add(drop);
         DynamicLights.refresh(client);
         check(sample(world, 64) > 0, "掉落的发光物品可照明");
-        drop.removed = true;
+        write(drop, "removed", true);
         DynamicLights.refresh(client);
         check(sample(world, 64) == 0, "已移除物品不留光");
-        world.dirty.clear();
+        dirty(world).clear();
         DynamicLightsConfig.setEnabled(false);
-        check(sample(world, 0) == 0 && !world.dirty.isEmpty(), "关闭清理原照亮区域");
-        int scans = world.scans;
-        for (int i = 0; i < 100; i++) ClientTickEvents.END_CLIENT_TICK.fire(client);
-        check(world.scans == scans, "关闭后停止实体扫描");
+        check(sample(world, 0) == 0 && !dirty(world).isEmpty(), "关闭清理原照亮区域");
+        int scans = scans(world);
+        for (int i = 0; i < 100; i++) fire(ClientTickEvents.END_CLIENT_TICK, client);
+        check(scans(world) == scans, "关闭后停止实体扫描");
         DynamicLightsConfig.setEnabled(true);
-        ClientLevel next = new ClientLevel();
+        ClientLevel next = construct(ClientLevel.class, new Class<?>[]{});
         client.level = next;
         // 切维度过程中客户端玩家对象可能尚未替换，仍属于旧世界。
         check(sample(next, 0) == 0, "新世界不会套用旧世界光源");
-        ClientTickEvents.END_CLIENT_TICK.fire(client);
+        fire(ClientTickEvents.END_CLIENT_TICK, client);
         check(sample(next, 0) == 0, "不采集尚未替换的旧世界本机玩家");
         check(sample(world, 0) == 0 && DynamicLights.apply(region, new BlockPos(32, 1, 0), 0) == 0,
                 "换世界后拒绝旧世界和旧编译区域");
-        ClientPlayConnectionEvents.DISCONNECT.fire(client);
+        fire(ClientPlayConnectionEvents.DISCONNECT, client);
         check(DynamicLights.snapshotFor(next).level() == null, "断线释放世界引用");
         check(DynamicLights.itemLuminance(new ItemStack(ModItems.FLAME_STAFF)) == 15, "烈焰法杖光源");
         check(DynamicLights.itemLuminance(new ItemStack(Items.STICK)) == 0, "普通物品不发光");

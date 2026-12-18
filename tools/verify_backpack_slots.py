@@ -33,7 +33,8 @@ def main():
             with ZipFile(library) as archive:
                 if 'fabric.mod.json' not in archive.namelist():
                     continue
-                mod = json.loads(archive.read('fabric.mod.json'))
+                # 与 Fabric 已接受的元数据保持一致，允许字符串内的原始换行。
+                mod = json.loads(archive.read('fabric.mod.json'), strict=False)
                 if mod['id'] not in ('trinkets_updated', 'sophisticatedbackpacks'):
                     continue
                 destination = packs / mod['id']
@@ -59,7 +60,7 @@ public interface FabricLoader {
         classpath = os.pathsep.join(map(str, libraries))
         subprocess.run([str(binary / 'javac'), '-J-XX:-UsePerfData', '--release', '25', '-encoding', 'UTF-8',
                         '-proc:none', '-cp', classpath, '-d', directory, str(loader),
-                        str(ROOT / f'src/main/java/{MIXIN}.java'), str(ROOT / 'tools/BackpackSlotChecks.java')],
+                        str(ROOT / f'src/main/java/{MIXIN}.java'), str(ROOT / 'src/verification/java/BackpackSlotChecks.java')],
                        check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-cp', directory + os.pathsep + classpath,
                         'BackpackSlotChecks', str(packs)], cwd=temporary, check=True)

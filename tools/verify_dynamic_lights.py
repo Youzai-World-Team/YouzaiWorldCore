@@ -158,7 +158,7 @@ def main():
             path.write_text(source)
             files.append(path)
         files.extend((CLIENT / P / 'client/dynamiclight').glob('*.java'))
-        files.extend([CLIENT / P / 'client/config/DynamicLightsConfig.java', ROOT / 'tools/DynamicLightChecks.java'])
+        files.extend([CLIENT / P / 'client/config/DynamicLightsConfig.java', ROOT / 'src/verification/java/DynamicLightChecks.java'])
         subprocess.run([str(binary / 'javac'), '-J-XX:-UsePerfData', '--release', '25', '-encoding', 'UTF-8', '-proc:none',
                         '-d', directory, *map(str, files)], check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-cp', directory, 'DynamicLightChecks'], check=True)

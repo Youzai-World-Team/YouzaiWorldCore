@@ -11,6 +11,7 @@ import eu.pb4.trinkets.api.TrinketsApi;
 import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.metadata.version.VersionPredicate;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import top.csituka.youzaiworldcore.util.TrinketHelper;
@@ -110,9 +111,12 @@ public final class MinecraftRuntimeCompatChecks {
     }
 
     /** 最小库存实现；保留实际 Trinkets 接口、默认方法和 SlotAccess 的读取写入逻辑。 */
-    private static void trinketEffects() {
+    private static void trinketEffects() throws ReflectiveOperationException {
+        // 验证脚本注入历史 API 边界，真实运行依赖不再暴露 ATTACHMENT 字段。
+        var attachment = TrinketsApi.class.getField("ATTACHMENT");
         // 26.3 的物品组件在数据包加载阶段才绑定；隔离检查只初始化本用例的测试物品。
-        Items.TOTEM_OF_UNDYING.builtInRegistryHolder().bindComponents(net.minecraft.core.component.DataComponentMap.EMPTY);
+        BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace("totem_of_undying")).orElseThrow()
+                .bindComponents(net.minecraft.core.component.DataComponentMap.EMPTY);
         ItemStack[] items = {ItemStack.EMPTY};
         ItemStack[] cosmetics = {new ItemStack(Items.TOTEM_OF_UNDYING)};
         boolean[] active = {true};
@@ -125,14 +129,14 @@ public final class MinecraftRuntimeCompatChecks {
                     case "hasCosmeticItems" -> true;
                     case "setItem" -> { items[(int) args[0]] = (ItemStack) args[1]; yield null; }
                     case "setChanged" -> { changes[0]++; yield null; }
-                    case "getAttachment" -> TrinketsApi.ATTACHMENT;
+                    case "getAttachment" -> attachment.get(null);
                     case "getContainerSize" -> 1;
                     case "isVisible" -> false;
                     default -> throw new UnsupportedOperationException(method.toString());
                 });
         var normal = new TrinketSlotAccess(inventory, 0);
         var cosmetic = new TrinketSlotAccess(inventory, 0, true);
-        TrinketsApi.ATTACHMENT = (TrinketAttachment) Proxy.newProxyInstance(TrinketAttachment.class.getClassLoader(),
+        attachment.set(null, Proxy.newProxyInstance(TrinketAttachment.class.getClassLoader(),
                 new Class<?>[]{TrinketAttachment.class}, (proxy, method, args) -> {
                     if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
                     if (method.getName().equals("canApplyEffects")) return active[0];
@@ -151,10 +155,10 @@ public final class MinecraftRuntimeCompatChecks {
                         };
                     }
                     throw new UnsupportedOperationException(method.toString());
-                });
+                }));
 
         var item = Items.TOTEM_OF_UNDYING;
-        check(TrinketsApi.ATTACHMENT.isEquipped(item), "实际 API 默认查询应复现包含外观槽的旧行为");
+        check(((TrinketAttachment) attachment.get(null)).isEquipped(item), "实际 API 默认查询应复现包含外观槽的旧行为");
         check(!TrinketHelper.isItemEquipped(null, item), "外观槽不提供玩法效果");
         check(TrinketHelper.countItem(null, item) == 0, "外观槽不计入有效数量");
         check(!TrinketHelper.consumeOne(null, item), "不能消耗外观槽物品");
@@ -170,7 +174,7 @@ public final class MinecraftRuntimeCompatChecks {
         check(changes[0] == 1, "消耗后标记库存同步");
         check(TrinketHelper.consumeOne(null, item) && items[0].isEmpty(), "最后一个物品消耗后槽位为空");
         check(changes[0] == 2 && cosmetics[0].getCount() == 1, "外观物品不受有效物品消耗影响");
-        TrinketsApi.ATTACHMENT = null;
+        attachment.set(null, null);
         check(!TrinketHelper.isItemEquipped(null, item) && TrinketHelper.countItem(null, item) == 0
                 && !TrinketHelper.consumeOne(null, item), "缺少附件时安全返回");
     }

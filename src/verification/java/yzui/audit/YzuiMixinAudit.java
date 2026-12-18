@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.Set;
+import java.util.Objects;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -96,7 +97,7 @@ public final class YzuiMixinAudit {
                 AbstractInsnNode next = instruction.getNext();
                 while (next != null && next.getOpcode() < 0) next = next.getNext();
                 require(next != null && next.getOpcode() == Opcodes.IFEQ, "JEI 搜索框的判定未形成早退分支");
-                next = next.getNext();
+                next = Objects.requireNonNull(next).getNext();
                 while (next != null && next.getOpcode() < 0) next = next.getNext();
                 bypass = next != null && next.getOpcode() == Opcodes.RETURN;
                 break;
