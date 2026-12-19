@@ -37,6 +37,7 @@ public final class InvisibilityChecks {
         return player;
     }
 
+    @SuppressWarnings("null")
     private static ClientboundPlayerInfoUpdatePacket packet(UUID... uuids) {
         var entries = new ArrayList<ClientboundPlayerInfoUpdatePacket.Entry>();
         for (UUID uuid : uuids)

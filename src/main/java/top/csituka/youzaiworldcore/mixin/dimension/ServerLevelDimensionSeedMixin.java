@@ -16,22 +16,28 @@ public abstract class ServerLevelDimensionSeedMixin {
     private void youzaiworldcore$seed(CallbackInfoReturnable<Long> cir) {
         var level = (ServerLevel) (Object) this;
         var definition = DimensionManager.find(level);
-        if (definition != null) cir.setReturnValue(definition.seed);
+        if (definition != null)
+            cir.setReturnValue(definition.seed);
     }
 
+    @SuppressWarnings("null")
     @Inject(method = "getRespawnData", at = @At("HEAD"), cancellable = true)
-    private void youzaiworldcore$spawn(CallbackInfoReturnable<net.minecraft.world.level.storage.LevelData.RespawnData> cir) {
+    private void youzaiworldcore$spawn(
+            CallbackInfoReturnable<net.minecraft.world.level.storage.LevelData.RespawnData> cir) {
         var level = (ServerLevel) (Object) this;
         var definition = DimensionManager.find(level);
-        if (definition != null) cir.setReturnValue(net.minecraft.world.level.storage.LevelData.RespawnData.of(
-                level.dimension(), definition.spawn, 0, 0));
+        if (definition != null)
+            cir.setReturnValue(net.minecraft.world.level.storage.LevelData.RespawnData.of(
+                    level.dimension(), definition.spawn, 0, 0));
     }
 
+    @SuppressWarnings("null")
     @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;getWorldGenSettings()Lnet/minecraft/world/level/levelgen/WorldGenSettings;"))
     private WorldGenSettings youzaiworldcore$generationSettings(WorldGenSettings original) {
         var definition = DimensionManager.find((ServerLevel) (Object) this);
-        return definition == null ? original : new WorldGenSettings(original.options().withSeed(java.util.OptionalLong.of(definition.seed))
-                .withStructures(definition.structures), original.dimensions());
+        return definition == null ? original
+                : new WorldGenSettings(original.options().withSeed(java.util.OptionalLong.of(definition.seed))
+                        .withStructures(definition.structures), original.dimensions());
     }
 
     @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/DimensionType;hasEnderDragonFight()Z"))

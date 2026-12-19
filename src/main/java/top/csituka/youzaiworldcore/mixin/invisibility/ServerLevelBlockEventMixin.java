@@ -13,6 +13,7 @@ import top.csituka.youzaiworldcore.invisibility.InvisibilityManager;
 /** 将真实隐身交互者的动画只发给本人，不保留任何跨维度的坐标标记。 */
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelBlockEventMixin {
+    @SuppressWarnings("null")
     @Inject(method = "blockEvent", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$ownedBlockEvent(BlockPos pos, Block block, int type, int data, CallbackInfo ci) {
         var actor = InvisibilityManager.invisibleActor();

@@ -36,7 +36,8 @@ public final class MinecraftRuntimeCompatChecks {
 
     private static void check(boolean result, String message) {
         checks++;
-        if (!result) throw new AssertionError(message);
+        if (!result)
+            throw new AssertionError(message);
     }
 
     private static void dependencies(Path metadata, Path installed) throws Exception {
@@ -65,7 +66,7 @@ public final class MinecraftRuntimeCompatChecks {
                 }
                 statement.execute("CREATE TABLE tiles (x INTEGER, z INTEGER, data BLOB, PRIMARY KEY (x,z))");
             }
-            byte[] terrain = {0, 1, 2, (byte) 255};
+            byte[] terrain = { 0, 1, 2, (byte) 255 };
             connection.setAutoCommit(false);
             try (var insert = connection.prepareStatement("INSERT INTO tiles VALUES (?, ?, ?)")) {
                 insert.setInt(1, -12);
@@ -79,22 +80,24 @@ public final class MinecraftRuntimeCompatChecks {
             }
             connection.rollback();
             try (var statement = connection.createStatement();
-                 var result = statement.executeQuery("SELECT x, z, data FROM tiles")) {
+                    var result = statement.executeQuery("SELECT x, z, data FROM tiles")) {
                 check(result.next() && result.getInt(1) == -12 && result.getInt(2) == 34
                         && java.util.Arrays.equals(result.getBytes(3), terrain), "SQLite 回滚保留原始地形数据");
             }
         }
         try (var connection = DriverManager.getConnection("jdbc:sqlite:runtime-compat.sqlite");
-             var statement = connection.createStatement();
-             var result = statement.executeQuery("SELECT count(*) FROM tiles")) {
+                var statement = connection.createStatement();
+                var result = statement.executeQuery("SELECT count(*) FROM tiles")) {
             check(result.next() && result.getInt(1) == 1, "SQLite 重新打开后仍能读取已提交数据");
         }
     }
 
+    @SuppressWarnings("null")
     private static void geckoResources(Path resources) throws Exception {
         try (var paths = Files.walk(resources)) {
             for (Path path : paths.filter(p -> p.toString().endsWith(".json")).toList()) {
                 if (path.toString().endsWith(".animation.json")) {
+                    @SuppressWarnings("null")
                     var animations = ActorAnimations.GSON.fromJson(Files.readString(path), ActorAnimations.class);
                     for (var entry : animations.animations().entrySet()) {
                         // 不使用 ActorAnimations.bake：该入口捕获异常后仍会返回残缺结果。
@@ -102,6 +105,7 @@ public final class MinecraftRuntimeCompatChecks {
                                 "动画无法烘焙：" + entry.getKey());
                     }
                 } else if (path.toString().endsWith(".geo.json")) {
+                    @SuppressWarnings("null")
                     var id = Identifier.fromNamespaceAndPath("youzaiworldcore", path.getFileName().toString());
                     check(Geometry.GSON.fromJson(Files.readString(path), Geometry.class).bake(id) != null,
                             "模型无法烘焙：" + path);
@@ -117,18 +121,24 @@ public final class MinecraftRuntimeCompatChecks {
         // 26.3 的物品组件在数据包加载阶段才绑定；隔离检查只初始化本用例的测试物品。
         BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace("totem_of_undying")).orElseThrow()
                 .bindComponents(net.minecraft.core.component.DataComponentMap.EMPTY);
-        ItemStack[] items = {ItemStack.EMPTY};
-        ItemStack[] cosmetics = {new ItemStack(Items.TOTEM_OF_UNDYING)};
-        boolean[] active = {true};
-        int[] changes = {0};
+        ItemStack[] items = { ItemStack.EMPTY };
+        ItemStack[] cosmetics = { new ItemStack(Items.TOTEM_OF_UNDYING) };
+        boolean[] active = { true };
+        int[] changes = { 0 };
         var inventory = (TrinketInventory) Proxy.newProxyInstance(TrinketInventory.class.getClassLoader(),
-                new Class<?>[]{TrinketInventory.class}, (proxy, method, args) -> switch (method.getName()) {
+                new Class<?>[] { TrinketInventory.class }, (proxy, method, args) -> switch (method.getName()) {
                     case "isValidSlot" -> (int) args[0] == 0;
                     case "getItem" -> items[(int) args[0]];
                     case "getCosmeticItem" -> cosmetics[(int) args[0]];
                     case "hasCosmeticItems" -> true;
-                    case "setItem" -> { items[(int) args[0]] = (ItemStack) args[1]; yield null; }
-                    case "setChanged" -> { changes[0]++; yield null; }
+                    case "setItem" -> {
+                        items[(int) args[0]] = (ItemStack) args[1];
+                        yield null;
+                    }
+                    case "setChanged" -> {
+                        changes[0]++;
+                        yield null;
+                    }
                     case "getAttachment" -> attachment.get(null);
                     case "getContainerSize" -> 1;
                     case "isVisible" -> false;
@@ -137,16 +147,19 @@ public final class MinecraftRuntimeCompatChecks {
         var normal = new TrinketSlotAccess(inventory, 0);
         var cosmetic = new TrinketSlotAccess(inventory, 0, true);
         attachment.set(null, Proxy.newProxyInstance(TrinketAttachment.class.getClassLoader(),
-                new Class<?>[]{TrinketAttachment.class}, (proxy, method, args) -> {
-                    if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
-                    if (method.getName().equals("canApplyEffects")) return active[0];
+                new Class<?>[] { TrinketAttachment.class }, (proxy, method, args) -> {
+                    if (method.isDefault())
+                        return InvocationHandler.invokeDefault(proxy, method, args);
+                    if (method.getName().equals("canApplyEffects"))
+                        return active[0];
                     if (List.of("isEquipped", "equipped", "findFirst").contains(method.getName())) {
                         @SuppressWarnings("unchecked")
                         var predicate = (Predicate<ItemStack>) args[0];
                         boolean requireActive = (boolean) args[1];
                         var matches = new ArrayList<TrinketSlotAccess>();
                         for (var access : List.of(normal, cosmetic)) {
-                            if ((!requireActive || access.canApplyEffects()) && predicate.test(access.get())) matches.add(access);
+                            if ((!requireActive || access.canApplyEffects()) && predicate.test(access.get()))
+                                matches.add(access);
                         }
                         return switch (method.getName()) {
                             case "isEquipped" -> !matches.isEmpty();
@@ -185,8 +198,10 @@ public final class MinecraftRuntimeCompatChecks {
         var blockedLoader = new ClassLoader(MinecraftRuntimeCompatChecks.class.getClassLoader()) {
             @Override
             protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-                if (name.startsWith("net.lenni0451.reflect.")) throw new ClassNotFoundException("模拟 Knot 尚未开放依赖");
-                if (!name.equals(StartupReflectAccess.class.getName())) return super.loadClass(name, resolve);
+                if (name.startsWith("net.lenni0451.reflect."))
+                    throw new ClassNotFoundException("模拟 Knot 尚未开放依赖");
+                if (!name.equals(StartupReflectAccess.class.getName()))
+                    return super.loadClass(name, resolve);
                 synchronized (getClassLoadingLock(name)) {
                     var type = findLoadedClass(name);
                     if (type == null) {
@@ -197,7 +212,8 @@ public final class MinecraftRuntimeCompatChecks {
                             throw new ClassNotFoundException(name, exception);
                         }
                     }
-                    if (resolve) resolveClass(type);
+                    if (resolve)
+                        resolveClass(type);
                     return type;
                 }
             }
@@ -208,14 +224,16 @@ public final class MinecraftRuntimeCompatChecks {
         check(get.invoke(null) instanceof Instrumentation, "Knot 未开放普通库时仍可获取 Instrumentation");
         var define = bridge.getDeclaredMethod("defineClass", ClassLoader.class, String.class, byte[].class);
         define.setAccessible(true);
-        var target = new ClassLoader(null) { };
+        var target = new ClassLoader(null) {
+        };
         String generated = "top.csituka.youzaiworldcore.startup.CompatibilityGeneratedClass";
-        try (var stream = MinecraftRuntimeCompatChecks.class.getClassLoader().getResourceAsStream(generated.replace('.', '/') + ".class")) {
+        try (var stream = MinecraftRuntimeCompatChecks.class.getClassLoader()
+                .getResourceAsStream(generated.replace('.', '/') + ".class")) {
             var defined = (Class<?>) define.invoke(null, target, generated, stream.readAllBytes());
             check(defined.getClassLoader() == target, "共享类定义在指定加载器");
         }
         try {
-            define.invoke(null, target, "Invalid", new byte[]{0});
+            define.invoke(null, target, "Invalid", new byte[] { 0 });
             throw new AssertionError("无效字节码应抛异常");
         } catch (java.lang.reflect.InvocationTargetException exception) {
             check(exception.getCause() instanceof ClassFormatError, "保留原始异常而非反射包装");
@@ -224,8 +242,10 @@ public final class MinecraftRuntimeCompatChecks {
 
     /** 对实际 Fabric Loader 字节码执行转换，并检查注入回调与 JVM 栈帧。 */
     private static void startupTransformer() throws Exception {
-        for (String name : List.of(StartupEntrypointTransformer.TARGET_CLASS, StartupEntrypointTransformer.ERROR_GUI_CLASS)) {
-            try (var stream = MinecraftRuntimeCompatChecks.class.getClassLoader().getResourceAsStream(name + ".class")) {
+        for (String name : List.of(StartupEntrypointTransformer.TARGET_CLASS,
+                StartupEntrypointTransformer.ERROR_GUI_CLASS)) {
+            try (var stream = MinecraftRuntimeCompatChecks.class.getClassLoader()
+                    .getResourceAsStream(name + ".class")) {
                 var transformed = StartupEntrypointTransformer.transform(name, stream.readAllBytes());
                 check(transformed != null, "实际 Loader 类能接入启动追踪：" + name);
                 var node = new ClassNode();
@@ -233,13 +253,15 @@ public final class MinecraftRuntimeCompatChecks {
                 var hooks = new ArrayList<String>();
                 for (var method : node.methods) {
                     for (var instruction : method.instructions) {
-                        if (instruction instanceof MethodInsnNode invoke && invoke.owner.equals(StartupEntrypointTransformer.BRIDGE_CLASS)) {
+                        if (instruction instanceof MethodInsnNode invoke
+                                && invoke.owner.equals(StartupEntrypointTransformer.BRIDGE_CLASS)) {
                             hooks.add(invoke.name);
                         }
                     }
                 }
                 check(name.equals(StartupEntrypointTransformer.TARGET_CLASS)
-                        ? hooks.containsAll(List.of("beforeEntrypointType", "beforeSingleEntrypoint", "afterEntrypointType"))
+                        ? hooks.containsAll(
+                                List.of("beforeEntrypointType", "beforeSingleEntrypoint", "afterEntrypointType"))
                         : hooks.contains("markFailed"), "启动进度回调完整：" + name);
                 var errors = new java.io.StringWriter();
                 CheckClassAdapter.verify(new ClassReader(transformed), false, new java.io.PrintWriter(errors));
@@ -262,4 +284,5 @@ public final class MinecraftRuntimeCompatChecks {
 }
 
 /** 只用于验证把 class 字节定义到另一加载器。 */
-final class CompatibilityGeneratedClass { }
+final class CompatibilityGeneratedClass {
+}

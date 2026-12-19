@@ -16,21 +16,41 @@ public record DimensionsPayload(List<Entry> entries) implements CustomPacketPayl
                 throw new IllegalArgumentException("维度显示信息无效");
         }
     }
-    public DimensionsPayload { entries = List.copyOf(entries); }
-    public static final Type<DimensionsPayload> ID = new Type<>(Identifier.fromNamespaceAndPath("youzaiworldcore", "dimensions"));
+
+    public DimensionsPayload {
+        entries = List.copyOf(entries);
+    }
+
+    public static final Type<DimensionsPayload> ID = new Type<>(
+            Identifier.fromNamespaceAndPath("youzaiworldcore", "dimensions"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DimensionsPayload> STREAM_CODEC = new StreamCodec<>() {
-        @Override public DimensionsPayload decode(RegistryFriendlyByteBuf buf) {
+        @Override
+        public DimensionsPayload decode(RegistryFriendlyByteBuf buf) {
             int count = buf.readVarInt();
-            if (count < 0 || count > 4096) throw new IllegalArgumentException("维度数量无效");
+            if (count < 0 || count > 4096)
+                throw new IllegalArgumentException("维度数量无效");
             var entries = new ArrayList<Entry>(count);
-            for (int i = 0; i < count; i++) entries.add(new Entry(buf.readUtf(128), buf.readUtf(128)));
+            for (int i = 0; i < count; i++)
+                entries.add(new Entry(buf.readUtf(128), buf.readUtf(128)));
             return new DimensionsPayload(entries);
         }
-        @Override public void encode(RegistryFriendlyByteBuf buf, DimensionsPayload value) {
-            if (value.entries().size() > 4096) throw new IllegalArgumentException("维度数量超过同步上限");
+
+        @SuppressWarnings("null")
+        @Override
+        public void encode(RegistryFriendlyByteBuf buf, DimensionsPayload value) {
+            if (value.entries().size() > 4096)
+                throw new IllegalArgumentException("维度数量超过同步上限");
             buf.writeVarInt(value.entries().size());
-            for (var entry : value.entries()) { buf.writeUtf(entry.id(), 128); buf.writeUtf(entry.name(), 128); }
+            for (var entry : value.entries()) {
+                buf.writeUtf(entry.id(), 128);
+                buf.writeUtf(entry.name(), 128);
+            }
         }
     };
-    @Override public CustomPacketPayload.@NonNull Type<? extends CustomPacketPayload> type() { return ID; }
+
+    @SuppressWarnings("null")
+    @Override
+    public CustomPacketPayload.@NonNull Type<? extends CustomPacketPayload> type() {
+        return ID;
+    }
 }

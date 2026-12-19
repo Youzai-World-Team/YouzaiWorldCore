@@ -16,8 +16,10 @@ import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 
 /** 隐身者的容器动画只发给本人，不改变服务器的公开开启人数或方块状态。 */
 public final class InvisibilityContainers {
-    private InvisibilityContainers() { }
+    private InvisibilityContainers() {
+    }
 
+    @SuppressWarnings("null")
     public static void show(ServerPlayer player, BlockEntity container, boolean open, int publicCount) {
         var pos = container.getBlockPos();
         var state = container.getBlockState();

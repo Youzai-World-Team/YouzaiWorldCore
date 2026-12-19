@@ -13,8 +13,10 @@ import top.csituka.youzaiworldcore.mixin.invisibility.InvisibilityPlayerInfoAcce
 
 /** 按接收者过滤玩家信息；不修改广播给其他人的原包。 */
 public final class InvisibilityPackets {
-    private InvisibilityPackets() { }
+    private InvisibilityPackets() {
+    }
 
+    @SuppressWarnings("null")
     public static @Nullable Packet<?> filter(Packet<?> packet, ServerPlayer viewer) {
         if (packet instanceof ClientboundBundlePacket bundle) {
             var packets = new ArrayList<Packet<? super ClientGamePacketListener>>();
@@ -33,15 +35,18 @@ public final class InvisibilityPackets {
         if (packet instanceof ClientboundPlayerInfoUpdatePacket info) {
             var entries = info.entries().stream()
                     .filter(entry -> InvisibilityManager.canSee(viewer, entry.profileId())).toList();
-            if (entries.size() == info.entries().size()) return packet;
-            if (entries.isEmpty()) return null;
+            if (entries.size() == info.entries().size())
+                return packet;
+            if (entries.isEmpty())
+                return null;
             var copy = new ClientboundPlayerInfoUpdatePacket(info.actions().clone(), List.of());
             ((InvisibilityPlayerInfoAccessor) copy).youzaiworldcore$setVisibleEntries(entries);
             return copy;
         }
         if (packet instanceof ClientboundPlayerInfoRemovePacket info && !InvisibilityManager.isHidingPlayerInfo()) {
             var uuids = info.profileIds().stream().filter(uuid -> InvisibilityManager.canSee(viewer, uuid)).toList();
-            if (uuids.size() == info.profileIds().size()) return packet;
+            if (uuids.size() == info.profileIds().size())
+                return packet;
             return uuids.isEmpty() ? null : new ClientboundPlayerInfoRemovePacket(uuids);
         }
         return packet;

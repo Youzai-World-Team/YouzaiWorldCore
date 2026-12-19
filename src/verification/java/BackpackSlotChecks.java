@@ -36,7 +36,8 @@ public final class BackpackSlotChecks {
 
     private static void check(boolean value, String reason) {
         checks++;
-        if (!value) throw new AssertionError(reason);
+        if (!value)
+            throw new AssertionError(reason);
     }
 
     private static final class Loader extends EntitySlotLoader {
@@ -49,10 +50,12 @@ public final class BackpackSlotChecks {
         }
     }
 
+    @SuppressWarnings("null")
     private static Resource resource(String packId, byte[] data) {
         PackResources pack = (PackResources) Proxy.newProxyInstance(PackResources.class.getClassLoader(),
-                new Class<?>[]{PackResources.class}, (proxy, method, args) -> {
-                    if (method.getName().equals("packId")) return packId;
+                new Class<?>[] { PackResources.class }, (proxy, method, args) -> {
+                    if (method.getName().equals("packId"))
+                        return packId;
                     throw new UnsupportedOperationException(method.getName());
                 });
         return new Resource(pack, () -> new ByteArrayInputStream(data));
@@ -65,6 +68,7 @@ public final class BackpackSlotChecks {
             try (var paths = Files.walk(root)) {
                 for (Path file : paths.filter(path -> path.toString().endsWith(".json")).sorted().toList()) {
                     String relative = root.relativize(file).toString().replace('\\', '/');
+                    @SuppressWarnings("null")
                     Identifier id = Identifier.fromNamespaceAndPath("trinkets", relative);
                     // 故意使用不同的数据包 ID，防止回归到依赖 sourcePackId 的过滤。
                     files.computeIfAbsent(id, _ -> new ArrayList<>())
@@ -73,11 +77,12 @@ public final class BackpackSlotChecks {
             }
         }
         return (ResourceManager) Proxy.newProxyInstance(ResourceManager.class.getClassLoader(),
-                new Class<?>[]{ResourceManager.class}, (proxy, method, args) -> {
+                new Class<?>[] { ResourceManager.class }, (proxy, method, args) -> {
                     if (method.getName().equals("listResourceStacks")) {
                         Map<Identifier, List<Resource>> selected = new LinkedHashMap<>();
                         files.forEach((id, stack) -> {
-                            if (id.getPath().startsWith(args[0] + "/")) selected.put(id, stack);
+                            if (id.getPath().startsWith(args[0] + "/"))
+                                selected.put(id, stack);
                         });
                         return selected;
                     }
@@ -92,7 +97,8 @@ public final class BackpackSlotChecks {
     }
 
     private static void remove(Loader loader, Map<String, Map<String, Set<String>>> assignments) throws Exception {
-        var patch = new TrinketEntitySlotLoaderMixin() {};
+        var patch = new TrinketEntitySlotLoaderMixin() {
+        };
         for (String name : List.of("groups", "entitySlots", "slots")) {
             var shadow = TrinketEntitySlotLoaderMixin.class.getDeclaredField(name);
             shadow.setAccessible(true);
@@ -100,8 +106,10 @@ public final class BackpackSlotChecks {
         }
         var method = TrinketEntitySlotLoaderMixin.class.getDeclaredMethod("youzaiworldcore$removeDuplicateBackpackSlot",
                 Map.class, ResourceManager.class, ProfilerFiller.class, CallbackInfo.class);
+        @SuppressWarnings("null")
         var inject = method.getAnnotation(Inject.class);
-        check(Arrays.equals(inject.method(), new String[]{"apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V"})
+        check(Arrays.equals(inject.method(), new String[] {
+                "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V" })
                 && inject.at().length == 1 && inject.at()[0].value().equals("RETURN"), "核验实际 apply 方法与返回注入点");
         EntitySlotLoader.class.getDeclaredMethod("apply", Map.class, ResourceManager.class, ProfilerFiller.class);
         method.setAccessible(true);
@@ -120,7 +128,8 @@ public final class BackpackSlotChecks {
         Bootstrap.bootStrap();
         ResourceManager manager = resources(Path.of(args[0]));
         var prepareSlots = SlotLoader.class.getDeclaredMethod("prepare", ResourceManager.class, ProfilerFiller.class);
-        var applySlots = SlotLoader.class.getDeclaredMethod("apply", Map.class, ResourceManager.class, ProfilerFiller.class);
+        var applySlots = SlotLoader.class.getDeclaredMethod("apply", Map.class, ResourceManager.class,
+                ProfilerFiller.class);
         prepareSlots.setAccessible(true);
         applySlots.setAccessible(true);
         applySlots.invoke(SlotLoader.INSTANCE, prepareSlots.invoke(SlotLoader.INSTANCE, manager, null), manager, null);
@@ -143,6 +152,7 @@ public final class BackpackSlotChecks {
         check(!server.getSlotTypes().containsKey("chest/back"), "清除没有实体使用的全局槽位索引");
 
         var groups = (Map<EntityType<?>, Map<String, SlotGroupImpl>>) field(server, "groups");
+        @SuppressWarnings("null")
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
         try {

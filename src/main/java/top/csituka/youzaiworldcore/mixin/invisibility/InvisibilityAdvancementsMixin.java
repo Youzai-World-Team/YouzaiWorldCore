@@ -14,13 +14,16 @@ import top.csituka.youzaiworldcore.invisibility.InvisibilityManager;
 /** 行走、进入维度等触发的成就仅通知本人，完成判定和奖励照常执行。 */
 @Mixin(PlayerAdvancements.class)
 public abstract class InvisibilityAdvancementsMixin {
-    @Shadow private ServerPlayer player;
+    @Shadow
+    private ServerPlayer player;
 
-    @WrapOperation(method = "lambda$award$0", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/server/players/PlayerList;broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"))
+    @SuppressWarnings("null")
+    @WrapOperation(method = "lambda$award$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"))
     private void youzaiworldcore$privateAdvancement(PlayerList players, Component message, boolean overlay,
             Operation<Void> original) {
-        if (InvisibilityManager.isInvisible(player)) player.sendSystemMessage(message);
-        else original.call(players, message, overlay);
+        if (InvisibilityManager.isInvisible(player))
+            player.sendSystemMessage(message);
+        else
+            original.call(players, message, overlay);
     }
 }
