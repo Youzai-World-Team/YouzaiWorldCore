@@ -694,6 +694,9 @@ public class YouzaiworldCore implements ModInitializer {
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: AfkCommand");
         AfkCommand.register(dispatcher);
 
+        DebugLogger.SERVER.debug("YouzaiworldCore", "注册命令: LevelManagerCommand");
+        top.csituka.youzaiworldcore.command.LevelManagerCommand.register(dispatcher);
+
         DebugLogger.SERVER.debug("YouzaiworldCore", "所有 /yzwc 命令注册完成");
     }
 

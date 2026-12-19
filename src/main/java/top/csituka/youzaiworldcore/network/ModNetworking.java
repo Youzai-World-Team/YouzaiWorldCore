@@ -677,7 +677,9 @@ public class ModNetworking {
             server.execute(() -> {
                 if (player.hasDisconnected()) return;
                 boolean success = !top.csituka.youzaiworldcore.account.util.AuthPlayerHelper.shouldBlockActions(player)
-                        && AttributeManager.handleUpgrade(player, payload.attributeKey());
+                        && (payload.downgrade()
+                        ? AttributeManager.handleDowngrade(player, payload.attributeKey())
+                        : AttributeManager.handleUpgrade(player, payload.attributeKey()));
                 if (!success) AttributeManager.syncToClient(player);
                 ServerPlayNetworking.send(player, new AttributeUpgradeResultPayload(payload.requestId(), success));
             });

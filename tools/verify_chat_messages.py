@@ -383,7 +383,7 @@ public class PlayerLevelStorage {
  public record Data(int getLevel,int getCurrentLevelExp,int getExpForNextLevel) { public Data(int level){this(level,0,200);} }
 }
 """)
-stub("top.csituka.youzaiworldcore.skill.AdventureLevelManager", "public class AdventureLevelManager {public static int expForNextLevel(int level){return 200;} }")
+stub("top.csituka.youzaiworldcore.skill.AdventureLevelManager", "public class AdventureLevelManager {public static long expForNextLevel(long level){return 200L;} }")
 stub("top.csituka.youzaiworldcore.title.TitleManager", """
 public class TitleManager {
  public static final java.util.Map<java.util.UUID,net.minecraft.network.chat.Component> titles=new java.util.HashMap<>();

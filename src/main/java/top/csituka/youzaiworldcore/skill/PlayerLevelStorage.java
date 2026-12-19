@@ -56,7 +56,18 @@ public class PlayerLevelStorage {
             java.lang.reflect.Type type = new TypeToken<Map<String, PlayerLevelData>>() {}.getType();
             Map<String, PlayerLevelData> loaded = PlayerLevelData.GSON.fromJson(levels, type);
             if (loaded != null) {
-                CACHE.putAll(loaded);
+                loaded.forEach((key, data) -> {
+                    if (data != null) {
+                        if (data.uuid == null) {
+                            try {
+                                data.uuid = UUID.fromString(key);
+                            } catch (IllegalArgumentException ignored) {
+                            }
+                        }
+                        data.normalize();
+                        CACHE.put(key, data);
+                    }
+                });
             }
             DebugLogger.SERVER.info("PlayerLevelStorage", "loaded {} player level records", CACHE.size());
         } finally {

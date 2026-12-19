@@ -238,10 +238,14 @@
   - **升级公式**：`C = 200 + 20 × log₁₀(2n)²⁰`（n 为当前等级，n ≥ 1；低等级 n≤5 时 C≈200–220，之后随 log₁₀(2n)²⁰ 幂律快速增长，n=10 约 4000，高等级触及 Int 上限）
   - **网络同步**：`LevelExpSyncPayload`（S→C）同步经验值
 - **属性系统**
-  - 升级获得的属性点可通过 `/yzwc` 属性菜单（GUI 元素）分配，映射到 10 项原版属性：`MAX_HEALTH`、`MOVEMENT_SPEED`、`JUMP_STRENGTH`、`LUCK`、`ATTACK_DAMAGE`、`BLOCK_BREAK_SPEED` 等
+  - 每提升 10 级获得 1 个属性点；属性点可用于提升 8 项属性：最大生命值（每点 +1 生命上限）、恢复速度（每点 +1%）、挖掘速度（每点 +1%）、移动速度（每点 +1%）、幸运（每点 +1）、跳跃高度（每点 +1%）、氧气消耗速度（每点 -1%）、饱食度消耗速度（每点 -1%）
+  - 每项属性最多提升 20 次，可在 `/yzwc` 冒险等级菜单中加点或降点；降点返还 1 个属性点
+  - 经验值、等级与属性点上限均为 unsigned int 最大值（4294967295），超出自动钳制到上限
+  - **管理指令**（需 OP 4 或 `youzaiworldcore.command.levelmgr`）：`/yzwc levelmgr add exp|level|point <value> [player]`、`/yzwc levelmgr set exp|level|point <value> [player]`、`/yzwc levelmgr reset [player]`
   - **客户端 HUD**：`AdventureLevelHudRenderer` 渲染等级与属性
-  - **网络同步**：`AttributeSyncPayload`（S→C）同步属性数据；`AttributeUpgradePayload`（C→S）请求加点
+  - **网络同步**：`AttributeSyncPayload`（S→C）同步属性数据；`AttributeUpgradePayload`（C→S）请求加点或降点
   - **存储**：`yzwc/server/data/skill_module/data.json` 的 `levels` 与 `attributes` 两块（按玩家 UUID 持久化）
+  - **离线验证**：`python3 -B tools/verify_level_manager.py`（等级公式、经验累加、每 10 级属性点与 unsigned int 上限）
 
 ### 13. 占位符系统
 
@@ -1047,7 +1051,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | `mana_sync`                 | S→C  | 同步魔力值                                                         |
 | `level_exp_sync`            | S→C  | 同步冒险等级经验                                                   |
 | `damage_number`             | S→C  | 同步实体受击位置与实际伤害值，用于客户端世界空间跳字               |
-| `attribute_sync`            | S→C  | 同步玩家属性数据（技能点 / 各项属性 / 等级）                       |
+| `attribute_sync`            | S→C  | 同步玩家属性数据（属性点 / 各项属性 / 等级）                       |
 | `teleport_anchor_list`      | S→C  | 发送传送点列表                                                     |
 | `teleport_anchor_open_name` | S→C  | 打开传送锚点命名界面                                               |
 | `mail_unread_count`         | S→C  | 同步未读数与发布权限（canSend）                                    |
@@ -1077,7 +1081,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 | `decompose_item`            | C→S  | 分解物品                                                           |
 | `fly_beacon_active`         | C→S  | 切换飞行信标                                                       |
 | `invisibility_toggle`       | C→S  | 切换 / 关闭自身隐身                                                |
-| `attribute_upgrade`         | C→S  | 请求为某项属性加点                                                 |
+| `attribute_upgrade`         | C→S  | 请求为某项属性加点或降点                                           |
 | `double_doors_toggle`       | C→S  | 切换 / 查询自身双开门开关                                          |
 | `pet_command`               | C→S  | 转发 `/yzwc pet` 客户端命令至服务端执行                            |
 | `trinket_interact`          | C→S  | YZUI 饰品槽交互（放入/取出/交换/快捷移动；仅创造模式信任客户端光标） |

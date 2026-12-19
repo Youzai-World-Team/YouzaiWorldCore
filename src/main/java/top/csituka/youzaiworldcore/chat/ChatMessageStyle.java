@@ -30,12 +30,12 @@ public final class ChatMessageStyle {
     }
 
     /** 玩家代号前显示冒险等级及已佩戴称号；非玩家私信使用 level=0。 */
-    public static Component playerHeader(boolean privateMessage, String playerName, int level, Component title) {
+    public static Component playerHeader(boolean privateMessage, String playerName, long level, Component title) {
         return playerHeader(privateMessage, Component.literal(playerName), level, title);
     }
 
     /** 玩家名作为组件传递，保留服务端附加的资料悬停。 */
-    public static Component playerHeader(boolean privateMessage, Component playerName, int level, Component title) {
+    public static Component playerHeader(boolean privateMessage, Component playerName, long level, Component title) {
         String key = privateMessage ? PRIVATE_HEADER : PLAYER_HEADER;
         String fallback = privateMessage ? "[私信]|%s%s%s%s" : "[聊天]|%s%s%s%s";
         return playerHeader(key, fallback, playerName, level, title,
@@ -43,28 +43,28 @@ public final class ChatMessageStyle {
     }
 
     /** 事件前缀沿用玩家聊天的冒险等级、称号和账户代号结构。 */
-    public static Component eventHeader(ChatEventType type, String playerName, int level, Component title) {
+    public static Component eventHeader(ChatEventType type, String playerName, long level, Component title) {
         return eventHeader(type, Component.literal(playerName), level, title);
     }
 
     /** 事件玩家名保留资料悬停，标题、等级和渐变排版与普通聊天一致。 */
-    public static Component eventHeader(ChatEventType type, Component playerName, int level, Component title) {
+    public static Component eventHeader(ChatEventType type, Component playerName, long level, Component title) {
         return playerHeader(type.headerKey(), type.label() + "|%s%s%s%s", playerName, level, title,
                 type.gradientStart(), type.gradientEnd());
     }
 
     /** 事件正文独立保留，避免重新染色或丢失成就及死亡消息的交互。 */
-    public static Component event(ChatEventType type, String playerName, int level, Component title, Component body) {
+    public static Component event(ChatEventType type, String playerName, long level, Component title, Component body) {
         return event(type, Component.literal(playerName), level, title, body);
     }
 
     /** 事件正文独立保留，玩家名可携带资料交互。 */
-    public static Component event(ChatEventType type, Component playerName, int level, Component title, Component body) {
+    public static Component event(ChatEventType type, Component playerName, long level, Component title, Component body) {
         return Component.translatable("%s >> %s", eventHeader(type, playerName, level, title), body.copy())
                 .withStyle(style -> style.withColor(BODY_COLOR));
     }
 
-    private static Component playerHeader(String key, String fallback, Component playerName, int level,
+    private static Component playerHeader(String key, String fallback, Component playerName, long level,
             Component title, int start, int end) {
         Component levelText = level > 0 ? Component.literal("Lv." + level)
                 .withStyle(style -> style.withColor(LEVEL_COLOR)) : Component.empty();
