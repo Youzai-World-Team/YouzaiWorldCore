@@ -191,18 +191,20 @@ public final class DimensionManager {
     }
 
     public void bind(Identifier childId, Identifier parentId, ManagedDimension.Kind kind) throws IOException {
+        if (kind == ManagedDimension.Kind.TWILIGHT_FOREST) TwilightDimensionPortals.requireInstalled();
         var child = require(childId);
         var parent = require(parentId);
         requireIdle(childId, parentId);
         if (childId.equals(parentId)) throw new IllegalArgumentException("不能绑定自身");
         if (parent.parent != null) throw new IllegalArgumentException("子维度不能再拥有子维度：" + parentId + " 已绑定给 " + parent.parent);
         if (child.parent != null) throw new IllegalArgumentException("维度 " + childId + " 已作为 " + child.kind + " 绑定给 " + child.parent);
-        if (child.nether != null || child.end != null) throw new IllegalArgumentException("维度 " + childId + " 已拥有子维度，不能再作为子维度");
-        Identifier existing = kind == ManagedDimension.Kind.NETHER ? parent.nether : parent.end;
+        if (child.hasChildren()) throw new IllegalArgumentException("维度 " + childId + " 已拥有子维度，不能再作为子维度");
+        Identifier existing = parent.child(kind);
         if (existing != null) throw new IllegalArgumentException("维度 " + parentId + " 的 " + kind + " 已绑定 " + existing + "，请先解绑");
-        if (childId.equals(parent.nether) || childId.equals(parent.end)) throw new IllegalArgumentException("下界与末地不能使用同一维度");
+        for (var type : ManagedDimension.Kind.values())
+            if (childId.equals(parent.child(type))) throw new IllegalArgumentException("不同传送门类型不能使用同一子维度");
         if (kind == ManagedDimension.Kind.END) DimensionPortals.ensureExit(level(childId), child);
-        if (kind == ManagedDimension.Kind.NETHER) parent.nether = childId; else parent.end = childId;
+        parent.setChild(kind, childId);
         child.parent = parentId;
         child.kind = kind;
         save();
@@ -214,24 +216,23 @@ public final class DimensionManager {
         var affected = new HashSet<Identifier>();
         affected.add(id);
         if (definition.parent != null) affected.add(definition.parent);
-        if (definition.nether != null) affected.add(definition.nether);
-        if (definition.end != null) affected.add(definition.end);
+        for (var type : ManagedDimension.Kind.values())
+            if (definition.child(type) != null) affected.add(definition.child(type));
         requireIdle(affected.toArray(Identifier[]::new));
         if (!definition.hasBindings()) throw new IllegalArgumentException("维度没有绑定关系：" + id);
         if (definition.parent != null) {
             var parent = require(definition.parent);
-            if (id.equals(parent.nether)) parent.nether = null;
-            if (id.equals(parent.end)) parent.end = null;
+            for (var type : ManagedDimension.Kind.values())
+                if (id.equals(parent.child(type))) parent.setChild(type, null);
             definition.parent = null;
             definition.kind = null;
         }
-        for (var childId : new Identifier[]{definition.nether, definition.end}) if (childId != null) {
-            var child = require(childId);
+        for (var type : ManagedDimension.Kind.values()) if (definition.child(type) != null) {
+            var child = require(definition.child(type));
             child.parent = null;
             child.kind = null;
+            definition.setChild(type, null);
         }
-        definition.nether = null;
-        definition.end = null;
         save();
         LOGGER.notice("已解除维度 {} 的绑定关系", id);
     }
@@ -352,14 +353,15 @@ public final class DimensionManager {
         for (var definition : dimensions.values()) {
             if (definition.parent != null) {
                 var parent = require(definition.parent);
-                if (definition.kind == null || parent.parent != null || definition.nether != null || definition.end != null
-                        || !definition.id.equals(definition.kind == ManagedDimension.Kind.NETHER ? parent.nether : parent.end))
+                if (definition.kind == null || parent.parent != null || definition.hasChildren()
+                        || !definition.id.equals(parent.child(definition.kind)))
                     throw new IllegalArgumentException("绑定关系不一致或超过一层：" + definition.id);
             } else if (definition.kind != null) throw new IllegalArgumentException("子维度缺少父维度：" + definition.id);
-            if (definition.nether != null && definition.nether.equals(definition.end)) throw new IllegalArgumentException("下界和末地重复：" + definition.id);
+            var boundChildren = new HashSet<Identifier>();
             for (var kind : ManagedDimension.Kind.values()) {
-                Identifier childId = kind == ManagedDimension.Kind.NETHER ? definition.nether : definition.end;
+                Identifier childId = definition.child(kind);
                 if (childId != null) {
+                    if (!boundChildren.add(childId)) throw new IllegalArgumentException("不同传送门类型使用相同子维度：" + definition.id);
                     var child = require(childId);
                     if (!definition.id.equals(child.parent) || child.kind != kind || definition.id.equals(childId))
                         throw new IllegalArgumentException("子维度绑定关系不一致：" + childId);

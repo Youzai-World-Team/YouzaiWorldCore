@@ -47,7 +47,8 @@ public final class DimensionCommand {
                         return message("nick", id(context, "dimension"), text(context, "nick"));
                     }))))
                     .then(Commands.literal("as_nether").then(managed("parent").executes(context -> bind(context, ManagedDimension.Kind.NETHER))))
-                    .then(Commands.literal("as_end").then(managed("parent").executes(context -> bind(context, ManagedDimension.Kind.END))))))
+                    .then(Commands.literal("as_end").then(managed("parent").executes(context -> bind(context, ManagedDimension.Kind.END))))
+                    .then(Commands.literal("as_twilight_forest").then(managed("parent").executes(context -> bind(context, ManagedDimension.Kind.TWILIGHT_FOREST))))))
                 .then(Commands.literal("unset").then(managed("dimension").executes(context -> execute(context, manager -> {
                     manager.unbind(id(context, "dimension")); return message("unset", id(context, "dimension"));
                 }))))
@@ -76,7 +77,7 @@ public final class DimensionCommand {
     private static int bind(CommandContext<CommandSourceStack> context, ManagedDimension.Kind kind) {
         return execute(context, manager -> {
             manager.bind(id(context, "dimension"), id(context, "parent"), kind);
-            return message("bind", id(context, "dimension"), id(context, "parent"), kind == ManagedDimension.Kind.NETHER ? "下界" : "末地");
+            return message("bind", id(context, "dimension"), id(context, "parent"), kind.displayName());
         });
     }
 
@@ -115,6 +116,7 @@ public final class DimensionCommand {
                     definition == null ? "—" : Long.toString(definition.seed),
                     definition == null || definition.nether == null ? "—" : definition.nether,
                     definition == null || definition.end == null ? "—" : definition.end,
+                    definition == null || definition.twilightForest == null ? "—" : definition.twilightForest,
                     definition == null || definition.parent == null ? "—" : definition.parent,
                     level == null ? 0 : level.players().size()), false);
         });

@@ -38,6 +38,8 @@
 
 运行日志修复补充：`BaseFireDimensionMixin` 按实际下界绑定开放原版点火；维度指令翻译使用 `Component.translatableEscape`，禁止直接发送含 `Identifier` 的翻译参数。API 关闭时统计和邮件后台任务暂停请求，月度统计批次保留并按至少 1200 tick 的间隔自动重试；珍珠预设遵循默认堆叠上限，高亮预设颜色参数只接受枚举名称。真实点火、聊天包、统计批次和珍珠预设检查纳入动态维度验收，高亮命令检查纳入 `tools/verify_command_routing.py`，说明见 `docs/RUNTIME_LOG_FIXES.md`。
 
+暮色森林补充：`/yzwc md set <child> as_twilight_forest <parent>` 使用第三种单层绑定，不改变维度池；父侧 `twilight_forest` 与子侧 `TWILIGHT_FOREST` 持久化。`mixin/dimension/Twilight*` 通过可选字符串目标、`@Pseudo` 和静态 Invoker 接入暮色原生玩家激活、门的目的地及备用建门比例；核心源码不依赖暮色类。未安装时拒绝新增关系，未绑定的受管理维度禁止激活及传送。实际 JAR 验证 `python3 -B tools/verify_twilight_portals.py`，说明见 `docs/TWILIGHT_PORTALS.md`；原有维度回归仍运行 `tools/verify_dimension_management.py`。
+
 ## 2. 技术栈
 
 | 依赖 | 版本 | 来源 / 用途 |
