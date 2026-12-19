@@ -36,6 +36,8 @@
 
 动态维度管理补充：`dimension/` 负责 `/yzwc md`、世界侧配置、原版 ServerLevel 生命周期和异步单维度导入；`mixin/dimension` 提供独立种子、传送门路由与原版内联维度类型同步。客户端 `client/dimension/DimensionNames` 同步在线维度列表和显示名称。绑定不改变维度池归属，不实现末影龙战斗；配置随全局备份，区块和实体不备份。完整说明见 `docs/DIMENSION_MANAGEMENT.md`。隔离验证 `python3 -B tools/verify_dimension_management.py`，不运行整包 Gradle 构建。
 
+运行日志修复补充：`BaseFireDimensionMixin` 按实际下界绑定开放原版点火；维度指令翻译使用 `Component.translatableEscape`，禁止直接发送含 `Identifier` 的翻译参数。API 关闭时统计和邮件后台任务暂停请求，月度统计批次保留并按至少 1200 tick 的间隔自动重试；珍珠预设遵循默认堆叠上限，高亮预设颜色参数只接受枚举名称。真实点火、聊天包、统计批次和珍珠预设检查纳入动态维度验收，高亮命令检查纳入 `tools/verify_command_routing.py`，说明见 `docs/RUNTIME_LOG_FIXES.md`。
+
 ## 2. 技术栈
 
 | 依赖 | 版本 | 来源 / 用途 |

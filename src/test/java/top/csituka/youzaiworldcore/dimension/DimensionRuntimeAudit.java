@@ -215,6 +215,17 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         manager.bind(id("end"), id("main"), ManagedDimension.Kind.END);
         manager.delete(id("text_seed"));
         check(server.getLevel(DimensionManager.key(id("text_seed"))) == null && !Files.exists(ModPaths.dimensionStorage(server, id("text_seed"))), "运行时删除维度");
+        var pearls = top.csituka.youzaiworldcore.item.preset.PresetItems.createPreset08(server.registryAccess());
+        var contents = pearls.get(net.minecraft.core.component.DataComponents.CONTAINER);
+        check(contents != null && contents.size() == 27 && contents.itemCopies().allMatch(stack -> stack.getCount() == Items.ENDER_PEARL.getDefaultMaxStackSize()),
+                "珍珠预设遵循原版堆叠上限");
+        var pearlBuffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+        try {
+            ItemStack.STREAM_CODEC.encode(pearlBuffer, pearls);
+            check(ItemStack.STREAM_CODEC.decode(pearlBuffer).get(net.minecraft.core.component.DataComponents.CONTAINER)
+                    .itemCopies().mapToInt(ItemStack::getCount).sum() == 27 * Items.ENDER_PEARL.getDefaultMaxStackSize(),
+                    "珍珠预设物品网络编解码不丢失内容");
+        } finally { pearlBuffer.release(); }
         offlineServices(server);
     }
 

@@ -76,7 +76,7 @@ public final class StatsManager {
     /** 统计自动上传周期：6 小时（20 tick/秒）。 */
     private static final int REFRESH_INTERVAL_TICKS = 432000;
     private static final int UPLOAD_BATCH_SIZE = 400;
-    /** 月度批次失败后至少间隔一分钟再自动尝试，避免每 tick 重发。 */
+    /** 月度批次自动尝试至少间隔一分钟，避免失败后每 tick 重发。 */
     private static final int MONTHLY_RESET_RETRY_TICKS = 1200;
 
     /** 本地快照写盘线程；Api 上传使用 CompletableFuture 的异步线程。 */

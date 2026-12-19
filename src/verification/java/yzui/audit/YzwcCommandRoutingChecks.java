@@ -8,6 +8,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.impl.command.client.ClientCommandInternals;
 import net.minecraft.network.chat.Component;
 import org.objectweb.asm.ClassWriter;
@@ -17,6 +18,7 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
 import org.spongepowered.asm.service.MixinService;
 import top.csituka.youzaiworldcore.command.YzwcClientCommandRouting;
+import top.csituka.youzaiworldcore.highlightitem.HighLightCommands;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
@@ -134,6 +136,18 @@ public final class YzwcCommandRoutingChecks {
         check(!YzwcClientCommandRouting.shouldForward("yzwc:other md list", dispatcher, source), "不拦截其他命名空间根");
         check(YzwcClientCommandRouting.shouldForward("yzwc md list", null, source), "无客户端树仍可交给服务端");
         check(!(boolean) execute.invoke(null, "yzwc md list", source, source), "消息点击来源仍交给服务端权限检查");
+        var highlights = new CommandDispatcher<FabricClientCommandSource>();
+        new HighLightCommands().register();
+        ClientCommandRegistrationCallback.EVENT.invoker().register(highlights, null);
+        int[] ambiguities = {0};
+        highlights.findAmbiguities((parent, child, sibling, inputs) -> ambiguities[0]++);
+        check(ambiguities[0] == 0, "真实高亮命令树的预设颜色与 custom 无歧义");
+        for (String color : List.of("default", "blue", "yellow", "red", "green", "BLUE", "ReD", "custom 1 2 3 0.5")) {
+            var parsed = highlights.parse("yzwc settings highlight_item color " + color, source);
+            check(!parsed.getReader().canRead() && parsed.getContext().getCommand() != null, "保留实际颜色命令解析：" + color);
+        }
+        check(!YzwcClientCommandRouting.shouldForward("yzwc settings highlight_item color invalid", highlights, source),
+                "非法本机颜色不会被转发给服务端");
         System.out.println("真实 Fabric 第5字符错误复现与 Mixin 分流回归通过：" + checks + " 项断言。");
     }
 }

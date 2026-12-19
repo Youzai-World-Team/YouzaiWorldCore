@@ -30,6 +30,7 @@ def main():
         sources += [ROOT / 'src/client/java' / P / name for name in
                     ['command/YzwcClientCommandRouting.java', 'command/ChatStyleClientCommand.java',
                      'command/DynamicLightsClientCommand.java', 'client/netmusic/NetMusicClientCommand.java',
+                     'highlightitem/HighLightCommands.java', 'highlightitem/Colors.java',
                      'mixin/client/ClientCommandSuggestionsMixin.java']]
         subprocess.run([str(binary / 'javac'), '-J-XX:-UsePerfData', '--release', '25', '-proc:none',
                         '-encoding', 'UTF-8', '-cp', classpath, '-d', str(output), *map(str, sources)], check=True)

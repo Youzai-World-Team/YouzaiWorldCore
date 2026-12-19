@@ -367,12 +367,12 @@ public class PresetItems {
         // Preset 08 — 末影珍珠 (绿色潜影盒)
 
         /**
-         * 创建「末影珍珠」潜影盒 — 27 组 × 64 个末影珍珠
+         * 创建「末影珍珠」潜影盒 — 27 组，每组遵循原版最大堆叠数量
          */
         public static ItemStack createPreset08(HolderLookup.Provider lookup) {
                 List<ItemStack> items = new ArrayList<>();
                 for (int i = 0; i < 27; i++) {
-                        items.add(new ItemStack(Items.ENDER_PEARL, 64));
+                        items.add(new ItemStack(Items.ENDER_PEARL, Items.ENDER_PEARL.getDefaultMaxStackSize()));
                 }
 
                 ItemStack container = new ItemStack(Items.DYED_SHULKER_BOX.pick(DyeColor.GREEN));

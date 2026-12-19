@@ -1,9 +1,16 @@
 package top.csituka.youzaiworldcore.highlightitem;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
@@ -11,6 +18,10 @@ import net.minecraft.util.ARGB;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
@@ -20,9 +31,36 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
  * <p>
  * 命令根：{@code /yzwc settings highlight_item}，子命令：{@code toggle} / {@code color}
  * / {@code mode}。
- * 枚举参数的解析使用 {@link StringArgumentType} 按名称匹配，避免自定义 ArgumentType 注册。
+ * 预设颜色参数只接受枚举名称，避免与 {@code custom} 字面量歧义；参数仅在客户端使用。
  */
 public class HighLightCommands {
+    private static final ArgumentType<String> PRESET_COLOR = new ArgumentType<>() {
+        private final SimpleCommandExceptionType invalid = new SimpleCommandExceptionType(
+                Component.translatable("youzaiworldcore.highlight.config.update.fail"));
+
+        @Override public String parse(StringReader reader) throws CommandSyntaxException {
+            int start = reader.getCursor();
+            String name = reader.readUnquotedString();
+            try {
+                Colors.HighLightColor.valueOf(name.toUpperCase(Locale.ROOT));
+                return name;
+            } catch (IllegalArgumentException error) {
+                reader.setCursor(start);
+                throw invalid.createWithContext(reader);
+            }
+        }
+
+        @Override public Collection<String> getExamples() {
+            return Arrays.stream(Colors.HighLightColor.values()).map(color -> color.name().toLowerCase(Locale.ROOT)).toList();
+        }
+
+        @Override public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+            for (String name : getExamples()) {
+                if (name.startsWith(builder.getRemainingLowerCase())) builder.suggest(name);
+            }
+            return builder.buildFuture();
+        }
+    };
 
     @SuppressWarnings("null")
     public void register() {
@@ -52,9 +90,9 @@ public class HighLightCommands {
                                                                                             HighlightItem.configurator.updateColor(rgba, cmdContext.getSource().getPlayer());
                                                                                             return Command.SINGLE_SUCCESS;
                                                                                         }))))))
-                                                .then(argument("color", StringArgumentType.word())
+                                                .then(argument("color", PRESET_COLOR)
                                                         .executes(cmdContext -> {
-                                                            String name = cmdContext.getArgument("color", String.class).toUpperCase();
+                                                            String name = cmdContext.getArgument("color", String.class).toUpperCase(Locale.ROOT);
                                                             try {
                                                                 Colors.HighLightColor color = Colors.HighLightColor.valueOf(name);
                                                                 float[] colors = color.getShaderColor();
