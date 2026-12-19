@@ -50,7 +50,7 @@ public final class ClientGlobalSettings {
     public static final String YZHUD_MODULE = "yzhud_module";
     /** 自定义皮肤与披风的客户端缓存 */
     public static final String COSMETIC_MODULE = "cosmetic_module";
-    /** 客户端更新检查（仅本机标题界面公告） */
+    /** 客户端更新检查（启动时必需模组检查与本机标题界面更新提示） */
     public static final String UPDATE_MODULE = "update_module";
     /** 创造物品栏的折叠分组 */
     public static final String INVENTORY_ITEM_GROUPS_MODULE = "inventory_item_groups_module";

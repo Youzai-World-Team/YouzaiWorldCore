@@ -31,6 +31,7 @@ public final class ModPaths {
  private static Path root(){return Path.of(System.getProperty("required.test.root",System.getProperty("user.dir")));}
  public static boolean isClientEnvironment(){return true;}
  public static Path clientRoot(){return root().resolve("client");}
+ public static Path clientSettingsFile(){return clientRoot().resolve("global_settings.json");}
  public static Path clientLogFile(){return root().resolve("client.log");}
  public static Path serverLogFile(){return root().resolve("server.log");}
  public static Path globalSettingsFile(){return root().resolve("global_settings.json");}

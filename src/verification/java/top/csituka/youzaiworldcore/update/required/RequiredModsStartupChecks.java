@@ -124,6 +124,35 @@ public final class RequiredModsStartupChecks {
         expect(!RequiredModsSettings.read().enabled(), "客户端启动开关关闭时跳过检查");
         Files.writeString(config, "{\"update_module\":{\"enabled\":true},\"api_module\":{\"base_url\":\"https://custom.example\",\"timeout_seconds\":7}}");
         expect(RequiredModsSettings.read().timeoutSeconds() == 7 && RequiredModsSettings.read().baseUrl().getHost().equals("custom.example"), "复用 API 地址与超时配置");
+        Path clientConfig = config.getParent().resolve("client/global_settings.json");
+        expect(!Files.exists(clientConfig), "首次预启动读取不生成不完整的客户端配置");
+        Files.createDirectories(clientConfig.getParent());
+        Files.writeString(clientConfig, "{\"update_module\":{\"enabled\":false,\"check_on_startup\":false,\"show_on_title_screen\":true}}");
+        expect(!RequiredModsSettings.read().enabled(), "开发客户端已关闭更新时，服务端开启也不触发下载");
+        Files.writeString(clientConfig, "{\"update_module\":{\"enabled\":true,\"check_on_startup\":false}}");
+        expect(!RequiredModsSettings.read().enabled(), "仅关闭客户端启动检查也跳过必需模组检查");
+        Files.writeString(clientConfig, "{\"update_module\":{\"enabled\":false,\"check_on_startup\":true}}");
+        Files.writeString(config, "非法服务端 JSON");
+        expect(!RequiredModsSettings.read().enabled() && !Files.exists(config.resolveSibling("global_settings.json.error")),
+                "客户端总开关关闭时不读取服务端配置或 API 设置");
+        Path updateData = config.getParent().resolve("server/data/update_module/required-mods");
+        Files.createDirectories(updateData);
+        Path active = updateData.resolve("active.properties");
+        Files.writeString(active, "session=不存在的旧会话\n");
+        top.csituka.youzaiworldcore.client.startup.StartupSplashWindow.checkRequiredMods();
+        try (var entries = Files.list(updateData)) {
+            expect(Files.readString(active).equals("session=不存在的旧会话\n") && entries.count() == 1,
+                    "客户端关闭时启动入口不消费旧更新会话或创建更新文件");
+        }
+        Files.writeString(config, "{\"api_module\":{\"base_url\":\"https://custom.example\",\"timeout_seconds\":7}}");
+        Files.writeString(clientConfig, "{\"update_module\":{\"enabled\":true,\"check_on_startup\":true,\"show_on_title_screen\":false}}");
+        expect(RequiredModsSettings.read().enabled() && RequiredModsSettings.read().timeoutSeconds() == 7,
+                "重新开启客户端检查时读取磁盘新值，标题页显示开关不影响启动检查");
+        Files.writeString(config, "{\"update_module\":{\"check_on_startup_client\":false}}");
+        expect(!RequiredModsSettings.read().enabled(), "客户端开启时仍遵守原有服务端启动开关");
+        Files.writeString(config, "{}");
+        Files.writeString(clientConfig, "{}");
+        expect(RequiredModsSettings.read().enabled(), "两端缺少更新分节时沿用默认开启行为");
         // 阻塞预启动线程时，真实 AWT 定时器仍能采样共享桥接状态。
         StartupEntrypointBridge.beginPhase("替换模组文件", 1); StartupEntrypointBridge.beginStage("完成"); StartupEntrypointBridge.completeStage();
         CountDownLatch blocked = new CountDownLatch(1), ticked = new CountDownLatch(1);

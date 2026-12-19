@@ -8,7 +8,21 @@
 
 先在 YouzaiWorldApi 的「更新服务 → 必需模组检查」上传 `modrinth.index.json`，确认剔除项并发布，再分发客户端 Core。尚未发布清单、离线、API 故障和非法响应均会阻止客户端继续启动；管理员可以发布空清单，明确表示当前没有必需模组。
 
-配置沿用 `yzwc/server/config/global_settings.json`，不增加总开关：
+启动检查首先读取客户端 `yzwc/client/global_settings.json` 的既有更新开关：
+
+```json
+{
+  "update_module": {
+    "enabled": true,
+    "check_on_startup": true,
+    "show_on_title_screen": true
+  }
+}
+```
+
+`enabled` 或 `check_on_startup` 为 false 时，直接跳过必需模组检查，不读取服务端配置或发起更新请求。开发环境对应文件为 `run/yzwc/client/global_settings.json`，与普通客户端更新检查使用同一组开关。文件或键缺失时默认开启，首次 PreLaunch 不写出不完整配置，仍由正常客户端初始化生成完整默认文件。
+
+客户端允许检查时，继续读取 `yzwc/server/config/global_settings.json` 的既有开关与 API 地址，不增加配置项：
 
 ```json
 {
@@ -25,7 +39,7 @@
 }
 ```
 
-`enabled` 或 `check_on_startup_client` 为 false 时，本功能完全跳过，包括旧结果补偿、外部更新器、更新完成弹窗和基于缓存的拦截。`show_on_title_screen` 继续用于既有面板。本功能在标题页之前结束，不增加连接服务器时的阻断。客户端公开请求不使用 `server_key`，也不受账户网桥的 HMAC 开关影响。配置在 PreLaunch 通过既有强类型配置读取器单独读取，避免提前初始化 Minecraft 注册表；原有 `/yzwc reload` 仍重载同一分节，下次启动从磁盘读取最新设置。
+服务端分节的 `enabled` 或 `check_on_startup_client` 为 false 时也完全跳过。两端任一启动开关关闭，都不会执行旧结果补偿、外部更新器、更新完成弹窗或基于缓存的拦截。`show_on_title_screen` 继续用于既有面板。本功能在标题页之前结束，不增加连接服务器时的阻断。客户端公开请求不使用 `server_key`，也不受账户网桥的 HMAC 开关影响。配置在 PreLaunch 通过既有强类型配置读取器单独读取，避免提前初始化 Minecraft 注册表；原有 `/yzwc reload` 仍重载服务端分节，下次启动从磁盘读取两端最新设置。
 
 文件下载支持标准 301/302/303/307/308 重定向，每次跳转前校验 HTTPS 与 CDN 白名单，最多跟随五次；重定向响应体不会写入暂存 jar。
 
