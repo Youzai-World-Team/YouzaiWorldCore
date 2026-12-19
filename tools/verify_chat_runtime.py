@@ -450,6 +450,7 @@ def verify_native_runtime(binary):
         ROOT / ("src/client/java/" + P + "/client/chat/ChatStyleMode.java"),
         ROOT / ("src/client/java/" + P + "/command/ChatStyleClientCommand.java"),
         ROOT / ("src/client/java/" + P + "/command/DynamicLightsClientCommand.java"),
+        ROOT / ("src/client/java/" + P + "/command/YzwcClientCommandRouting.java"),
         ROOT / ("src/client/java/" + P + "/mixin/client/ClientCommandSuggestionsMixin.java"),
     ]
     with tempfile.TemporaryDirectory(prefix="yzwc-native-chat-") as directory:

@@ -941,7 +941,7 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
     └── Check for mod updates (fetches remote version info, reports normal/forced update + download link)
 ```
 
-> **Client command note**: `/yzwc chat_style` directly updates local display settings and redraws chat history. `/yzwc pet`, `/yzwc mail`, `/yzwc function invisibility`, and `/yzwc function double_doors` are registered on the client and only parse arguments, forwarding them through the corresponding C→S packets (`PetCommandPayload` / `MailComposeOpenPayload` and other mail packets / `InvisibilityPayload` / `DoubleDoorsTogglePayload`); the server holds the authoritative state and permission checks. `/yzwc function damage_numbers` and the other `FunctionCommand` children are server-side commands forwarded unchanged by the client placeholder mirror.
+> **Client command note**: `/yzwc chat_style` directly updates local display settings and redraws chat history. `/yzwc pet`, `/yzwc mail`, `/yzwc function invisibility`, and `/yzwc function double_doors` are registered on the client and only parse arguments, forwarding them through the corresponding C→S packets (`PetCommandPayload` / `MailComposeOpenPayload` and other mail packets / `InvisibilityPayload` / `DoubleDoorsTogglePayload`); the server holds the authoritative state and permission checks. `/yzwc md`, `/yzwc function damage_numbers`, and other server branches without a client executor are routed unchanged to the server for argument and permission checks. New server branches do not require updates to the client placeholder list. See [command routing](docs/COMMAND_ROUTING.md) (Chinese).
 
 ### Permission Nodes Overview
 

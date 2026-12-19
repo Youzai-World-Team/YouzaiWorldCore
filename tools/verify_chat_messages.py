@@ -309,7 +309,12 @@ public final class ClientCommands {
  }
 }
 """)
-stub("net.fabricmc.fabric.impl.command.client.ClientCommandInternals", "public class ClientCommandInternals {}")
+stub("net.fabricmc.fabric.impl.command.client.ClientCommandInternals", """
+public class ClientCommandInternals {
+ public static com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>
+ getActiveDispatcher(){return null;}
+}
+""")
 stub("net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback", """
 public interface ClientCommandRegistrationCallback {
  CallbackEvent EVENT=new CallbackEvent();
@@ -1266,6 +1271,7 @@ def main():
         "src/client/java/" + P + "/client/config/ClientGlobalSettings.java",
         "src/client/java/" + P + "/client/config/ClientDefaultSettingsWriter.java",
         "src/client/java/" + P + "/command/ChatStyleClientCommand.java",
+        "src/client/java/" + P + "/command/YzwcClientCommandRouting.java",
         "src/main/java/" + P + "/config/ConfigSection.java",
         "src/main/java/" + P + "/config/JsonFileStore.java",
         "src/main/java/" + P + "/config/ConfigCrash.java",

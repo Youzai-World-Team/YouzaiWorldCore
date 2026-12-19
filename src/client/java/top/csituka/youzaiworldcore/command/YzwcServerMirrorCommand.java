@@ -27,19 +27,18 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
  * 导致客户端<b>拦截命令并报错</b>，命令永远无法到达服务端。
  * </p>
  * <p>
- * <b>修复原理：</b>将服务端 {@code /yzwc} 的全部专属子命令在客户端注册为
+ * <b>占位机制：</b>将已有服务端 {@code /yzwc} 专属子命令在客户端注册为
  * <b>无 {@code executes()} 的占位节点</b>（参数型子命令挂
- * {@code greedyString} 兜底参数，吞掉任意后续参数）。这样客户端解析必然成功；
+ * {@code greedyString} 兜底参数，吞掉任意后续参数）。已有占位分支可完整消费参数；
  * 由于占位节点没有可执行命令，Brigadier 在执行阶段抛出
  * {@code dispatcherUnknownCommand}（无 context 版本），该异常类型在 Fabric
  * 忽略白名单内 → {@code executeCommand} 返回 {@code false} → 命令被<b>原样发送
  * 给服务端</b>，由服务端权威命令树解析执行。
  * </p>
  * <p>
- * <b>维护约定：</b>服务端 {@code YouzaiworldCore} / {@code WorldPoolCommand} /
- * {@code AccountCommands} / {@code ReloadCommand} / {@code TeleportAnchorCommand} /
- * {@code EventCommand} / {@code UpdateCommand} / {@code StatsManager} 中新增
- * {@code /yzwc} 一级子命令时，需同步在此镜像，否则新子命令会被客户端拦截。
+ * <b>维护约定：</b>这些镜像仅保留已有补全与无执行器节点。
+ * {@link YzwcClientCommandRouting} 在 Fabric 执行前按实际客户端执行器分流，
+ * 未列入镜像的新服务端分支也会原样转发，不再依赖手动同步一级子命令名单。
  * </p>
  */
 @SuppressWarnings("null")

@@ -6,6 +6,8 @@
 
 权限节点为 `youzaiworldcore.command.md`，未安装 LuckPerms 时回退到 OP 4。维度 ID 和模板 ID 必须显式包含命名空间。
 
+客户端通过命令分流将 `md` 原样交给服务端，不依赖客户端占位镜像。此前第 5 字符报错的原因、修复和验证见 [命令分流说明](COMMAND_ROUTING.md)。
+
 | 指令 | 用途 |
 | --- | --- |
 | `/yzwc md create <维度ID> <模板ID> random\|world_default\|<种子>` | 创建维度，接受原版数值或文字种子；`world_default` 使用当前存档种子 |

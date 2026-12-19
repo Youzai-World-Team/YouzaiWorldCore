@@ -965,7 +965,7 @@ Esc 暂停屏幕采用薄荷绿圆角操作卡片与玩家预览，跟随现有�
 
 > **根命令 `/tpa`**：`/tpa <玩家>` 与 `/yzwc` 并列注册，向在线玩家发起传送请求（权限 `youzaiworldcore.command.tpa`，未设置时所有玩家可用）；对方在界面顶部确认条按 `Y` 同意、`N` 拒绝，同意后发起者传送到对方身边。
 
-> **客户端命令说明**：`/yzwc chat_style` 直接修改本机显示配置并刷新聊天记录。`/yzwc pet`、`/yzwc mail`、`/yzwc function invisibility`、`/yzwc function double_doors` 均在客户端注册，仅负责解析参数并通过对应 C→S 数据包（`PetCommandPayload` / `MailComposeOpenPayload` 等邮件包 / `InvisibilityPayload` / `DoubleDoorsTogglePayload`）转发；服务端持有权威状态与权限判定。`/yzwc function damage_numbers` 及其他 `FunctionCommand` 子项是服务端命令，由客户端占位镜像原样转发。
+> **客户端命令说明**：`/yzwc chat_style` 直接修改本机显示配置并刷新聊天记录。`/yzwc pet`、`/yzwc mail`、`/yzwc function invisibility`、`/yzwc function double_doors` 均在客户端注册，仅负责解析参数并通过对应 C→S 数据包（`PetCommandPayload` / `MailComposeOpenPayload` 等邮件包 / `InvisibilityPayload` / `DoubleDoorsTogglePayload`）转发；服务端持有权威状态与权限判定。`/yzwc md`、`/yzwc function damage_numbers` 及其他没有客户端执行器的服务端分支经命令分流原样发送，由服务端检查参数和权限，无需同步客户端占位镜像名单。详见 [命令分流说明](docs/COMMAND_ROUTING.md)。
 
 ### 权限节点一览
 
