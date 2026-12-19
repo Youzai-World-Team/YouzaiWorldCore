@@ -1,6 +1,7 @@
 package top.csituka.youzaiworldcore.skill;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import top.csituka.youzaiworldcore.network.LevelExpSyncPayload;
@@ -10,66 +11,41 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 冒险等级系统核心管理器。
- *
- * <h3>事件经验表</h3>
- * | 事件 | 经验 |
- * |---|---|
- * | 每挖掘方块 50 次 | +25 |
- * | 每放置方块 50 次 | +25 |
- * | 每死亡 1 次 | +10 |
- * | 守护之心保住物品栏 | +50 |
- * | 不死图腾规避死亡 | +500 |
- * | 完成进度（成就） | +50 |
- */
 @SuppressWarnings("null")
 public class AdventureLevelManager {
 
-    // ==================== 升级公式 ====================
+    /** 经验值、等级与属性点的共同上限（unsigned int 最大值）。 */
+    public static final long UNSIGNED_INT_MAX = 0xFFFFFFFFL;
+    /** 每提升 10 级发放 1 个属性点。 */
+    public static final long LEVELS_PER_ATTRIBUTE_POINT = 10L;
 
-    /**
-     * 计算升到下一级所需的经验。
-     * <p>
-     * 公式：C = 200 + 20 × log₁₀(2n)²⁰
-     * <ul>
-     *   <li>C：升级所需经验数值</li>
-     *   <li>n：玩家当前等级（n ≥ 1）</li>
-     * </ul>
-     * 等级较低时 log₁₀(2n) < 1，C ≈ 220（平坦区）；
-     * 等级较高时（n ≥ 50）增长加速。
-     */
-    public static int expForNextLevel(int level) {
+    public static long expForNextLevel(long level) {
         if (level < 1) level = 1;
         double logVal = Math.log10(2.0 * level);
         double result = 200.0 + 20.0 * Math.pow(logVal, 20.0);
-        if (result > Integer.MAX_VALUE) return Integer.MAX_VALUE;
-        return Math.max(1, (int) Math.round(result));
+        if (!Double.isFinite(result) || result >= UNSIGNED_INT_MAX) return UNSIGNED_INT_MAX;
+        return Math.max(1, Math.round(result));
     }
 
-    /**
-     * 升到指定等级所需的总累积经验。
-     * level=1 时返回 0（初始等级）。
-     */
-    public static long totalExpForLevel(int level) {
+    public static long totalExpForLevel(long level) {
         if (level <= 1) return 0;
         long total = 0;
-        for (int i = 1; i < level; i++) {
-            total += expForNextLevel(i);
-            if (total > Integer.MAX_VALUE) return Integer.MAX_VALUE;
+        for (long i = 1; i < level; i++) {
+            long need = expForNextLevel(i);
+            if (need > UNSIGNED_INT_MAX - total) return UNSIGNED_INT_MAX;
+            total += need;
         }
         return total;
     }
 
-    /**
-     * 从总经验值反算当前等级。
-     */
-    public static int getLevelFromExp(int totalExp) {
+    public static long getLevelFromExp(long totalExp) {
+        totalExp = clampUnsigned(totalExp);
         if (totalExp <= 0) return 1;
         long accumulated = 0;
-        int level = 1;
-        while (true) {
-            int needed = expForNextLevel(level);
+        long level = 1;
+        while (level < UNSIGNED_INT_MAX) {
+            long needed = expForNextLevel(level);
+            if (needed > UNSIGNED_INT_MAX - accumulated) break;
             if (accumulated + needed > totalExp) break;
             accumulated += needed;
             level++;
@@ -77,16 +53,30 @@ public class AdventureLevelManager {
         return level;
     }
 
-    /**
-     * 获取当前等级内已获得的经验值（从等级起点到当前的进度）。
-     */
-    public static int getCurrentLevelExp(int totalExp) {
-        int level = getLevelFromExp(totalExp);
+    public static long getCurrentLevelExp(long totalExp) {
+        long level = getLevelFromExp(totalExp);
         long base = totalExpForLevel(level);
-        return (int) (totalExp - base);
+        return clampUnsigned(totalExp - base);
     }
 
-    // ==================== 事件经验常量 ====================
+    public static long getCurrentLevelExp(long totalExp, long level) {
+        long base = totalExpForLevel(level);
+        if (totalExp <= base) return 0;
+        return clampUnsigned(totalExp - base);
+    }
+
+    public static long getPointsForLevel(long level) {
+        if (level <= 0) return 0;
+        return level / LEVELS_PER_ATTRIBUTE_POINT;
+    }
+
+    public static long clampUnsigned(long value) {
+        return Math.max(0L, Math.min(UNSIGNED_INT_MAX, value));
+    }
+
+    public static long clampLevel(long level) {
+        return Math.max(1L, Math.min(UNSIGNED_INT_MAX, level));
+    }
 
     public static final int EXP_MINE_BATCH            = 25;
     public static final int EXP_PLACE_BATCH           = 25;
@@ -94,8 +84,6 @@ public class AdventureLevelManager {
     public static final int EXP_HEART_OF_GUARDIANSHIP = 50;
     public static final int EXP_TOTEM_OF_UNDYING      = 500;
     public static final int EXP_ADVANCEMENT           = 50;
-
-    // ==================== 计数器 ====================
 
     private static final int COUNTER_THRESHOLD = 50;
     private static final Map<UUID, Integer> mineCounters  = new ConcurrentHashMap<>();
@@ -105,6 +93,16 @@ public class AdventureLevelManager {
         DebugLogger.SERVER.entering("AdventureLevelManager", "initialize");
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(
                 server -> PlayerLevelStorage.initialize());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            PlayerLevelStorage.forceSave();
+            PlayerAttributeStorage.forceSave();
+        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> {
+            ServerPlayer player = handler.getPlayer();
+            PlayerLevelData data = PlayerLevelStorage.getOrCreate(player.getUUID(), player.getName().getString());
+            ServerPlayNetworking.send(player, new LevelExpSyncPayload(
+                    data.getLevel(), data.getCurrentLevelExp(), data.getExpForNextLevel(), 0, false));
+        }));
         registerBlockBreakEvent();
         DebugLogger.SERVER.exiting("AdventureLevelManager", "initialize");
     }
@@ -115,8 +113,6 @@ public class AdventureLevelManager {
             incrementMineCounter(sp);
         });
     }
-
-    // ==================== 计数器逻辑 ====================
 
     public static void incrementMineCounter(ServerPlayer player) {
         int count = mineCounters.merge(player.getUUID(), 1, Integer::sum);
@@ -134,42 +130,112 @@ public class AdventureLevelManager {
         }
     }
 
-    // ==================== 经验发放核心 ====================
-
     public static void grantExp(ServerPlayer player, int amount) {
-        if (amount <= 0) return;
+        addExp(player, amount);
+    }
+
+    public static void addExp(ServerPlayer player, long amount) {
+        if (amount <= 0 || player == null) return;
         UUID uuid = player.getUUID();
         PlayerLevelData data = PlayerLevelStorage.getOrCreate(uuid, player.getName().getString());
-
-        int oldLevel = data.getLevel();
+        long oldLevel = data.getLevel();
+        long oldExp = data.totalExp;
         data.addExp(amount);
-        int newLevel = data.getLevel();
-        boolean leveledUp = oldLevel != newLevel;
-
-        if (leveledUp) {
-            for (int lvl = oldLevel; lvl < newLevel; lvl++) {
-                AttributeManager.grantSkillPoint(uuid, player.getName().getString());
-            }
-            AttributeManager.syncToClient(player);
-        }
-
+        long newLevel = data.getLevel();
+        long gained = data.totalExp - oldExp;
+        boolean leveledUp = applyLevelProgression(player, data, oldLevel, newLevel);
         PlayerLevelStorage.markDirty(uuid);
-
-        ServerPlayNetworking.send(player, new LevelExpSyncPayload(
-                newLevel, data.getCurrentLevelExp(), data.getExpForNextLevel(), amount, leveledUp));
+        syncLevel(player, data, gained, leveledUp);
 
         if (leveledUp) {
             DebugLogger.SERVER.info("AdventureLevelManager", "玩家 {} 冒险等级提升：Lv.{} → Lv.{}", player.getName().getString(), oldLevel, newLevel);
         } else if (DebugLogger.SERVER.isEnabled(DebugLogger.LEVEL_DEBUG)) {
-            DebugLogger.SERVER.trace("AdventureLevelManager", "玩家 {} 获得 {} 冒险经验 (Lv.{})", player.getName().getString(), amount, newLevel);
+            DebugLogger.SERVER.trace("AdventureLevelManager", "玩家 {} 获得 {} 冒险经验 (Lv.{})", player.getName().getString(), gained, newLevel);
         }
     }
 
-    /** 无 ServerPlayer 上下文时使用（仅持久化，不发送 HUD 同步包） */
-    public static void grantExpSilent(UUID uuid, String username, int amount) {
-        if (amount <= 0) return;
+    public static void grantExpSilent(UUID uuid, String username, long amount) {
+        if (amount <= 0 || uuid == null) return;
         PlayerLevelData data = PlayerLevelStorage.getOrCreate(uuid, username);
+        long oldLevel = data.getLevel();
         data.addExp(amount);
+        long newLevel = data.getLevel();
+        awardMilestonePoints(data, oldLevel, newLevel);
         PlayerLevelStorage.markDirty(uuid);
+    }
+
+    public static void addLevel(ServerPlayer player, long amount) {
+        if (amount <= 0 || player == null) return;
+        UUID uuid = player.getUUID();
+        PlayerLevelData data = PlayerLevelStorage.getOrCreate(uuid, player.getName().getString());
+        long oldLevel = data.getLevel();
+        data.addLevel(amount);
+        long newLevel = data.getLevel();
+        boolean leveledUp = applyLevelProgression(player, data, oldLevel, newLevel);
+        PlayerLevelStorage.markDirty(uuid);
+        syncLevel(player, data, 0, leveledUp);
+        DebugLogger.SERVER.info("AdventureLevelManager", "管理员调整玩家 {} 等级：Lv.{} → Lv.{}", player.getName().getString(), oldLevel, newLevel);
+    }
+
+    public static void setExp(ServerPlayer player, long value) {
+        if (player == null) return;
+        UUID uuid = player.getUUID();
+        PlayerLevelData data = PlayerLevelStorage.getOrCreate(uuid, player.getName().getString());
+        long oldLevel = data.getLevel();
+        long oldExp = data.totalExp;
+        data.setExp(value);
+        long newLevel = data.getLevel();
+        long gained = Math.max(0L, data.totalExp - oldExp);
+        boolean leveledUp = applyLevelProgression(player, data, oldLevel, newLevel);
+        PlayerLevelStorage.markDirty(uuid);
+        syncLevel(player, data, gained, leveledUp);
+        DebugLogger.SERVER.info("AdventureLevelManager", "管理员设置玩家 {} 经验：{} → {} (Lv.{} → Lv.{})", player.getName().getString(), oldExp, data.totalExp, oldLevel, newLevel);
+    }
+
+    public static void setLevel(ServerPlayer player, long value) {
+        if (player == null) return;
+        UUID uuid = player.getUUID();
+        PlayerLevelData data = PlayerLevelStorage.getOrCreate(uuid, player.getName().getString());
+        long oldLevel = data.getLevel();
+        data.setLevel(value);
+        long newLevel = data.getLevel();
+        boolean leveledUp = applyLevelProgression(player, data, oldLevel, newLevel);
+        PlayerLevelStorage.markDirty(uuid);
+        syncLevel(player, data, 0, leveledUp);
+        DebugLogger.SERVER.info("AdventureLevelManager", "管理员设置玩家 {} 等级：Lv.{} → Lv.{}", player.getName().getString(), oldLevel, newLevel);
+    }
+
+    public static void reset(ServerPlayer player) {
+        if (player == null) return;
+        UUID uuid = player.getUUID();
+        PlayerLevelData data = PlayerLevelStorage.getOrCreate(uuid, player.getName().getString());
+        data.reset();
+        PlayerLevelStorage.markDirty(uuid);
+        AttributeManager.resetAttributes(player);
+        syncLevel(player, data, 0, false);
+        DebugLogger.SERVER.info("AdventureLevelManager", "管理员重置玩家 {} 的冒险等级与属性", player.getName().getString());
+    }
+
+    private static boolean applyLevelProgression(ServerPlayer player, PlayerLevelData data, long oldLevel, long newLevel) {
+        boolean leveledUp = newLevel > oldLevel;
+        awardMilestonePoints(data, oldLevel, newLevel);
+        if (leveledUp) {
+            AttributeManager.syncToClient(player);
+        }
+        return leveledUp;
+    }
+
+    private static boolean awardMilestonePoints(PlayerLevelData data, long oldLevel, long newLevel) {
+        if (newLevel <= oldLevel) return false;
+        long delta = getPointsForLevel(newLevel) - getPointsForLevel(oldLevel);
+        if (delta <= 0) return false;
+        AttributeManager.grantSkillPoints(data.uuid, data.username, delta);
+        return true;
+    }
+
+    private static void syncLevel(ServerPlayer player, PlayerLevelData data, long gainedExp, boolean leveledUp) {
+        long level = data.getLevel();
+        ServerPlayNetworking.send(player, new LevelExpSyncPayload(
+                level, data.getCurrentLevelExp(), data.getExpForNextLevel(), gainedExp, leveledUp));
     }
 }

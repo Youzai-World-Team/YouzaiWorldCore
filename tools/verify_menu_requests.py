@@ -55,9 +55,9 @@ upgrade=(MAIN/'skill/AttributeManager.java').read_text()
 stub(P+'.skill.AttributeManager','''import net.minecraft.server.level.ServerPlayer;import java.util.UUID;import top.csituka.youzaiworldcore.util.DebugLogger;
 public class AttributeManager {
  public static void applySingleAttribute(ServerPlayer player,String key,int points){}public static void syncToClient(ServerPlayer player){}
-'''+method(upgrade,'handleUpgrade')+'\n}')
+'''+method(upgrade,'handleUpgrade')+method(upgrade,'handleDowngrade')+'\n}')
 stub(P+'.skill.PlayerAttributeStorage','public class PlayerAttributeStorage {public static PlayerAttributeData data=new PlayerAttributeData();public static PlayerAttributeData getOrCreate(java.util.UUID id,String name){return data;}public static void markDirty(java.util.UUID id){}}')
-stub(P+'.skill.AdventureLevelManager','public class AdventureLevelManager {public static int getLevelFromExp(int exp){return exp;}}')
+stub(P+'.skill.AdventureLevelManager','public class AdventureLevelManager {public static final long UNSIGNED_INT_MAX=0xFFFFFFFFL;public static long clampUnsigned(long v){return Math.max(0,Math.min(UNSIGNED_INT_MAX,v));}public static long getLevelFromExp(long exp){return exp;}}')
 stub(P+'.skill.PlayerLevelStorage','public class PlayerLevelStorage {public static int level=30;public static Entry getOrCreate(java.util.UUID id,String name){return new Entry();}public static class Entry {public int totalExp=level;}}')
 key=(P+'.util.DebugLogger').replace('.','/')+'.java'
 STUBS[key]=STUBS[key].replace('public class DebugLogger {','public class DebugLogger {public static void info(String a,String b,Object...args){}public static void stateChange(String a,String b,Object...args){}')
@@ -69,8 +69,8 @@ public class MenuRequestChecks {
  static int checks;static void check(boolean value,String message){checks++;if(!value)throw new AssertionError(message);}
  static PetMenuStatePayload invoke(ServerPlayer player,String action,String id,String value){PetMenuHandler.handle(player,new PetMenuRequestPayload(1,action,id,value));return (PetMenuStatePayload)ServerPlayNetworking.sent.removeFirst();}
  public static void main(String[] args){
-  var buf=new RegistryFriendlyByteBuf();var request=new AttributeUpgradePayload("damageResistance",7);
-  AttributeUpgradePayload.STREAM_CODEC.encode(buf,request);check(AttributeUpgradePayload.STREAM_CODEC.decode(buf).equals(request),"加点请求序号丢失");
+  var buf=new RegistryFriendlyByteBuf();var request=new AttributeUpgradePayload("maxHealth",true,7);
+  AttributeUpgradePayload.STREAM_CODEC.encode(buf,request);check(AttributeUpgradePayload.STREAM_CODEC.decode(buf).equals(request),"加点请求字段丢失");
   buf=new RegistryFriendlyByteBuf();var result=new AttributeUpgradeResultPayload(7,false);AttributeUpgradeResultPayload.STREAM_CODEC.encode(buf,result);check(AttributeUpgradeResultPayload.STREAM_CODEC.decode(buf).equals(result),"加点失败结果丢失");
   buf=new RegistryFriendlyByteBuf();var petRequest=new PetMenuRequestPayload(5,"rename","DOG1","Name");PetMenuRequestPayload.STREAM_CODEC.encode(buf,petRequest);check(PetMenuRequestPayload.STREAM_CODEC.decode(buf).equals(petRequest),"宠物请求字段丢失");
   buf=new RegistryFriendlyByteBuf();var petResult=new PetMenuStatePayload(5,true,net.minecraft.network.chat.Component.literal("done"),List.of(new PetMenuStatePayload.Entry("DOG1","Name","guard"),new PetMenuStatePayload.Entry("PET1","Cat","entity.minecraft.cat")));PetMenuStatePayload.STREAM_CODEC.encode(buf,petResult);check(PetMenuStatePayload.STREAM_CODEC.decode(buf).equals(petResult),"宠物列表字段丢失");
@@ -93,11 +93,16 @@ public class MenuRequestChecks {
   player.disconnected=true;PetMenuHandler.handle(player,new PetMenuRequestPayload(2,"list","",""));check(ServerPlayNetworking.sent.isEmpty(),"给断线玩家回包");player.disconnected=false;
   var data=PlayerAttributeStorage.data;data.skillPointsAvailable=2;
   check(!AttributeManager.handleUpgrade(player,"invalid")&&data.skillPointsAvailable==2,"未知属性消耗点数");
-  data.damageResistance=40;check(!AttributeManager.handleUpgrade(player,"damageResistance")&&data.skillPointsAvailable==2,"满抗性消耗点数");
-  data.damageResistance=39;check(AttributeManager.handleUpgrade(player,"damageResistance")&&data.damageResistance==40&&data.skillPointsAvailable==1,"有效加点没有扣除恰好一点");
-  PlayerLevelStorage.level=19;check(!AttributeManager.handleUpgrade(player,"luck")&&data.skillPointsAvailable==1,"低等级限制被绕过");
-  data.damageResistance=0;check(AttributeManager.handleUpgrade(player,"damageResistance")&&data.skillPointsAvailable==0,"低等级抗性例外失效");
-  check(!AttributeManager.handleUpgrade(player,"damageResistance"),"零点数继续加点");
+  check(!AttributeManager.handleDowngrade(player,"invalid")||data.maxHealth==0,"未知属性降点异常");
+  data.maxHealth=20;check(!AttributeManager.handleUpgrade(player,"maxHealth")&&data.skillPointsAvailable==2,"满 20 点仍消耗点数");
+  data.maxHealth=19;check(AttributeManager.handleUpgrade(player,"maxHealth")&&data.maxHealth==20&&data.skillPointsAvailable==1,"有效加点没有扣除恰好一点");
+  check(!AttributeManager.handleUpgrade(player,"maxHealth")&&data.skillPointsAvailable==1,"已达上限继续加点");
+  check(AttributeManager.handleDowngrade(player,"maxHealth")&&data.maxHealth==19&&data.skillPointsAvailable==2,"降点未返还属性点");
+  data.maxHealth=0;check(!AttributeManager.handleDowngrade(player,"maxHealth")&&data.skillPointsAvailable==2,"零属性继续降点");
+  data.luck=3;data.skillPointsAvailable=AdventureLevelManager.UNSIGNED_INT_MAX;
+  check(AttributeManager.handleDowngrade(player,"luck")&&data.luck==2&&data.skillPointsAvailable==AdventureLevelManager.UNSIGNED_INT_MAX,"降点后属性点未钳制在 unsigned int 上限");
+  data.skillPointsAvailable=0;data.oxygenConsumption=1;
+  check(!AttributeManager.handleUpgrade(player,"oxygenConsumption")&&data.oxygenConsumption==1,"零点数继续加点");
   System.out.println("加点/宠物请求回归通过："+checks+" 项断言。");
  }
 }

@@ -21,7 +21,7 @@ public final class PlayerLevelStorage {
 """,
     P + "/skill/AdventureLevelManager.java": """
 package top.csituka.youzaiworldcore.skill;
-public final class AdventureLevelManager {public static int expForNextLevel(int level){return 200;}}
+public final class AdventureLevelManager {public static long expForNextLevel(long level){return 200L;}}
 """,
     P + "/title/TitleManager.java": """
 package top.csituka.youzaiworldcore.title;

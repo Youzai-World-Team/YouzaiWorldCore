@@ -54,9 +54,9 @@ public final class ChatPlayerInfo {
     /** 资料按客户端语言翻译，称号保留原色；未初始化的等级数据使用一级、零经验。 */
     public static Component tooltip(ServerPlayer player) {
         var data = PlayerLevelStorage.get(player.getUUID());
-        int level = data == null ? 1 : data.getLevel();
-        int currentExp = data == null ? 0 : data.getCurrentLevelExp();
-        int neededExp = data == null ? AdventureLevelManager.expForNextLevel(level) : data.getExpForNextLevel();
+        long level = data == null ? 1L : data.getLevel();
+        long currentExp = data == null ? 0L : data.getCurrentLevelExp();
+        long neededExp = data == null ? AdventureLevelManager.expForNextLevel(level) : data.getExpForNextLevel();
         Component title = TitleManager.getEquippedComponent(player);
         if (title.getString().isBlank()) {
             title = Component.translatableWithFallback("chat.youzaiworldcore.hover.no_title", "未佩戴");

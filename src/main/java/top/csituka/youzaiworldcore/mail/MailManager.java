@@ -10,7 +10,6 @@ import top.csituka.youzaiworldcore.account.data.PlayerAccount;
 import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
 import top.csituka.youzaiworldcore.network.MailUnreadCountPayload;
 import top.csituka.youzaiworldcore.skill.AdventureLevelManager;
-import top.csituka.youzaiworldcore.skill.PlayerLevelData;
 import top.csituka.youzaiworldcore.skill.PlayerLevelStorage;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 import top.csituka.youzaiworldcore.util.ItemStackNbtUpgrader;
@@ -227,13 +226,11 @@ public class MailManager {
         if (levels <= 0) {
             return;
         }
-        PlayerLevelData data = PlayerLevelStorage.getOrCreate(player.getUUID(), player.getName().getString());
-        int currentLevel = data.getLevel();
-        long targetTotal = AdventureLevelManager.totalExpForLevel(currentLevel + levels);
-        int delta = (int) Math.max(1L, targetTotal - data.totalExp);
-        DebugLogger.SERVER.info(MODULE, "发放冒险等级: player={}, levels={}, Lv.{} → Lv.{}, exp=+{}",
-                player.getScoreboardName(), levels, currentLevel, currentLevel + levels, delta);
-        AdventureLevelManager.grantExp(player, delta);
+        long currentLevel = PlayerLevelStorage.getOrCreate(player.getUUID(), player.getName().getString()).getLevel();
+        AdventureLevelManager.addLevel(player, levels);
+        long newLevel = PlayerLevelStorage.getOrCreate(player.getUUID(), player.getName().getString()).getLevel();
+        DebugLogger.SERVER.info(MODULE, "发放冒险等级: player={}, levels={}, Lv.{} → Lv.{}",
+                player.getScoreboardName(), levels, currentLevel, newLevel);
     }
 
     // 未读徽标推送

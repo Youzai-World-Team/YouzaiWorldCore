@@ -5,13 +5,6 @@ import com.google.gson.GsonBuilder;
 
 import java.util.UUID;
 
-/**
- * 玩家属性加点数据模型。
- * 每个字段对应一项可加点属性，值表示已投入的点数。
- * <p>
- * 特殊约束：等级未满 20 级时，仅允许投入 damageResistance，
- * 其余属性槽位上锁不可加点。
- */
 @SuppressWarnings("null")
 public class PlayerAttributeData {
 
@@ -19,22 +12,25 @@ public class PlayerAttributeData {
             .setPrettyPrinting()
             .create();
 
+    public static final int MAX_ATTRIBUTE_POINTS = 20;
+
+    public static final String[] ATTRIBUTE_KEYS = {
+            "maxHealth", "healingAmplification", "miningSpeed", "movementSpeed",
+            "luck", "jumpAmplitude", "oxygenConsumption", "satietyConsumption"
+    };
+
     public UUID uuid;
     public String username;
+    public long skillPointsAvailable;
 
-    /** 可用技能点（升级获得，加点消耗） */
-    public int skillPointsAvailable;
-
-    // ---- 9 项属性 ----
-    public int maxHealth;               // +1 生命值 / 点
-    public int healingAmplification;    // +1% 倍率 / 点
-    public int miningSpeed;             // +1% 倍率 / 点
-    public int movementSpeed;           // +1% 倍率 / 点
-    public int jumpAmplitude;           // +1% 倍率 / 点
-    public int luck;                    // +1 幸运等级 / 点
-    public int meleeDamage;             // +2% 倍率 / 点
-    public int rangedDamage;            // +2% 倍率 / 点
-    public int damageResistance;        // +2% 减伤 / 点
+    public int maxHealth;
+    public int healingAmplification;
+    public int miningSpeed;
+    public int movementSpeed;
+    public int luck;
+    public int jumpAmplitude;
+    public int oxygenConsumption;
+    public int satietyConsumption;
 
     public PlayerAttributeData() {
     }
@@ -44,12 +40,23 @@ public class PlayerAttributeData {
         this.username = username;
     }
 
-    /** 固定顺序的属性列表，用于 UI 渲染 */
-    public static final String[] ATTRIBUTE_KEYS = {
-            "maxHealth", "healingAmplification", "miningSpeed",
-            "movementSpeed", "jumpAmplitude", "luck",
-            "meleeDamage", "rangedDamage", "damageResistance"
-    };
+    public void normalize() {
+        skillPointsAvailable = AdventureLevelManager.clampUnsigned(skillPointsAvailable);
+        for (String key : ATTRIBUTE_KEYS) {
+            int value = get(key);
+            if (value < 0 || value > MAX_ATTRIBUTE_POINTS) {
+                set(key, Math.clamp(value, 0, MAX_ATTRIBUTE_POINTS));
+            }
+        }
+    }
+
+    public static boolean isValidKey(String key) {
+        if (key == null) return false;
+        for (String candidate : ATTRIBUTE_KEYS) {
+            if (candidate.equals(key)) return true;
+        }
+        return false;
+    }
 
     public int get(String key) {
         return switch (key) {
@@ -57,11 +64,10 @@ public class PlayerAttributeData {
             case "healingAmplification" -> healingAmplification;
             case "miningSpeed" -> miningSpeed;
             case "movementSpeed" -> movementSpeed;
-            case "jumpAmplitude" -> jumpAmplitude;
             case "luck" -> luck;
-            case "meleeDamage" -> meleeDamage;
-            case "rangedDamage" -> rangedDamage;
-            case "damageResistance" -> damageResistance;
+            case "jumpAmplitude" -> jumpAmplitude;
+            case "oxygenConsumption" -> oxygenConsumption;
+            case "satietyConsumption" -> satietyConsumption;
             default -> 0;
         };
     }
@@ -72,11 +78,17 @@ public class PlayerAttributeData {
             case "healingAmplification" -> healingAmplification = value;
             case "miningSpeed" -> miningSpeed = value;
             case "movementSpeed" -> movementSpeed = value;
-            case "jumpAmplitude" -> jumpAmplitude = value;
             case "luck" -> luck = value;
-            case "meleeDamage" -> meleeDamage = value;
-            case "rangedDamage" -> rangedDamage = value;
-            case "damageResistance" -> damageResistance = value;
+            case "jumpAmplitude" -> jumpAmplitude = value;
+            case "oxygenConsumption" -> oxygenConsumption = value;
+            case "satietyConsumption" -> satietyConsumption = value;
+            default -> { }
+        }
+    }
+
+    public void clearAttributes() {
+        for (String key : ATTRIBUTE_KEYS) {
+            set(key, 0);
         }
     }
 }

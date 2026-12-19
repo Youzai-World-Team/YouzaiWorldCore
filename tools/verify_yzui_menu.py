@@ -320,7 +320,7 @@ public class ClientPlayNetworking {public static Object last;public static boole
 """)
 stub(P + ".YouzaiworldCore", """public class YouzaiworldCore {public static final String MOD_ID="youzaiworldcore";}""")
 stub(P + ".util.DebugLogger", """public final class DebugLogger { public static final int LEVEL_OFF=0,LEVEL_BASIC=1,LEVEL_DETAILED=2,LEVEL_DEBUG=3; public static final DebugLogger SERVER=new DebugLogger(),CLIENT=new DebugLogger(); private boolean developer; private int level; public void configure(boolean d,int l){developer=d;level=l;} public boolean isDevModeEnabled(){return developer;} public int getLogLevel(){return level;} public static boolean isEnabled(int l){return false;} public static boolean isEnabled(){return false;} public static DebugLogger bootstrap(){return CLIENT;} public static DebugLogger forFile(java.nio.file.Path p){return SERVER;} public ModuleLogger module(String m){return new ModuleLogger();} public static void notice(String m,String s,Object...a){} public static void warn(String m,String s,Object...a){} public static void error(String m,String s,Object...a){} public static void exception(String m,String s,Object...a){} public static void exceptionSummary(String m,String s,Object...a){} public static void info(String m,String s,Object...a){} public static void stateChange(String m,String s,Object...a){} public static void debug(String m,String s,Object...a){} public static void branch(String m,String s,Object...a){} public static void debugStateChange(String m,String s,Object...a){} public static void trace(String m,String s,Object...a){} public static void entering(String m,String s,Object...a){} public static void exiting(String m,String s,Object...a){} public static void traceBranch(String m,String s,Object...a){} public static void traceStateChange(String m,String s,Object...a){} public static final class ModuleLogger { public void notice(String s,Object...a){} public void info(String s,Object...a){} public void debug(String s,Object...a){} public void trace(String s,Object...a){} public void warn(String s,Object...a){} public void error(String s,Object...a){} public boolean isInfoEnabled(){return false;} public boolean isDebugEnabled(){return false;} public boolean isTraceEnabled(){return false;} } }""")
-stub(P + ".network.AttributeUpgradePayload", """public record AttributeUpgradePayload(String key, long requestId) {}""")
+stub(P + ".network.AttributeUpgradePayload", """public record AttributeUpgradePayload(String key, boolean downgrade, long requestId) { public AttributeUpgradePayload(String key, long requestId){this(key,false,requestId);} }""")
 stub(P + ".network.AttributeUpgradeResultPayload", "public record AttributeUpgradeResultPayload(long requestId,boolean success) {}")
 stub(C + ".screen.PermissionEditorScreen", """
 import net.minecraft.client.gui.screens.Screen;
@@ -434,17 +434,23 @@ stub(C + ".MailClientState", """public class MailClientState {
 }""")
 stub(C + ".hud.AdventureLevelHudRenderer", """
 public class AdventureLevelHudRenderer {
-    public static int getLevel(){return Integer.MAX_VALUE;}
-    public static int getCurrentExp(){return Integer.MAX_VALUE-1;}
-    public static int getNeededExp(){return Integer.MAX_VALUE;}
+    public static long getLevel(){return Long.MAX_VALUE;}
+    public static long getCurrentExp(){return Long.MAX_VALUE-1;}
+    public static long getNeededExp(){return Long.MAX_VALUE;}
 }
 """)
 stub(C + ".skill.ClientAttributeData", """
 public class ClientAttributeData {
-    public static int level=19,points=1,resistance=0;
-    public static int getPlayerLevel(){return level;}
-    public static int getSkillPointsAvailable(){return points;}
-    public static int get(String k){return k.equals("damageResistance")?resistance:1000000;}
+    public static long level=19,points=1;
+    public static int maxHealth,healingAmplification,miningSpeed,movementSpeed,luck,jumpAmplitude,oxygenConsumption,satietyConsumption;
+    public static long getPlayerLevel(){return level;}
+    public static long getSkillPointsAvailable(){return points;}
+    public static int get(String k){return switch(k){
+        case "maxHealth"->maxHealth;case "healingAmplification"->healingAmplification;
+        case "miningSpeed"->miningSpeed;case "movementSpeed"->movementSpeed;
+        case "luck"->luck;case "jumpAmplitude"->jumpAmplitude;
+        case "oxygenConsumption"->oxygenConsumption;case "satietyConsumption"->satietyConsumption;
+        default->0;};}
 }
 """)
 stub(C + ".animation.GuiAnimationController", """
@@ -721,13 +727,19 @@ public class MenuChecks {
             }
         }
         ClientAttributeData.level=19;ClientAttributeData.points=1;
+        ClientAttributeData.maxHealth=ClientAttributeData.healingAmplification=ClientAttributeData.miningSpeed=0;
+        ClientAttributeData.movementSpeed=ClientAttributeData.luck=ClientAttributeData.jumpAmplitude=0;
+        ClientAttributeData.oxygenConsumption=ClientAttributeData.satietyConsumption=0;
         var page=new AdventureLevelMenuElements();
         var buttons=page.createButtons(new Menu(page),480,360,1,1);
-        check(buttons.stream().filter(b->b.active).count()==1&&buttons.get(8).active,"低等级抗性例外改变");
-        ClientAttributeData.level=20;page.updateButtons(buttons);
-        check(buttons.stream().allMatch(b->b.active),"等级变化后旧按钮未更新");
+        check(buttons.size()==16&&buttons.stream().filter(b->b.active).count()==8
+                &&!buttons.get(0).active&&buttons.get(1).active,"属性加点按钮初始状态错误");
+        ClientAttributeData.maxHealth=20;page.updateButtons(buttons);
+        check(!buttons.get(1).active&&buttons.get(0).active&&buttons.stream().filter(b->b.active).count()==8,"属性上限未禁用加点或未启用降点");
         ClientAttributeData.points=0;page.updateButtons(buttons);
-        check(buttons.stream().noneMatch(b->b.active),"点数耗尽后旧按钮未禁用");
+        check(buttons.get(0).active&&buttons.stream().filter(b->b.active).count()==1,"无点数时应仅允许降点返还");
+        ClientAttributeData.maxHealth=0;page.updateButtons(buttons);
+        check(buttons.stream().noneMatch(b->b.active),"零属性无点数时仍有按钮可用");
     }
     static void forms() throws Exception {
         String[] names={"LoginScreen","RegisterScreen","RegistrationEmailScreen","PasswordResetScreen","AccountManagementScreen"};
@@ -1023,9 +1035,9 @@ public class MenuChecks {
         var client=Minecraft.getInstance();
         var data=top.csituka.youzaiworldcore.client.skill.ClientAttributeData.class;
         var group=new AdventureLevelMenuElements();var menu=new Menu(group);menu.setup(480,360);
-        ClientAttributeData.resistance=40;group.updateButtons(menu.registered);
-        check(!menu.registered.get(8).active,"满抗性仍可消耗点数");ClientAttributeData.resistance=0;
-        top.csituka.youzaiworldcore.client.skill.AttributeUpgradeRequests.submit("damageResistance");
+        ClientAttributeData.maxHealth=20;ClientAttributeData.points=1;group.updateButtons(menu.registered);
+        check(!menu.registered.get(1).active&&menu.registered.get(0).active,"满属性仍可加点或不可降点");ClientAttributeData.maxHealth=0;
+        top.csituka.youzaiworldcore.client.skill.AttributeUpgradeRequests.submit("maxHealth");
         var sent=(top.csituka.youzaiworldcore.network.AttributeUpgradePayload)net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.last;
         check(top.csituka.youzaiworldcore.client.skill.AttributeUpgradeRequests.waiting(),"加点没有等待服务端结果");
         top.csituka.youzaiworldcore.client.skill.AttributeUpgradeRequests.submit("luck");

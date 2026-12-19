@@ -7,22 +7,12 @@ import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.NonNull;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
 
-/**
- * 服务端 → 客户端：冒险经验同步数据包。
- * 当玩家获得冒险经验时，服务端发送此包以驱动客户端 HUD 显示。
- *
- * @param level       当前冒险等级
- * @param currentExp  当前等级内的经验进度
- * @param neededExp   升至下一级所需总经验
- * @param gainedExp   本次获得的经验值（用于动画）
- * @param leveledUp   是否在本经验包中升级
- */
 @SuppressWarnings("null")
 public record LevelExpSyncPayload(
-        int level,
-        int currentExp,
-        int neededExp,
-        int gainedExp,
+        long level,
+        long currentExp,
+        long neededExp,
+        long gainedExp,
         boolean leveledUp
 ) implements CustomPacketPayload {
 
@@ -33,17 +23,17 @@ public record LevelExpSyncPayload(
 
     public static final StreamCodec<RegistryFriendlyByteBuf, LevelExpSyncPayload> STREAM_CODEC = StreamCodec.of(
             (buf, payload) -> {
-                buf.writeVarInt(payload.level);
-                buf.writeVarInt(payload.currentExp);
-                buf.writeVarInt(payload.neededExp);
-                buf.writeVarInt(payload.gainedExp);
+                buf.writeLong(payload.level);
+                buf.writeLong(payload.currentExp);
+                buf.writeLong(payload.neededExp);
+                buf.writeLong(payload.gainedExp);
                 buf.writeBoolean(payload.leveledUp);
             },
             buf -> new LevelExpSyncPayload(
-                    buf.readVarInt(),
-                    buf.readVarInt(),
-                    buf.readVarInt(),
-                    buf.readVarInt(),
+                    buf.readLong(),
+                    buf.readLong(),
+                    buf.readLong(),
+                    buf.readLong(),
                     buf.readBoolean()
             )
     );

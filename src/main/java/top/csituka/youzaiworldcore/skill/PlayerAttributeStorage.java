@@ -45,7 +45,20 @@ public class PlayerAttributeStorage {
             }
             java.lang.reflect.Type type = new TypeToken<Map<String, PlayerAttributeData>>() {}.getType();
             Map<String, PlayerAttributeData> loaded = PlayerAttributeData.GSON.fromJson(attributes, type);
-            if (loaded != null) CACHE.putAll(loaded);
+            if (loaded != null) {
+                loaded.forEach((key, data) -> {
+                    if (data != null) {
+                        if (data.uuid == null) {
+                            try {
+                                data.uuid = UUID.fromString(key);
+                            } catch (IllegalArgumentException ignored) {
+                            }
+                        }
+                        data.normalize();
+                        CACHE.put(key, data);
+                    }
+                });
+            }
             DebugLogger.SERVER.info("PlayerAttributeStorage", "loaded {} player attribute records", CACHE.size());
         } finally {
             LOCK.writeLock().unlock();

@@ -68,6 +68,9 @@ public final class LuckPermsHelper {
     /** 打开菜单命令 {@code /yzwc open_menu} */
     public static final String PERMISSION_OPEN_MENU = "youzaiworldcore.command.open_menu";
 
+    /** 冒险等级与属性管理命令 {@code /yzwc levelmgr} */
+    public static final String PERMISSION_LEVEL_MANAGER = "youzaiworldcore.command.levelmgr";
+
     /** 游戏内管理菜单入口；各管理操作仍使用所属模块的权限。 */
     public static final String PERMISSION_ADMIN_MENU = "youzaiworldcore.admin.menu";
 

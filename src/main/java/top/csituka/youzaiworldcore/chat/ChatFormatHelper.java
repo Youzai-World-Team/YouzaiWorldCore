@@ -141,9 +141,9 @@ public final class ChatFormatHelper {
                         TitleManager.getEquippedComponent(sender));
     }
 
-    private static int level(ServerPlayer player) {
+    private static long level(ServerPlayer player) {
         var data = PlayerLevelStorage.get(player.getUUID());
-        return data == null ? 1 : data.getLevel();
+        return data == null ? 1L : data.getLevel();
     }
 
     public static Component formatJoin(ServerPlayer player) {

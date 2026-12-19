@@ -11,7 +11,6 @@ import top.csituka.youzaiworldcore.client.screen.MenuScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.client.hud.AdventureLevelHudRenderer;
 import top.csituka.youzaiworldcore.client.skill.ClientAttributeData;
-
 import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.skill.AttributeUpgradeRequests;
 import net.minecraft.client.gui.components.Tooltip;
@@ -20,11 +19,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 冒险等级菜单页面。
- * 上半部分：显示当前玩家的冒险等级、经验进度条。
- * 下半部分：属性加点 UI — 可用技能点 + 9 项属性 3×3 网格。
- */
+@SuppressWarnings("null")
 public class AdventureLevelMenuElements implements MenuElementGroup {
 
     private static final int CONTENT_HEIGHT = 254;
@@ -32,18 +27,17 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
     private static final int GRID_TOP = 112;
     private static final int ROW_PITCH = 42;
     private static final int CELL_HEIGHT = 36;
+    private static final int MAX_POINTS = 20;
 
-    /** 9 项属性的展示配置 */
     private static final AttrDef[] ATTRS = {
-            new AttrDef("maxHealth", "血量", "+%d 血量", 1),
-            new AttrDef("healingAmplification", "恢复", "+%d%% 倍率", 1),
-            new AttrDef("miningSpeed", "挖掘", "+%d%% 倍率", 1),
-            new AttrDef("movementSpeed", "移速", "+%d%% 倍率", 1),
-            new AttrDef("jumpAmplitude", "跳跃", "+%d%% 倍率", 1),
-            new AttrDef("luck", "幸运", "+%d 幸运", 1),
-            new AttrDef("meleeDamage", "近战伤害", "+%d%% 倍率", 2),
-            new AttrDef("rangedDamage", "远程伤害", "+%d%% 倍率", 2),
-            new AttrDef("damageResistance", "抗性", "-%d%% 伤害", 2),
+            new AttrDef("maxHealth", "生命上限", "+%d 生命上限", 1),
+            new AttrDef("healingAmplification", "恢复速度", "+%d%% 恢复速度", 1),
+            new AttrDef("miningSpeed", "挖掘速度", "+%d%% 挖掘速度", 1),
+            new AttrDef("movementSpeed", "移动速度", "+%d%% 移动速度", 1),
+            new AttrDef("luck", "幸运", "+%d 幸运值", 1),
+            new AttrDef("jumpAmplitude", "跳跃高度", "+%d%% 跳跃高度", 1),
+            new AttrDef("oxygenConsumption", "氧气消耗", "-%d%% 氧气消耗", 1),
+            new AttrDef("satietyConsumption", "饱食消耗", "-%d%% 饱食消耗", 1),
     };
 
     private record AttrDef(String key, String shortName, String format, int stepPercent) {
@@ -74,11 +68,16 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
         int gridY = contentTop(screenWidth, screenHeight) + GRID_TOP;
         for (int i = 0; i < ATTRS.length; i++) {
             AttrDef attr = ATTRS[i];
-            PlusButton button = new PlusButton(startX + (i % 3) * (cellWidth + 8) + cellWidth - 28,
-                    gridY + (i / 3) * ROW_PITCH + 7, 22, 22,
-                    () -> preview(screen, attr));
-            button.setExternalAlpha(alpha);
-            buttons.add(button);
+            int cellX = startX + (i % 3) * (cellWidth + 8);
+            int cellY = gridY + (i / 3) * ROW_PITCH;
+            PlusButton minus = new PlusButton(cellX + cellWidth - 54, cellY + 7, 22, 22,
+                    "-", () -> preview(screen, attr, true));
+            minus.setExternalAlpha(alpha);
+            buttons.add(minus);
+            PlusButton plus = new PlusButton(cellX + cellWidth - 28, cellY + 7, 22, 22,
+                    "+", () -> preview(screen, attr, false));
+            plus.setExternalAlpha(alpha);
+            buttons.add(plus);
         }
         updateButtons(buttons);
         return buttons;
@@ -86,23 +85,30 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
 
     @Override
     public void updateButtons(List<AbstractWidget> buttons) {
-        int level = ClientAttributeData.getPlayerLevel();
-        int points = ClientAttributeData.getSkillPointsAvailable();
+        long points = ClientAttributeData.getSkillPointsAvailable();
+        boolean waiting = AttributeUpgradeRequests.waiting();
         for (int i = 0; i < ATTRS.length; i++) {
-            AbstractWidget button = buttons.get(i);
+            if (i * 2 + 1 >= buttons.size()) break;
             AttrDef attr = ATTRS[i];
-            boolean capped = "damageResistance".equals(attr.key) && ClientAttributeData.get(attr.key) >= 40;
-            button.active = !AttributeUpgradeRequests.waiting() && !capped && points > 0
-                    && (level >= 20 || "damageResistance".equals(attr.key));
-            button.setTooltip(Tooltip.create(Component.translatable("screen.youzaiworldcore.upgrade."
-                    + (capped ? "cap" : points <= 0 ? "no_points" : level < 20 && !"damageResistance".equals(attr.key) ? "locked" : "preview"),
+            int value = ClientAttributeData.get(attr.key);
+            AbstractWidget minus = buttons.get(i * 2);
+            AbstractWidget plus = buttons.get(i * 2 + 1);
+            boolean canUpgrade = !waiting && points > 0 && value < MAX_POINTS;
+            boolean canDowngrade = !waiting && value > 0;
+            minus.active = canDowngrade;
+            plus.active = canUpgrade;
+            minus.setTooltip(Tooltip.create(Component.translatable(
+                    "screen.youzaiworldcore.upgrade." + (value <= 0 ? "min" : "downgrade_preview"),
                     attr.shortName, attr.format.formatted(attr.stepPercent))));
-            if (!button.active)
-                button.setFocused(false);
+            String plusKey = value >= MAX_POINTS ? "cap" : points <= 0 ? "no_points" : "preview";
+            plus.setTooltip(Tooltip.create(Component.translatable(
+                    "screen.youzaiworldcore.upgrade." + plusKey,
+                    attr.shortName, attr.format.formatted(attr.stepPercent))));
+            if (!minus.active) minus.setFocused(false);
+            if (!plus.active) plus.setFocused(false);
         }
     }
 
-    @SuppressWarnings("null")
     @Override
     public void renderCustomContent(GuiGraphicsExtractor guiGraphics, int screenWidth, int screenHeight,
             float alpha, float xOffset, int mouseX, int mouseY) {
@@ -110,9 +116,9 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
         if (client.player == null)
             return;
         var font = client.font;
-        int level = AdventureLevelHudRenderer.getLevel();
-        int currentExp = AdventureLevelHudRenderer.getCurrentExp();
-        int neededExp = AdventureLevelHudRenderer.getNeededExp();
+        long level = AdventureLevelHudRenderer.getLevel();
+        long currentExp = AdventureLevelHudRenderer.getCurrentExp();
+        long neededExp = AdventureLevelHudRenderer.getNeededExp();
         float progress = neededExp <= 0 ? 0 : Math.clamp(currentExp / (float) neededExp, 0, 1);
         int w = new MenuLayout(screenWidth, screenHeight).contentWidth(560), x = (screenWidth - w) / 2 + (int) xOffset;
         int top = contentTop(screenWidth, screenHeight);
@@ -126,24 +132,24 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
         guiGraphics.text(font, levelText, 0, 0, YzuiTheme.alpha(YzuiTheme.primary(), alpha), false);
         guiGraphics.pose().popMatrix();
         int barX = x + 132, barWidth = w - 150;
-        YzuiTheme.label(guiGraphics, font, net.minecraft.network.chat.Component.translatable(
+        YzuiTheme.label(guiGraphics, font, Component.translatable(
                 "youzaiworldcore.message.gui.adventure_level_label"), barX, top + 13, barWidth, muted, false);
         RoundedRect.fill(guiGraphics,
                 barX, top + 31, barWidth, 6, 3, YzuiTheme.multiplyAlpha(YzuiTheme.surfaceHigh(), alpha));
         RoundedRect.fill(guiGraphics,
                 barX, top + 31, Math.round(barWidth * progress), 6, 3, YzuiTheme.alpha(YzuiTheme.primary(), alpha));
-        YzuiTheme.label(guiGraphics, font, net.minecraft.network.chat.Component.literal(
+        YzuiTheme.label(guiGraphics, font, Component.literal(
                 currentExp + " / " + neededExp + "  ·  " + (int) (progress * 100) + "%"),
                 barX, top + 47, barWidth, normal, false);
-        int points = ClientAttributeData.getSkillPointsAvailable();
-        YzuiTheme.label(guiGraphics, font, net.minecraft.network.chat.Component.translatable(
+        long points = ClientAttributeData.getSkillPointsAvailable();
+        YzuiTheme.label(guiGraphics, font, Component.translatable(
                 "youzaiworldcore.message.gui.skill_points_available", points),
                 x, top + 78, w, YzuiTheme.alpha(YzuiTheme.primary(), alpha), true);
         if (!AttributeUpgradeRequests.status().getString().isBlank()) {
             YzuiTheme.label(guiGraphics, font, AttributeUpgradeRequests.status(), x, top + 94, w, muted, true);
-        } else if (ClientAttributeData.getPlayerLevel() < 20) {
-            YzuiTheme.label(guiGraphics, font, net.minecraft.network.chat.Component.translatable(
-                    "youzaiworldcore.message.gui.lock_hint", 20), x, top + 94, w, muted, true);
+        } else {
+            YzuiTheme.label(guiGraphics, font, Component.translatable(
+                    "youzaiworldcore.message.gui.attribute_point_hint"), x, top + 94, w, muted, true);
         }
         int cellWidth = (w - 16) / 3;
         for (int i = 0; i < ATTRS.length; i++) {
@@ -151,39 +157,48 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
             int cellX = x + (i % 3) * (cellWidth + 8);
             int cellY = top + GRID_TOP + (i / 3) * ROW_PITCH;
             int value = ClientAttributeData.get(attr.key);
-            YzuiTheme.label(guiGraphics, font, net.minecraft.network.chat.Component.literal(attr.shortName),
-                    cellX + 8, cellY + 5, cellWidth - 42, normal, false);
+            YzuiTheme.label(guiGraphics, font, Component.literal(attr.shortName),
+                    cellX + 8, cellY + 5, cellWidth - 64, normal, false);
             YzuiTheme.label(guiGraphics, font,
-                    net.minecraft.network.chat.Component.literal(attr.format.formatted(("damageResistance".equals(attr.key) ? Math.min(40, value) : value) * attr.stepPercent)),
-                    cellX + 8, cellY + 21, cellWidth - 42,
+                    Component.literal(attr.format.formatted(value * attr.stepPercent)),
+                    cellX + 8, cellY + 21, cellWidth - 64,
                     value > 0 ? YzuiTheme.alpha(YzuiTheme.success(), alpha) : muted, false);
         }
-        YzuiTheme.label(guiGraphics, font, net.minecraft.network.chat.Component.translatable(
+        YzuiTheme.label(guiGraphics, font, Component.translatable(
                 "youzaiworldcore.message.gui.exp_from_activities"), x, top + 244, w, muted, true);
     }
 
-    private void preview(MenuScreen screen, AttrDef attr) {
+    private void preview(MenuScreen screen, AttrDef attr, boolean downgrade) {
         int value = ClientAttributeData.get(attr.key);
         if (AttributeUpgradeRequests.waiting()) return;
+        if (downgrade && value <= 0) return;
+        if (!downgrade && (value >= MAX_POINTS || ClientAttributeData.getSkillPointsAvailable() <= 0)) return;
+        int from = value * attr.stepPercent;
+        int to = (downgrade ? value - 1 : value + 1) * attr.stepPercent;
         screen.showDialog(new ConfirmationDialog(
-                I18n.get("screen.youzaiworldcore.upgrade.title", attr.shortName),
-                new String[] { I18n.get("screen.youzaiworldcore.upgrade.cost"),
-                        I18n.get("screen.youzaiworldcore.upgrade.change", attr.format.formatted(value * attr.stepPercent),
-                                attr.format.formatted((value + 1) * attr.stepPercent)) },
-                I18n.get("screen.youzaiworldcore.upgrade.confirm"), I18n.get("gui.cancel"),
-                () -> AttributeUpgradeRequests.submit(attr.key), null));
+                I18n.get(downgrade
+                        ? "screen.youzaiworldcore.upgrade.downgrade_title"
+                        : "screen.youzaiworldcore.upgrade.title", attr.shortName),
+                new String[] {
+                        I18n.get(downgrade
+                                ? "screen.youzaiworldcore.upgrade.downgrade_cost"
+                                : "screen.youzaiworldcore.upgrade.cost"),
+                        I18n.get("screen.youzaiworldcore.upgrade.change",
+                                attr.format.formatted(from), attr.format.formatted(to)) },
+                I18n.get(downgrade
+                        ? "screen.youzaiworldcore.upgrade.downgrade_confirm"
+                        : "screen.youzaiworldcore.upgrade.confirm"),
+                I18n.get("gui.cancel"),
+                () -> {
+                    if (downgrade) AttributeUpgradeRequests.submitDowngrade(attr.key);
+                    else AttributeUpgradeRequests.submit(attr.key);
+                }, null));
     }
 
-    /**
-     * 加点按钮——小号"+"按钮，使用 TransparentButton。
-     */
     private static class PlusButton extends TransparentButton {
-        public PlusButton(int x, int y, int width, int height, Runnable onPress) {
-            super(x, y, width, height,
-                    net.minecraft.network.chat.Component.literal("+"),
-                    onPress);
+        public PlusButton(int x, int y, int width, int height, String label, Runnable onPress) {
+            super(x, y, width, height, Component.literal(label), onPress);
             this.setStyle(YzuiTheme.ButtonStyle.TONAL);
-
         }
     }
 
