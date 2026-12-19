@@ -28,11 +28,14 @@ public final class DynamicLightChecks {
 
     private static void check(boolean condition, String message) {
         checks++;
-        if (!condition) throw new AssertionError(message);
+        if (!condition)
+            throw new AssertionError(message);
     }
 
+    @SuppressWarnings("null")
     private static void field() {
         var source = new Source(0, 0, 0, 15);
+        @SuppressWarnings("null")
         var field = new DynamicLightField(Map.of(1, source));
         check(field.apply(0, 0, 0, 0) == 240, "光源中心为 15 级");
         check(field.apply(1, 0, 0, 0) == 224, "每格距离衰减一级");
@@ -42,6 +45,7 @@ public final class DynamicLightChecks {
         check(field.apply(0, 0, 0, 0x00500040) == 0x005000f0, "完整保留天空光");
         check(field.apply(12, 0, 0, 0x009000b0) == 0x009000b0, "不降低已有光照");
         check(DynamicLightField.EMPTY.apply(-1, -64, 0, 123) == 123, "空快照原样返回");
+        @SuppressWarnings("null")
         var overlapping = new DynamicLightField(Map.of(1, source, 2, new Source(0, 0, 0, 10)));
         check(overlapping.apply(0, 0, 0, 0) == 240, "多个光源取最大值");
         var mutable = new HashMap<Integer, Source>();
@@ -51,6 +55,7 @@ public final class DynamicLightChecks {
         check(frozen.apply(0, 0, 0, 0) == 240, "快照不随外部集合改变");
         check(DynamicLightField.changedSections(Map.of(1, source), Map.of(1, source)).isEmpty(), "静止光源不刷新");
         var moved = new Source(80, 0, 0, 15);
+        @SuppressWarnings("null")
         Set<Section> dirty = DynamicLightField.changedSections(Map.of(1, source), Map.of(1, moved));
         check(dirty.contains(new Section(0, 0, 0)) && dirty.contains(new Section(5, 0, 0)), "传送同时刷新新旧区域");
         check(!DynamicLightField.changedSections(Map.of(1, source), Map.of()).isEmpty(), "移除清理旧区域");
@@ -83,23 +88,35 @@ public final class DynamicLightChecks {
 
     /** 世界和事件替身的扩展字段只存在于验证脚本中，不作为生产 Minecraft API 使用。 */
     private static Object read(Object owner, String name) {
-        try { return owner.getClass().getField(name).get(owner); }
-        catch (ReflectiveOperationException error) { throw new AssertionError("缺少测试边界字段：" + name, error); }
+        try {
+            return owner.getClass().getField(name).get(owner);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("缺少测试边界字段：" + name, error);
+        }
     }
 
     private static void write(Object owner, String name, Object value) {
-        try { owner.getClass().getField(name).set(owner, value); }
-        catch (ReflectiveOperationException error) { throw new AssertionError("不能设置测试边界字段：" + name, error); }
+        try {
+            owner.getClass().getField(name).set(owner, value);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("不能设置测试边界字段：" + name, error);
+        }
     }
 
     private static <T> T construct(Class<T> type, Class<?>[] parameters, Object... values) {
-        try { return type.getConstructor(parameters).newInstance(values); }
-        catch (ReflectiveOperationException error) { throw new AssertionError("缺少测试替身构造器：" + type.getName(), error); }
+        try {
+            return type.getConstructor(parameters).newInstance(values);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("缺少测试替身构造器：" + type.getName(), error);
+        }
     }
 
     private static void fire(Object event, Minecraft client) {
-        try { event.getClass().getMethod("fire", Minecraft.class).invoke(event, client); }
-        catch (ReflectiveOperationException error) { throw new AssertionError("测试事件不能触发", error); }
+        try {
+            event.getClass().getMethod("fire", Minecraft.class).invoke(event, client);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("测试事件不能触发", error);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -107,13 +124,19 @@ public final class DynamicLightChecks {
         return (java.util.List<Entity>) read(level, "entities");
     }
 
-    private static Set<?> dirty(ClientLevel level) { return (Set<?>) read(level, "dirty"); }
-    private static int scans(ClientLevel level) { return (Integer) read(level, "scans"); }
+    private static Set<?> dirty(ClientLevel level) {
+        return (Set<?>) read(level, "dirty");
+    }
+
+    private static int scans(ClientLevel level) {
+        return (Integer) read(level, "scans");
+    }
 
     private static BlockAndLightGetter region(DynamicLights.Snapshot snapshot) {
         return (BlockAndLightGetter) java.lang.reflect.Proxy.newProxyInstance(DynamicLightChecks.class.getClassLoader(),
-                new Class<?>[]{DynamicLightRegion.class, BlockAndLightGetter.class}, (proxy, method, args) -> {
-                    if (method.getName().equals("youzaiworldcore$dynamicLightSnapshot")) return snapshot;
+                new Class<?>[] { DynamicLightRegion.class, BlockAndLightGetter.class }, (proxy, method, args) -> {
+                    if (method.getName().equals("youzaiworldcore$dynamicLightSnapshot"))
+                        return snapshot;
                     throw new UnsupportedOperationException(method.toString());
                 });
     }
@@ -122,11 +145,12 @@ public final class DynamicLightChecks {
         return DynamicLights.apply(level, new BlockPos(x, 1, 0), 0);
     }
 
+    @SuppressWarnings("null")
     private static void lifecycle() {
         Minecraft client = Minecraft.getInstance();
-        ClientLevel world = construct(ClientLevel.class, new Class<?>[]{});
+        ClientLevel world = construct(ClientLevel.class, new Class<?>[] {});
         client.level = world;
-        var parameters = new Class<?>[]{int.class, ClientLevel.class, double.class, double.class, double.class};
+        var parameters = new Class<?>[] { int.class, ClientLevel.class, double.class, double.class, double.class };
         var local = construct(LivingEntity.class, parameters, 1, world, 0.0, 0.0, 0.0);
         write(local, "offhand", new ItemStack(Items.LAVA_BUCKET));
         write(client, "player", local);
@@ -180,7 +204,8 @@ public final class DynamicLightChecks {
         check(sample(world, 64) > 0, "头部发光方块装备可照明");
         entities(world).clear();
         var drop = construct(ItemEntity.class,
-                new Class<?>[]{int.class, ClientLevel.class, double.class, double.class, double.class, ItemStack.class},
+                new Class<?>[] { int.class, ClientLevel.class, double.class, double.class, double.class,
+                        ItemStack.class },
                 3, world, 64.0, 0.0, 0.0, new ItemStack(Items.TORCH));
         entities(world).add(drop);
         DynamicLights.refresh(client);
@@ -192,10 +217,11 @@ public final class DynamicLightChecks {
         DynamicLightsConfig.setEnabled(false);
         check(sample(world, 0) == 0 && !dirty(world).isEmpty(), "关闭清理原照亮区域");
         int scans = scans(world);
-        for (int i = 0; i < 100; i++) fire(ClientTickEvents.END_CLIENT_TICK, client);
+        for (int i = 0; i < 100; i++)
+            fire(ClientTickEvents.END_CLIENT_TICK, client);
         check(scans(world) == scans, "关闭后停止实体扫描");
         DynamicLightsConfig.setEnabled(true);
-        ClientLevel next = construct(ClientLevel.class, new Class<?>[]{});
+        ClientLevel next = construct(ClientLevel.class, new Class<?>[] {});
         client.level = next;
         // 切维度过程中客户端玩家对象可能尚未替换，仍属于旧世界。
         check(sample(next, 0) == 0, "新世界不会套用旧世界光源");

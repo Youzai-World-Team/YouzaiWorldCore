@@ -12,8 +12,8 @@ import top.csituka.youzaiworldcore.invisibility.InvisibilityManager;
 /** 只过滤真实隐身调用者产生的广播粒子，不影响附近其他玩家或环境粒子。 */
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelParticleMixin {
-    @Inject(method = "sendParticles(Lnet/minecraft/core/particles/ParticleOptions;ZZDDDIDDDD)I",
-            at = @At("HEAD"), cancellable = true)
+    @SuppressWarnings("null")
+    @Inject(method = "sendParticles(Lnet/minecraft/core/particles/ParticleOptions;ZZDDDIDDDD)I", at = @At("HEAD"), cancellable = true)
     private <T extends ParticleOptions> void youzaiworldcore$ownedParticles(T options, boolean longDistance,
             boolean overrideLimiter, double x, double y, double z, int count,
             double dx, double dy, double dz, double speed, CallbackInfoReturnable<Integer> cir) {

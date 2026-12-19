@@ -16,8 +16,11 @@ import java.util.Map;
 
 /** 全局维度模板；name 为显示名称，namespace 为命名空间和路径两项，context 使用原版维度 JSON。 */
 public final class DimensionTemplates {
-    public record Template(String name, JsonObject context) { }
-    private DimensionTemplates() { }
+    public record Template(String name, JsonObject context) {
+    }
+
+    private DimensionTemplates() {
+    }
 
     public static void writeDefaults() {
         var section = GlobalSettings.section(GlobalSettings.DIMENSION_MANAGEMENT_MODULE);
@@ -30,23 +33,31 @@ public final class DimensionTemplates {
         add(templates, "minecraft:overworld", "原版主世界", noise("overworld", "multi_noise", "overworld"));
         add(templates, "youzaiworldcore:nether", "原版下界", noise("the_nether", "multi_noise", "nether"));
         add(templates, "youzaiworldcore:end", "原版末地", noise("the_end", "the_end", "end"));
-        add(templates, "minecraft:grass_flat", "原版超平坦", flat(new String[]{"bedrock", "dirt", "grass_block"}, new int[]{1, 2, 1}, false));
-        add(templates, "youzaiworldcore:void", "虚空世界", flat(new String[]{}, new int[]{}, true));
-        add(templates, "youzaiworldcore:glass_flat", "白色染色玻璃超平坦", flat(new String[]{"air", "white_stained_glass"}, new int[]{64, 1}, false));
-        add(templates, "youzaiworldcore:water_flat", "水世界", flat(new String[]{"air", "bedrock", "water"}, new int[]{64, 1, 5}, false));
+        add(templates, "minecraft:grass_flat", "原版超平坦",
+                flat(new String[] { "bedrock", "dirt", "grass_block" }, new int[] { 1, 2, 1 }, false));
+        add(templates, "youzaiworldcore:void", "虚空世界", flat(new String[] {}, new int[] {}, true));
+        add(templates, "youzaiworldcore:glass_flat", "白色染色玻璃超平坦",
+                flat(new String[] { "air", "white_stained_glass" }, new int[] { 64, 1 }, false));
+        add(templates, "youzaiworldcore:water_flat", "水世界",
+                flat(new String[] { "air", "bedrock", "water" }, new int[] { 64, 1, 5 }, false));
         var section = GlobalSettings.section(GlobalSettings.DIMENSION_MANAGEMENT_MODULE);
         JsonArray custom = section.getArray("template");
-        if (custom == null) return templates;
+        if (custom == null)
+            return templates;
         for (int i = 0; i < custom.size(); i++) {
             try {
                 JsonObject entry = custom.get(i).getAsJsonObject();
                 JsonArray namespace = entry.getAsJsonArray("namespace");
-                if (namespace.size() != 2) throw new IllegalArgumentException("namespace 必须为 [命名空间, 模板路径]");
-                Identifier id = DimensionManager.parseId(namespace.get(0).getAsString() + ":" + namespace.get(1).getAsString());
+                if (namespace.size() != 2)
+                    throw new IllegalArgumentException("namespace 必须为 [命名空间, 模板路径]");
+                Identifier id = DimensionManager
+                        .parseId(namespace.get(0).getAsString() + ":" + namespace.get(1).getAsString());
                 String name = entry.get("name").getAsString();
-                if (name.isBlank() || name.length() > 128) throw new IllegalArgumentException("模板显示名称必须为 1～128 个字符");
+                if (name.isBlank() || name.length() > 128)
+                    throw new IllegalArgumentException("模板显示名称必须为 1～128 个字符");
                 var context = entry.get("context");
-                JsonObject json = (context.isJsonPrimitive() ? JsonParser.parseString(context.getAsString()) : context).getAsJsonObject();
+                JsonObject json = (context.isJsonPrimitive() ? JsonParser.parseString(context.getAsString()) : context)
+                        .getAsJsonObject();
                 if (templates.putIfAbsent(id, new Template(name, json.deepCopy())) != null)
                     throw new IllegalArgumentException("模板 ID 重复：" + id);
             } catch (RuntimeException error) {
@@ -58,14 +69,16 @@ public final class DimensionTemplates {
 
     public static Template require(MinecraftServer server, Identifier id) {
         var template = all().get(id);
-        if (template == null) throw new IllegalArgumentException("生成模板不存在：" + id);
+        if (template == null)
+            throw new IllegalArgumentException("生成模板不存在：" + id);
         decode(server, template.context());
         return template;
     }
 
     /** 严格解码，不接受 Codec 的 partial 结果；原版超平坦的宽松引用也必须先检查。 */
     public static LevelStem decode(MinecraftServer server, JsonObject context) {
-        if (!context.has("type") || !context.has("generator")) throw new IllegalArgumentException("context 必须包含 type 和 generator");
+        if (!context.has("type") || !context.has("generator"))
+            throw new IllegalArgumentException("context 必须包含 type 和 generator");
         JsonObject generator = context.getAsJsonObject("generator");
         if (generator.has("settings") && generator.get("settings").isJsonObject()) {
             var settings = generator.getAsJsonObject("settings");
@@ -82,10 +95,12 @@ public final class DimensionTemplates {
                 }
             }
         }
+        @SuppressWarnings("null")
         var result = LevelStem.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), context);
         return result.getOrThrow(message -> new IllegalArgumentException("生成配置非法：" + message));
     }
 
+    @SuppressWarnings("null")
     private static void add(Map<Identifier, Template> templates, String id, String name, JsonObject context) {
         templates.put(Identifier.parse(id), new Template(name, context));
     }
@@ -98,7 +113,8 @@ public final class DimensionTemplates {
         generator.addProperty("settings", "minecraft:" + settings);
         var biome = new JsonObject();
         biome.addProperty("type", "minecraft:" + biomeSource);
-        if (biomeSource.equals("multi_noise")) biome.addProperty("preset", "minecraft:" + settings);
+        if (biomeSource.equals("multi_noise"))
+            biome.addProperty("preset", "minecraft:" + settings);
         generator.add("biome_source", biome);
         context.add("generator", generator);
         return context;
