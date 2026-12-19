@@ -181,5 +181,5 @@ public final class DimensionCommand {
         return DimensionManager.parseId(context.getInput().substring(range.getStart(), range.getEnd()));
     }
     private static String text(CommandContext<CommandSourceStack> context, String name) { return StringArgumentType.getString(context, name); }
-    private static Component message(String key, Object... args) { return Component.translatable(MESSAGE + key, args); }
+    private static Component message(String key, Object... args) { return Component.translatableEscape(MESSAGE + key, args); }
 }

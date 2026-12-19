@@ -6,6 +6,7 @@
   "mixins": [
     "dimension.MinecraftServerDimensionsAccessor",
     "dimension.ServerLevelDimensionSeedMixin",
+    "dimension.BaseFireDimensionMixin",
     "dimension.NetherPortalDimensionMixin",
     "dimension.EndPortalDimensionMixin",
     "backup.MinecraftServerBackupMixin",

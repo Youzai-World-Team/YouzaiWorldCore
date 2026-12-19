@@ -22,6 +22,10 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.chat.Component;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.GameType;
@@ -35,6 +39,7 @@ import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -57,6 +62,10 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndPortalBlock;
 import net.minecraft.world.level.block.NetherPortalBlock;
@@ -68,6 +77,10 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.LevelResource;
 import top.csituka.youzaiworldcore.config.GlobalSettings;
+import top.csituka.youzaiworldcore.config.ApiModuleSettings;
+import top.csituka.youzaiworldcore.api.ApiServiceClient;
+import top.csituka.youzaiworldcore.status.StatsManager;
+import top.csituka.youzaiworldcore.mail.MailManager;
 import top.csituka.youzaiworldcore.config.ModPaths;
 import top.csituka.youzaiworldcore.dimensionalinventories.DimensionPoolSettings;
 import top.csituka.youzaiworldcore.util.DebugLogger;
@@ -146,16 +159,18 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         check(!Files.exists(ModPaths.dimensionStorage(server, id("bad"))), "非法模板不创建目录");
         GlobalSettings.section(GlobalSettings.DIMENSION_MANAGEMENT_MODULE).set("template", new JsonArray()); GlobalSettings.save();
         var dispatcher = server.getCommands().getDispatcher();
-        check(dispatcher.execute("yzwc md create audit:command youzaiworldcore:void 0", server.createCommandSourceStack()) == 1, "管理员创建命令");
+        var source = packetSource(server);
+        check(dispatcher.execute("yzwc md create audit:command youzaiworldcore:void 8167424644189872915", source) == 1, "管理员创建命令及大种子聊天包");
         check(manager.manages(id("command")), "命令注册动态维度");
-        check(dispatcher.execute("yzwc md set audit:command nick 指令名称", server.createCommandSourceStack()) == 1, "显示名称命令");
-        check(dispatcher.execute("yzwc md delete audit:command", server.createCommandSourceStack()) == 1, "管理员删除命令");
-        check(dispatcher.execute("yzwc md create short_id youzaiworldcore:void 0", server.createCommandSourceStack()) == 0, "必须显式提供命名空间");
+        check(dispatcher.execute("yzwc md set audit:command nick 指令名称", source) == 1, "显示名称命令");
+        check(dispatcher.execute("yzwc md delete audit:command", source) == 1, "管理员删除命令");
+        check(dispatcher.execute("yzwc md create short_id youzaiworldcore:void 0", source) == 0, "必须显式提供命名空间");
         inlineType(server, manager);
 
         String originalPool = DimensionPoolSettings.statePoolId(DimensionManager.key(id("child")));
-        manager.bind(id("child"), id("main"), ManagedDimension.Kind.NETHER);
-        manager.bind(id("end"), id("main"), ManagedDimension.Kind.END);
+        check(dispatcher.execute("yzwc md set audit:child as_nether audit:main", source) == 1, "下界绑定命令及聊天包");
+        check(dispatcher.execute("yzwc md set audit:end as_end audit:main", source) == 1, "末地绑定命令及聊天包");
+        check(dispatcher.execute("yzwc md list", source) == server.levelKeys().size(), "所有维度列表聊天包均可编码");
         check(originalPool.equals(DimensionPoolSettings.statePoolId(DimensionManager.key(id("child")))), "绑定不修改维度池");
         reject(() -> manager.bind(id("void"), id("main"), ManagedDimension.Kind.NETHER), "拒绝覆盖绑定");
         reject(() -> manager.bind(id("child"), id("void"), ManagedDimension.Kind.END), "子维度唯一父维度");
@@ -163,6 +178,7 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         reject(() -> manager.delete(id("main")), "删除前要求手动解绑");
         check(manager.definition(id("end")).exit.getY() == 6, "出口贴合水世界地形");
         portals(server, manager);
+        ignition(server, manager);
 
         var main = manager.level(id("main"));
         var player = new ServerPlayer(server, main, new GameProfile(UUID.randomUUID(), "DimensionAudit"), ClientInformation.createDefault());
@@ -183,12 +199,14 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         currentFixture(server);
         oldFixture(server);
         manager.level(id("child")).setBlock(MARKER, Blocks.EMERALD_BLOCK.defaultBlockState(), 3);
-        manager.reset(id("main"), "原生重置验收");
+        check(dispatcher.execute("yzwc md reset audit:main reason=原生重置验收", source) == 1, "重置命令及聊天包");
         check(!manager.level(id("main")).getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "重置清除区块");
         check(manager.level(id("main")).getEntity(PIG) == null, "重置清除实体");
         check(manager.definition(id("main")).nick.equals("测试主维度") && manager.definition(id("main")).nether.equals(id("child")), "重置保留名称和绑定");
         check(manager.level(id("child")).getBlockState(MARKER).is(Blocks.EMERALD_BLOCK), "重置只影响指定维度");
-        manager.unbind(id("main"));
+        check(dispatcher.execute("yzwc md unset audit:main", source) == 1, "解绑命令及聊天包");
+        ignitionAt(manager.level(id("main")), new BlockPos(50, 10, 50), Direction.Axis.X, Items.FLINT_AND_STEEL, false);
+        ignitionAt(manager.level(id("child")), new BlockPos(50, 10, 50), Direction.Axis.Z, Items.FIRE_CHARGE, false);
         check(manager.definition(id("child")).parent == null && manager.definition(id("end")).parent == null, "父维度一次解除所有绑定");
         manager.bind(id("child"), id("main"), ManagedDimension.Kind.NETHER);
         manager.unbind(id("child"));
@@ -197,6 +215,7 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         manager.bind(id("end"), id("main"), ManagedDimension.Kind.END);
         manager.delete(id("text_seed"));
         check(server.getLevel(DimensionManager.key(id("text_seed"))) == null && !Files.exists(ModPaths.dimensionStorage(server, id("text_seed"))), "运行时删除维度");
+        offlineServices(server);
     }
 
     private static void portals(MinecraftServer server, DimensionManager manager) {
@@ -226,6 +245,111 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         for (int dx = -1; dx <= 2; dx++) for (int y = -1; y <= 3; y++)
             level.setBlock(pos.offset(dx, y, 0), dx == -1 || dx == 2 || y == -1 || y == 3
                     ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.NETHER_PORTAL.defaultBlockState(), 3);
+    }
+
+    /** 真正使用原版点火物品生成传送门，避免直接摆放门方块绕过点火检查。 */
+    private static void ignition(MinecraftServer server, DimensionManager manager) {
+        ignitionAt(manager.level(id("main")), new BlockPos(40, 10, 40), Direction.Axis.X, Items.FLINT_AND_STEEL, true);
+        ignitionAt(manager.level(id("child")), new BlockPos(40, 10, 40), Direction.Axis.Z, Items.FIRE_CHARGE, true);
+        ignitionAt(manager.level(id("void")), new BlockPos(40, 10, 40), Direction.Axis.X, Items.FLINT_AND_STEEL, false);
+        ignitionAt(manager.level(id("end")), new BlockPos(40, 10, 40), Direction.Axis.Z, Items.FIRE_CHARGE, false);
+        ignitionAt(server.overworld(), new BlockPos(40, 100, 40), Direction.Axis.X, Items.FLINT_AND_STEEL, true);
+        ignitionAt(server.getLevel(net.minecraft.world.level.Level.NETHER), new BlockPos(40, 100, 40), Direction.Axis.Z, Items.FIRE_CHARGE, true);
+        var level = manager.level(id("main"));
+        var broken = new BlockPos(60, 10, 60);
+        frame(level, broken, Direction.Axis.X);
+        level.setBlock(broken.offset(-1, 1, 0), Blocks.AIR.defaultBlockState(), 3);
+        light(level, broken, Items.FLINT_AND_STEEL);
+        check(!level.getBlockState(broken).is(Blocks.NETHER_PORTAL), "损坏门框不能点亮");
+    }
+
+    private static void frame(ServerLevel level, BlockPos pos, Direction.Axis axis) {
+        for (int width = -1; width <= 2; width++) for (int height = -1; height <= 3; height++) {
+            var block = axis == Direction.Axis.X ? pos.offset(width, height, 0) : pos.offset(0, height, width);
+            level.setBlock(block, width == -1 || width == 2 || height == -1 || height == 3
+                    ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    private static void ignitionAt(ServerLevel level, BlockPos pos, Direction.Axis axis,
+            net.minecraft.world.item.Item item, boolean expected) {
+        frame(level, pos, axis);
+        // 门框内悬空处只因门框有效才能点火，检查 canBePlacedAt 的维度条件。
+        check(BaseFireBlock.canBePlacedAt(level, pos.above(), axis == Direction.Axis.X ? Direction.NORTH : Direction.EAST)
+                == expected, "悬空门框点火判定：" + level.dimension());
+        light(level, pos, item);
+        for (int width = 0; width < 2; width++) for (int height = 0; height < 3; height++) {
+            var block = axis == Direction.Axis.X ? pos.offset(width, height, 0) : pos.offset(0, height, width);
+            check(level.getBlockState(block).is(Blocks.NETHER_PORTAL) == expected,
+                    "原版点火填充整面门框：" + level.dimension());
+        }
+    }
+
+    private static void light(ServerLevel level, BlockPos pos, net.minecraft.world.item.Item item) {
+        var stack = new ItemStack(item);
+        var floor = pos.below();
+        var hit = new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false);
+        var context = new UseOnContext(level, null, InteractionHand.MAIN_HAND, stack, hit) { };
+        item.useOn(context);
+    }
+
+    /** 捕获真实指令回复并走原版 system_chat 编解码，包含模组前缀与全部翻译参数。 */
+    private static CommandSourceStack packetSource(MinecraftServer server) {
+        return server.createCommandSourceStack().withSource(new CommandSource() {
+            @Override public void sendSystemMessage(Component message) {
+                var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+                try {
+                    var packet = new ClientboundSystemChatPacket(message, false);
+                    ClientboundSystemChatPacket.STREAM_CODEC.encode(buf, packet);
+                    check(ClientboundSystemChatPacket.STREAM_CODEC.decode(buf).content().getString().equals(message.getString()),
+                            "维度指令回复网络往返保留文字与完整种子");
+                } finally { buf.release(); }
+            }
+            @Override public boolean acceptsSuccess() { return true; }
+            @Override public boolean acceptsFailure() { return true; }
+            @Override public boolean shouldInformAdmins() { return false; }
+        });
+    }
+
+    /** API 关闭时保留批次；模拟本机无密钥的失败，验证自动重试间隔而不访问网络。 */
+    private static void offlineServices(MinecraftServer server) throws Exception {
+        check(!ApiModuleSettings.isEnabled() && ApiModuleSettings.getServerKey().isEmpty(), "离线服务测试不访问网络");
+        var enabled = ApiModuleSettings.class.getDeclaredField("enabled"); enabled.setAccessible(true);
+        var pending = StatsManager.class.getDeclaredField("pendingMonthlyReset"); pending.setAccessible(true);
+        var retry = StatsManager.class.getDeclaredField("monthlyResetRetryTicks"); retry.setAccessible(true);
+        var flight = StatsManager.class.getDeclaredField("MONTHLY_RESET_UPLOAD_IN_FLIGHT"); flight.setAccessible(true);
+        var busy = (java.util.concurrent.atomic.AtomicBoolean) flight.get(null);
+        var method = StatsManager.class.getDeclaredMethod("checkMonthlyReset", MinecraftServer.class); method.setAccessible(true);
+        var save = StatsManager.class.getDeclaredMethod("save", MinecraftServer.class); save.setAccessible(true);
+        var constructor = pending.getType().getDeclaredConstructors()[0]; constructor.setAccessible(true);
+        Object original = pending.get(null);
+        int originalRetry = retry.getInt(null);
+        var batch = constructor.newInstance("offline-audit", java.time.YearMonth.now().toString(), List.of(
+                new ApiServiceClient.StatsUploadEntry(UUID.randomUUID(), "OfflineAudit", 1L, Map.of("play_time", 40L))));
+        try {
+            pending.set(null, batch); retry.setInt(null, 0);
+            for (int tick = 0; tick < 2000; tick++) method.invoke(null, server);
+            check(!busy.get() && retry.getInt(null) == 0 && pending.get(null) == batch, "API 关闭不启动上传或消耗批次");
+            save.invoke(null, server);
+            check(Files.readString(ModPaths.worldDataFile(server, GlobalSettings.STATUS_MODULE)).contains("offline-audit"), "待上传月度批次仍持久化");
+            check(server.getCommands().getDispatcher().execute("yzwc status upload", packetSource(server)) == 0,
+                    "关闭 API 时手动上传明确失败");
+            MailManager.purgeOnServerStart(server); MailManager.purgeAsync(server);
+            MailManager.refreshUnreadForOnline(server);
+            var player = new ServerPlayer(server, server.overworld(), new GameProfile(UUID.randomUUID(), "OfflineMail"), ClientInformation.createDefault());
+            MailManager.refreshUnread(player);
+            enabled.setBoolean(null, true);
+            method.invoke(null, server);
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
+            while (busy.get() && System.nanoTime() < deadline) Thread.sleep(1);
+            check(!busy.get() && retry.getInt(null) == 1200 && pending.get(null) == batch, "失败保留批次并设置一分钟重试间隔");
+            for (int tick = 0; tick < 2000; tick++) method.invoke(null, server);
+            check(!busy.get() && retry.getInt(null) == 1200 && pending.get(null) == batch, "等待期内不重复启动上传");
+        } finally {
+            enabled.setBoolean(null, false);
+            pending.set(null, original); retry.setInt(null, originalRetry);
+            save.invoke(null, server);
+        }
     }
 
     private static void inlineType(MinecraftServer server, DimensionManager manager) throws Exception {

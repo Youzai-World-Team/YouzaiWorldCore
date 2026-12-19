@@ -7,6 +7,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import top.csituka.youzaiworldcore.account.data.AccountDataStorage;
 import top.csituka.youzaiworldcore.account.data.PlayerAccount;
+import top.csituka.youzaiworldcore.config.ApiModuleSettings;
 import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
 import top.csituka.youzaiworldcore.network.MailUnreadCountPayload;
 import top.csituka.youzaiworldcore.skill.AdventureLevelManager;
@@ -253,6 +254,7 @@ public class MailManager {
 
     /** 异步拉取并回推单个玩家的未读数（玩家加入服务器时使用）。 */
     public static void refreshUnread(ServerPlayer player) {
+        if (!ApiModuleSettings.isEnabled()) return;
         MinecraftServer server = player.level().getServer();
         UUID uuid = player.getUUID();
         CompletableFuture.supplyAsync(() -> MailApiClient.fetchUnread(uuid))
@@ -283,7 +285,7 @@ public class MailManager {
      * @param recipients 受影响的收件人（离线的会被忽略）
      */
     public static void refreshUnreadFor(MinecraftServer server, Collection<UUID> recipients) {
-        if (server == null || recipients.isEmpty()) {
+        if (!ApiModuleSettings.isEnabled() || server == null || recipients.isEmpty()) {
             return;
         }
         List<UUID> online = new ArrayList<>();
@@ -406,6 +408,7 @@ public class MailManager {
      * @param server 服务端实例，用于清理后刷新在线玩家徽标
      */
     public static void purgeAsync(MinecraftServer server) {
+        if (!ApiModuleSettings.isEnabled()) return;
         boolean keepStarred = MailSettings.get().isKeepStarredAfterExpire();
         CompletableFuture.supplyAsync(() -> MailApiClient.purge(keepStarred))
                 .whenComplete((result, error) -> {
@@ -438,6 +441,7 @@ public class MailManager {
      * @param server 服务端实例
      */
     public static void purgeOnServerStart(MinecraftServer server) {
+        if (!ApiModuleSettings.isEnabled()) return;
         DebugLogger.SERVER.entering(MODULE, "purgeOnServerStart");
         CompletableFuture.supplyAsync(() -> MailApiClient.purge(true))
                 .whenComplete((result, error) -> {

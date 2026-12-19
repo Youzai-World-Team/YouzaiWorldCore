@@ -25,6 +25,7 @@ import net.minecraft.stats.StatType;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.item.Item;
 import top.csituka.youzaiworldcore.api.ApiServiceClient;
+import top.csituka.youzaiworldcore.config.ApiModuleSettings;
 import top.csituka.youzaiworldcore.config.ModPaths;
 import top.csituka.youzaiworldcore.luckperms.LuckPermsHelper;
 import top.csituka.youzaiworldcore.util.DebugLogger;
@@ -75,6 +76,8 @@ public final class StatsManager {
     /** 统计自动上传周期：6 小时（20 tick/秒）。 */
     private static final int REFRESH_INTERVAL_TICKS = 432000;
     private static final int UPLOAD_BATCH_SIZE = 400;
+    /** 月度批次失败后至少间隔一分钟再自动尝试，避免每 tick 重发。 */
+    private static final int MONTHLY_RESET_RETRY_TICKS = 1200;
 
     /** 本地快照写盘线程；Api 上传使用 CompletableFuture 的异步线程。 */
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
@@ -102,6 +105,7 @@ public final class StatsManager {
 
     private static volatile Set<Item> REDSTONE_ITEMS;
     private static int tickCounter;
+    private static int monthlyResetRetryTicks;
     private static volatile boolean initialized;
 
     private static final List<MetricDef> METRICS = List.of(
@@ -214,6 +218,8 @@ public final class StatsManager {
             CACHE.clear();
             lastResetMonth = null;
             pendingMonthlyReset = null;
+            tickCounter = 0;
+            monthlyResetRetryTicks = 0;
             createDataDir(server);
             load(server);
             buildRedstoneItems();
@@ -242,14 +248,14 @@ public final class StatsManager {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (activeServer != server) return;
+            if (monthlyResetRetryTicks > 0) monthlyResetRetryTicks--;
             checkMonthlyReset(server);
             if (++tickCounter >= REFRESH_INTERVAL_TICKS) {
                 tickCounter = 0;
-                if (pendingMonthlyReset != null)
-                    return;
                 refreshAllOnline(server);
                 saveAsync(server);
-                uploadAsync(server);
+                if (pendingMonthlyReset == null) uploadAsync(server);
             }
         });
 
@@ -283,6 +289,11 @@ public final class StatsManager {
         }
 
         MinecraftServer server = source.getServer();
+        if (!ApiModuleSettings.isEnabled()) {
+            source.sendFailure(Component.literal("Api 网桥已关闭，统计保留在本地，启用后可上传。"));
+            return 0;
+        }
+        monthlyResetRetryTicks = 0;
         // 手动触发也要先处理跨月状态，确保重置快照优先上传且不会与增量批次并发。
         checkMonthlyReset(server);
         if (pendingMonthlyReset == null) {
@@ -360,8 +371,10 @@ public final class StatsManager {
 
     private static void uploadPendingMonthlyReset(MinecraftServer server) {
         PendingMonthlyReset pending = pendingMonthlyReset;
-        if (pending == null || !MONTHLY_RESET_UPLOAD_IN_FLIGHT.compareAndSet(false, true))
+        if (!ApiModuleSettings.isEnabled() || activeServer != server || pending == null
+                || monthlyResetRetryTicks > 0 || !MONTHLY_RESET_UPLOAD_IN_FLIGHT.compareAndSet(false, true))
             return;
+        monthlyResetRetryTicks = MONTHLY_RESET_RETRY_TICKS;
         CompletableFuture.supplyAsync(() -> uploadBatches(pending.entries(), "reset", pending.resetId()))
                 .whenComplete((success, error) -> {
                     MONTHLY_RESET_UPLOAD_IN_FLIGHT.set(false);
@@ -381,6 +394,7 @@ public final class StatsManager {
     }
 
     private static void uploadAsync(MinecraftServer server) {
+        if (!ApiModuleSettings.isEnabled() || activeServer != server) return;
         if (!UPLOAD_IN_FLIGHT.compareAndSet(false, true)) {
             DebugLogger.SERVER.debug(MODULE, "上一次统计上传尚未完成，跳过本轮");
             return;
