@@ -19,6 +19,8 @@
 
 源码检查使用 `python3 -B tools/verify_java_types.py --warnings --project-only --fail-on-warnings` 与 `python3 -B tools/verify_java_warnings.py`。不运行整包 Gradle 构建，不改写开发存档，未做真人客户端联机或 GUI 手测。
 
+本次复测全部通过：创建、导入、玩家往返、重启四阶段及客户端检查通过；64 项命令断言通过；1046 个 Java 文件的 javac 类型分析和 Eclipse 检查均为 0 错误、0 源码警告。隔离服务端各阶段均没有聊天包编码失败或关闭 API 的告警，创建阶段仅有一次刻意模拟的统计上传失败；javac 单独报告 8 个现有依赖元数据警告。
+
 ## 日志中的其他告警
 
 开发客户端使用 Fabric 的开发账号，日志中的 Mojang 用户属性 HTTP 401 和 Realms JWT 认证错误由该账号产生。第三方模组另有声音、贴图缺失及重复精灵警告；短草掉落表引用不适用的 `last_damage_player` 参数，当前仓库中没有该条件的定义。本次未修改这些第三方资源或认证设置。

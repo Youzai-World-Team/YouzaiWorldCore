@@ -68,6 +68,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndPortalBlock;
+import net.minecraft.world.level.block.EndPortalFrameBlock;
 import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -179,6 +180,7 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         check(manager.definition(id("end")).exit.getY() == 6, "出口贴合水世界地形");
         portals(server, manager);
         ignition(server, manager);
+        endPortalActivation(server, manager);
 
         var main = manager.level(id("main"));
         var player = new ServerPlayer(server, main, new GameProfile(UUID.randomUUID(), "DimensionAudit"), ClientInformation.createDefault());
@@ -302,6 +304,70 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         var hit = new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false);
         var context = new UseOnContext(level, null, InteractionHand.MAIN_HAND, stack, hit) { };
         item.useOn(context);
+    }
+
+    /** 填入真实末影之眼激活门框，检查维度、缺眼、朝向和受管理末地的双向路由。 */
+    private static void endPortalActivation(MinecraftServer server, DimensionManager manager) {
+        var main = manager.level(id("main"));
+        var end = manager.level(id("end"));
+        var center = new BlockPos(96, 10, 64);
+        activateEndPortal(main, center, true);
+        var block = (EndPortalBlock) Blocks.END_PORTAL;
+        var entering = block.getPortalDestination(main,
+                new ItemEntity(main, 96.5, 10, 64.5, new ItemStack(Items.DIAMOND)), center);
+        check(entering != null && entering.newLevel() == end, "末影之眼激活的门通往绑定的非末地模板");
+        var exit = manager.definition(id("end")).exit;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            check(end.getBlockState(exit.offset(x, 0, z)).is(Blocks.END_PORTAL), "绑定自动生成完整 3×3 返回门面");
+        }
+        var returning = block.getPortalDestination(end,
+                new ItemEntity(end, exit.getX(), exit.getY(), exit.getZ(), new ItemStack(Items.DIAMOND)), exit);
+        check(returning != null && returning.newLevel() == main, "自动生成的末地出口返回父维度");
+        activateEndPortal(main, center.offset(16, 0, 0), false);
+        var unbound = manager.level(id("void"));
+        activateEndPortal(unbound, center, true);
+        check(block.getPortalDestination(unbound,
+                new ItemEntity(unbound, 96.5, 10, 64.5, new ItemStack(Items.DIAMOND)), center) == null,
+                "未绑定维度按原版激活门面，但不能传送");
+        activateEndPortal(server.overworld(), center, true);
+        check(block.getPortalDestination(server.overworld(),
+                new ItemEntity(server.overworld(), 96.5, 10, 64.5, new ItemStack(Items.DIAMOND)), center).newLevel()
+                == server.getLevel(net.minecraft.world.level.Level.END), "原版主世界仍通往原版末地");
+        LOGGER.notice("末地门真实 12 眼激活、缺眼、朝向、自动出口及绑定路由检查通过");
+    }
+
+    private static void activateEndPortal(ServerLevel level, BlockPos center, boolean inward) {
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++)
+            level.setBlock(center.offset(x, 0, z), Blocks.AIR.defaultBlockState(), 3);
+        var frames = new ArrayList<BlockPos>();
+        for (int offset = -1; offset <= 1; offset++) {
+            for (var facing : List.of(Direction.SOUTH, Direction.WEST, Direction.NORTH, Direction.EAST)) {
+                var pos = switch (facing) {
+                    case SOUTH -> center.offset(offset, 0, -2);
+                    case WEST -> center.offset(2, 0, offset);
+                    case NORTH -> center.offset(offset, 0, 2);
+                    case EAST -> center.offset(-2, 0, offset);
+                    default -> throw new AssertionError(facing);
+                };
+                level.setBlock(pos, Blocks.END_PORTAL_FRAME.defaultBlockState()
+                        .setValue(EndPortalFrameBlock.FACING, !inward && frames.isEmpty() ? facing.getOpposite() : facing)
+                        .setValue(EndPortalFrameBlock.HAS_EYE, false), 3);
+                frames.add(pos);
+            }
+        }
+        var eyes = new ItemStack(Items.ENDER_EYE, 12);
+        for (int index = 0; index < frames.size(); index++) {
+            var pos = frames.get(index);
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+            var context = new UseOnContext(level, null, InteractionHand.MAIN_HAND, eyes, hit) { };
+            Items.ENDER_EYE.useOn(context);
+            check(level.getBlockState(pos).getValue(EndPortalFrameBlock.HAS_EYE), "原版物品将末影之眼填入门框");
+            if (index < 11) check(!level.getBlockState(center).is(Blocks.END_PORTAL), "未填满 12 眼时不会激活末地门");
+        }
+        check(eyes.isEmpty(), "激活流程消耗 12 只末影之眼");
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+            check(level.getBlockState(center.offset(x, 0, z)).is(Blocks.END_PORTAL) == inward,
+                    "正确朝向激活完整 3×3 门面，错误朝向不激活：" + level.dimension());
     }
 
     /** 捕获真实指令回复并走原版 system_chat 编解码，包含模组前缀与全部翻译参数。 */
@@ -450,6 +516,8 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
         var main = manager.level(id("main")); var child = manager.level(id("child")); var end = manager.level(id("end"));
         var entry = new BlockPos(80, 1, 40); var exit = new BlockPos(10, 1, 5);
         portal(main, entry); portal(child, exit);
+        var endEntry = new BlockPos(96, 10, 64);
+        activateEndPortal(main, endEntry, true);
         var profile = new GameProfile(UUID.randomUUID(), "ManagedPortalPlayer");
         var connection = new TestConnection();
         var player = new ServerPlayer(server, main, profile, ClientInformation.createDefault());
@@ -484,13 +552,13 @@ public final class DimensionRuntimeAudit implements DedicatedServerModInitialize
             main.setBlock(point, Blocks.AIR.defaultBlockState(), 3); main.setBlock(point.above(), Blocks.AIR.defaultBlockState(), 3);
             player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(main.dimension(), point, 25, 0), true), false);
             var endPortal = (EndPortalBlock) Blocks.END_PORTAL;
-            travel(player, endPortal.getPortalDestination(main, player, entry), end);
+            travel(player, endPortal.getPortalDestination(main, player, endEntry), end);
             check(player.getInventory().getItem(0).is(Items.EMERALD) && player.getInventory().getItem(0).getCount() == 7,
                     "同一子维度池的下界和末地共享该池背包");
             travel(player, endPortal.getPortalDestination(end, player, manager.definition(id("end")).exit), main);
             check(Math.abs(player.getX() - 21.5) < 0.01, "真实末地返回父维度有效重生点");
             main.setBlock(point, Blocks.STONE.defaultBlockState(), 3);
-            travel(player, endPortal.getPortalDestination(main, player, entry), end);
+            travel(player, endPortal.getPortalDestination(main, player, endEntry), end);
             travel(player, endPortal.getPortalDestination(end, player, manager.definition(id("end")).exit), main);
             check(player.blockPosition().distSqr(manager.definition(id("main")).spawn) < 1024,
                     "无效重生点回退父维度出生区");
