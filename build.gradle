@@ -150,7 +150,7 @@ dependencies {
     compileOnly "net.luckperms:api:${project.luckperms_version}"
 
     // ModMenu
-    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 
     // Moog's Structure Lib
     implementation "maven.modrinth:moogs-structure-lib:${project.moogs_structures_version}"

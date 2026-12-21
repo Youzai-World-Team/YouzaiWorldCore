@@ -65,6 +65,7 @@
     "ScreenMixinForLoadingStatus",
     "AccessibilityOptionsScreenMixin",
     "ScreenAccessor",
+    "ScreenOptionsSettingsButtonMixin",
     "GuiAnimationScreenMixin",
     "GuiAnimationGuiMixin",
     "TpaToastMixin",

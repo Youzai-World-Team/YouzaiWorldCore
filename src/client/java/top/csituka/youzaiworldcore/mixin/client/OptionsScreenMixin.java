@@ -1,7 +1,6 @@
 package top.csituka.youzaiworldcore.mixin.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractOptionSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
@@ -10,7 +9,6 @@ import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -33,7 +31,8 @@ import java.util.List;
 /**
  * 修改「选项」页面：
  * - 删除「在线选项...」（{@code options.online}）和「视场角选项」（{@code options.fov}）
- * - 在表头添加「YouzaiWorldCore 设置...」，游戏内与「世界选项」并排显示
+ * - 在标题文本下方独占一行添加「YouzaiWorldCore 设置...」（由
+ *   {@link top.csituka.youzaiworldcore.client.screen.options.OptionsSettingsButtonPlacer} 摆放）
  * - 将「遥测数据...」按钮替换为「已安装的模组...」，打开 ModMenu 主界面
  * <p>
  * 注意：替换按钮时也会将其注册到 {@link GridLayout} 的 children 列表中，
@@ -53,7 +52,6 @@ public class OptionsScreenMixin {
      */
     private static Field optionsScreenLayoutField;
     private static Field headerFooterContentsField;
-    private static Field headerFooterHeaderField;
     private static Field frameLayoutChildrenField;
     private static Field gridLayoutChildrenField;
     private static Field childWrapperChildField;
@@ -62,13 +60,8 @@ public class OptionsScreenMixin {
     private static Field gridChildOccupiedRowsField;
     private static Field gridChildOccupiedColsField;
     private static Field gridChildSettingsField;
-    private static Field linearLayoutWrappedField;
     private static Constructor<?> gridChildConstructor;
     private static boolean reflectionReady = false;
-
-    private static final String[] KEYS_TO_REMOVE = {
-            "options.online"
-    };
 
     /** 允许保留的选项页面按钮翻译键白名单 */
     private static final java.util.Set<String> ALLOWED_OPTION_KEYS = java.util.Set.of(
@@ -86,27 +79,6 @@ public class OptionsScreenMixin {
             "options.youzaiworldcore.settings"
     );
 
-    private static boolean isWidgetToRemove(AbstractWidget widget) {
-        String key = extractTranslationKey(widget.getMessage());
-        if (isKeyToRemove(key)) return true;
-        if (containsTranslationKey(widget.getMessage(), "options.fov")) return true;
-        return widget instanceof AbstractOptionSliderButton;
-    }
-
-    private static boolean containsTranslationKey(Component component, String key) {
-        if (component == null) return false;
-        ComponentContents contents = component.getContents();
-        if (contents instanceof TranslatableContents tc && key.equals(tc.getKey())) {
-            return true;
-        }
-        for (Component sibling : component.getSiblings()) {
-            if (containsTranslationKey(sibling, key)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // ============ 反射初始化（layout 结构遍历） ============
 
     /**
@@ -120,8 +92,6 @@ public class OptionsScreenMixin {
             optionsScreenLayoutField.setAccessible(true);
 
             // 2. HeaderAndFooterLayout.headerFrame / contentsFrame → FrameLayout
-            headerFooterHeaderField = HeaderAndFooterLayout.class.getDeclaredField("headerFrame");
-            headerFooterHeaderField.setAccessible(true);
             headerFooterContentsField = HeaderAndFooterLayout.class.getDeclaredField("contentsFrame");
             headerFooterContentsField.setAccessible(true);
 
@@ -151,11 +121,7 @@ public class OptionsScreenMixin {
             // 7. AbstractChildWrapper.layoutSettings → 复制到新 ChildContainer
             gridChildSettingsField = childWrapperClass.getField("layoutSettings");
 
-            // 8. LinearLayout.wrapped → GridLayout（LinearLayout 内部包装了一个 GridLayout）
-            linearLayoutWrappedField = LinearLayout.class.getDeclaredField("wrapped");
-            linearLayoutWrappedField.setAccessible(true);
-
-            // 9. 构造函数：GridLayout.ChildContainer(LayoutElement, int row, int col, int occupiedRows, int occupiedColumns, LayoutSettings)
+            // 8. 构造函数：GridLayout.ChildContainer(LayoutElement, int row, int col, int occupiedRows, int occupiedColumns, LayoutSettings)
             gridChildConstructor = childContainerClass.getDeclaredConstructor(
                     LayoutElement.class, int.class, int.class, int.class, int.class,
                     net.minecraft.client.gui.layouts.LayoutSettings.class
@@ -244,130 +210,6 @@ public class OptionsScreenMixin {
         return false;
     }
 
-    // ============ 表头布局修复：展开「世界选项」按钮 ============
-
-    /**
-     * 遍历 OptionsScreen 的表头布局层级，在 HeaderAndFooterLayout 的 headerFrame 中
-     * 找到水平 LinearLayout，移除其中所有 {@link #isWidgetToRemove} 匹配的子元素
-     *（FOV 滑块和在线选项按钮），为 YouzaiWorldCore 设置按钮腾出位置。
-     * <p>
-     * 路径：OptionsScreen.layout → HeaderAndFooterLayout.headerFrame → FrameLayout
-     *   → 垂直 LinearLayout → .wrapped(GridLayout) → 子[1] = 水平 LinearLayout
-     *   → .wrapped(GridLayout) → 遍历子元素移除不需要的
-     *
-     * @return 至少移除了一个元素返回 true
-     */
-    private static boolean removeFovSliderFromHeader(OptionsScreen screen) {
-        try {
-            initReflection();
-            if (!reflectionReady) return false;
-
-            HeaderAndFooterLayout headerFooter = (HeaderAndFooterLayout) optionsScreenLayoutField.get(screen);
-            FrameLayout headerFrame = (FrameLayout) headerFooterHeaderField.get(headerFooter);
-            List<?> frameChildren = (List<?>) frameLayoutChildrenField.get(headerFrame);
-            if (frameChildren.isEmpty()) return false;
-
-            // 4. First child: vertical LinearLayout
-            Object verticalContainer = frameChildren.getFirst();
-            LayoutElement verticalChild = (LayoutElement) childWrapperChildField.get(verticalContainer);
-            if (!(verticalChild instanceof LinearLayout verticalLayout)) return false;
-
-            // 5. Get vertical layout's wrapped GridLayout
-            GridLayout verticalGrid = (GridLayout) linearLayoutWrappedField.get(verticalLayout);
-            List<?> verticalChildren = (List<?>) gridLayoutChildrenField.get(verticalGrid);
-            if (verticalChildren.size() < 2) return false;
-
-            // 6. Second child: horizontal LinearLayout
-            Object horizontalContainer = verticalChildren.get(1);
-            LayoutElement horizontalChild = (LayoutElement) childWrapperChildField.get(horizontalContainer);
-            if (!(horizontalChild instanceof LinearLayout horizontalLayout)) return false;
-
-            // 7. Get horizontal layout's wrapped GridLayout
-            GridLayout horizontalGrid = (GridLayout) linearLayoutWrappedField.get(horizontalLayout);
-            List<?> horizontalChildren = (List<?>) gridLayoutChildrenField.get(horizontalGrid);
-            if (horizontalChildren.isEmpty()) return false;
-
-            // 8. 遍历移除所有 isWidgetToRemove 匹配的子元素（FOV 滑块、在线选项等）
-            boolean removed = false;
-            var it = horizontalChildren.iterator();
-            while (it.hasNext()) {
-                Object container = it.next();
-                LayoutElement child = (LayoutElement) childWrapperChildField.get(container);
-                    if (child instanceof AbstractWidget widget && isWidgetToRemove(widget)) {
-                    it.remove();
-                    removed = true;
-                    if (ClientExternalSettings.getLogLevel() > 0) {
-                        youzaiworldcore$LOGGER.debug("Removed widget from header horizontal layout: {}",
-                                extractTranslationKey(widget.getMessage()));
-                    }
-                }
-            }
-
-            return removed;
-        } catch (ReflectiveOperationException e) {
-            youzaiworldcore$LOGGER.error("Failed to remove widgets from header layout", e);
-        }
-        return false;
-    }
-
-    // ============ 表头布局：添加「YouzaiWorldCore 设置」按钮 ============
-
-    /**
-     * 在 OptionsScreen 表头水平布局中添加「YouzaiWorldCore 设置...」按钮。
-     * <p>
-     * 标题菜单中替代被移除的 FOV/在线选项位置；游戏内则与「世界选项」并排显示。
-     * </p>
-     * <p>
-     * 按钮点击后打开 {@link top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen}。
-     *
-     * @return 创建成功的 Button 实例，失败返回 null
-     */
-    private static Button addSettingsButtonToHeader(OptionsScreen screen, Minecraft minecraft) {
-        try {
-            initReflection();
-            if (!reflectionReady) return null;
-
-            // 遍历到水平布局的 wrapped GridLayout（与 removeFovSliderFromHeader 相同路径）
-            HeaderAndFooterLayout headerFooter = (HeaderAndFooterLayout) optionsScreenLayoutField.get(screen);
-            FrameLayout headerFrame = (FrameLayout) headerFooterHeaderField.get(headerFooter);
-            List<?> frameChildren = (List<?>) frameLayoutChildrenField.get(headerFrame);
-            if (frameChildren.isEmpty()) return null;
-
-            Object verticalContainer = frameChildren.getFirst();
-            LayoutElement verticalChild = (LayoutElement) childWrapperChildField.get(verticalContainer);
-            if (!(verticalChild instanceof LinearLayout verticalLayout)) return null;
-
-            GridLayout verticalGrid = (GridLayout) linearLayoutWrappedField.get(verticalLayout);
-            List<?> verticalChildren = (List<?>) gridLayoutChildrenField.get(verticalGrid);
-            if (verticalChildren.size() < 2) return null;
-
-            Object horizontalContainer = verticalChildren.get(1);
-            LayoutElement horizontalChild = (LayoutElement) childWrapperChildField.get(horizontalContainer);
-            if (!(horizontalChild instanceof LinearLayout horizontalLayout)) return null;
-
-            GridLayout horizontalGrid = (GridLayout) linearLayoutWrappedField.get(horizontalLayout);
-
-            Button settingsButton = Button.builder(
-                    Component.translatable("options.youzaiworldcore.settings"),
-                    btn -> {
-                        var settingsScreen = new top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen(screen);
-                        minecraft.gui.setScreen(settingsScreen);
-                    }
-            ).build();
-
-            horizontalGrid.addChild(settingsButton, 0, 0);
-
-            if (ClientExternalSettings.getLogLevel() > 0) {
-                youzaiworldcore$LOGGER.debug("Added YouzaiWorldCore settings button to header");
-            }
-            DebugLogger.CLIENT.debug("OptionsScreenMixin", "已在选项页表头添加 YouzaiWorldCore 设置按钮");
-            return settingsButton;
-        } catch (ReflectiveOperationException e) {
-            youzaiworldcore$LOGGER.error("Failed to add settings button to header", e);
-        }
-        return null;
-    }
-
     // ============ Mixin 注入 ============
 
     @Inject(method = "init", at = @At("TAIL"))
@@ -377,41 +219,25 @@ public class OptionsScreenMixin {
         if (ClientExternalSettings.isYzuiEnabled()) return;
         OptionsScreen screen = (OptionsScreen) (Object) this;
         ScreenAccessor accessor = (ScreenAccessor) screen;
+
+        // 遥测按钮替换与其他模组按钮清理
+        youzaiworldcore$replaceTelemetryAndCleanup(screen, accessor);
+
+        // 兜底：首次 init 后立即摆放一次设置按钮（幂等；后续由渲染钩子每帧重新摆位）
+        top.csituka.youzaiworldcore.client.screen.options.OptionsSettingsButtonPlacer.place(screen);
+    }
+
+    // ============ 「YouzaiWorldCore 设置」按钮（内容网格首行） ============
+
+    /**
+     * 把「遥测数据...」替换为「已安装的模组...」，移除其他模组追加的选项按钮，
+     * 并在修改了 GridLayout 时触发重新布局。
+     */
+    @Unique
+    private void youzaiworldcore$replaceTelemetryAndCleanup(OptionsScreen screen, ScreenAccessor accessor) {
         List<Renderable> renderables = accessor.youzaiworldcore$getRenderables();
         List<NarratableEntry> narratables = accessor.youzaiworldcore$getNarratables();
         List<GuiEventListener> childrenList = accessor.youzaiworldcore$getChildren();
-
-        // ============ 1. 删除不需要的按钮 ============
-        List<GuiEventListener> toRemove = new ArrayList<>();
-        for (GuiEventListener child : screen.children()) {
-            if (child instanceof AbstractWidget widget) {
-                if (isWidgetToRemove(widget)) {
-                    toRemove.add(child);
-                }
-            }
-        }
-        for (GuiEventListener child : toRemove) {
-            childrenList.remove(child);
-            renderables.remove((Object) child);
-            narratables.remove((Object) child);
-        }
-
-        // ============ 2. 移除表头 FOV/在线选项的布局占位 ============
-        // 这些组件虽已从 Screen 渲染/事件列表中移除，但仍在 HorizontalLayout 中占位，
-        // 需要同时从布局中移除，为 YouzaiWorldCore 设置按钮腾出位置。
-        boolean headerFixed = removeFovSliderFromHeader(screen);
-
-        // ============ 3. 添加「YouzaiWorldCore 设置」按钮 ============
-        // 标题菜单中替代被移除的 FOV/在线选项；游戏内替代 FOV 并与「世界选项」并排显示。
-        boolean settingsAdded = false;
-        Minecraft mc = accessor.youzaiworldcore$getMinecraft();
-        Button settingsBtn = addSettingsButtonToHeader(screen, mc);
-        if (settingsBtn != null) {
-            childrenList.add(settingsBtn);
-            renderables.add(settingsBtn);
-            narratables.add(settingsBtn);
-            settingsAdded = true;
-        }
 
         // ============ 4. 替换遥测按钮为已安装的模组 ============
         AbstractWidget telemetryBtn = null;
@@ -434,7 +260,7 @@ public class OptionsScreenMixin {
         Minecraft minecraft = accessor.youzaiworldcore$getMinecraft();
         Button modsButton = Button.builder(
                 Component.translatable("options.youzaiworldcore.installed_mods"),
-                button -> openModsScreen(minecraft, screen)
+                _ -> openModsScreen(minecraft, screen)
         ).build();
 
         // ============ 5. 将新按钮注册到 GridLayout（使其参与布局） ============
@@ -444,11 +270,11 @@ public class OptionsScreenMixin {
             gridReplaced = replaceInGridLayout(grid, telemetryBtn, modsButton);
         }
 
-        // ============ 5. 更新 Screen 的 children / renderables / narratables ============
+        // ============ 6. 更新 Screen 的 children / renderables / narratables ============
         int oldIndex = childrenList.indexOf(telemetryBtn);
         childrenList.remove(telemetryBtn);
-        renderables.remove((Object) telemetryBtn);
-        narratables.remove((Object) telemetryBtn);
+        renderables.remove(telemetryBtn);
+        narratables.remove(telemetryBtn);
 
         if (oldIndex >= 0 && oldIndex <= childrenList.size()) {
             childrenList.add(oldIndex, modsButton);
@@ -458,9 +284,7 @@ public class OptionsScreenMixin {
         renderables.add(modsButton);
         narratables.add(modsButton);
 
-        // ============ 6. 移除其他模组添加的选项按钮 ============
-        // 遍历剩余 children，移除所有翻译键以 options. 开头但不在白名单中的按钮
-        // 这可以捕获其他模组通过 ScreenEvents 或 mixin 注入到 OptionsScreen 的额外按钮
+        // ============ 7. 移除其他模组添加的选项按钮 ============
         List<GuiEventListener> modAddedToRemove = new ArrayList<>();
         for (GuiEventListener child : screen.children()) {
             if (child instanceof AbstractWidget widget) {
@@ -472,24 +296,17 @@ public class OptionsScreenMixin {
         }
         for (GuiEventListener child : modAddedToRemove) {
             childrenList.remove(child);
-            renderables.remove((Object) child);
-            narratables.remove((Object) child);
+            renderables.remove(child);
+            narratables.remove(child);
         }
         if (!modAddedToRemove.isEmpty() && ClientExternalSettings.getLogLevel() > 0) {
             youzaiworldcore$LOGGER.debug("Removed {} mod-added option buttons from OptionsScreen", modAddedToRemove.size());
         }
 
-        // ============ 7. 如果修改了布局，触发重新布局 ============
-        if (gridReplaced || headerFixed || settingsAdded) {
+        // ============ 8. 如果修改了布局，触发重新布局 ============
+        if (gridReplaced) {
             accessor.youzaiworldcore$repositionElements();
         }
-    }
-
-    private static boolean isKeyToRemove(String key) {
-        for (String k : KEYS_TO_REMOVE) {
-            if (k.equals(key)) return true;
-        }
-        return false;
     }
 
     private static boolean ensureModMenuLoaded() {
