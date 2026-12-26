@@ -165,7 +165,10 @@ public final class ChatHudHistory {
     }
 
     /** 返回接收顺序的原始历史，气泡列表不使用合并后的原版显示队列。 */
-    public List<Entry> entries() { return order.stream().map(entries::get).filter(java.util.Objects::nonNull).toList(); }
+    @SuppressWarnings("null")
+    public List<Entry> entries() {
+        return order.stream().map(entries::get).filter(java.util.Objects::nonNull).toList();
+    }
 
     public void clear() {
         entries.clear();
