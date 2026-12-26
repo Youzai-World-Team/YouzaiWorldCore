@@ -32,7 +32,8 @@ import java.util.List;
  * 修改「选项」页面：
  * - 删除「在线选项...」（{@code options.online}）和「视场角选项」（{@code options.fov}）
  * - 在标题文本下方独占一行添加「YouzaiWorldCore 设置...」（由
- *   {@link top.csituka.youzaiworldcore.client.screen.options.OptionsSettingsButtonPlacer} 摆放）
+ * {@link top.csituka.youzaiworldcore.client.screen.options.OptionsSettingsButtonPlacer}
+ * 摆放）
  * - 将「遥测数据...」按钮替换为「已安装的模组...」，打开 ModMenu 主界面
  * <p>
  * 注意：替换按钮时也会将其注册到 {@link GridLayout} 的 children 列表中，
@@ -42,7 +43,8 @@ import java.util.List;
 public class OptionsScreenMixin {
 
     @Unique
-    private static final DebugLogger.ModuleLogger youzaiworldcore$LOGGER = DebugLogger.CLIENT.module("OptionsScreenMixin");
+    private static final DebugLogger.ModuleLogger youzaiworldcore$LOGGER = DebugLogger.CLIENT
+            .module("OptionsScreenMixin");
     private static final String MODS_SCREEN_CLASS = "com.terraformersmc.modmenu.gui.ModsScreen";
     private static boolean modMenuChecked = false;
     private static Class<?> modsScreenClass = null;
@@ -76,8 +78,7 @@ public class OptionsScreenMixin {
             "options.credits_and_attribution",
             "options.worldOptions.button",
             "options.youzaiworldcore.installed_mods",
-            "options.youzaiworldcore.settings"
-    );
+            "options.youzaiworldcore.settings");
 
     // ============ 反射初始化（layout 结构遍历） ============
 
@@ -85,7 +86,8 @@ public class OptionsScreenMixin {
      * 初始化所有需要用到的反射 Field 和 Constructor，只执行一次。
      */
     private static void initReflection() {
-        if (reflectionReady) return;
+        if (reflectionReady)
+            return;
         try {
             // 1. OptionsScreen.layout → HeaderAndFooterLayout
             optionsScreenLayoutField = OptionsScreen.class.getDeclaredField("layout");
@@ -104,7 +106,8 @@ public class OptionsScreenMixin {
             gridLayoutChildrenField.setAccessible(true);
 
             // 5. AbstractLayout.AbstractChildWrapper → 内部类是包级可见，通过 Class.forName 访问
-            Class<?> childWrapperClass = Class.forName("net.minecraft.client.gui.layouts.AbstractLayout$AbstractChildWrapper");
+            Class<?> childWrapperClass = Class
+                    .forName("net.minecraft.client.gui.layouts.AbstractLayout$AbstractChildWrapper");
             childWrapperChildField = childWrapperClass.getField("child");
 
             // 6. GridLayout.ChildContainer 的私有字段
@@ -121,11 +124,11 @@ public class OptionsScreenMixin {
             // 7. AbstractChildWrapper.layoutSettings → 复制到新 ChildContainer
             gridChildSettingsField = childWrapperClass.getField("layoutSettings");
 
-            // 8. 构造函数：GridLayout.ChildContainer(LayoutElement, int row, int col, int occupiedRows, int occupiedColumns, LayoutSettings)
+            // 8. 构造函数：GridLayout.ChildContainer(LayoutElement, int row, int col, int
+            // occupiedRows, int occupiedColumns, LayoutSettings)
             gridChildConstructor = childContainerClass.getDeclaredConstructor(
                     LayoutElement.class, int.class, int.class, int.class, int.class,
-                    net.minecraft.client.gui.layouts.LayoutSettings.class
-            );
+                    net.minecraft.client.gui.layouts.LayoutSettings.class);
             gridChildConstructor.setAccessible(true);
 
             reflectionReady = true;
@@ -139,12 +142,14 @@ public class OptionsScreenMixin {
 
     /**
      * 从 {@link OptionsScreen} 的 layout 层级中遍历找到 {@link GridLayout} 实例。
-     * 路径：OptionsScreen.layout → HeaderAndFooterLayout.contentsFrame → FrameLayout.children → GridLayout
+     * 路径：OptionsScreen.layout → HeaderAndFooterLayout.contentsFrame →
+     * FrameLayout.children → GridLayout
      */
     private static GridLayout findGridLayout(OptionsScreen screen) {
         try {
             initReflection();
-            if (!reflectionReady) return null;
+            if (!reflectionReady)
+                return null;
 
             HeaderAndFooterLayout headerFooter = (HeaderAndFooterLayout) optionsScreenLayoutField.get(screen);
             FrameLayout contentsFrame = (FrameLayout) headerFooterContentsField.get(headerFooter);
@@ -164,7 +169,8 @@ public class OptionsScreenMixin {
     }
 
     /**
-     * 在 {@link GridLayout} 的 children 列表中寻找包裹 {@code targetWidget} 的 ChildContainer，
+     * 在 {@link GridLayout} 的 children 列表中寻找包裹 {@code targetWidget} 的
+     * ChildContainer，
      * 将其替换为包裹 {@code newWidget} 的新容器，使新按钮参与 GridLayout 布局。
      *
      * @return 替换成功返回 true
@@ -172,10 +178,12 @@ public class OptionsScreenMixin {
     private static boolean replaceInGridLayout(GridLayout grid, AbstractWidget targetWidget, AbstractWidget newWidget) {
         try {
             initReflection();
-            if (!reflectionReady) return false;
+            if (!reflectionReady)
+                return false;
 
             List<?> gridChildren = (List<?>) gridLayoutChildrenField.get(grid);
-            if (gridChildren == null) return false;
+            if (gridChildren == null)
+                return false;
 
             for (int i = 0; i < gridChildren.size(); i++) {
                 Object container = gridChildren.get(i);
@@ -189,8 +197,7 @@ public class OptionsScreenMixin {
                     Object layoutSettings = gridChildSettingsField.get(container);
 
                     Object newContainer = gridChildConstructor.newInstance(
-                            newWidget, row, col, occupiedRows, occupiedCols, layoutSettings
-                    );
+                            newWidget, row, col, occupiedRows, occupiedCols, layoutSettings);
 
                     // 替换列表中的条目（强制转型以突破通配符限制）
                     @SuppressWarnings("unchecked")
@@ -198,7 +205,9 @@ public class OptionsScreenMixin {
                     gridList.set(i, newContainer);
 
                     if (ClientExternalSettings.getLogLevel() > 0) {
-                        youzaiworldcore$LOGGER.debug("Replaced telemetry button with mods button in GridLayout at (col={}, row={})", col, row);
+                        youzaiworldcore$LOGGER.debug(
+                                "Replaced telemetry button with mods button in GridLayout at (col={}, row={})", col,
+                                row);
                     }
                     return true;
                 }
@@ -216,7 +225,8 @@ public class OptionsScreenMixin {
     private void youzaiworldcore$reworkOptionsScreen(CallbackInfo ci) {
         // YZUI 使用独立屏幕；原版实例仅提供原生操作与第三方入口，保留其完整内容。
         // 关闭 YZUI 时继续使用以下既有布局规则。
-        if (ClientExternalSettings.isYzuiEnabled()) return;
+        if (ClientExternalSettings.isYzuiEnabled())
+            return;
         OptionsScreen screen = (OptionsScreen) (Object) this;
         ScreenAccessor accessor = (ScreenAccessor) screen;
 
@@ -233,6 +243,7 @@ public class OptionsScreenMixin {
      * 把「遥测数据...」替换为「已安装的模组...」，移除其他模组追加的选项按钮，
      * 并在修改了 GridLayout 时触发重新布局。
      */
+    @SuppressWarnings("unlikely-arg-type")
     @Unique
     private void youzaiworldcore$replaceTelemetryAndCleanup(OptionsScreen screen, ScreenAccessor accessor) {
         List<Renderable> renderables = accessor.youzaiworldcore$getRenderables();
@@ -250,7 +261,8 @@ public class OptionsScreenMixin {
                 }
             }
         }
-        if (telemetryBtn == null) return;
+        if (telemetryBtn == null)
+            return;
 
         if (!ensureModMenuLoaded()) {
             youzaiworldcore$LOGGER.warn("ModMenu not found, cannot replace telemetry button with mods button");
@@ -260,8 +272,7 @@ public class OptionsScreenMixin {
         Minecraft minecraft = accessor.youzaiworldcore$getMinecraft();
         Button modsButton = Button.builder(
                 Component.translatable("options.youzaiworldcore.installed_mods"),
-                _ -> openModsScreen(minecraft, screen)
-        ).build();
+                _ -> openModsScreen(minecraft, screen)).build();
 
         // ============ 5. 将新按钮注册到 GridLayout（使其参与布局） ============
         GridLayout grid = findGridLayout(screen);
@@ -300,7 +311,8 @@ public class OptionsScreenMixin {
             narratables.remove(child);
         }
         if (!modAddedToRemove.isEmpty() && ClientExternalSettings.getLogLevel() > 0) {
-            youzaiworldcore$LOGGER.debug("Removed {} mod-added option buttons from OptionsScreen", modAddedToRemove.size());
+            youzaiworldcore$LOGGER.debug("Removed {} mod-added option buttons from OptionsScreen",
+                    modAddedToRemove.size());
         }
 
         // ============ 8. 如果修改了布局，触发重新布局 ============
@@ -310,7 +322,8 @@ public class OptionsScreenMixin {
     }
 
     private static boolean ensureModMenuLoaded() {
-        if (modMenuChecked) return modsScreenClass != null;
+        if (modMenuChecked)
+            return modsScreenClass != null;
         modMenuChecked = true;
         try {
             modsScreenClass = Class.forName(MODS_SCREEN_CLASS);
@@ -324,7 +337,8 @@ public class OptionsScreenMixin {
     }
 
     private static void openModsScreen(Minecraft minecraft, Screen parent) {
-        if (modsScreenClass == null) return;
+        if (modsScreenClass == null)
+            return;
         try {
             Screen modsScreen = (Screen) modsScreenClass.getConstructor(Screen.class)
                     .newInstance(parent);
@@ -335,7 +349,8 @@ public class OptionsScreenMixin {
     }
 
     private static String extractTranslationKey(Component component) {
-        if (component == null) return null;
+        if (component == null)
+            return null;
         ComponentContents contents = component.getContents();
         if (contents instanceof TranslatableContents translatable) {
             return translatable.getKey();
