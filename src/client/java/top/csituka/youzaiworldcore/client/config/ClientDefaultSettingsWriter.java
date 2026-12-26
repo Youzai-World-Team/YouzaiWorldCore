@@ -34,6 +34,8 @@ public final class ClientDefaultSettingsWriter {
             YzHudSettings.writeDefaults();
             Configurator.writeDefaults();
             ChatStyleSettings.writeDefaults();
+            ChatPrivacyClientSettings.writeDefaults();
+            TelemetryClientSettings.writeDefaults();
             ChatHudSettings.writeDefaults();
             DynamicLightsConfig.writeDefaults();
             ClientUpdateCheckerConfig.writeDefaults();

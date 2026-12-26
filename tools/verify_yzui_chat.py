@@ -73,6 +73,10 @@ def main():
     files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatHudSettings','ChatStyleSettings','ClientGlobalSettings','ClientDefaultSettingsWriter','YzHudComponent']]
     files += [CLIENT/('client/'+name+'.java') for name in ['Client','hud/YzHudLayout','screen/YzHudSettingsScreen','screen/ChatHudSettingsScreen','accessor/YzuiChatHistoryView']]
     files += [CLIENT/'client/accessor/YzuiChatDraftAccess.java', MAIN/'network/ChatChannelPayload.java']
+    files += list((MAIN/'chat/privacy').glob('*.java')) + list((MAIN/'mixin/chat/privacy').glob('*.java'))
+    files += list((CLIENT/'mixin/client/chat/privacy').glob('*.java'))
+    files += [MAIN/'network/ChatPrivacyPayload.java', MAIN/'config/ChatPrivacySettings.java']
+    files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatPrivacyClientSettings','TelemetryClientSettings']]
     files += [MAIN/(name+'.java') for name in ['YouzaiworldCore','config/ChatArchiveSettings','config/GlobalSettings','config/DefaultSettingsWriter','command/ReloadCommand','network/ChatLocalRecordPayload','network/ModNetworking','network/ModPayloadTypes']]
     # 编译实际主题，避免测试替身掩盖参数签名错误。
     files += [CLIENT/'client/render/YzuiTheme.java', ROOT/'src/verification/java/ChatHudChecks.java',ROOT/'src/verification/java/yzui/audit/ChatMixinChecks.java',ROOT/'src/verification/java/yzui/audit/YzuiMixinService.java']

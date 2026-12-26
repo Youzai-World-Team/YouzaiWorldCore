@@ -246,6 +246,7 @@ public class YouzaiworldCore implements ModInitializer {
         DamageNumberHandler.initialize();
         DebugLogger.SERVER.debug("YouzaiworldCore", "初始化服务端网络接收器...");
         ModNetworking.initialize();
+        top.csituka.youzaiworldcore.chat.privacy.ChatPrivacyServer.initialize();
         top.csituka.youzaiworldcore.dimension.DimensionManager.initialize();
         top.csituka.youzaiworldcore.guidebook.GuideBookManager.initialize();
         top.csituka.youzaiworldcore.netmusic.NetMusicServer.initialize();

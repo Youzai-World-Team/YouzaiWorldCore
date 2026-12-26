@@ -58,6 +58,7 @@ public class ReloadCommand {
                 boolean afkWasEnabled = AfkConfig.isEnabled();
                 var previousAfkMode = AfkConfig.getDetectMode();
                 GlobalSettings.load();
+                top.csituka.youzaiworldcore.chat.privacy.ChatPrivacyServer.reload(source.getServer());
                 AfkConfig.load();
                 AfkManager.applyConfiguration(source.getServer(),
                                 afkWasEnabled != AfkConfig.isEnabled() || previousAfkMode != AfkConfig.getDetectMode());

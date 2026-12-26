@@ -1892,5 +1892,11 @@
   "youzaiworldcore.message.command.levelmgr.set_exp": "已設 %s 之冒險經驗為 %s（今 Lv.%s，總經驗 %s，屬性點 %s）",
   "youzaiworldcore.message.command.levelmgr.set_level": "已設 %s 之冒險等級為 %s（今 Lv.%s，總經驗 %s，屬性點 %s）",
   "youzaiworldcore.message.command.levelmgr.set_point": "已設 %s 之屬性點為 %s（今 Lv.%s，總經驗 %s，屬性點 %s）",
-  "youzaiworldcore.message.command.levelmgr.reset": "已重置 %s 之冒險等級、經驗與屬性"
+  "youzaiworldcore.message.command.levelmgr.reset": "已重置 %s 之冒險等級、經驗與屬性",
+  "disconnect.youzaiworldcore.chat_privacy.client_required": "此服須裝 YouzaiWorldCore，並啟聊天保護。",
+  "disconnect.youzaiworldcore.chat_privacy.server_required": "此服未具 YouzaiWorldCore 聊天保護。",
+  "disconnect.youzaiworldcore.chat_privacy.handshake_timeout": "聊天保護驗證逾時，請以新版客戶端重連。",
+  "disconnect.youzaiworldcore.chat_privacy.settings_changed": "聊天保護設定已易，請重連以施新策。",
+  "chat.youzaiworldcore.privacy.secure_chat_disabled": "聊天保護已停僅示安全消息之篩。",
+  "chat.youzaiworldcore.privacy.telemetry_disabled": "已停 Mojang 遙測。"
 }

@@ -478,6 +478,10 @@ public final class YzuiOptionsScreen extends Screen
     }
 
     private void buildTelemetry(List<SettingsList.Row> rows) {
+        if (top.csituka.youzaiworldcore.client.config.TelemetryClientSettings.disabled()) {
+            rows.add(SettingsList.Row.text(Component.translatable("chat.youzaiworldcore.privacy.telemetry_disabled"), Component.empty()));
+            return;
+        }
         Checkbox original = SettingsWidgets.read(source, "checkbox", Checkbox.class);
         // 账号或环境不支持可选遥测时，原版不会创建复选框，不能补出可用开关。
         if (original != null) {

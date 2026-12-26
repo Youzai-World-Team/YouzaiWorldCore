@@ -4,6 +4,11 @@
   "package": "top.csituka.youzaiworldcore.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "chat.privacy.ChatPrivacyInboundChatMixin",
+    "chat.privacy.ChatPrivacyInboundCommandMixin",
+    "chat.privacy.ChatPrivacySessionMixin",
+    "chat.privacy.ChatPrivacyOutboundMixin",
+    "chat.privacy.ChatPrivacyServerLogMixin",
     "dimension.MinecraftServerDimensionsAccessor",
     "dimension.ServerLevelDimensionSeedMixin",
     "dimension.BaseFireDimensionMixin",
@@ -119,5 +124,8 @@
   },
   "overwrites": {
     "requireAnnotations": true
-  }
+  },
+  "server": [
+    "chat.privacy.ChatPrivacyDedicatedServerMixin"
+  ]
 }

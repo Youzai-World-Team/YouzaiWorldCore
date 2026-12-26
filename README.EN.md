@@ -97,7 +97,7 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 
 - Levels come from the server's adventure-level system; unequipped titles are omitted while the `·` after the level remains. Both private-message views identify the sender. Command messages identify the current executor, including entities selected by `/execute as`
 - **Soft solid colors** are the default for the new chat interface. Level/title metadata sits below names, and temporary messages show only names and content. Use `/yzwc chat_style gradient` for subtle gradients or `/yzwc chat_style plain` for solid colors; omit the name to query the current style. Original structured sources, player tooltips and message formatting are retained. Settings are stored in local `chat_style_module.style` without requiring OP permission
-- Message text stays literal and preserves original colors and interactions in mod notifications, `/tellraw` text and translation arguments. Uncolored text uses the default body color; switching palettes recolors only the prefix. Consecutive identical messages with the same source, content and styling collapse to one visible entry, with `[!2]`, `[!3]` appended from the second occurrence. Original history, signatures and private-message recipients remain intact. When whisper targets include the sender, the extra outgoing echo is omitted so self-whispers count once per command
+- Message text stays literal and preserves original colors and interactions in mod notifications, `/tellraw` text and translation arguments. Uncolored text uses the default body color; switching palettes recolors only the prefix. Consecutive identical messages with the same source, content and styling collapse to one visible entry, with `[!2]`, `[!3]` appended from the second occurrence. Original history and private-message recipients remain intact; chat protection removes signatures when enabled. When whisper targets include the sender, the extra outgoing echo is omitted so self-whispers count once per command
 - Fabric metadata and merged-Mixin origins identify emitting mods. Unattributed system notifications use `Server`. Resizing preserves counts, clearing chat starts new counts, and action-bar messages are separate
 - Game sources use orange or an orange-to-gold gradient; mod names use blue or a blue-to-purple gradient. Repeat counts use teal `#2DD4BF` in both styles
 - Hovering over a player name shows their name, adventure level, level progress, equipped title and game mode at the time of sending. Chat, whispers, events, player game messages and whisper-receipt recipients support this card; palette changes, wrapping and history redraws preserve it
@@ -110,6 +110,13 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 - The sidebar uses a built-in mint-green template with alternating Chinese and English titles. It shows a greeting, dimension, server date and time, player count, TPS and MSPT, personal ping, and the server address.
 - The Tab list has a rainbow header with the current player count and limit. The footer shows the chat group number, server address, `fabric 26.3`, TPS, and personal ping.
 - Both server templates and their animation timing are fixed. The old `sidebar_module` and `tablist_module` sections can be removed from `global_settings.json`.
+
+#### Chat Protection and Telemetry
+
+- Chat signatures are removed on both client and server by default. Player chat packets, channels, whisper recipients, content filtering and server archives remain available.
+- Both sides require compatible chat protection by default and verify connection capabilities. The client has no per-server exception that permits signing.
+- Chat verification markers and warnings are hidden; chat reporting is hidden and disabled, and secure-only chat filtering is adapted. Mojang telemetry is independently disabled, with vanilla and YZUI telemetry entries hidden by default.
+- See [configuration and validation](docs/CHAT_PRIVACY.md). The implementation references No Chat Reports without requiring that mod.
 
 ### 3. Title Screen Overhaul
 

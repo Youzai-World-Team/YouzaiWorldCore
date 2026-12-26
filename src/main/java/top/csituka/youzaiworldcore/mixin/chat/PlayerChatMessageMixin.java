@@ -78,6 +78,12 @@ public abstract class PlayerChatMessageMixin implements ExtPlayerChatMessage {
         this.youzaiworldcore$copyData(cir.getReturnValue());
     }
 
+    /** 去签名也会创建新对象，保留频道、来源和统一归档 ID。 */
+    @Inject(method = "removeSignature", at = @At("RETURN"))
+    private void youzaiworldcore$copyUnsigned(CallbackInfoReturnable<PlayerChatMessage> cir) {
+        this.youzaiworldcore$copyData(cir.getReturnValue());
+    }
+
     @Inject(method = "filter(Z)Lnet/minecraft/network/chat/PlayerChatMessage;", at = @At("RETURN"))
     private void youzaiworldcore$copyData4(boolean enabled, CallbackInfoReturnable<PlayerChatMessage> cir) {
         this.youzaiworldcore$copyData(cir.getReturnValue());

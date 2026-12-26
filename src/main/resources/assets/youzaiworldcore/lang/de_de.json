@@ -1892,5 +1892,11 @@
   "youzaiworldcore.message.command.levelmgr.set_exp": "Abenteuer-EP von %1$s auf %2$s gesetzt (Lv.%3$s, Gesamt-EP %4$s, Punkte %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_level": "Abenteuerstufe von %1$s auf %2$s gesetzt (Lv.%3$s, Gesamt-EP %4$s, Punkte %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_point": "Attributpunkte von %1$s auf %2$s gesetzt (Lv.%3$s, Gesamt-EP %4$s, Punkte %5$s)",
-  "youzaiworldcore.message.command.levelmgr.reset": "Abenteuerstufe, EP und Attribute von %s zurückgesetzt"
+  "youzaiworldcore.message.command.levelmgr.reset": "Abenteuerstufe, EP und Attribute von %s zurückgesetzt",
+  "disconnect.youzaiworldcore.chat_privacy.client_required": "Dieser Server erfordert YouzaiWorldCore mit aktiviertem Chatschutz.",
+  "disconnect.youzaiworldcore.chat_privacy.server_required": "Der Server bietet nicht den erforderlichen YouzaiWorldCore-Chatschutz.",
+  "disconnect.youzaiworldcore.chat_privacy.handshake_timeout": "Die Überprüfung des Chatschutzes hat zu lange gedauert. Verbinde dich mit einem aktuellen YouzaiWorldCore-Client erneut.",
+  "disconnect.youzaiworldcore.chat_privacy.settings_changed": "Die Chatschutzeinstellungen wurden geändert. Verbinde dich erneut, um die neue Richtlinie anzuwenden.",
+  "chat.youzaiworldcore.privacy.secure_chat_disabled": "Der Chatschutz deaktiviert den Filter für ausschließlich signierte Nachrichten.",
+  "chat.youzaiworldcore.privacy.telemetry_disabled": "Die Mojang-Telemetrie ist deaktiviert."
 }

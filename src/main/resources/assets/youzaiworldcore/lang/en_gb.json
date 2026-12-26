@@ -1892,5 +1892,11 @@
   "youzaiworldcore.message.command.levelmgr.set_exp": "Set %1$s adventure XP to %2$s (Lv.%3$s, total XP %4$s, points %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_level": "Set %1$s adventure level to %2$s (Lv.%3$s, total XP %4$s, points %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_point": "Set %1$s attribute points to %2$s (Lv.%3$s, total XP %4$s, points %5$s)",
-  "youzaiworldcore.message.command.levelmgr.reset": "Reset adventure level, XP and attributes for %s"
+  "youzaiworldcore.message.command.levelmgr.reset": "Reset adventure level, XP and attributes for %s",
+  "disconnect.youzaiworldcore.chat_privacy.client_required": "This server requires YouzaiWorldCore with chat protection enabled.",
+  "disconnect.youzaiworldcore.chat_privacy.server_required": "The server does not provide the required YouzaiWorldCore chat protection.",
+  "disconnect.youzaiworldcore.chat_privacy.handshake_timeout": "Chat protection handshake timed out. Reconnect with an up-to-date YouzaiWorldCore client.",
+  "disconnect.youzaiworldcore.chat_privacy.settings_changed": "Chat protection settings changed. Reconnect to apply the new chat session policy.",
+  "chat.youzaiworldcore.privacy.secure_chat_disabled": "Chat protection disables signed-only chat filtering.",
+  "chat.youzaiworldcore.privacy.telemetry_disabled": "Mojang telemetry is disabled."
 }

@@ -46,6 +46,10 @@ public class ClientNetworking {
     }
 
     public static void initialize() {
+        ClientPlayNetworking.registerGlobalReceiver(ChatPrivacyPayload.ID, (payload, context) -> {
+            var connection = context.player().connection;
+            context.client().execute(() -> top.csituka.youzaiworldcore.client.chat.ChatPrivacyClient.receive(context.client(), connection, payload));
+        });
         ClientPlayNetworking.registerGlobalReceiver(DimensionsPayload.ID, (payload, context) ->
                 context.client().execute(() -> top.csituka.youzaiworldcore.client.dimension.DimensionNames.receive(context.client(), payload)));
         ClientPlayNetworking.registerGlobalReceiver(GuideBookPackets.Snapshot.ID, (payload, context) ->

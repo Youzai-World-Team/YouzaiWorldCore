@@ -114,8 +114,10 @@ final class UnifiedSettingsPage {
             add(new ChatOptionsScreen(host, minecraft.options));
             add(new AccessibilityOptionsScreen(host, minecraft.options));
             if (host.inWorld() && minecraft.level != null) add(new WorldOptionsScreen(host, minecraft.level));
-            telemetry = new TelemetryInfoScreen(host, minecraft.options);
-            add(telemetry);
+            if (!top.csituka.youzaiworldcore.client.config.TelemetryClientSettings.hideButton()) {
+                telemetry = new TelemetryInfoScreen(host, minecraft.options);
+                add(telemetry);
+            }
             for (CoreSettingsSection section : CoreSettingsSection.values()) {
                 YouzaiWorldCoreSettingsScreen core = new YouzaiWorldCoreSettingsScreen(host);
                 core.configureEmbedded(0, 0, Math.max(100, host.width - 80), Math.max(40, host.height), section.id());
@@ -178,7 +180,7 @@ final class UnifiedSettingsPage {
         }
 
         heading(rows, "resources", YzuiOptionsScreen.text("resources"));
-        Checkbox optIn = SettingsWidgets.read(telemetry, "checkbox", Checkbox.class);
+        Checkbox optIn = telemetry == null ? null : SettingsWidgets.read(telemetry, "checkbox", Checkbox.class);
         if (optIn != null) {
             OptionInstance<Boolean> option = minecraft.options.telemetryOptInExtra();
             AbstractWidget control = option.createButton(minecraft.options);
@@ -235,6 +237,8 @@ final class UnifiedSettingsPage {
         for (AbstractWidget widget : SettingsWidgets.flatten(page.screen)) {
             if (isTitle(page.screen, widget) || isFooter(widget) || isInlineLink(widget)) continue;
             OptionInstance<?> option = options.get(widget);
+            if (top.csituka.youzaiworldcore.client.config.ChatPrivacyClientSettings.enabled()
+                    && option == minecraft.options.onlyShowSecureChat()) widget.active = false;
             if (isHiddenAccessibilityOption(page.screen, option)
                     || (page.screen instanceof AccessibilityOptionsScreen
                     && SettingsWidgets.key(widget.getMessage(), "options.accessibility.link"))) continue;

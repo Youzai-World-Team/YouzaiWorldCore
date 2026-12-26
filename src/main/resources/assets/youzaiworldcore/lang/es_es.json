@@ -1892,5 +1892,11 @@
   "youzaiworldcore.message.command.levelmgr.set_exp": "XP de aventura de %1$s fijada en %2$s (Lv.%3$s, XP total %4$s, puntos %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_level": "Nivel de aventura de %1$s fijado en %2$s (Lv.%3$s, XP total %4$s, puntos %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_point": "Puntos de atributo de %1$s fijados en %2$s (Lv.%3$s, XP total %4$s, puntos %5$s)",
-  "youzaiworldcore.message.command.levelmgr.reset": "Nivel, XP y atributos de %s reiniciados"
+  "youzaiworldcore.message.command.levelmgr.reset": "Nivel, XP y atributos de %s reiniciados",
+  "disconnect.youzaiworldcore.chat_privacy.client_required": "Este servidor requiere YouzaiWorldCore con la protección del chat activada.",
+  "disconnect.youzaiworldcore.chat_privacy.server_required": "El servidor no ofrece la protección del chat de YouzaiWorldCore requerida.",
+  "disconnect.youzaiworldcore.chat_privacy.handshake_timeout": "La verificación de la protección del chat ha agotado el tiempo. Vuelve a conectarte con un cliente YouzaiWorldCore actualizado.",
+  "disconnect.youzaiworldcore.chat_privacy.settings_changed": "La configuración de protección del chat ha cambiado. Vuelve a conectarte para aplicar la nueva política.",
+  "chat.youzaiworldcore.privacy.secure_chat_disabled": "La protección del chat desactiva el filtro de mensajes firmados únicamente.",
+  "chat.youzaiworldcore.privacy.telemetry_disabled": "La telemetría de Mojang está desactivada."
 }

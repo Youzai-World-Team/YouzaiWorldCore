@@ -1892,5 +1892,11 @@
   "youzaiworldcore.message.command.levelmgr.set_exp": "Опыт приключений %1$s установлен на %2$s (Lv.%3$s, всего %4$s, очки %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_level": "Уровень приключений %1$s установлен на %2$s (Lv.%3$s, всего опыта %4$s, очки %5$s)",
   "youzaiworldcore.message.command.levelmgr.set_point": "Очки атрибутов %1$s установлены на %2$s (Lv.%3$s, всего опыта %4$s, очки %5$s)",
-  "youzaiworldcore.message.command.levelmgr.reset": "Уровень, опыт и атрибуты %s сброшены"
+  "youzaiworldcore.message.command.levelmgr.reset": "Уровень, опыт и атрибуты %s сброшены",
+  "disconnect.youzaiworldcore.chat_privacy.client_required": "Сервер требует YouzaiWorldCore с включённой защитой чата.",
+  "disconnect.youzaiworldcore.chat_privacy.server_required": "Сервер не предоставляет необходимую защиту чата YouzaiWorldCore.",
+  "disconnect.youzaiworldcore.chat_privacy.handshake_timeout": "Время проверки защиты чата истекло. Подключитесь снова с обновлённым клиентом YouzaiWorldCore.",
+  "disconnect.youzaiworldcore.chat_privacy.settings_changed": "Настройки защиты чата изменились. Подключитесь снова, чтобы применить новую политику.",
+  "chat.youzaiworldcore.privacy.secure_chat_disabled": "Защита чата отключает фильтр сообщений только с подписью.",
+  "chat.youzaiworldcore.privacy.telemetry_disabled": "Телеметрия Mojang отключена."
 }

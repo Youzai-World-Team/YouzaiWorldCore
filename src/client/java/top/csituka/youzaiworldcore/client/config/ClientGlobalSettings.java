@@ -43,6 +43,10 @@ public final class ClientGlobalSettings {
     public static final String HIGHLIGHT_ITEM_MODULE = "highlight_item_module";
     /** 本机聊天栏配色 */
     public static final String CHAT_STYLE_MODULE = "chat_style_module";
+    /** 强制无签名聊天及服务端能力要求。 */
+    public static final String CHAT_PRIVACY_MODULE = "chat_privacy_module";
+    /** Mojang 遥测保护。 */
+    public static final String TELEMETRY_MODULE = "telemetry_module";
     public static final String CHAT_HUD_MODULE = "chat_hud_module";
     /** 默认关闭的本机动态光源。 */
     public static final String DYNAMIC_LIGHTS_MODULE = "dynamic_lights_module";

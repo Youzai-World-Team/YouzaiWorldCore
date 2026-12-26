@@ -75,6 +75,8 @@ public class ModNetworking {
 
     
     public static void initialize() {
+        ServerPlayNetworking.registerGlobalReceiver(ChatPrivacyPayload.ID, (payload, context) ->
+                context.server().execute(() -> top.csituka.youzaiworldcore.chat.privacy.ChatPrivacyServer.receive(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(ChatChannelPayload.ID, (payload, context) ->
                 context.server().execute(() -> top.csituka.youzaiworldcore.chat.ChatChannelRouter.receive(context.player(), payload)));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->

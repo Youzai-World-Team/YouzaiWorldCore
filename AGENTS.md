@@ -40,6 +40,8 @@
 
 暮色森林补充：`/yzwc md set <child> as_twilight_forest <parent>` 使用第三种单层绑定，不改变维度池；父侧 `twilight_forest` 与子侧 `TWILIGHT_FOREST` 持久化。`mixin/dimension/Twilight*` 通过可选字符串目标、`@Pseudo` 和静态 Invoker 接入暮色原生玩家激活、门的目的地及备用建门比例；核心源码不依赖暮色类。未安装时拒绝新增关系，未绑定的受管理维度禁止激活及传送。实际 JAR 验证 `python3 -B tools/verify_twilight_portals.py`，说明见 `docs/TWILIGHT_PORTALS.md`；原有维度回归仍运行 `tools/verify_dimension_management.py`。
 
+聊天保护补充：`chat/privacy`、`mixin/chat/privacy` 与客户端 `mixin/client/chat/privacy` 在两端默认强制剔除普通聊天和聊天命令签名，忽略聊天公钥会话，保留玩家聊天包、原版过滤、频道、私信范围与归档 ID。两端 `chat_privacy_module` 默认要求对端兼容保护协议；`ChatPrivacyPayload` 使用版本和本次连接令牌握手，不代替账户认证。客户端统一隐藏聊天举报按钮和安全聊天过滤，并可隐藏验证标记及 Toast；独立 `telemetry_module` 默认禁用 Mojang 遥测和原版/YZUI 入口。服务端 `/yzwc reload` 重读并重新握手，总开关改变时要求重连。验证 `python3 -B tools/verify_chat_privacy.py` 包含真实数据包、17 个 Mixin、参数复制、握手事件边界和原有 HUD/归档回归；原有聊天与类型检查仍保留，不运行整包 Gradle。详见 `docs/CHAT_PRIVACY.md`。
+
 ## 2. 技术栈
 
 | 依赖 | 版本 | 来源 / 用途 |

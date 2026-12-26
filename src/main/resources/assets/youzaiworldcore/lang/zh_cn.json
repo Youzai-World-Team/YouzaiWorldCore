@@ -1892,5 +1892,11 @@
   "youzaiworldcore.message.command.levelmgr.set_exp": "已将 %s 的冒险经验设为 %s（当前 Lv.%s，总经验 %s，属性点 %s）",
   "youzaiworldcore.message.command.levelmgr.set_level": "已将 %s 的冒险等级设为 %s（当前 Lv.%s，总经验 %s，属性点 %s）",
   "youzaiworldcore.message.command.levelmgr.set_point": "已将 %s 的属性点设为 %s（当前 Lv.%s，总经验 %s，属性点 %s）",
-  "youzaiworldcore.message.command.levelmgr.reset": "已重置 %s 的冒险等级、经验与属性"
+  "youzaiworldcore.message.command.levelmgr.reset": "已重置 %s 的冒险等级、经验与属性",
+  "disconnect.youzaiworldcore.chat_privacy.client_required": "此服务器要求客户端安装 YouzaiWorldCore 并启用聊天保护。",
+  "disconnect.youzaiworldcore.chat_privacy.server_required": "此服务器未提供客户端要求的 YouzaiWorldCore 聊天保护。",
+  "disconnect.youzaiworldcore.chat_privacy.handshake_timeout": "聊天保护能力验证超时，请使用新版 YouzaiWorldCore 客户端重新连接。",
+  "disconnect.youzaiworldcore.chat_privacy.settings_changed": "聊天保护设置已改变，请重新连接以应用新的聊天会话策略。",
+  "chat.youzaiworldcore.privacy.secure_chat_disabled": "聊天保护已禁用仅显示安全聊天的过滤。",
+  "chat.youzaiworldcore.privacy.telemetry_disabled": "已禁用 Mojang 遥测。"
 }

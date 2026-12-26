@@ -1278,6 +1278,8 @@ def main():
         "src/client/java/" + P + "/client/chat/ChatMessageRenderer.java",
         "src/client/java/" + P + "/client/chat/ChatStyleMode.java",
         "src/client/java/" + P + "/client/config/ChatStyleSettings.java",
+        "src/client/java/" + P + "/client/config/ChatPrivacyClientSettings.java",
+        "src/client/java/" + P + "/client/config/TelemetryClientSettings.java",
         "src/client/java/" + P + "/client/config/ClientGlobalSettings.java",
         "src/client/java/" + P + "/client/config/ClientDefaultSettingsWriter.java",
         "src/client/java/" + P + "/command/ChatStyleClientCommand.java",
