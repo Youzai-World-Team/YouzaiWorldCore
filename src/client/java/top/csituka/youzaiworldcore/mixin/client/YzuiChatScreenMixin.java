@@ -29,15 +29,17 @@ import top.csituka.youzaiworldcore.client.chat.ChatHudController;
 /** 沿用原版 ChatScreen，布局与皮肤随 YZUI 总开关回退。 */
 @Mixin(ChatScreen.class)
 @SuppressWarnings("null")
-public abstract class YzuiChatScreenMixin extends Screen {
+public abstract class YzuiChatScreenMixin extends Screen implements top.csituka.youzaiworldcore.client.accessor.YzuiChatDraftAccess {
     @Shadow protected EditBox input;
     @Shadow private CommandSuggestions commandSuggestions;
     @Unique private ChatHudController youzaiworldcore$controller;
+    @Unique private boolean youzaiworldcore$submitted;
     protected YzuiChatScreenMixin(Component title) { super(title); }
 
     @Inject(method = "init", at = @At("RETURN"))
     private void youzaiworldcore$layoutInput(CallbackInfo ci) {
         if (!YzuiTheme.enabled()) return;
+        youzaiworldcore$submitted = false;
         var l = YzuiChatRenderer.layout();
         // 使用原版有边框的内边距与完整命中区域；边框精灵由聊天 EditBox Mixin 放行主题底板。
         input.setBordered(true);
@@ -64,12 +66,7 @@ public abstract class YzuiChatScreenMixin extends Screen {
             original.call(g, x0, y0, x1, y1, color);
             return;
         }
-        var mc = Minecraft.getInstance();
-        if (youzaiworldcore$controller != null) youzaiworldcore$controller.update();
-        input.setTextColor(YzuiTheme.text());
-        input.setTextColorUneditable(YzuiTheme.textMuted());
-        YzuiChatRenderer.panel(g, mc.font, !((YzuiChatHistoryView) mc.gui.hud.getChat()).youzaiworldcore$hasVisibleMessages(),
-                input.getValue().startsWith("/"));
+        if (youzaiworldcore$controller != null) youzaiworldcore$controller.background(g);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
@@ -94,7 +91,56 @@ public abstract class YzuiChatScreenMixin extends Screen {
     }
     @Inject(method = "removed", at = @At("HEAD"))
     private void youzaiworldcore$commitDrag(CallbackInfo ci) {
-        if (youzaiworldcore$controller != null) youzaiworldcore$controller.release();
+        if (YzuiTheme.enabled() && youzaiworldcore$controller != null && !youzaiworldcore$submitted)
+            top.csituka.youzaiworldcore.client.chat.ChatHudState.draft(input.getValue());
+    }
+    @Inject(method = "resize", at = @At("HEAD"))
+    private void youzaiworldcore$resizeDraft(int w, int h, CallbackInfo ci) {
+        if (YzuiTheme.enabled() && input != null) top.csituka.youzaiworldcore.client.chat.ChatHudState.draft(input.getValue());
+    }
+    @Override public void youzaiworldcore$closeForDamage() {
+        if (input == null) return;
+        top.csituka.youzaiworldcore.client.chat.ChatHudState.draft(input.getValue());
+        Minecraft.getInstance().gui.setScreen(null);
+    }
+    @WrapOperation(method = "handleChatInput", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;sendChat(Ljava/lang/String;)V"))
+    private void youzaiworldcore$sendChannel(net.minecraft.client.multiplayer.ClientPacketListener connection, String text, Operation<Void> original) {
+        if (YzuiTheme.enabled() && youzaiworldcore$controller != null) {
+            var channel = top.csituka.youzaiworldcore.client.chat.ChatHudState.channel();
+            if (net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(top.csituka.youzaiworldcore.network.ChatChannelPayload.ID))
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new top.csituka.youzaiworldcore.network.ChatChannelPayload(
+                        channel == top.csituka.youzaiworldcore.chat.ChatConversation.Channel.COMMAND ? top.csituka.youzaiworldcore.chat.ChatConversation.Channel.ALL : channel,
+                        top.csituka.youzaiworldcore.client.chat.ChatHudState.target(), text));
+            else if (channel != top.csituka.youzaiworldcore.chat.ChatConversation.Channel.ALL) {
+                top.csituka.youzaiworldcore.client.chat.ChatHudState.draft(text);
+                top.csituka.youzaiworldcore.client.chat.ChatHudState.feedback("当前服务器不支持此聊天频道。"); return;
+            }
+            youzaiworldcore$submitted = true; top.csituka.youzaiworldcore.client.chat.ChatHudState.sent(text);
+        }
+        original.call(connection, text);
+    }
+    @WrapOperation(method = "handleChatInput", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;sendCommand(Ljava/lang/String;)V"))
+    private void youzaiworldcore$sendCommand(net.minecraft.client.multiplayer.ClientPacketListener connection, String text, Operation<Void> original) {
+        if (YzuiTheme.enabled() && youzaiworldcore$controller != null) {
+            youzaiworldcore$submitted = true; top.csituka.youzaiworldcore.client.chat.ChatHudState.sent("/" + text);
+        }
+        original.call(connection, text);
+    }
+    @WrapOperation(method = "keyPressed", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/ChatScreen;moveInHistory(I)V"))
+    private void youzaiworldcore$emptyHistory(ChatScreen screen, int direction, Operation<Void> original) {
+        if (YzuiTheme.enabled() && youzaiworldcore$controller != null) youzaiworldcore$controller.history(direction);
+        else original.call(screen, direction);
+    }
+    @WrapOperation(method = "mouseClicked", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;captureClickableText(Lnet/minecraft/client/gui/ActiveTextCollector;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V"))
+    private void youzaiworldcore$bubbleClick(net.minecraft.client.gui.components.ChatComponent chat,
+            net.minecraft.client.gui.ActiveTextCollector collector, int height, int ticks,
+            net.minecraft.client.gui.components.ChatComponent.DisplayMode mode, Operation<Void> original) {
+        if (YzuiTheme.enabled() && youzaiworldcore$controller != null) youzaiworldcore$controller.capture(collector);
+        else original.call(chat, collector, height, ticks, mode);
+    }
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
+    private void youzaiworldcore$historyScroll(double x, double y, double horizontal, double vertical, CallbackInfoReturnable<Boolean> cir) {
+        if (YzuiTheme.enabled() && youzaiworldcore$controller != null && youzaiworldcore$controller.scroll(x, y, vertical)) cir.setReturnValue(true);
     }
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$hudClick(MouseButtonEvent event, boolean actuallyClick, CallbackInfoReturnable<Boolean> cir) {

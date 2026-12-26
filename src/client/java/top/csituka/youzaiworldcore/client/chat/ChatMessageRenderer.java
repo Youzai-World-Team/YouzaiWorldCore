@@ -31,6 +31,29 @@ public final class ChatMessageRenderer {
         return render(message, ChatStyleSettings.getMode());
     }
 
+    /** 新聊天界面的简洁显示副本；结构化前缀仍用于来源、等级、称号及归档。 */
+    public static Component present(Component message) {
+        if (message.getContents().equals(Component.empty().getContents()) && message.getSiblings().size() == 1
+                && ChatMessageStyle.isFormatted(message.getSiblings().getFirst()))
+            return present(message.getSiblings().getFirst()).copy().setStyle(message.getStyle());
+        var info = top.csituka.youzaiworldcore.chat.ChatMessageInfo.inspect(message);
+        if (!ChatMessageStyle.isFormatted(message) && !top.csituka.youzaiworldcore.chat.ChatConversation.bubble(message)) return message;
+        var result = Component.empty();
+        if (info.kind() == top.csituka.youzaiworldcore.chat.ChatMessageInfo.Kind.PRIVATE)
+            result.append(Component.literal("私聊 · ").withStyle(style -> style.withColor(0xB5AEC9)));
+        boolean event = switch (info.kind()) { case ADVANCEMENT, JOIN, DEATH, LEAVE -> true; default -> false; };
+        boolean sender = !info.sender().isBlank() && !"Server".equalsIgnoreCase(info.sender());
+        if (sender && (!event || !info.body().getString().startsWith(info.sender()))) {
+            Component name = top.csituka.youzaiworldcore.chat.ChatConversation.name(message);
+            result.append(accent(name, 0xAABFD2, 0xAABFD2, 0xC3B8CC, ChatStyleSettings.getMode()));
+            result.append(Component.literal(event ? " " : ": ").withStyle(style -> style.withColor(0x929CAA)));
+        }
+        result.append(info.body().copy());
+        // 保留重复计数等原始外层后缀，不重复加入消息正文。
+        for (Component sibling : message.getSiblings()) result.append(sibling.copy());
+        return result;
+    }
+
     /** 按指定配色渲染；来源只由结构化组件判断。 */
     public static Component render(Component message, ChatStyleMode mode) {
         if (message.getContents() instanceof TranslatableContents contents) {
@@ -58,6 +81,8 @@ public final class ChatMessageRenderer {
     @Nullable
     private static MutableComponent renderContents(TranslatableContents contents, ChatStyleMode mode) {
         Object[] args = contents.getArgs();
+        if (top.csituka.youzaiworldcore.chat.ChatConversation.HEADER.equals(contents.getKey())
+                && args.length == 6 && args[0] instanceof Component header) return render(header, mode).copy();
         ChatEventType event = ChatEventType.fromHeaderKey(contents.getKey());
         if (event != null) {
             return args.length == 4 ? playerHeader(args, event.label(), event.plainColor(),

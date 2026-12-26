@@ -64,13 +64,15 @@ def main():
     libs = args.classpath_file.read_text().splitlines() if args.classpath_file else classpath_from_ide()
     mixin_names = ['ChatComponentMixin','YzuiChatComponentMixin','YzuiChatScreenMixin','YzuiChatEditBoxMixin',
         'YzuiCommandSuggestionsMixin','YzuiSuggestionListMixin','CommandSuggestionPlayerHeadsMixin',
-        'ChatMentionSuggestionsMixin','ChatHudAlertMixin']
-    server_names = ['chat.ChatArchivePlayerMixin','chat.SystemChatPacketMixin','chat.OutgoingChatMessageMixin','chat.PlayerChatMessageMixin']
+        'ChatMentionSuggestionsMixin','ChatHudAlertMixin','ChatDamageCloseMixin']
+    server_names = ['chat.ChatArchivePlayerMixin','chat.SystemChatPacketMixin','chat.OutgoingChatMessageMixin','chat.PlayerChatMessageMixin',
+                    'chat.ServerGamePacketListenerImplMixin']
     files = list((CLIENT/'client/chat').glob('*.java')) + list((MAIN/'chat').glob('*.java'))
     files += [CLIENT/('mixin/client/'+name+'.java') for name in mixin_names]
     files += [MAIN/('mixin/'+name.replace('.','/')+'.java') for name in server_names]
-    files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatHudSettings','ClientGlobalSettings','ClientDefaultSettingsWriter','YzHudComponent']]
+    files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatHudSettings','ChatStyleSettings','ClientGlobalSettings','ClientDefaultSettingsWriter','YzHudComponent']]
     files += [CLIENT/('client/'+name+'.java') for name in ['Client','hud/YzHudLayout','screen/YzHudSettingsScreen','screen/ChatHudSettingsScreen','accessor/YzuiChatHistoryView']]
+    files += [CLIENT/'client/accessor/YzuiChatDraftAccess.java', MAIN/'network/ChatChannelPayload.java']
     files += [MAIN/(name+'.java') for name in ['YouzaiworldCore','config/ChatArchiveSettings','config/GlobalSettings','config/DefaultSettingsWriter','command/ReloadCommand','network/ChatLocalRecordPayload','network/ModNetworking','network/ModPayloadTypes']]
     # 编译实际主题，避免测试替身掩盖参数签名错误。
     files += [CLIENT/'client/render/YzuiTheme.java', ROOT/'src/verification/java/ChatHudChecks.java',ROOT/'src/verification/java/yzui/audit/ChatMixinChecks.java',ROOT/'src/verification/java/yzui/audit/YzuiMixinService.java']
@@ -85,7 +87,8 @@ def main():
           'net.minecraft.client.gui.components.EditBox','net.minecraft.client.gui.components.CommandSuggestions',
           'net.minecraft.client.gui.components.CommandSuggestions$SuggestionsList','net.minecraft.client.gui.Hud',
           'net.minecraft.network.chat.OutgoingChatMessage','net.minecraft.network.chat.PlayerChatMessage',
-          'net.minecraft.server.network.ServerGamePacketListenerImpl','net.minecraft.server.network.ServerCommonPacketListenerImpl']
+          'net.minecraft.server.network.ServerGamePacketListenerImpl','net.minecraft.server.network.ServerCommonPacketListenerImpl',
+          'net.minecraft.client.multiplayer.ClientPacketListener']
         configs = [('chat-client.mixins.json','top.csituka.youzaiworldcore.mixin.client',mixin_names),
                    ('chat-server.mixins.json','top.csituka.youzaiworldcore.mixin',server_names)]
         for name,package,names in configs:

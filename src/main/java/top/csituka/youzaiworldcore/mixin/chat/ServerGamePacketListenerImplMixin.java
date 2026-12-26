@@ -33,6 +33,12 @@ public abstract class ServerGamePacketListenerImplMixin {
     @Shadow
     public ServerPlayer player;
 
+    /** 签名解码完成即绑定频道，异步文字过滤期间切换频道或维度不会改变收件范围。 */
+    @Inject(method = "getSignedMessage", at = @At("RETURN"))
+    private void youzaiworldcore$selectChannel(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<PlayerChatMessage> cir) {
+        ChatFormatHelper.modifyForSending(cir.getReturnValue(), this.player);
+    }
+
     @Redirect(
             method = "lambda$handleChat$0",
             at = @At(value = "INVOKE",

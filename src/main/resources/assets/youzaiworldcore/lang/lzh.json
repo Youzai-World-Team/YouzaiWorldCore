@@ -1793,6 +1793,7 @@
   "chat.youzaiworldcore.hud.short.mod": "模组",
   "chat.youzaiworldcore.hud.search": "搜索聊天记录（Ctrl+F）",
   "chat.youzaiworldcore.hud.search_short": "搜索",
+  "chat.youzaiworldcore.conversation": "%s",
   "chat.youzaiworldcore.hud.settings": "聊天 HUD 设置",
   "chat.youzaiworldcore.hud.settings_short": "设置",
   "chat.youzaiworldcore.hud.keywords": "提醒关键词（逗号分隔）",

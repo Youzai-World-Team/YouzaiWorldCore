@@ -27,6 +27,7 @@ public record StyledChatMessage(PlayerChatMessage message, Component header, Cha
 
     @Override
     public void sendToPlayer(ServerPlayer receiver, boolean filterMaskEnabled, ChatType.Bound params) {
+        if (!ChatChannelRouter.accepts(header, receiver)) return;
         PlayerChatMessage filtered = this.message.filter(filterMaskEnabled);
 
         // 消息被完全过滤（聊天内容全被屏蔽）时不发送，保持原版行为
@@ -35,6 +36,6 @@ public record StyledChatMessage(PlayerChatMessage message, Component header, Cha
         }
 
         // 正文保持独立，部分过滤也不会被前缀里的未过滤文本覆盖。
-        receiver.connection.sendPlayerChatMessage(filtered, this.parameters);
+        receiver.connection.sendPlayerChatMessage(ChatChannelRouter.item(filtered), this.parameters);
     }
 }

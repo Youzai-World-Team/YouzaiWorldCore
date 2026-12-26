@@ -47,6 +47,11 @@ public record YzuiChatLayout(int x, int y, int width, int height, int screenWidt
 
     /** 宽窗口将补全停靠右侧，窄窗口叠在消息区内；输入框始终可见。 */
     public Dock dock(int listHeight) {
+        if (focused && x > 0 && y == 0 && height == screenHeight) {
+            int description = Math.min(58, Math.max(0, fieldY() - headerHeight() - listHeight - 12));
+            return new Dock(textX(), Math.max(y + headerHeight(), fieldY() - listHeight - description - 12),
+                    Math.min(300, textWidth()), listHeight, description);
+        }
         int right = x + width + 8;
         boolean beside = screenWidth - right - 8 >= 150;
         boolean left = !beside && x - 16 >= 150;

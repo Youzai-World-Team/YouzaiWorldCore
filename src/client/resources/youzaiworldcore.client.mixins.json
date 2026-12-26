@@ -39,6 +39,7 @@
     "ChatComponentMixin",
     "YzuiChatComponentMixin",
     "YzuiChatScreenMixin",
+    "ChatDamageCloseMixin",
     "YzuiChatEditBoxMixin",
     "ChatMentionSuggestionsMixin",
     "ChatHudAlertMixin",

@@ -125,6 +125,8 @@ public final class ChatMessageStyle {
 
     /** 命令反馈与普通系统消息在发送入口识别实际发送模组。 */
     public static Component system(Component message, @Nullable CommandSourceStack source) {
+        if (message.getContents() instanceof TranslatableContents text && ("chat.type.text".equals(text.getKey())
+                || "chat.type.announcement".equals(text.getKey()) || "chat.type.emote".equals(text.getKey()))) return message;
         if (isFormatted(message)) return message;
         var mod = ModMessageSource.caller();
         if (mod.isPresent()) return mod(mod.get(), message);
@@ -164,6 +166,7 @@ public final class ChatMessageStyle {
     }
 
     public static boolean isHeader(Component component) {
+        component = ChatConversation.unwrap(component);
         if (!(component.getContents() instanceof TranslatableContents contents)) return false;
         String key = contents.getKey();
         return PLAYER_HEADER.equals(key) || PRIVATE_HEADER.equals(key) || GAME_HEADER.equals(key)

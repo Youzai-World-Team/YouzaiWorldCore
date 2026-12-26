@@ -310,6 +310,82 @@ public final class ChatHudChecks {
     highlight();
     help();
     adapter();
+    redesign();
     System.out.println("聊天 HUD 与命令用途回归通过：" + checks + " 项断言。");
+  }
+
+  /** 验证临时区域、真实频道元数据、范围隔离和物品样式，覆盖这次重做的状态边界。 */
+  static void redesign() {
+    var temporary = new ChatTransientMessages();
+    Component a = Component.literal("相同消息"), b = Component.literal("另一条消息");
+    check(temporary.fixed(0).isEmpty(), "临时区域初始为空");
+    temporary.add(a, 1000); temporary.add(b, 2000); temporary.add(a.copy(), 3000);
+    var fixed = temporary.fixed(3000);
+    check(fixed.size() == 2 && fixed.getLast().count == 2 && fixed.getFirst().content.equals(b), "固定重复消息合并并顶到最新位置");
+    check(temporary.fixed(122999).size() == 2, "两分钟清理以最后一条新消息为准");
+    check(temporary.fixed(123000).isEmpty(), "两分钟无新消息时全部清空");
+    var barrage = temporary.barrage(3000, 200, 1, text -> 80);
+    check(barrage.size() == 3 && barrage.stream().allMatch(m -> m.count == 1), "弹幕保留每条重复消息");
+    check(barrage.get(1).start > barrage.getFirst().start && barrage.get(2).start > barrage.get(1).start, "同轨弹幕留出文字间隔");
+    check(ChatTransientMessages.x(barrage.getFirst(), 3000, 200) == 200, "弹幕从右边界进入");
+    check(ChatTransientMessages.x(barrage.getFirst(), 11000, 200) < -80, "弹幕从左边界退出");
+    check(temporary.barrage(11000, 200, 1, text -> 80).size() == 2, "完全退出的弹幕移除");
+    temporary.clear(); check(temporary.fixed(0).isEmpty() && temporary.barrage(0, 200, 2, text -> 80).isEmpty(), "会话清理两个临时模式");
+
+    Component header = ChatMessageStyle.playerHeader(false, "Alex", 8, Component.literal("冒险家"));
+    Component simple = Component.translatable("%s >> %s", header, Component.literal("hello"));
+    check(ChatMessageRenderer.present(simple).getString().equals("Alex: hello"), "普通聊天只显示姓名和正文");
+    check(ChatConversation.identity(simple).getString().contains("\nLv.8"), "等级称号置于气泡的次要信息行");
+    check(ChatMessageRenderer.present(ChatMessageStyle.game("Server", Component.literal("系统通知"))).getString().equals("系统通知"), "系统消息隐藏冗余 Server 和类型分隔符");
+    check(ChatMessageRenderer.present(ChatMessageStyle.event(ChatEventType.JOIN, "Alex", 8, Component.empty(), Component.literal("加入服务器"))).getString().equals("Alex 加入服务器"), "事件只显示有意义的玩家名与提示");
+    check(ChatMessageRenderer.present(ChatMessageStyle.repeated(simple, 2)).getString().equals("Alex: hello [!2]"), "简洁排版保留重复计数");
+    for (ChatConversation.Channel channel : ChatConversation.Channel.values()) {
+      var conversation = new ChatConversation(channel, "survival", "alex-id", "bob-id", "Bob");
+      Component wrapped = ChatConversation.wrap(header, conversation);
+      Component message = Component.translatable("%s >> %s", wrapped, Component.literal("@Bob <item>"));
+      check(ChatConversation.inspect(message).equals(conversation), "频道元数据往返 " + channel);
+      check(ChatMessageInfo.inspect(message).sender().equals("Alex"), "频道包装保留发送者 " + channel);
+      check(ChatConversation.identity(message).getString().contains("Lv.8") && ChatConversation.identity(message).getString().contains("冒险家"), "气泡身份保留等级称号 " + channel);
+      check(ChatMessageStyle.isFormatted(message) && ChatMessageStyle.isHeader(wrapped), "频道消息保留原排版识别 " + channel);
+      check(ChatMessageRenderer.render(message).getString().contains("@Bob <item>"), "显示副本保留正文 " + channel);
+    }
+    var all = new ChatConversation(ChatConversation.Channel.ALL, "", "a", "", "");
+    var world = new ChatConversation(ChatConversation.Channel.WORLD, "survival", "a", "", "");
+    var dimension = new ChatConversation(ChatConversation.Channel.DIMENSION, "minecraft:overworld", "a", "", "");
+    var whisper = new ChatConversation(ChatConversation.Channel.PRIVATE, "", "a", "b", "Bob");
+    check(ChatChannelRouter.inScope(all, "b", "minecraft:the_nether", "creation"), "全体聊天无限制");
+    check(ChatChannelRouter.inScope(world, "b", "minecraft:the_nether", "survival"), "同一世界跨维度可接收并提醒");
+    check(!ChatChannelRouter.inScope(world, "b", "minecraft:overworld", "creation"), "不同世界无法接收或提醒");
+    check(!ChatChannelRouter.inScope(dimension, "b", "minecraft:the_nether", "survival"), "同世界不同维度无法接收维度消息");
+    check(ChatChannelRouter.inScope(dimension, "b", "minecraft:overworld", "survival"), "同维度可接收消息");
+    check(ChatChannelRouter.inScope(whisper, "a", "", "") && ChatChannelRouter.inScope(whisper, "b", "", ""), "私聊双方收到完整内容");
+    check(!ChatChannelRouter.inScope(whisper, "c", "", ""), "第三方无法接收私聊");
+    var noTarget = new ChatConversation(ChatConversation.Channel.PRIVATE, "", "a", "", "Offline");
+    check(!ChatChannelRouter.inScope(noTarget, "c", "", ""), "离线私聊不退回公开广播");
+
+    Component say = Component.translatable("chat.type.announcement", Component.literal("Alex"), Component.literal("hello"));
+    check(ChatConversation.bubble(say) && ChatMessageInfo.inspect(say).sender().equals("Alex"), "/say 是发送者气泡");
+    Component saySender = Component.literal("Alex").withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.empty()
+            .append(Component.translatableWithFallback("chat.youzaiworldcore.hover.level", "冒险等级：Lv.%s", 8))
+            .append(Component.translatableWithFallback("chat.youzaiworldcore.hover.title", "佩戴称号：%s", Component.literal("冒险家"))))));
+    Component sayLine = Component.translatable("%s >> %s", ChatMessageStyle.gameHeader(saySender), Component.literal("hello"));
+    check(ChatConversation.identity(sayLine).getString().equals("Alex\nLv.8 · 冒险家"), "/say 气泡保留发送时的等级与称号");
+    check(!ChatConversation.bubble(ChatMessageStyle.game("Server", Component.literal("系统通知"))), "系统通知居中不用气泡");
+    check(!ChatConversation.bubble(ChatMessageStyle.event(ChatEventType.JOIN, "Alex", 8, Component.empty(), Component.literal("加入服务器"))), "玩家事件不用气泡");
+
+    var stack = new net.minecraft.world.item.ItemStackTemplate(net.minecraft.world.item.Items.DIAMOND_SWORD, 1);
+    Component item = Component.literal("[钻石剑]").withStyle(style -> style.withHoverEvent(new HoverEvent.ShowItem(stack)));
+    Component body = Component.literal("查看 <item> 和 <item>").withStyle(style -> style.withColor(0x123456).withInsertion("原文"));
+    Component expanded = ChatChannelRouter.expandItem(body, item);
+    check(expanded.getString().equals("查看 [钻石剑] 和 [钻石剑]"), "全部主手占位符替换");
+    final int[] hovered = {0};
+    expanded.visit((style, text) -> {
+      if (text.isEmpty()) return Optional.empty();
+      if (text.equals("[钻石剑]")) { hovered[0]++; check(style.getHoverEvent() instanceof HoverEvent.ShowItem, "物品保持原版完整悬停"); }
+      check(style.getColor().getValue() == 0x123456 && "原文".equals(style.getInsertion()), "物品替换保留正文原色及交互");
+      return Optional.empty();
+    }, expanded.getStyle());
+    check(hovered[0] == 2, "两个物品都可悬停");
+    check(ChatChannelRouter.expandItem(Component.literal("普通内容"), item).getString().equals("普通内容"), "无占位符的内容不变");
   }
 }

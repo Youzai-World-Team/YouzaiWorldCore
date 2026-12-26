@@ -443,6 +443,8 @@ def verify_native_runtime(binary):
     assert minecraft.is_file(), "需要 Minecraft 26.3 原版 jar"
     assert any(p.name.startswith("fabric-command-api-v2-") for p in libraries), "需要缓存的 Fabric 命令 API"
     production = [
+        ROOT / ("src/main/java/" + P + "/chat/ChatConversation.java"),
+        ROOT / ("src/main/java/" + P + "/chat/ChatMessageInfo.java"),
         ROOT / ("src/main/java/" + P + "/chat/ChatEventType.java"),
         ROOT / ("src/main/java/" + P + "/chat/ChatPlayerInfo.java"),
         ROOT / ("src/main/java/" + P + "/chat/ChatMessageStyle.java"),

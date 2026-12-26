@@ -29,6 +29,10 @@ public final class YzuiChatRenderer {
     public static YzuiChatLayout layout() {
         var mc = Minecraft.getInstance();
         int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+        if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen) {
+            int sidebar = Math.clamp(sw / 4, Math.min(80, sw / 3), Math.min(180, sw / 3));
+            return new YzuiChatLayout(sidebar, 0, sw - sidebar, sh, sw, sh, true);
+        }
         @SuppressWarnings("unused")
         float hudScale = YzHudSettings.getScale(YzHudComponent.CHAT);
         int w = Math.min(sw - 16, YzHudLayout.scaledWidth(YzHudComponent.CHAT));
@@ -66,16 +70,51 @@ public final class YzuiChatRenderer {
     /** 未展开时按原版每行寿命淡出，保留聊天背景透明度设置和 HUD 避让。 */
     public static void compact(GuiGraphicsExtractor g, List<GuiMessage.Line> lines, int scroll, int perPage,
             int ticks) {
-        var l = layout();
-        @SuppressWarnings("unused")
-        float scale = scale();
-        var mc = Minecraft.getInstance();
-        @SuppressWarnings("unused")
-        int lineHeight = (int) (9 * (mc.options.chatLineSpacing().get() + 1));
-        float fade = ChatHudSettings.pinned() ? 1f
-                : lines.isEmpty() ? 0f : fade(ticks - lines.getFirst().parent().addedTime());
-        if (fade > 0)
-            frame(g, mc.font, l, fade * YzHudSettings.getOpacity(YzHudComponent.CHAT), true);
+        temporary(g);
+    }
+
+    /** 两种模式共用 HUD 编辑器指定的区域，仅每条文字所在处绘制连接背景。 */
+    public static void temporary(GuiGraphicsExtractor g) {
+        if (Minecraft.getInstance().gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen
+                || !YzHudSettings.isEnabled(YzHudComponent.CHAT)) return;
+        var l = layout(); var font = Minecraft.getInstance().font;
+        float scale = scale(), opacity = YzHudSettings.getOpacity(YzHudComponent.CHAT);
+        int width = Math.max(1, (int) (l.width() / scale)), height = Math.max(1, (int) (l.height() / scale));
+        int row = Math.max(10, (int) (9 * (1 + Minecraft.getInstance().options.chatLineSpacing().get())) + 4);
+        long now = System.currentTimeMillis();
+        g.enableScissor(l.x(), l.y(), l.x() + l.width(), l.y() + l.height());
+        g.pose().pushMatrix();
+        try {
+            g.pose().translate(l.x(), l.y()); g.pose().scale(scale, scale);
+            if (ChatHudSettings.temporaryMode() == ChatHudSettings.TemporaryMode.BARRAGE) {
+                for (var message : ChatHudState.temporary().barrage(now, width, height / row, text -> font.width(ChatMessageRenderer.present(text)))) {
+                    if (message.start > now) continue;
+                    int x = (int) ChatTransientMessages.x(message, now, width), y = message.lane * row;
+                    strip(g, x - 3, y, font.width(ChatMessageRenderer.present(message.content)) + 6, row, opacity);
+                    g.text(font, messageText(ChatMessageRenderer.present(message.content).getVisualOrderText()), x, y + 2,
+                            YzuiTheme.multiplyAlpha(YzuiTheme.text(), opacity), true);
+                }
+            } else {
+                int bottom = height;
+                var messages = ChatHudState.temporary().fixed(now);
+                for (int i = messages.size() - 1; i >= 0; i--) {
+                    var message = messages.get(i);
+                    Component text = top.csituka.youzaiworldcore.chat.ChatMessageStyle.repeated(ChatMessageRenderer.present(message.content), message.count);
+                    var wrapped = font.split(text, Math.max(1, width - 8));
+                    int h = wrapped.size() * row;
+                    if (bottom - h < 0 && i != messages.size() - 1) { ChatHudState.temporary().removeFixed(message); continue; }
+                    int y = bottom - h, w = wrapped.stream().mapToInt(font::width).max().orElse(0);
+                    strip(g, 0, y, w + 8, h, opacity);
+                    for (var line : wrapped) { g.text(font, messageText(line), 4, y + 2, YzuiTheme.multiplyAlpha(YzuiTheme.text(), opacity), true); y += row; }
+                    bottom -= h;
+                }
+            }
+        } finally { g.pose().popMatrix(); g.disableScissor(); }
+    }
+
+    private static void strip(GuiGraphicsExtractor g, int x, int y, int w, int h, float opacity) {
+        if (ChatHudSettings.background()) g.fill(x, y, x + w, y + h, YzuiTheme.multiplyAlpha(YzuiTheme.surface(),
+                opacity * Minecraft.getInstance().options.textBackgroundOpacity().get().floatValue()));
     }
 
     /** 浮动 HUD 外壳，消息区域和操作控件保持相同位置。 */
@@ -113,13 +152,16 @@ public final class YzuiChatRenderer {
     public static void preview(GuiGraphicsExtractor g, Font font, float opacity) {
         float scale = YzHudSettings.getScale(YzHudComponent.CHAT);
         int w = YzHudLayout.scaledWidth(YzHudComponent.CHAT), h = YzHudLayout.scaledHeight(YzHudComponent.CHAT);
-        var l = new YzuiChatLayout(0, 0, w, h, w, h, false);
         g.pose().pushMatrix();
         try {
             g.pose().scale(1f / scale, 1f / scale);
-            frame(g, font, l, opacity, true);
-            g.text(font, Component.translatable("chat.youzaiworldcore.hud.preview"), l.textX(), l.headerHeight() + 8,
-                    YzuiTheme.text(), true);
+            String[] examples = {"Alex: 一条新的聊天消息", "Bob: 展示主手物品", "Alex: 重复消息 [!2]"};
+            int y = Math.max(0, h - examples.length * 18);
+            for (String example : examples) {
+                String text = font.plainSubstrByWidth(example, Math.max(1, w - 8));
+                strip(g, 0, y, font.width(text) + 8, 16, opacity);
+                g.text(font, text, 4, y + 3, YzuiTheme.multiplyAlpha(YzuiTheme.text(), opacity), true); y += 18;
+            }
         } finally {
             g.pose().popMatrix();
         }

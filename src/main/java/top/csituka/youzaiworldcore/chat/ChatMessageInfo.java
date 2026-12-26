@@ -13,6 +13,9 @@ public record ChatMessageInfo(Kind kind, String sender, Component body) {
         if (message.getContents() instanceof TranslatableContents text) {
             Object[] args = text.getArgs();
             if (args.length >= 2 && args[0] instanceof Component from && args[1] instanceof Component body) {
+                if ("chat.type.text".equals(text.getKey())) return new ChatMessageInfo(Kind.CHAT, from.getString(), body);
+                if ("chat.type.announcement".equals(text.getKey()) || "chat.type.emote".equals(text.getKey()))
+                    return new ChatMessageInfo(Kind.GAME, from.getString(), body);
                 if (ChatMessageStyle.MOD_MESSAGE.equals(text.getKey())) return new ChatMessageInfo(Kind.MOD, from.getString(), body);
                 if (ChatMessageStyle.GAME_MESSAGE.equals(text.getKey())) return new ChatMessageInfo(Kind.GAME, from.getString(), body);
                 if ("%s >> %s".equals(text.getKey())) return fromHeader(from, body);
@@ -22,6 +25,7 @@ public record ChatMessageInfo(Kind kind, String sender, Component body) {
     }
 
     public static ChatMessageInfo fromHeader(Component header, Component body) {
+        header = ChatConversation.unwrap(header);
         if (header.getContents() instanceof TranslatableContents text) {
             String key = text.getKey();
             Object[] args = text.getArgs();

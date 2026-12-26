@@ -1793,6 +1793,7 @@
   "chat.youzaiworldcore.hud.short.mod": "Mods",
   "chat.youzaiworldcore.hud.search": "Search chat history (Ctrl+F)",
   "chat.youzaiworldcore.hud.search_short": "Find",
+  "chat.youzaiworldcore.conversation": "%s",
   "chat.youzaiworldcore.hud.settings": "Chat HUD settings",
   "chat.youzaiworldcore.hud.settings_short": "Setup",
   "chat.youzaiworldcore.hud.keywords": "Alert keywords (comma separated)",

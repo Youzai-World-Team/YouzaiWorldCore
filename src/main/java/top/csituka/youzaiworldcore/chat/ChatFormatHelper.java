@@ -211,8 +211,10 @@ public final class ChatFormatHelper {
     /** 在广播入口附加来源前缀，正文不放入前缀参数。 */
     public static void modifyForSending(PlayerChatMessage message, ServerPlayer player) {
         try {
-            ExtPlayerChatMessage.setArg(message, HEADER_ARG, formatChatHeader(player));
             server = player.level().getServer();
+            Component existing = ExtPlayerChatMessage.getArg(message, HEADER_ARG);
+            if (existing != null && ChatMessageStyle.isHeader(existing)) return;
+            ExtPlayerChatMessage.setArg(message, HEADER_ARG, ChatChannelRouter.prepare(message, player));
             if (DebugLogger.SERVER.isEnabled(DebugLogger.LEVEL_DEBUG)) {
                 DebugLogger.SERVER.trace(MODULE, "已设置玩家聊天前缀：{}", player.getScoreboardName());
             }

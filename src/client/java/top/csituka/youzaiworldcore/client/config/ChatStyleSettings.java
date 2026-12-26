@@ -12,14 +12,14 @@ import java.util.Objects;
  */
 public final class ChatStyleSettings {
     private static final String MODULE = "ChatStyleSettings";
-    private static final ChatStyleMode DEFAULT_MODE = ChatStyleMode.GRADIENT;
+    private static final ChatStyleMode DEFAULT_MODE = ChatStyleMode.PLAIN;
 
     private static ChatStyleMode mode = DEFAULT_MODE;
 
     private ChatStyleSettings() {
     }
 
-    /** 当前客户端使用的配色，首次安装默认渐变点缀。 */
+    /** 当前客户端使用的配色，首次安装默认柔和纯色。 */
     public static ChatStyleMode getMode() {
         return mode;
     }
@@ -46,7 +46,7 @@ public final class ChatStyleSettings {
         DebugLogger.CLIENT.stateChange(MODULE, "本机", "chatStyle", previous, mode);
     }
 
-    /** 重置为渐变点缀并写入统一客户端配置。 */
+    /** 重置为柔和纯色并写入统一客户端配置。 */
     public static void writeDefaults() {
         mode = DEFAULT_MODE;
         save();

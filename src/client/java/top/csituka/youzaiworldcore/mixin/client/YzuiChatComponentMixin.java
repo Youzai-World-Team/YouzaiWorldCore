@@ -79,19 +79,14 @@ public abstract class YzuiChatComponentMixin implements YzuiChatHistoryView {
     private void youzaiworldcore$compactSurface(GuiGraphicsExtractor g, Font font, int ticks, int mx, int my,
             ChatComponent.DisplayMode mode, boolean insertions, CallbackInfo ci) {
         if (!YzuiTheme.enabled()) return;
-        if (!mode.foreground && !YzHudSettings.isEnabled(YzHudComponent.CHAT)) { ci.cancel(); return; }
-        if (!mode.foreground)
-            YzuiChatRenderer.compact(g, trimmedMessages, chatScrollbarPos, getLinesPerPage(), ticks);
-        var l = YzuiChatRenderer.layout();
-        g.enableScissor(l.textX() - 4, l.y() + l.headerHeight(), l.x() + l.width() - 4, l.messageBottom() + 10);
+        ci.cancel();
+        if (!mode.foreground) YzuiChatRenderer.temporary(g);
     }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("RETURN"))
     private void youzaiworldcore$readVisible(GuiGraphicsExtractor g, Font font, int ticks, int mx, int my,
             ChatComponent.DisplayMode mode, boolean insertions, CallbackInfo ci) {
-        if (!YzuiTheme.enabled()) return;
-        g.disableScissor();
-        if (mode.foreground) youzaiworldcore$visibleLines().forEach(line -> ChatHudState.seen(line.parent()));
+        // 全屏气泡由控制器标记实际可见的原始消息，临时 HUD 不消费未读。
     }
 
     @ModifyVariable(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V", at = @At("HEAD"), argsOnly = true)

@@ -75,6 +75,12 @@ public class ModNetworking {
 
     
     public static void initialize() {
+        ServerPlayNetworking.registerGlobalReceiver(ChatChannelPayload.ID, (payload, context) ->
+                context.server().execute(() -> top.csituka.youzaiworldcore.chat.ChatChannelRouter.receive(context.player(), payload)));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                top.csituka.youzaiworldcore.chat.ChatChannelRouter.clear(handler.getPlayer().getUUID()));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server ->
+                top.csituka.youzaiworldcore.chat.ChatChannelRouter.clear());
         ServerPlayNetworking.registerGlobalReceiver(GuideBookPackets.Action.ID, (payload, context) ->
                 context.server().execute(() -> top.csituka.youzaiworldcore.guidebook.GuideBookManager.receive(context.player(), payload)));
         DebugLogger.SERVER.entering("ModNetworking", "initialize");

@@ -22,8 +22,10 @@ public final class ChatHudSettingsScreen extends Screen {
     @Override protected void init() {
         content.clear(); footer.clear();
         int w = Math.min(380, width - 24), x = (width - w) / 2, y = 34;
-        row(new TransparentButton(x, y, w, 20, mode(), () -> { save(); ChatHudSettings.pinned(!ChatHudSettings.pinned()); rebuildWidgets(); })); y += 24;
-        row(new TransparentButton(x, y, w, 20, toggle("timestamps", ChatHudSettings.timestamps()), () -> { save(); ChatHudSettings.timestamps(!ChatHudSettings.timestamps()); rebuildWidgets(); })); y += 24;
+        row(new TransparentButton(x, y, w, 20, mode(), () -> { save(); ChatHudSettings.temporaryMode(ChatHudSettings.temporaryMode() == ChatHudSettings.TemporaryMode.FIXED ? ChatHudSettings.TemporaryMode.BARRAGE : ChatHudSettings.TemporaryMode.FIXED); rebuildWidgets(); })); y += 24;
+        row(new TransparentButton(x, y, w, 20, Component.literal("消息背景：" + (ChatHudSettings.background() ? "显示" : "隐藏")), () -> { save(); ChatHudSettings.background(!ChatHudSettings.background()); rebuildWidgets(); })); y += 24;
+        sizeRow(x, y, w, true); y += 24;
+        sizeRow(x, y, w, false); y += 24;
         row(new TransparentButton(x, y, w, 20, toggle("mentions", ChatHudSettings.mentions()), () -> { save(); ChatHudSettings.mentions(!ChatHudSettings.mentions()); rebuildWidgets(); })); y += 24;
         row(new TransparentButton(x, y, w, 20, toggle("sound", ChatHudSettings.sound()), () -> { save(); ChatHudSettings.sound(!ChatHudSettings.sound()); rebuildWidgets(); })); y += 28;
         keywords = field(x, y, w, "keywords", String.join(", ", ChatHudSettings.keywords())); y += 40;
@@ -34,6 +36,18 @@ public final class ChatHudSettingsScreen extends Screen {
         })));
         footer.add(addRenderableWidget(new TransparentButton(x + (w + 8) / 2, height - 30, (w - 8) / 2, 22, text("done"), this::onClose)));
         scroll(scroll);
+    }
+    private void sizeRow(int x, int y, int w, boolean horizontal) {
+        int value = horizontal ? ChatHudSettings.width() : ChatHudSettings.height();
+        String label = (horizontal ? "区域宽度：" : "区域高度：") + value;
+        for (int i = 0; i < 2; i++) {
+            int delta = i == 0 ? -20 : 20;
+            row(new TransparentButton(x + i * (w + 4) / 2, y, (w - 4) / 2, 20,
+                    Component.literal(label + (i == 0 ? "  −" : "  ＋")), () -> {
+                save(); ChatHudSettings.size(horizontal ? value + delta : ChatHudSettings.width(),
+                        horizontal ? ChatHudSettings.height() : value + delta); ChatHudSettings.save(); rebuildWidgets();
+            }));
+        }
     }
     private void row(AbstractWidget widget) { content.put(widget, widget.getY()); addRenderableWidget(widget); }
     private void scroll(int value) {
@@ -83,5 +97,5 @@ public final class ChatHudSettingsScreen extends Screen {
     @Override public void onClose() { save(); ChatHudState.refresh(); minecraft.gui.setScreen(parent); }
     private static Component text(String key) { return Component.translatable("chat.youzaiworldcore.hud." + key); }
     private static Component toggle(String key, boolean value) { return Component.translatable("chat.youzaiworldcore.hud.toggle", text(key), text(value ? "on" : "off")); }
-    private static Component mode() { return text(ChatHudSettings.pinned() ? "pinned" : "fade"); }
+    private static Component mode() { return Component.literal("临时消息模式：" + (ChatHudSettings.temporaryMode() == ChatHudSettings.TemporaryMode.FIXED ? "固定位置" : "弹幕")); }
 }

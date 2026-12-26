@@ -17,6 +17,16 @@ def stub(name, text):
     STUBS[name.replace(".", "/") + ".java"] = "package " + package + ";\n" + text
 
 
+# 本脚本保留旧排版/过滤边界；新版真实频道、物品与 Mixin 由 verify_yzui_chat 验证。
+stub("top.csituka.youzaiworldcore.chat.ChatChannelRouter", """
+public final class ChatChannelRouter {
+ public static net.minecraft.network.chat.Component prepare(net.minecraft.network.chat.PlayerChatMessage m,net.minecraft.server.level.ServerPlayer p){return ChatFormatHelper.formatChatHeader(p);}
+ public static boolean accepts(net.minecraft.network.chat.Component h,net.minecraft.server.level.ServerPlayer p){return true;}
+ public static net.minecraft.network.chat.PlayerChatMessage item(net.minecraft.network.chat.PlayerChatMessage m){return m;}
+}
+""")
+
+
 stub("org.jspecify.annotations.Nullable", """
 @java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE_USE,java.lang.annotation.ElementType.FIELD,java.lang.annotation.ElementType.PARAMETER})
 public @interface Nullable {}
@@ -641,9 +651,9 @@ public class ChatMessageChecks {
   var source=new CommandSourceStack(server,player,"zxabinbina");var console=new CommandSourceStack(server,null,"Server");
   var sheep=new CommandSourceStack(server,null,"Sheep");var body=Component.literal("Hello World!");
   ClientGlobalSettings.load();ChatStyleSettings.load();
-  check(ChatStyleSettings.getMode()==ChatStyleMode.GRADIENT,"默认启用渐变点缀");
+  check(ChatStyleSettings.getMode()==ChatStyleMode.PLAIN,"默认启用柔和纯色");
   check(com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(ClientGlobalSettings.file())).getAsJsonObject()
-   .getAsJsonObject("chat_style_module").get("style").getAsString().equals("gradient"),"首次安装写出聊天配色默认分节");
+   .getAsJsonObject("chat_style_module").get("style").getAsString().equals("plain"),"首次安装写出聊天配色默认分节");
   PlayerLevelStorage.levels.put(player.getUUID(),new PlayerLevelStorage.Data(16));
   TitleManager.titles.put(player.getUUID(),new TitleDefinition("admin","管理员","管理员",0x55ffff,false,false,1).asComponent());
   var header=ChatFormatHelper.formatChatHeader(player);
@@ -1102,10 +1112,10 @@ public class ChatMessageChecks {
    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("existing").executes(c->7)));
   ChatStyleClientCommand.register();net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.fire(dispatcher);
   check(dispatcher.execute("yzwc existing",source)==7,"注册配色子命令保留已有命令");
-  check(dispatcher.execute("yzwc chat_style",source)==1&&ChatStyleSettings.getMode()==ChatStyleMode.GRADIENT
+  check(dispatcher.execute("yzwc chat_style",source)==1&&ChatStyleSettings.getMode()==ChatStyleMode.PLAIN
    &&source.client.gui.hud.getChat().rescaleCalls==0,"省略名称只查询当前配色");
   var query=(TranslatableContents)source.feedback.getLast().getContents();
-  check(query.getKey().equals("chat.youzaiworldcore.style.current")&&query.getArgs()[0].equals("gradient"),"查询反馈包含当前配色名称");
+  check(query.getKey().equals("chat.youzaiworldcore.style.current")&&query.getArgs()[0].equals("plain"),"查询反馈包含当前配色名称");
   var suggestions=dispatcher.getCompletionSuggestions(dispatcher.parse("yzwc chat_style ",source)).get().getList();
   check(suggestions.stream().map(com.mojang.brigadier.suggestion.Suggestion::getText).collect(java.util.stream.Collectors.toSet())
    .equals(Set.of("plain","gradient")),"配色名称自动补全");
@@ -1148,8 +1158,8 @@ public class ChatMessageChecks {
   invalid=false;try{dispatcher.execute("yzwc chat_style plain extra",source);}catch(com.mojang.brigadier.exceptions.CommandSyntaxException e){invalid=true;}
   check(invalid&&ChatStyleSettings.getMode()==ChatStyleMode.GRADIENT,"多余参数不触发切换");
   ClientGlobalSettings.section(ClientGlobalSettings.CHAT_STYLE_MODULE).set("style","plain");ChatStyleSettings.load();
-  ChatStyleSettings.writeDefaults();check(ChatStyleSettings.getMode()==ChatStyleMode.GRADIENT
-   &&ClientGlobalSettings.section(ClientGlobalSettings.CHAT_STYLE_MODULE).getString("style","").equals("gradient"),"默认写入器重置修改后的配色");
+  ChatStyleSettings.writeDefaults();check(ChatStyleSettings.getMode()==ChatStyleMode.PLAIN
+   &&ClientGlobalSettings.section(ClientGlobalSettings.CHAT_STYLE_MODULE).getString("style","").equals("plain"),"默认写入器重置修改后的配色");
   ClientGlobalSettings.section(ClientGlobalSettings.CHAT_STYLE_MODULE).set("style","PLAIN");ClientGlobalSettings.save();
   ChatStyleSettings.load();check(ChatStyleSettings.getMode()==ChatStyleMode.PLAIN,"配置枚举忽略大小写");
   for(Object value:List.of("rainbow",true)){
@@ -1163,7 +1173,7 @@ public class ChatMessageChecks {
      .anyMatch(p->{try{return java.nio.file.Files.readString(p).equals(broken);}catch(java.io.IOException e){return false;}}),"坏配色配置保留原始现场");
    }
    check(com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(ClientGlobalSettings.file())).getAsJsonObject()
-    .getAsJsonObject("chat_style_module").get("style").getAsString().equals("gradient"),"坏配置重建完整默认聊天配色");
+    .getAsJsonObject("chat_style_module").get("style").getAsString().equals("plain"),"坏配置重建完整默认聊天配色");
   }
  }
 }
@@ -1257,7 +1267,7 @@ def main():
     libraries = os.pathsep.join(str(p) for p in [mixins[0], asm[0], brigadier[0], gson[0]])
     production = [
         "src/main/java/" + P + "/chat/" + name + ".java"
-        for name in ["ChatEventType", "ChatPlayerInfo", "ChatMessageStyle", "ModMessageSource", "ChatFormatHelper", "StyledChatMessage", "ExtPlayerChatMessage"]
+        for name in ["ChatEventType", "ChatPlayerInfo", "ChatMessageStyle", "ChatConversation", "ChatMessageInfo", "ModMessageSource", "ChatFormatHelper", "StyledChatMessage", "ExtPlayerChatMessage"]
     ] + [
         "src/main/java/" + P + "/mixin/chat/" + name + ".java"
         for name in ["MsgCommandMixin", "PlayerListMixin", "SystemChatPacketMixin", "CommandSourceStackChatMixin", "TellRawCommandMixin", "PlayerAdvancementsChatMixin", "ServerPlayerChatMixin", "ServerGamePacketListenerImplMixin"]

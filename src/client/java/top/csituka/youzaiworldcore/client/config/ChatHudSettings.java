@@ -9,6 +9,9 @@ public final class ChatHudSettings {
     public static final int HISTORY_LIMIT = 2000;
     private static int width = 300, height = 180;
     private static boolean pinned = true, timestamps = true, mentions = true, sound = true;
+    public enum TemporaryMode { FIXED, BARRAGE }
+    private static TemporaryMode temporaryMode = TemporaryMode.FIXED;
+    private static boolean background = true;
     private static List<String> keywords = List.of(), blockedPlayers = List.of(), blockedPhrases = List.of();
     private static List<String> keywordMatchers = List.of(), phraseMatchers = List.of();
     private static java.util.Set<String> playerMatchers = java.util.Set.of();
@@ -28,6 +31,10 @@ public final class ChatHudSettings {
     public static boolean pinned() {
         return pinned;
     }
+    public static TemporaryMode temporaryMode() { return temporaryMode; }
+    public static void temporaryMode(TemporaryMode value) { temporaryMode = value; save(); }
+    public static boolean background() { return background; }
+    public static void background(boolean value) { background = value; save(); }
 
     public static boolean timestamps() {
         return timestamps;
@@ -139,6 +146,8 @@ public final class ChatHudSettings {
         width = section.getInt("width", 300, 40, 1600);
         height = section.getInt("height", 180, 30, 1000);
         pinned = section.getBoolean("pinned", true);
+        temporaryMode = section.getEnum("temporary_mode", TemporaryMode.FIXED, TemporaryMode.class);
+        background = section.getBoolean("background", true);
         timestamps = section.getBoolean("timestamps", true);
         mentions = section.getBoolean("mentions", true);
         sound = section.getBoolean("sound", true);
@@ -152,6 +161,7 @@ public final class ChatHudSettings {
         width = 300;
         height = 180;
         pinned = timestamps = mentions = sound = true;
+        temporaryMode = TemporaryMode.FIXED; background = true;
         keywords = List.of();
         blockedPlayers = List.of();
         blockedPhrases = List.of();
@@ -164,6 +174,8 @@ public final class ChatHudSettings {
         section.set("width", width);
         section.set("height", height);
         section.set("pinned", pinned);
+        section.set("temporary_mode", temporaryMode.name());
+        section.set("background", background);
         section.set("timestamps", timestamps);
         section.set("mentions", mentions);
         section.set("sound", sound);

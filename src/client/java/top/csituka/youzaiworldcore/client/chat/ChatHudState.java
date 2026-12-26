@@ -29,6 +29,11 @@ public final class ChatHudState {
     private static final ChatHudHistory HISTORY = new ChatHudHistory(ChatHudSettings.HISTORY_LIMIT);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
     private static final ArrayDeque<Alert> ALERTS = new ArrayDeque<>();
+    private static final ChatTransientMessages TEMPORARY = new ChatTransientMessages();
+    private static final java.util.ArrayList<String> SENT = new java.util.ArrayList<>();
+    private static String draft = "", target = "";
+    private static top.csituka.youzaiworldcore.chat.ChatConversation.Channel channel = top.csituka.youzaiworldcore.chat.ChatConversation.Channel.ALL;
+    private static long historyRevision;
     private static ChatHudHistory.Group group = ChatHudHistory.Group.ALL;
     private static String search = "";
     private static boolean replaying, searching;
@@ -51,7 +56,23 @@ public final class ChatHudState {
     public static void group(ChatHudHistory.Group value) { group = value; refresh(); }
     public static void search(String value) { search = value.toLowerCase(Locale.ROOT); refresh(); }
     public static void refresh() { var mc = Minecraft.getInstance(); if (mc.gui != null) mc.gui.hud.getChat().rescaleChat(); }
-    public static void clear() { HISTORY.clear(); ALERTS.clear(); search = ""; searching = false; group = ChatHudHistory.Group.ALL; dirtyCounts = true; }
+    public static void clear() { HISTORY.clear(); ALERTS.clear(); TEMPORARY.clear(); SENT.clear(); draft = target = "";
+        channel = top.csituka.youzaiworldcore.chat.ChatConversation.Channel.ALL;
+        search = ""; searching = false; group = ChatHudHistory.Group.ALL; dirtyCounts = true; historyRevision++; }
+    public static ChatTransientMessages temporary() { return TEMPORARY; }
+    public static java.util.List<ChatHudHistory.Entry> entries() { return HISTORY.entries(); }
+    public static long historyRevision() { return historyRevision; }
+    public static String draft() { return draft; }
+    public static void draft(String value) { draft = value; }
+    public static String target() { return target; }
+    public static top.csituka.youzaiworldcore.chat.ChatConversation.Channel channel() { return channel; }
+    public static void conversation(top.csituka.youzaiworldcore.chat.ChatConversation.Channel value, String player) { channel = value; target = player; }
+    public static java.util.List<String> sent() { return java.util.List.copyOf(SENT); }
+    public static void sent(String text) {
+        if (top.csituka.youzaiworldcore.client.netmusic.NetMusicClientCommand.isSecretChat(text)) { draft = ""; return; }
+        if (!text.isBlank() && (SENT.isEmpty() || !SENT.getLast().equals(text))) SENT.add(text);
+        while (SENT.size() > 100) SENT.removeFirst(); draft = "";
+    }
     public static void beginReplay() { replaying = true; HISTORY.replay(); }
     public static void endReplay() { replaying = false; }
     public static void retain(List<GuiMessage> messages) { HISTORY.retain(messages); dirtyCounts = true; }
@@ -86,9 +107,9 @@ public final class ChatHudState {
         var mc = Minecraft.getInstance();
         var info = top.csituka.youzaiworldcore.chat.ChatMessageInfo.inspect(message.content());
         boolean readable = allowed(info.sender(), message.content().getString());
-        boolean reading = mc.gui.screen() instanceof ChatScreen && accepts(message)
-                && ((top.csituka.youzaiworldcore.client.accessor.YzuiChatHistoryView) mc.gui.hud.getChat()).youzaiworldcore$isAtBottom();
-        HISTORY.observe(message, System.currentTimeMillis(), !replaying && readable && !reading);
+        HISTORY.observe(message, System.currentTimeMillis(), !replaying && readable);
+        historyRevision++;
+        if (!replaying && readable) TEMPORARY.add(message.content(), System.currentTimeMillis());
         dirtyCounts = true;
         if (replaying || mc.player == null) return;
         if (message.source() == GuiMessageSource.SYSTEM_CLIENT && ClientPlayNetworking.canSend(ChatLocalRecordPayload.ID)) {
@@ -97,7 +118,7 @@ public final class ChatHudState {
         }
         String body = info.body().getString();
         String own = mc.player.getName().getString();
-        boolean mention = ChatHudSettings.mentions() && mentions(body, own);
+        boolean mention = info.kind() != top.csituka.youzaiworldcore.chat.ChatMessageInfo.Kind.PRIVATE && ChatHudSettings.mentions() && mentions(body, own);
         boolean keyword = ChatHudSettings.keywordMatch(body);
         if (readable && !info.sender().equalsIgnoreCase(own) && (mention || keyword)) {
             ALERTS.addLast(new Alert(info.sender(), body, System.currentTimeMillis() + 8000, category(info.kind())));

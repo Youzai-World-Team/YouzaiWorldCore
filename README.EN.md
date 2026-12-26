@@ -82,7 +82,7 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 
 #### Chat Message Layout
 
-- **YZUI chat HUD**: Move and resize the panel; switch between all, player chat, whispers, game events and mod notices. Search, copy, timestamps, unread counts, keyword alerts, blocking and `@player` completion/highlight/sound/cards are included. Choose persistent display or fading. Keep 2,000 original messages for the current connection and clear them on disconnect. The server asynchronously archives messages to the API backend, with a separate permission for whispers and restricted records. Command suggestions retain 236 branch descriptions. See [controls, archival and checks](docs/YZUI_CHAT.md).
+- **YZUI chat**: A temporary message area supports fixed stacks or moving barrage messages, with backgrounds only behind text. Fixed stacks merge repeats and clear after two minutes without new messages. Vanilla chat/command bindings open a fullscreen two-column interface with global, world-pool, dimension, command and private conversations. Bubbles show avatars, names and subtle level/title metadata; system notices are centered. Player search, history search, empty-input recall, damage-close draft recovery, `<item>` vanilla tooltips and scoped `@player` alerts are included. Compact messages show names and content using soft solid colors by default. Keep 2,000 original messages per connection and continue asynchronous server archival to the API. See [controls, archival and checks](docs/YZUI_CHAT.md).
 
 | Type | Display format |
 | --- | --- |
@@ -96,7 +96,7 @@ The main menu uses rounded cards and animated transitions, grouped into common a
 | Leaving the server | `[退出]\|Lv.16·{管理员}zxabinbina >> Left the server` |
 
 - Levels come from the server's adventure-level system; unequipped titles are omitted while the `·` after the level remains. Both private-message views identify the sender. Command messages identify the current executor, including entities selected by `/execute as`
-- **Gradient accents** are enabled by default. Use `/yzwc chat_style gradient` for gradients or `/yzwc chat_style plain` for the website's solid palette; omit the name to query the current style. Vanilla completion includes the command and both names in singleplayer and multiplayer. Switching immediately redraws chat history and saves `chat_style_module.style` in the local `yzwc/client/global_settings.json`, without requiring OP permission
+- **Soft solid colors** are the default for the new chat interface. Level/title metadata sits below names, and temporary messages show only names and content. Use `/yzwc chat_style gradient` for subtle gradients or `/yzwc chat_style plain` for solid colors; omit the name to query the current style. Original structured sources, player tooltips and message formatting are retained. Settings are stored in local `chat_style_module.style` without requiring OP permission
 - Message text stays literal and preserves original colors and interactions in mod notifications, `/tellraw` text and translation arguments. Uncolored text uses the default body color; switching palettes recolors only the prefix. Consecutive identical messages with the same source, content and styling collapse to one visible entry, with `[!2]`, `[!3]` appended from the second occurrence. Original history, signatures and private-message recipients remain intact. When whisper targets include the sender, the extra outgoing echo is omitted so self-whispers count once per command
 - Fabric metadata and merged-Mixin origins identify emitting mods. Unattributed system notifications use `Server`. Resizing preserves counts, clearing chat starts new counts, and action-bar messages are separate
 - Game sources use orange or an orange-to-gold gradient; mod names use blue or a blue-to-purple gradient. Repeat counts use teal `#2DD4BF` in both styles
@@ -827,7 +827,7 @@ All commands use `/yzwc` as the root command. Gameplay subcommands marked **(cli
 │
 ├── backup list [module] | restore <module|all> [backup_id]  # Player data backups, admins
 │
-├── chat_style [plain|gradient]  # Local chat palette; defaults to gradient, no name queries the current style
+├── chat_style [plain|gradient]  # Local chat palette; defaults to plain, no name queries the current style
 │
 ├── map [settings|waypoints|add|refresh]  # Local map UI
 │   ├── position <show|hide>
