@@ -23,6 +23,9 @@ WOOD = Material(0.28, 38, 10)
 METAL = Material(0.52, 147, 230)  # labPBR 铁
 CRYSTAL = Material(0.63, 197, 25)
 
+# 火焰和天星法杖共用的金饰色板。金饰高光与焰心、星芒接近，需先排除自发光。
+STAFF_GOLD_COLORS = {(180, 91, 44), (243, 154, 49), (255, 229, 114)}
+
 BLOCKS = (
     "tp_anchor", "tp_anchor_active",
     "fly_beacon_top", "fly_beacon_top_active", "fly_beacon_around",
@@ -69,11 +72,19 @@ def item_material(name, x, y, r, g, b):
             emission = 205 if name.endswith("_active") else 79
             return CRYSTAL._replace(emission=emission)
         return METAL if max(r, g, b) - min(r, g, b) < 40 else WOOD
+    if name in ("flame_staff", "sky_star_staff") and (r, g, b) in STAFF_GOLD_COLORS:
+        return Material(0.56, 178, 231)  # labPBR 金
     if name == "flame_staff":
+        if r < 230:
+            return WOOD
         emission = 222 if g >= 200 else 148 if g > 130 else 80
         return Material(0.47 + g / 1024, 145, 17, emission)
     if name == "sky_star_staff":
-        return CRYSTAL._replace(emission=208) if r > 200 and g > 175 else WOOD
+        if b > r and g > 200:
+            return CRYSTAL._replace(emission=112)  # 青蓝宝石
+        if r > 200:
+            return CRYSTAL._replace(emission=208 if g > 175 else 96)
+        return WOOD
     if name == "teleport_stone":
         return Material(0.22, 163, 18, 105) if r < 140 else CERAMIC
     if name == "primogem":
