@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:nether_star",
+    "A": "minecraft:amethyst_shard",
+    "E": "minecraft:end_rod"
+  },
+  "pattern": [
+    " AS",
+    " EA",
+    "E  "
+  ],
+  "result": {
+    "id": "youzaiworldcore:sky_star_staff"
+  }
+}

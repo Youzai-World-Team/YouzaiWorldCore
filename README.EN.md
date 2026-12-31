@@ -146,7 +146,7 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | **Heart of Guardianship** | Prevents item drop on death (Mixin); consumes 1 per death; warns at 10/5/3/2/1 remaining                          |
 | **Void Staff**            | Right-click to toggle flight; consumes 1 durability/sec (max 600) and hunger every 5s; auto-disables on depletion |
 | **Flame Staff** | Craft with 3 Flame Ingots and 2 Blaze Rods. Hold right-click for 3 ticks, then release to fire a beam. Each shot costs 10 mana and deals 2 base damage to each target in its path. Holding longer deals no extra damage. The beam does not ignite targets. |
-| **Sky Star Staff**        | Meteor attack, 10-block radius, costs 60 mana                                                                     |
+| **Sky Star Staff**        | Craft with 1 Nether Star, 2 Amethyst Shards and 2 End Rods. Summon meteors to strike targets within a 10-block radius for 60 mana per use. |
 | **GAY Staff**             | Right-click to fire the word `gay`. A hit gives a mob or player a rainbow hat and shirt, with `GAY` and a downward arrow overhead. The effect lasts 30 seconds and refreshes on each hit. The staff has a 0.5-second cooldown, costs no mana, deals no damage and leaves equipment intact. [Offline model preview](docs/images/gay-staff.png) |
 | **Teleport Stone**        | Right-click to open teleport list (shared GUI with anchors), costs XP/durability                                  |
 | **Primogem / Sweet Madame** | Genshin-themed materials (`primogem` / `sweet_madame`), in the "Youzai World → Materials" group |
@@ -1217,6 +1217,7 @@ src/                                       # 452 Java source files (main 273 / c
 | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
 | `flame_ingot_from_smelting_flame_ore` / `flame_ingot_from_blasting_flame_ore` | Smelting / Blasting | 1 Flame Ore → 1 Flame Ingot |
 | `flame_staff` | Shaped | 3 Flame Ingots + 2 Blaze Rods → 1 Flame Staff |
+| `sky_star_staff` | Shaped | 1 Nether Star + 2 Amethyst Shards + 2 End Rods → 1 Sky Star Staff |
 | `yz_ingot_from_blasting_raw_yz`                               | Blasting  | Raw Youzai → Youzai Ingot                                      |
 | `yz_block_from_blasting_raw_yz_block`                         | Blasting  | Raw Block → Youzai Block                                       |
 | `yz_ingot_from_yz_block`                                      | Crafting  | Youzai Block → 9 Ingots                                        |
@@ -1235,7 +1236,9 @@ src/                                       # 452 Java source files (main 273 / c
 
 Picking up Flame Ore unlocks both furnace recipes. Obtaining a Flame Ingot unlocks the Flame Staff recipe. Place the ingots in the top center, middle left and middle right slots of a crafting table. Place the rods in the center and bottom center slots.
 
-> The **Sky Star Staff** and **GAY Staff** have no crafting recipes. Find them under Tools & Weapons in the Youzai World creative tab or use a command such as `/give @s youzaiworldcore:gay_staff`.
+Obtaining a Nether Star unlocks the Sky Star Staff recipe. Place the star in the top right corner, with one Amethyst Shard directly to its left and another directly below it. Place the End Rods in the center and bottom left slots. The mirrored pattern also works.
+
+> The **GAY Staff** has no crafting recipe. Find it under Tools & Weapons in the Youzai World creative tab or use a command such as `/give @s youzaiworldcore:gay_staff`.
 
 ---
 
