@@ -3,7 +3,6 @@ package top.csituka.youzaiworldcore.client.screen.element;
 import com.mojang.blaze3d.Blaze3D;
 import top.csituka.youzaiworldcore.client.cosmetic.CosmeticClientManager;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -93,7 +92,7 @@ public class AboutMeMenuElements implements MenuElementGroup {
         try {
             InventoryScreen.extractEntityInInventoryFollowsMouse(guiGraphics,
                     x + 10, top + 10, x + modelWidth - 10, top + 182,
-                    52, 0.0625f, mouseX, mouseY, player);
+                    52, 0.0625f, mouseX < 0 ? screenWidth / 2 : mouseX, mouseY < 0 ? screenHeight / 2 : mouseY, player);
         } finally {
             guiGraphics.disableScissor();
         }
@@ -149,13 +148,5 @@ public class AboutMeMenuElements implements MenuElementGroup {
         } catch (Exception ignored) {
         }
         return I18n.get("youzaiworldcore.message.gui.unknown");
-    }
-
-    @Override
-    public void renderCustomBackground(GuiGraphicsExtractor g, int width, int height, float alpha, float xOffset) {
-        int w = new MenuLayout(width, height).contentWidth(560), x = (width - w) / 2 + (int) xOffset;
-        int y = new MenuLayout(width, height).centeredTop(238), modelWidth = Math.min(144, w / 3);
-        YzuiMenuPanel.card(g, x, y, modelWidth, 194);
-        YzuiMenuPanel.card(g, x + modelWidth + 10, y, w - modelWidth - 10, 194);
     }
 }

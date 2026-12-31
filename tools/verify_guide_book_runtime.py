@@ -81,6 +81,13 @@ def sources():
     result += [client / name for name in ["client/Client.java", "client/config/YzHudComponent.java", "client/hud/YzHudLayout.java",
                                          "client/screen/YzHudSettingsScreen.java", "mixin/client/InventoryHudMixin.java",
                                          "mixin/client/GuideBookKeyMixin.java", "network/ClientNetworking.java"]]
+    # 编辑器直接调用各组件的预览入口，隔离验证不能依赖 IDE 之前产出的旧版类。
+    result += [client / ("client/" + name + ".java") for name in (
+        "config/ClientExternalSettings", "config/UiPreference",
+        "render/MdiIcon", "render/MdiFont", "render/YzuiTypography", "screen/widget/TransparentButton", "screen/YzuiSettingsPage",
+        "render/YzuiTheme", "render/RoundedRect", "render/YzuiControls", "render/YzuiSlider", "render/YzuiRipple",
+        "config/YzuiVisualStyle", "animation/YzuiScroll", "screen/widget/YzuiTabBar", "screen/widget/YzuiStyleOverride", "screen/widget/YzuiSearchBox",
+        "map/MapRenderer", "hud/ScoreboardSidebarRenderer", "netmusic/MusicHudRenderer")]
     return result
 
 
@@ -147,7 +154,7 @@ def main():
         libs = args.classpath_file.read_text().splitlines() if args.classpath_file else libraries(temporary)
         output = temporary / "classes"
         output.mkdir()
-        classpath = os.pathsep.join(map(str, [output, ROOT / "build/classes/java/main", ROOT / "build/classes/java/client", *libs]))
+        classpath = os.pathsep.join(map(str, [output, ROOT / "src/client/resources", ROOT / "build/classes/java/main", ROOT / "build/classes/java/client", *libs]))
         production = sources()
         files = [*production, ROOT / "src/verification/java/GuideRuntimeChecks.java", ROOT / "src/verification/java/GuideDataChecks.java",
                  ROOT / "src/verification/java/GuideClientChecks.java", ROOT / "src/verification/java/yzui/audit/GuideMixinChecks.java", ROOT / "src/verification/java/yzui/audit/YzuiMixinService.java"]

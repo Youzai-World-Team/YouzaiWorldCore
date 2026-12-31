@@ -16,6 +16,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.player.Player;
+import top.csituka.youzaiworldcore.client.config.YzHudComponent;
 import top.csituka.youzaiworldcore.client.config.YzHudSettings;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.enchlevellangpatch.impl.NumberFormatUtil;
@@ -47,32 +48,12 @@ public final class StatusEffectHudRenderer {
 
     private static final String MODULE = "StatusEffectHudRenderer";
 
-    // ===== 与装备栏、物品栏 HUD 对齐的基础尺寸 =====
-    private static final int BASE_SLOT_SIZE = 18;
-    private static final int BASE_SLOT_SPACING = 20;
-    private static final int BASE_PADDING = 3;
-    private static final int BASE_PANEL_RADIUS = 6;
-    private static final int BASE_LEFT_OFFSET = 2;
-    private static final int BASE_BOTTOM_OFFSET = 2;
-    private static final int BASE_TEXT_GAP = 4;
-    private static final int BASE_ARMOR_TEXT_WIDTH = 22;
-    private static final int BASE_PANEL_GAP = 2;
-    private static final int BASE_VERTICAL_GAP = 4;
-
-    private static final int INVENTORY_COLS = 9;
-    private static final int INVENTORY_ROWS = 3;
-
-    // ===== 状态效果行尺寸 =====
-    private static final int BASE_ROW_HEIGHT = 18;
-    private static final int BASE_ROW_GAP = 2;
-    private static final int BASE_ICON_SIZE = 16;
-    private static final int MAX_ROWS = 13;
+    private static final int MAX_ROWS = YzHudLayout.EFFECT_ROWS;
     private static final int MAX_COLUMNS = 4;
     private static final int MAX_ROW_SAVINGS = MAX_COLUMNS - 1;
     private static final int MAX_VISIBLE_EFFECTS = MAX_ROWS * MAX_COLUMNS;
 
     // ===== 颜色与闪烁 =====
-    private static int panelBg() { return YzuiTheme.hudSurface(); }
     private static int rowBg() { return YzuiTheme.hudRow(); }
     private static int colorPrimary() { return YzuiTheme.text(); }
     private static int colorSecondary() { return YzuiTheme.textMuted(); }
@@ -181,31 +162,15 @@ public final class StatusEffectHudRenderer {
 
         Font font = client.font;
 
-        int slotSize = BASE_SLOT_SIZE;
-        int slotSpacing = BASE_SLOT_SPACING;
-        int padding = BASE_PADDING;
-        int textGap = BASE_TEXT_GAP;
-        int armorTextWidth = BASE_ARMOR_TEXT_WIDTH;
-        int panelGap = BASE_PANEL_GAP;
-        int rowHeight = Math.max(font.lineHeight * 2, BASE_ROW_HEIGHT);
-        int rowGap = BASE_ROW_GAP;
-        int iconSize = BASE_ICON_SIZE;
-
-        // 装备栏右边缘。
-        int armorPanelWidth = padding * 2 + slotSize + textGap + armorTextWidth;
-        int panelX = BASE_LEFT_OFFSET + armorPanelWidth + panelGap;
-
-        // 与物品栏面板右边缘对齐。
-        int inventoryGridWidth = (INVENTORY_COLS - 1) * slotSpacing + slotSize;
-        int inventoryPanelWidth = inventoryGridWidth + padding * 2;
-        int inventoryPanelRight = BASE_LEFT_OFFSET + inventoryPanelWidth;
-        int panelWidth = Math.max(80, inventoryPanelRight - panelX);
-
-        // 底边固定在物品栏面板上方，面板随效果数量向上生长。
-        int inventoryGridHeight = (INVENTORY_ROWS - 1) * slotSpacing + slotSize;
-        int inventoryPanelHeight = inventoryGridHeight + padding * 2;
-        int inventoryPanelY = guiHeight - inventoryPanelHeight - BASE_BOTTOM_OFFSET;
-        int panelBottom = inventoryPanelY - BASE_VERTICAL_GAP;
+        int padding = YzHudLayout.PADDING;
+        int textGap = YzHudLayout.TEXT_GAP;
+        int rowHeight = YzHudLayout.EFFECT_HEIGHT;
+        int rowGap = YzHudLayout.GAP;
+        int iconSize = 16;
+        // 以最大面板底边为锚点，实际高度随效果数量向上增长。
+        int panelWidth = YzHudLayout.componentWidth(YzHudComponent.EFFECTS);
+        int panelX = YzHudLayout.defaultLeft(YzHudComponent.EFFECTS, graphics.guiWidth(), panelWidth);
+        int panelBottom = YzHudLayout.defaultTop(YzHudComponent.EFFECTS, guiHeight, 0);
 
         long nowMillis = System.currentTimeMillis();
         Map<Holder<MobEffect>, StatusEffectHudAnimationState.Target> targets =
@@ -219,7 +184,7 @@ public final class StatusEffectHudRenderer {
             int rowY = panelBottom - padding - rowHeight - row * (rowHeight + rowGap);
             addCompactTargets(targets, orderedEffects, effectIndex, MAX_COLUMNS,
                     panelX + padding, rowY, panelWidth - padding * 2,
-                    rowHeight, panelGap);
+                    rowHeight, rowGap);
             effectIndex += MAX_COLUMNS;
         }
 
@@ -229,7 +194,7 @@ public final class StatusEffectHudRenderer {
             addCompactTargets(targets, orderedEffects,
                     effectIndex, partialCompactColumns,
                     panelX + padding, rowY, panelWidth - padding * 2,
-                    rowHeight, panelGap);
+                    rowHeight, rowGap);
             effectIndex += partialCompactColumns;
             row++;
         }
@@ -259,11 +224,11 @@ public final class StatusEffectHudRenderer {
             panelTop = Math.min(panelTop, state.y() - padding);
         }
         int panelHeight = Math.max(1, panelBottom - panelTop);
-        RoundedRect.fillOrSquare(graphics, panelX, panelTop, panelWidth, panelHeight,
-                BASE_PANEL_RADIUS, YzHudLayout.applyOpacity(panelBg()));
+        YzuiTheme.hudCard(graphics, panelX, panelTop, panelWidth, panelHeight, YzHudSettings.getOpacity());
 
         for (StatusEffectHudAnimationState state : renderStates) {
             drawAnimatedEffect(graphics, font, client, state,
+                    state.y() == panelTop + padding, state.y() + state.height() == panelBottom - padding,
                     iconSize, textGap, nowMillis);
         }
     }
@@ -412,7 +377,7 @@ public final class StatusEffectHudRenderer {
 
     private static void drawAnimatedEffect(GuiGraphicsExtractor graphics, Font font,
             Minecraft client, StatusEffectHudAnimationState state,
-            int iconSize, int textGap, long nowMillis) {
+            boolean first, boolean last, int iconSize, int textGap, long nowMillis) {
         state.pushTransform(graphics, nowMillis);
         if (state.compact()) {
             drawCompactEffect(graphics, font, client, state.instance(),
@@ -421,7 +386,7 @@ public final class StatusEffectHudRenderer {
         } else {
             drawEffectRow(graphics, font, client, state.instance(),
                     state.x(), state.y(), state.width(), state.height(),
-                    iconSize, textGap, nowMillis, state.alpha(nowMillis));
+                    first, last, iconSize, textGap, nowMillis, state.alpha(nowMillis));
         }
         state.popTransform(graphics);
     }
@@ -432,7 +397,7 @@ public final class StatusEffectHudRenderer {
             int iconSize, long nowMillis, float animationAlpha) {
         float alpha = flashAlpha(instance, nowMillis) * animationAlpha
                 * YzHudSettings.getOpacity();
-        graphics.fill(cellX, cellY, cellX + cellWidth, cellY + cellHeight,
+        RoundedRect.fill(graphics, cellX, cellY, cellWidth, cellHeight, 6,
                 ARGB.multiplyAlpha(rowBg(), alpha));
 
         int iconX = cellX + Math.max(0, (cellWidth - iconSize) / 2);
@@ -443,8 +408,8 @@ public final class StatusEffectHudRenderer {
 
         Component duration = formatDuration(client, instance);
         FormattedCharSequence clippedDuration = clipWithoutEllipsis(
-                duration, font, cellWidth - 2);
-        int durationX = Math.max(cellX + 1,
+                duration, font, cellWidth - 8);
+        int durationX = Math.max(cellX + 4,
                 iconX + iconSize - font.width(clippedDuration));
         int durationY = iconY + iconSize - font.lineHeight + 1;
         YzuiTheme.hudLabel(graphics, font, clippedDuration, durationX, durationY, colorPrimary(), alpha);
@@ -453,11 +418,10 @@ public final class StatusEffectHudRenderer {
     private static void drawEffectRow(GuiGraphicsExtractor graphics, Font font,
             Minecraft client, MobEffectInstance instance,
             int rowX, int rowY, int rowWidth, int rowHeight,
-            int iconSize, int textGap, long nowMillis, float animationAlpha) {
+            boolean first, boolean last, int iconSize, int textGap, long nowMillis, float animationAlpha) {
         float alpha = flashAlpha(instance, nowMillis) * animationAlpha
                 * YzHudSettings.getOpacity();
-        graphics.fill(rowX, rowY, rowX + rowWidth, rowY + rowHeight,
-                ARGB.multiplyAlpha(rowBg(), alpha));
+        YzuiTheme.hudListRow(graphics, rowX, rowY, rowWidth, rowHeight, first, last, alpha);
 
         int iconX = rowX + Math.max(0, (rowHeight - iconSize) / 2);
         int iconY = rowY + Math.max(0, (rowHeight - iconSize) / 2);
@@ -466,8 +430,8 @@ public final class StatusEffectHudRenderer {
                 iconX, iconY, iconSize, iconSize, ARGB.white(alpha));
 
         int textX = rowX + rowHeight + textGap;
-        int textWidth = Math.max(0, rowWidth - rowHeight - textGap - 2);
-        int textBlockY = rowY + (rowHeight - font.lineHeight * 2) / 2;
+        int textWidth = Math.max(0, rowWidth - rowHeight - textGap - YzHudLayout.PADDING);
+        int textBlockY = rowY + (rowHeight - font.lineHeight * 2 - 1) / 2;
 
         String romanLevel = NumberFormatUtil.intToRoman(instance.getAmplifier() + 1);
         if (romanLevel == null) {
@@ -481,7 +445,7 @@ public final class StatusEffectHudRenderer {
         YzuiTheme.hudLabel(graphics, font, clippedName, textX, textBlockY, colorPrimary(), alpha);
 
         Component duration = formatDuration(client, instance);
-        YzuiTheme.hudLabel(graphics, font, duration.getVisualOrderText(), textX, textBlockY + font.lineHeight,
+        YzuiTheme.hudLabel(graphics, font, duration.getVisualOrderText(), textX, textBlockY + font.lineHeight + 1,
                 colorSecondary(), alpha);
     }
 

@@ -28,8 +28,12 @@ public enum YzuiWorkstationStyle {
 
     /** 标题栏向原版内容区上方延伸，避免遮住附魔选项、图案及地图预览。 */
     public static final int HEADER_HEIGHT = 20;
-    private static final int CLOSE_SIZE = 14;
-    private static final int CLOSE_MARGIN = 6;
+    /** 关闭按钮的圆心与卡片右上角圆心重合。 */
+    public static final int CLOSE_SIZE = 14;
+    public static final int CLOSE_INSET = YzuiTheme.CARD_RADIUS - CLOSE_SIZE / 2;
+    /** 箱子首排和铁砧输入框从第 18 行开始，标题栏上扩，按钮下方留 2 个单位。 */
+    public static final int COMPACT_EXTENSION = CLOSE_INSET + CLOSE_SIZE + 2 - 18;
+    private final YzuiScrollSprites scrollbar = new YzuiScrollSprites();
     private final ItemStack icon;
     private final int accentSlot;
     private final int headerExtension;
@@ -51,14 +55,25 @@ public enum YzuiWorkstationStyle {
 
     /** 以卡片顶边为基准放置关闭控件。 */
     public static YzuiCloseButton panelCloseButton(int left, int panelTop, int width, Runnable close) {
-        return new YzuiCloseButton(left + width - CLOSE_MARGIN - CLOSE_SIZE,
-                panelTop + 2, CLOSE_SIZE, close);
+        return new YzuiCloseButton(left + width - CLOSE_INSET - CLOSE_SIZE,
+                panelTop + CLOSE_INSET, CLOSE_SIZE, close);
+    }
+
+    /** 配方书或酿造指南改变面板位置时，关闭按钮跟随卡片右上角。 */
+    public static void positionCloseButton(YzuiCloseButton button, int left, int panelTop, int width) {
+        button.setPosition(left + width - CLOSE_INSET - CLOSE_SIZE, panelTop + CLOSE_INSET);
     }
 
     /** 扩展可点击的面板范围，点击标题空白处时不会把光标物品丢到界面外。 */
     public static boolean hasClickedOutside(double mouseX, double mouseY, int left, int top,
             int width, int height) {
-        return mouseX < left || mouseY < top - HEADER_HEIGHT
+        return hasClickedOutside(mouseX, mouseY, left, top, width, height, HEADER_HEIGHT);
+    }
+
+    /** 标题栏只向上扩展，保留菜单底边和所有槽位的原版坐标。 */
+    public static boolean hasClickedOutside(double mouseX, double mouseY, int left, int top,
+            int width, int height, int extension) {
+        return mouseX < left || mouseY < top - extension
                 || mouseX >= left + width || mouseY >= top + height;
     }
 
@@ -67,17 +82,18 @@ public enum YzuiWorkstationStyle {
             int left, int top, int width, int height, int mouseX, int mouseY) {
         int panelTop = top - headerExtension;
         YzuiTheme.card(g, left, panelTop, width, height + headerExtension);
-        drawTitle(g, font, title, left, panelTop, width);
+        drawTitle(g, font, title, icon, left, panelTop, width);
         drawAreas(g, left, top, menu);
+        if (this == LOOM || this == STONECUTTER)
+            scrollbar.track(left + (this == LOOM ? 60 : 52), left + 119, top + (this == LOOM ? 13 : 15),
+                    12, 56, mouseX, mouseY);
         for (int index = 0; index < menu.slots.size(); index++) {
             Slot slot = menu.slots.get(index);
             if (!slot.isActive()) continue;
             int x = left + slot.x, y = top + slot.y;
             boolean hovered = mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16;
-            YzuiTheme.drawSlot(g, x, y, 16, 16, 3, hovered);
-            if (index == accentSlot) {
-                YzuiTheme.border(g, x - 2, y - 2, 20, 20, 4, YzuiTheme.primary());
-            }
+            YzuiTheme.drawSlot(g, x, y, 16, 16, YzuiTheme.SLOT_RADIUS, hovered,
+                    index == accentSlot ? YzuiTheme.SlotStyle.ACCENT : YzuiTheme.SlotStyle.NORMAL);
         }
     }
 
@@ -87,8 +103,10 @@ public enum YzuiWorkstationStyle {
         YzuiTheme.label(g, font, title, x, y, available, YzuiTheme.text(), false);
     }
 
-    private void drawTitle(GuiGraphicsExtractor g, Font font, Component title, int left, int panelTop, int width) {
-        int x = left + 8, y = panelTop + 5;
+    /** 统一容器标题，保留物品图标与右侧的关闭区域。 */
+    public static void drawTitle(GuiGraphicsExtractor g, Font font, Component title, ItemStack icon,
+            int left, int panelTop, int width) {
+        int x = left + 8, y = panelTop + YzuiTheme.CARD_RADIUS - 6;
         RoundedRect.fill(g, x, y, 12, 12, 3, YzuiTheme.slot());
         g.pose().pushMatrix();
         try {
@@ -99,9 +117,8 @@ public enum YzuiWorkstationStyle {
             g.pose().popMatrix();
         }
         int textX = x + 16;
-        int available = width - 24 - CLOSE_MARGIN - CLOSE_SIZE - 4;
-        YzuiTheme.label(g, font, title, textX, y, available, YzuiTheme.primary(), false);
-        RoundedRect.fill(g, textX, y + 10, Math.min(font.width(title), available), 2, 1, YzuiTheme.primary());
+        int available = width - 24 - CLOSE_INSET - CLOSE_SIZE - 4;
+        YzuiTheme.label(g, font, title, textX, y + 1, available, YzuiTheme.primary(), false);
     }
 
     private void drawAreas(GuiGraphicsExtractor g, int left, int top, AbstractContainerMenu menu) {
@@ -110,7 +127,6 @@ public enum YzuiWorkstationStyle {
             case LOOM -> {
                 area(g, left + 8, top + 20, 44, 45);
                 area(g, left + 60, top + 13, 56, 56);
-                area(g, left + 119, top + 13, 12, 56);
                 area(g, left + 139, top + 6, 24, 44);
             }
             case CARTOGRAPHY -> {
@@ -119,7 +135,6 @@ public enum YzuiWorkstationStyle {
             }
             case STONECUTTER -> {
                 area(g, left + 52, top + 14, 64, 54);
-                area(g, left + 119, top + 15, 12, 56);
             }
             case GRINDSTONE -> {
                 area(g, left + 45, top + 15, 34, 56);
@@ -144,37 +159,26 @@ public enum YzuiWorkstationStyle {
         RoundedRect.fill(g, x, y, w, h, 4, YzuiTheme.surfaceLow());
     }
 
-    /** 信标层级示意图以几何图标绘制，解锁颜色由原版菜单同步的层数决定。 */
+    /** 金字塔随信标层级增大；是否解锁仍取自原版菜单。 */
     private static void beaconPyramid(GuiGraphicsExtractor g, int centerX, int bottom, int tier, boolean unlocked) {
-        int color = unlocked ? YzuiTheme.primary() : YzuiTheme.outlineVariant();
-        for (int row = 0; row < tier; row++) {
-            int halfWidth = 2 + row * 3;
-            int y = bottom - (tier - row) * 3;
-            g.fill(centerX - halfWidth, y, centerX + halfWidth + 1, y + 2, color);
-        }
-        int top = bottom - tier * 3;
-        g.fill(centerX - 1, top - 4, centerX + 2, top - 1, color);
-        g.fill(centerX, top - 9, centerX + 1, top - 4, YzuiTheme.alpha(color, 0.5f));
+        int size = 8 + tier * 2;
+        MdiIcon.BEACON.render(g, centerX - size / 2, bottom - size, size,
+                unlocked ? YzuiTheme.primary() : YzuiTheme.outlineVariant());
     }
 
-    /** 加号及箭头以几何线条绘制，不依赖字体字形。 */
-    private static void plus(GuiGraphicsExtractor g, int x, int y) {
-        int color = YzuiTheme.textMuted();
-        g.fill(x - 4, y - 1, x + 5, y + 1, color);
-        g.fill(x - 1, y - 4, x + 1, y + 5, color);
+    /** 输入槽之间的加号。 */
+    public static void plus(GuiGraphicsExtractor g, int x, int y) {
+        MdiIcon.PLUS.renderAt(g, x, y, 12, 0, YzuiTheme.textMuted());
+    }
+
+    /** 同一位置显示合成方向或无效配方标记。 */
+    public static void output(GuiGraphicsExtractor g, int cx, int cy, boolean error) {
+        (error ? MdiIcon.CLOSE : MdiIcon.ARROW_RIGHT).renderAt(g, cx, cy, 12, 0,
+                error ? YzuiTheme.error() : YzuiTheme.textMuted());
     }
 
     private static void arrow(GuiGraphicsExtractor g, int x, int y, int width) {
-        arrow(g, x, y, width, YzuiTheme.textMuted());
-    }
-
-    private static void arrow(GuiGraphicsExtractor g, int x, int y, int width, int color) {
-        g.fill(x, y + 5, x + width - 1, y + 7, color);
-        for (int row = 0; row < 13; row++) {
-            int offset = Math.abs(row - 6);
-            int end = x + width - offset;
-            g.fill(end - 2, y + row, end, y + 1 + row, color);
-        }
+        MdiIcon.ARROW_RIGHT.renderCentered(g, x, y - 4, width, 20, YzuiTheme.textMuted());
     }
 
     /** 绘制有主题样式的控件，其他图标继续使用原版资源。 */
@@ -184,9 +188,8 @@ public enum YzuiWorkstationStyle {
         switch (path) {
             case "container/loom/scroller", "container/stonecutter/scroller",
                     "container/loom/scroller_disabled", "container/stonecutter/scroller_disabled" -> {
-                boolean disabled = path.endsWith("_disabled");
-                RoundedRect.fill(g, x + 3, y + 1, w - 6, h - 2, 3,
-                        disabled ? YzuiTheme.outlineVariant() : YzuiTheme.primary());
+                if (!path.endsWith("_disabled"))
+                    (path.equals("container/loom/scroller") ? LOOM : STONECUTTER).scrollbar.handle(g, x, y, w, h);
             }
             case "container/loom/pattern", "container/loom/pattern_selected", "container/loom/pattern_highlighted",
                     "container/stonecutter/recipe", "container/stonecutter/recipe_selected",
@@ -216,21 +219,10 @@ public enum YzuiWorkstationStyle {
                 // 原版的 50×66 sprite 在上、下两处绘制；实际地图框只有 50×50。
                 mapFrame(g, x, y, w, w);
             }
-            case "container/crafter/disabled_slot" -> {
-                int centerX = x + w / 2, centerY = y + h / 2;
-                int color = YzuiTheme.textMuted();
-                for (int offset = -3; offset <= 3; offset++) {
-                    int row = centerY + offset;
-                    g.fill(centerX + offset, row, centerX + offset + 2, row + 1, color);
-                    if (offset != 0) {
-                        g.fill(centerX - offset, row, centerX - offset + 2, row + 1, color);
-                    }
-                }
-            }
-            case "container/crafter/unpowered_redstone" ->
-                arrow(g, x, y + 1, w);
-            case "container/crafter/powered_redstone" ->
-                arrow(g, x, y + 1, w, YzuiTheme.error());
+            case "container/crafter/disabled_slot" -> MdiIcon.CLOSE.renderCentered(g, x, y, w, h, YzuiTheme.textMuted());
+            case "container/crafter/unpowered_redstone", "container/crafter/powered_redstone" ->
+                MdiIcon.ARROW_RIGHT.renderCentered(g, x, y, w, h,
+                        path.endsWith("/powered_redstone") ? YzuiTheme.error() : YzuiTheme.textMuted());
             default -> { return false; }
         }
         return true;

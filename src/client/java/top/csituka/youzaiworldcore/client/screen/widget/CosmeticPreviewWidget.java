@@ -16,6 +16,8 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 /** 原地行走并缓慢旋转的独立玩家模型，支持拖动和方向键查看装扮。 */
 @SuppressWarnings("null")
@@ -43,6 +45,7 @@ public final class CosmeticPreviewWidget extends AbstractWidget {
 
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        YzuiRipple.draw(g, this, getX(), getY(), getWidth(), getHeight(), 8, 8, YzuiTheme.text(), getAlpha());
         // 每帧使用独立快照，延迟提交的 GUI 渲染不共享可变模型或真实玩家状态。
         AvatarRenderState state = new AvatarRenderState();
         state.entityType = EntityTypes.PLAYER;
@@ -84,6 +87,11 @@ public final class CosmeticPreviewWidget extends AbstractWidget {
     }
 
     @Override
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
+        YzuiRipple.press(this, event);
+    }
+
+    @Override
     protected void onDrag(MouseButtonEvent event, double dx, double dy) {
         yaw = (yaw + (float) dx * 2.5f) % 360f;
         pitch = Math.clamp(pitch - (float) dy * 2.5f, -30f, 30f);
@@ -92,6 +100,7 @@ public final class CosmeticPreviewWidget extends AbstractWidget {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (!active || !visible) return false;
         switch (event.key()) {
             case InputConstants.KEY_LEFT -> yaw -= 15f;
             case InputConstants.KEY_RIGHT -> yaw += 15f;
@@ -99,6 +108,7 @@ public final class CosmeticPreviewWidget extends AbstractWidget {
             case InputConstants.KEY_DOWN -> pitch = Math.min(30f, pitch + 5f);
             default -> { return super.keyPressed(event); }
         }
+        YzuiRipple.center(this);
         holdView();
         return true;
     }

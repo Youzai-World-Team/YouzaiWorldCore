@@ -1,10 +1,13 @@
 package top.csituka.youzaiworldcore.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.ClientNotice;
 import top.csituka.youzaiworldcore.client.cosmetic.CosmeticClientManager;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.WidgetFocus;
+import top.csituka.youzaiworldcore.client.screen.widget.SecretEditBox;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -22,20 +25,13 @@ import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.network.AccountManagementRequestPayload;
 import top.csituka.youzaiworldcore.network.AccountManagementStatePayload;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** 已登录玩家的账户管理页面。 */
 @SuppressWarnings("null")
-public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
-    private static final int CONTAINER_HEIGHT = 336;
-    private static final int FIELD_WIDTH = 190;
-    private static final int FIELD_HEIGHT = 20;
-    private static final int BUTTON_WIDTH = 120;
-    private static final int BUTTON_HEIGHT = 24;
-    private static final int ROW_SPACING = 34;
+public class AccountManagementScreen extends AccountDialogScreen {
+
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private enum Mode {
@@ -47,7 +43,6 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
 
     private final Screen parent;
     private final String playerName;
-    private final List<AbstractWidget> allWidgets = new ArrayList<>();
 
     private Mode mode = Mode.HOME;
     private boolean loaded;
@@ -86,7 +81,6 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
     private TransparentButton verifyEmailButton;
     private TransparentButton confirmDeactivateButton;
     private TransparentButton backButton;
-    private ConfirmationDialog currentDialog;
 
     public AccountManagementScreen(Screen parent) {
         super(Component.translatable("screen.youzaiworldcore.account_management.title"));
@@ -152,9 +146,7 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
                     this.resendAvailableAtMillis = System.currentTimeMillis()
                             + payload.resendAfterSeconds() * 1000L;
                 }
-                if (!this.loaded && this.mode == Mode.HOME)
-                    this.loadRequested = false;
-                showError(payload.message());
+                showRequestError(payload.message());
             }
             case EXPIRED -> {
                 this.processing = false;
@@ -171,6 +163,12 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
     protected void init() {
         super.init();
         captureValues();
+        dialog = YzuiDialog.fit(width, height, switch (mode) {
+            case HOME -> 164;
+            case CHANGE_PASSWORD -> 148;
+            case CHANGE_EMAIL -> 192;
+            case DEACTIVATE -> 130;
+        });
         clearWidgetReferences();
         this.allWidgets.clear();
 
@@ -181,8 +179,7 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
             case DEACTIVATE -> initDeactivateForm();
         }
         arrangeForm();
-        int cardWidth = Math.min(440, width - 40);
-        windowCloseButton = new MenuCloseButton((width + cardWidth) / 2 - 40, containerTop() + 14, this);
+        windowCloseButton = createCloseButton();
         allWidgets.add(windowCloseButton);
         if (this.currentDialog != null)
             this.currentDialog.init(this.width, this.height);
@@ -192,108 +189,68 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
     }
 
     private void initHome() {
-        int centerX = this.width / 2;
-        int top = containerTop();
-        int x = centerX - 90;
-        int width = 180;
         this.changePasswordButton = button(
-                x, top + 82, width,
                 "screen.youzaiworldcore.account_management.button_change_password",
                 () -> switchMode(Mode.CHANGE_PASSWORD));
         this.changeEmailButton = button(
-                x, top + 116, width,
                 "screen.youzaiworldcore.account_management.button_change_email",
                 () -> switchMode(Mode.CHANGE_EMAIL));
         this.deactivateModeButton = button(
-                x, top + 150, width,
                 "screen.youzaiworldcore.account_management.button_deactivate",
                 () -> switchMode(Mode.DEACTIVATE));
-        this.deactivateModeButton.setTextColor(YzuiTheme.error());
         this.closeButton = button(
-                centerX - BUTTON_WIDTH / 2, top + 205, BUTTON_WIDTH,
                 "gui.back", () -> Minecraft.getInstance().setScreenAndShow(parent));
     }
 
     private void initPasswordForm() {
-        int centerX = this.width / 2;
-        int top = containerTop();
-        int fieldX = centerX - FIELD_WIDTH / 2 + 35;
-        int firstY = top + 77;
-
-        this.currentPasswordField = editBox(
-                fieldX, firstY,
+        this.currentPasswordField = passwordBox(
                 "screen.youzaiworldcore.account_management.label_current_password",
-                this.passwordCurrentValue, 128);
-        this.newPasswordField = editBox(
-                fieldX, firstY + ROW_SPACING,
+                this.passwordCurrentValue);
+        this.newPasswordField = passwordBox(
                 "screen.youzaiworldcore.account_management.label_new_password",
-                this.passwordNewValue, 128);
-        this.confirmPasswordField = editBox(
-                fieldX, firstY + ROW_SPACING * 2,
+                this.passwordNewValue);
+        this.confirmPasswordField = passwordBox(
                 "screen.youzaiworldcore.register.label_confirm_password",
-                this.passwordConfirmationValue, 128);
+                this.passwordConfirmationValue);
 
-        int buttonY = top + 207;
         this.submitPasswordButton = button(
-                centerX - BUTTON_WIDTH - 6, buttonY, BUTTON_WIDTH,
                 "screen.youzaiworldcore.account_management.button_save_password",
                 this::onChangePassword);
         this.backButton = button(
-                centerX + 6, buttonY, BUTTON_WIDTH,
                 "screen.youzaiworldcore.account_management.button_back", this::onBack);
         focus(this.currentPasswordField);
     }
 
     private void initEmailForm() {
-        int centerX = this.width / 2;
-        int top = containerTop();
-        int fieldX = centerX - FIELD_WIDTH / 2 + 15;
-        int firstY = top + 73;
-
-        this.currentPasswordField = editBox(
-                fieldX, firstY,
+        this.currentPasswordField = passwordBox(
                 "screen.youzaiworldcore.account_management.label_current_password",
-                this.emailCurrentPasswordValue, 128);
+                this.emailCurrentPasswordValue);
         this.emailField = editBox(
-                fieldX, firstY + ROW_SPACING,
                 "screen.youzaiworldcore.account_management.label_new_email",
                 this.newEmailValue, 254);
         this.codeField = editBox(
-                fieldX, firstY + ROW_SPACING * 2,
                 "screen.youzaiworldcore.register_email.label_code",
                 this.emailCodeValue, 6);
         this.sendCodeButton = button(
-                fieldX + FIELD_WIDTH + 8, firstY + ROW_SPACING - 2, 88,
                 "screen.youzaiworldcore.register_email.button_send_code", this::onSendEmailCode);
 
-        int buttonY = top + 207;
         this.verifyEmailButton = button(
-                centerX - BUTTON_WIDTH - 6, buttonY, BUTTON_WIDTH,
                 "screen.youzaiworldcore.account_management.button_verify_email",
                 this::onVerifyEmail);
         this.backButton = button(
-                centerX + 6, buttonY, BUTTON_WIDTH,
                 "screen.youzaiworldcore.account_management.button_back", this::onBack);
         focus(this.emailCodeSent ? this.codeField : this.currentPasswordField);
     }
 
     private void initDeactivateForm() {
-        int centerX = this.width / 2;
-        int top = containerTop();
-        int fieldX = centerX - FIELD_WIDTH / 2 + 35;
-        this.deactivatePasswordField = editBox(
-                fieldX, top + 128,
+        this.deactivatePasswordField = passwordBox(
                 "screen.youzaiworldcore.account_management.label_current_password",
-                this.deactivatePasswordValue, 128);
+                this.deactivatePasswordValue);
 
-        int buttonY = top + 190;
         this.confirmDeactivateButton = button(
-                centerX - BUTTON_WIDTH - 6, buttonY, BUTTON_WIDTH,
                 "screen.youzaiworldcore.account_management.button_deactivate_confirm",
                 this::onDeactivate);
-        this.confirmDeactivateButton.setTextColor(YzuiTheme.error());
         this.backButton = button(
-                centerX + 6, buttonY, BUTTON_WIDTH,
                 "screen.youzaiworldcore.account_management.button_back", this::onBack);
         focus(this.deactivatePasswordField);
     }
@@ -318,49 +275,32 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
     public void extractRenderState(
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         updateButtonState();
-        int w = Math.min(440, width - 40), x = (width - w) / 2, y = containerTop();
-        YzuiMenuPanel.card(graphics, x, y, w, containerHeight());
-        YzuiMenuPanel.header(graphics, font, title,
-                Component.translatable("screen.youzaiworldcore.account_management.subtitle", playerName), x, y, w);
+        int x = dialog.left(), y = dialog.bodyY(), w = dialog.innerWidth();
+        String key = switch (mode) {
+            case HOME -> "title";
+            case CHANGE_PASSWORD -> "change_password_title";
+            case CHANGE_EMAIL -> "change_email_title";
+            case DEACTIVATE -> "deactivate_title";
+        };
+        dialog.drawForm(graphics, font, Component.translatable("screen.youzaiworldcore.account_management." + key),
+                Component.translatable("screen.youzaiworldcore.account_management.subtitle", playerName));
         if (mode == Mode.HOME) {
             String email = CosmeticClientManager.isLocalTestEnvironment()
                     ? Component.translatable("screen.youzaiworldcore.cosmetic_settings.local_test").getString()
                     : !loaded ? Component.translatable("screen.youzaiworldcore.account_management.email_loading").getString()
                     : Component.translatable("screen.youzaiworldcore.account_management.current_email",
                         currentEmail.isBlank() ? Component.translatable("screen.youzaiworldcore.account_management.email_unbound").getString() : currentEmail).getString();
-            YzuiTheme.wrapped(graphics, font, Component.literal(email), x + 24, y + (containerHeight() < 280 ? 55 : 76), w - 48,
-                    containerHeight() < 220 ? 1 : 3, YzuiTheme.textMuted());
-        } else {
-            String key = switch (mode) {
-                case CHANGE_PASSWORD -> "change_password_title";
-                case CHANGE_EMAIL -> "change_email_title";
-                case DEACTIVATE -> "deactivate_title";
-                default -> "title";
-            };
-            YzuiTheme.label(graphics, font, Component.translatable("screen.youzaiworldcore.account_management." + key),
-                    x + 24, y + 70, w - 48, YzuiTheme.primary(), false);
-            if (mode == Mode.DEACTIVATE) {
-                YzuiTheme.wrapped(graphics, font, Component.translatable("screen.youzaiworldcore.account_management.deactivate_warning"),
-                        x + 24, y + 96, w - 48, 5, YzuiTheme.error());
-            }
-            if (mode == Mode.CHANGE_EMAIL) {
-                if (emailCodeSent) YzuiTheme.label(graphics, font, Component.translatable(
-                        "screen.youzaiworldcore.account_management.email_session_remaining", formatDuration(remainingEmailSessionSeconds())),
-                        x + 24, y + 233, w - 48, remainingEmailSessionSeconds() <= 60 ? YzuiTheme.error() : YzuiTheme.textMuted(), false);
-                YzuiTheme.wrapped(graphics, font, Component.literal(statusMessage), x + 24, y + 248, w - 48, 2, YzuiTheme.success());
-            }
+            YzuiTheme.wrapped(graphics, font, Component.literal(email), x, y + 28, w, 3, YzuiTheme.textMuted());
+        } else if (mode == Mode.DEACTIVATE) {
+            YzuiTheme.wrapped(graphics, font, Component.translatable("screen.youzaiworldcore.account_management.deactivate_warning"),
+                    x, y + 28, w, 5, YzuiTheme.error());
+        } else if (mode == Mode.CHANGE_EMAIL && emailCodeSent) {
+            int seconds = remainingEmailSessionSeconds();
+            drawVerification(graphics, y + 156, Component.translatable(
+                    "screen.youzaiworldcore.account_management.email_session_remaining", formatDuration(seconds)),
+                    seconds, statusMessage);
         }
-        for (AbstractWidget widget : allWidgets) {
-            if (widget instanceof EditBox field) {
-                YzuiTheme.label(graphics, font, field.getMessage(), field.getX(), field.getY() - 12,
-                        field.getWidth(), YzuiTheme.textMuted(), false);
-            }
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        }
-        if (currentDialog != null && currentDialog.isVisible()) {
-            currentDialog.render(graphics, width, height);
-            currentDialog.renderButtons(graphics, mouseX, mouseY, partialTick);
-        } else if (currentDialog != null) currentDialog = null;
+        drawWidgets(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -453,9 +393,7 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
     private void requestLoad() {
         this.loadRequested = true;
         this.processing = true;
-        if (!send(AccountManagementRequestPayload.load())) {
-            this.loadRequested = false;
-        }
+        send(AccountManagementRequestPayload.load());
         updateButtonState();
     }
 
@@ -579,16 +517,28 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
                 Minecraft.getInstance().gui, parent);
     }
 
-    private boolean send(AccountManagementRequestPayload payload) {
+    private void send(AccountManagementRequestPayload payload) {
         var player = Minecraft.getInstance().player;
         if (player != null && player.connection != null) {
             ClientPlayNetworking.send(payload);
-            return true;
+            return;
         }
         this.processing = false;
-        showError(Component.translatable(
+        showRequestError(Component.translatable(
                 "screen.youzaiworldcore.account_management.no_connection").getString());
-        return false;
+    }
+
+    private void showRequestError(String message) {
+        if (!this.loaded && this.mode == Mode.HOME) {
+            // 首次读取失败时，确认按钮负责重新请求账户。
+            this.loadRequested = false;
+            showError(message);
+            return;
+        }
+        if (message == null || message.isBlank())
+            ClientNotice.ACCOUNT.show(Component.translatable("screen.youzaiworldcore.account_management.error_unknown"));
+        else ClientNotice.ACCOUNT.show(message);
+        focusFirstField();
     }
 
     private void switchMode(Mode nextMode) {
@@ -682,20 +632,26 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
     }
 
     private TransparentButton button(
-            int x, int y, int width, String translationKey, Runnable onClick) {
+            String translationKey, Runnable onClick) {
         TransparentButton button = new TransparentButton(
-                x, y, width, BUTTON_HEIGHT, Component.translatable(translationKey), onClick);
-        button.setTextColor(YzuiTheme.text());
+                0, 0, dialog.innerWidth(), 30, Component.translatable(translationKey), onClick);
         this.allWidgets.add(button);
         return button;
     }
 
-    private EditBox editBox(
-            int x, int y, String translationKey, String value, int maxLength) {
-        EditBox editBox = new EditBox(
-                this.font, x, y, FIELD_WIDTH, FIELD_HEIGHT, Component.translatable(translationKey));
+    private EditBox passwordBox(String translationKey, String value) {
+        return setupField(new SecretEditBox(font, 0, 0, dialog.innerWidth(), 26, Component.translatable(translationKey)),
+                value, 128);
+    }
+
+    private EditBox editBox(String translationKey, String value, int maxLength) {
+        return setupField(new EditBox(font, 0, 0, dialog.innerWidth(), 26, Component.translatable(translationKey)),
+                value, maxLength);
+    }
+
+    private EditBox setupField(EditBox editBox, String value, int maxLength) {
         editBox.setMaxLength(maxLength);
-        editBox.setHint(Component.translatable(translationKey));
+        editBox.setHint(editBox.getMessage());
         editBox.setValue(value == null ? "" : value);
         this.allWidgets.add(editBox);
         return editBox;
@@ -782,14 +738,6 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
                 && mouseY >= button.getY() && mouseY < button.getY() + button.getHeight();
     }
 
-    private int containerTop() {
-        return Math.max(8, (this.height - containerHeight()) / 2);
-    }
-
-    private int containerHeight() {
-        return mode == Mode.HOME ? Math.min(CONTAINER_HEIGHT, this.height - 16) : CONTAINER_HEIGHT;
-    }
-
     private int remainingEmailSessionSeconds() {
         return (int) Math.max(0L,
                 (this.emailSessionExpiresAtMillis - System.currentTimeMillis() + 999L) / 1000L);
@@ -800,48 +748,37 @@ public class AccountManagementScreen extends Screen implements YzuiMenuScreen {
     }
 
     private void arrangeForm() {
-        int w = Math.min(440, width - 40) - 48, x = (width - w) / 2, y = containerTop();
+        int x = dialog.left(), y = dialog.bodyY(), w = dialog.innerWidth();
         switch (mode) {
             case HOME -> {
-                int homeHeight = containerHeight();
-                int start = homeHeight < 280 ? Math.min(85, Math.max(67, homeHeight - 122)) : 120;
-                int spacing = Math.max(13, Math.min(42, (homeHeight - start - 8) / 4));
-                int buttonHeight = Math.min(30, spacing - 3);
-                changePasswordButton.setRectangle(w, buttonHeight, x, y + start);
-                changeEmailButton.setRectangle(w, buttonHeight, x, y + start + spacing);
-                deactivateModeButton.setRectangle(w, buttonHeight, x, y + start + spacing * 2);
-                deactivateModeButton.setStyle(YzuiTheme.ButtonStyle.DANGER);
-                closeButton.setRectangle(w, buttonHeight, x, y + start + spacing * 3);
+                changePasswordButton.setRectangle(w, 28, x, y + 68);
+                changePasswordButton.setLeadingIcon(MdiIcon.LOCK).setTrailingIcon(MdiIcon.CHEVRON_RIGHT);
+                changeEmailButton.setRectangle(w, 28, x, y + 102);
+                changeEmailButton.setLeadingIcon(MdiIcon.MAIL).setTrailingIcon(MdiIcon.CHEVRON_RIGHT);
+                deactivateModeButton.setRectangle(w, 28, x, y + 136);
+                deactivateModeButton.setStyle(YzuiTheme.ButtonStyle.TEXT).setLeadingIcon(MdiIcon.TRASH)
+                        .setTrailingIcon(MdiIcon.CHEVRON_RIGHT).setTextColor(YzuiTheme::error);
+                placeAction(closeButton, 0, YzuiTheme.ButtonStyle.TEXT);
+                return;
             }
             case CHANGE_PASSWORD -> {
-                currentPasswordField.setRectangle(w, 24, x, y + 102);
-                newPasswordField.setRectangle(w, 24, x, y + 150);
-                confirmPasswordField.setRectangle(w, 24, x, y + 198);
-                submitPasswordButton.setRectangle((w - 12) / 2, 28, x, y + 278);
-                submitPasswordButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
-                backButton.setRectangle((w - 12) / 2, 28, x + (w + 12) / 2, y + 278);
+                currentPasswordField.setRectangle(w, 24, x, y + 40);
+                newPasswordField.setRectangle(w, 24, x, y + 82);
+                confirmPasswordField.setRectangle(w, 24, x, y + 124);
+                placeAction(submitPasswordButton, 0, YzuiTheme.ButtonStyle.FILLED);
             }
             case CHANGE_EMAIL -> {
-                currentPasswordField.setRectangle(w, 24, x, y + 102);
-                emailField.setRectangle(w, 24, x, y + 150);
-                codeField.setRectangle(w - 120, 24, x, y + 198);
-                sendCodeButton.setRectangle(112, 24, x + w - 112, y + 198);
-                verifyEmailButton.setRectangle((w - 12) / 2, 28, x, y + 282);
-                verifyEmailButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
-                backButton.setRectangle((w - 12) / 2, 28, x + (w + 12) / 2, y + 282);
+                currentPasswordField.setRectangle(w, 24, x, y + 40);
+                emailField.setRectangle(w, 24, x, y + 82);
+                codeField.setRectangle(w - 120, 24, x, y + 124);
+                sendCodeButton.setRectangle(112, 24, x + w - 112, y + 124);
+                placeAction(verifyEmailButton, 0, YzuiTheme.ButtonStyle.FILLED);
             }
             case DEACTIVATE -> {
-                deactivatePasswordField.setRectangle(w, 24, x, y + 184);
-                confirmDeactivateButton.setRectangle((w - 12) / 2, 28, x, y + 270);
-                confirmDeactivateButton.setStyle(YzuiTheme.ButtonStyle.DANGER);
-                backButton.setRectangle((w - 12) / 2, 28, x + (w + 12) / 2, y + 270);
+                deactivatePasswordField.setRectangle(w, 24, x, y + 106);
+                placeAction(confirmDeactivateButton, 0, YzuiTheme.ButtonStyle.DANGER);
             }
         }
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (currentDialog != null && currentDialog.isVisible()) return currentDialog.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        placeAction(backButton, 1, YzuiTheme.ButtonStyle.TEXT);
     }
 }

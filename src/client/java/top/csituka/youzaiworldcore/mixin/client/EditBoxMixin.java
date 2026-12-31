@@ -1,6 +1,15 @@
 package top.csituka.youzaiworldcore.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import mezz.jei.gui.input.GuiTextFieldFilter;
+import net.minecraft.client.gui.components.IMEPreeditOverlay;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import top.csituka.youzaiworldcore.client.render.YzuiSearchField;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
+import top.csituka.youzaiworldcore.client.screen.widget.SecretEditBox;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import net.minecraft.client.Minecraft;
@@ -17,7 +26,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 
 /**
@@ -69,6 +77,74 @@ public class EditBoxMixin {
     @Shadow
     private net.minecraft.network.chat.Component hint;
 
+    @Shadow private int textX;
+    @Shadow private int textY;
+    @Shadow private IMEPreeditOverlay preeditOverlay;
+
+    // 原版按原字符串计算点击与滚动位置。密钥框实际显示圆点，必须按同一串圆点测宽。
+    @ModifyExpressionValue(method = {"findClickedPositionInText", "scrollTo", "getScreenX", "updateTextPosition",
+            "extractWidgetRenderState"}, at = @At(value = "FIELD",
+            target = "Lnet/minecraft/client/gui/components/EditBox;value:Ljava/lang/String;", opcode = 180))
+    private String youzaiworldcore$visibleText(String text) {
+        return (Object) this instanceof SecretEditBox ? SecretEditBox.mask(text) : text;
+    }
+
+    @Unique
+    private boolean youzaiworldcore$search() {
+        EditBox box = (EditBox) (Object) this;
+        if (!YzuiTheme.styleWidgets() || box instanceof GuiTextFieldFilter) return false;
+        if (box instanceof YzuiSearchBox) return true;
+        // 原版配方书、世界列表等使用语义明确的翻译键，不匹配显示出来的字符串。
+        return box.getMessage() != null && box.getMessage().getContents() instanceof TranslatableContents key
+                && switch (key.getKey()) {
+                    case "itemGroup.search", "gui.search", "selectWorld.search", "gui.recipebook.search_hint" -> true;
+                    default -> false;
+                };
+    }
+
+    @Inject(method = "getInnerWidth", at = @At("HEAD"), cancellable = true)
+    private void youzaiworldcore$searchWidth(CallbackInfoReturnable<Integer> cir) {
+        if (!youzaiworldcore$search()) return;
+        var box = (EditBox) (Object) this;
+        int width = box.getWidth(), height = box.getHeight();
+        cir.setReturnValue(Math.max(1, width - YzuiSearchField.leading(width, height)
+                - YzuiSearchField.trailing(width, height)));
+    }
+
+    @Inject(method = "updateTextPosition", at = @At("TAIL"))
+    private void youzaiworldcore$searchOrigin(CallbackInfo ci) {
+        if (!youzaiworldcore$search()) return;
+        var box = (EditBox) (Object) this;
+        textX = box.getX() + YzuiSearchField.leading(box.getWidth(), box.getHeight());
+        textY = box.getY() + (box.getHeight() - 8) / 2;
+    }
+
+    @ModifyExpressionValue(method = "extractWidgetRenderState", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/EditBox;isBordered()Z"))
+    private boolean youzaiworldcore$searchBorder(boolean bordered) {
+        return bordered && !youzaiworldcore$search();
+    }
+
+    @Inject(method = "onClick", at = @At("HEAD"), cancellable = true)
+    private void youzaiworldcore$clearSearch(MouseButtonEvent event, boolean doubleClick, CallbackInfo ci) {
+        var box = (EditBox) (Object) this;
+        if (isEditable && box.isActive() && !value.isEmpty() && youzaiworldcore$search()
+                && YzuiSearchField.overClear(box.getX(), box.getY(), box.getWidth(), box.getHeight(), event.x(), event.y())) {
+            box.setValue("");
+            box.setFocused(true);
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void youzaiworldcore$escapeSearch(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        var box = (EditBox) (Object) this;
+        if (event.isEscape() && box.canConsumeInput() && preeditOverlay == null && !value.isEmpty() && youzaiworldcore$search()) {
+            box.setValue("");
+            cir.setReturnValue(true);
+        }
+    }
+
     @Inject(method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At("HEAD"), cancellable = true)
     private void yzwc$replaceAll(
             GuiGraphicsExtractor gfx, int mx, int my, float pt, CallbackInfo ci) {
@@ -81,7 +157,31 @@ public class EditBoxMixin {
             return;
 
         // YZUI 禁用时回退到原版渲染，让资源包可以替换 UI（模组自定义屏幕除外）
-        if (!yzwc$shouldApplyYzui()) {
+        if (!YzuiTheme.styleWidgets()) {
+            return;
+        }
+
+        // 搜索正文交还原版，保留光标滚动、双击选词、IME 预编辑及格式化。
+        if (youzaiworldcore$search()) {
+            int x = self.getX(), y = self.getY(), w = self.getWidth(), h = self.getHeight();
+            textX = x + YzuiSearchField.leading(w, h);
+            textY = y + (h - 8) / 2;
+            boolean filled = isEditable && !value.isEmpty();
+            float radius = self instanceof YzuiSearchBox search ? search.radius() : h / 2f;
+            YzuiSearchField.draw(gfx, x, y, w, h, radius, yzwc$hover.sample(self.isMouseOver(mx, my)), self.isFocused(),
+                    self.isActive(), self.getAlpha(), filled, YzuiSearchField.overClear(x, y, w, h, mx, my));
+            self.setTextShadow(false);
+            self.setTextColor(YzuiTheme.text());
+            self.setTextColorUneditable(YzuiTheme.textMuted());
+            if (!self.isFocused() && value.isEmpty() && hint != null && preeditOverlay == null) {
+                YzuiTheme.label(gfx, font, hint, textX, textY, self.getInnerWidth(),
+                        YzuiTheme.alpha(YzuiTheme.textMuted(), self.getAlpha()), false);
+                ci.cancel();
+            } else if (!self.isFocused() && font.width(value) > self.getInnerWidth()) {
+                YzuiTheme.label(gfx, font, net.minecraft.network.chat.Component.literal(value), textX, textY,
+                        self.getInnerWidth(), YzuiTheme.alpha(YzuiTheme.text(), self.getAlpha()), false);
+                ci.cancel();
+            }
             return;
         }
 
@@ -91,19 +191,19 @@ public class EditBoxMixin {
         if (screen instanceof ChatScreen
                 || screen instanceof CreativeModeInventoryScreen
                 || (screen instanceof AbstractContainerScreen
-                        && !screen.getClass().getName().startsWith("top.csituka.youzaiworldcore"))) {
+                        && !YzuiTheme.isModScreen(screen))) {
             return;
         }
 
         int x = self.getX(), y = self.getY(), w = self.getWidth(), h = self.getHeight();
         YzuiTheme.field(gfx, x, y, w, h, yzwc$hover.sample(self.isActive() && self.isMouseOver(mx, my)),
                 self.isFocused(), self.isActive(), self.getAlpha());
-
         int fg = self.isActive() ? textColor() : textColorDisabled();
         int a = (int) (self.getAlpha() * 255);
         int textColor = (a << 24) | (fg & 0x00FFFFFF);
 
         String text = this.value != null ? this.value : "";
+        if (self instanceof SecretEditBox) text = SecretEditBox.mask(text);
         int textY = y + (h - 8) / 2;
 
         // ---- 文字 ----
@@ -170,20 +270,5 @@ public class EditBoxMixin {
     @Unique
     private boolean cursorVisible() {
         return (net.minecraft.util.Util.getMillis() - this.focusedTime) / 500L % 2L == 0L;
-    }
-
-    /**
-     * 判断当前是否应应用 YZUI 自定义 UI 渲染。
-     * <p>
-     * 当用户关闭了 YZUI 全局开关时，原版屏幕回退到原版渲染以允许资源包替换；
-     * 但模组自定义屏幕（包名以 {@code top.csituka.youzaiworldcore} 开头）始终使用 YZUI。
-     * </p>
-     */
-    @Unique
-    private static boolean yzwc$shouldApplyYzui() {
-        if (ClientExternalSettings.isYzuiEnabled())
-            return true;
-        var screen = Minecraft.getInstance().gui.screen();
-        return screen != null && screen.getClass().getName().startsWith("top.csituka.youzaiworldcore");
     }
 }

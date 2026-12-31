@@ -6,9 +6,14 @@ public final class YzuiHover {
     private float value;
 
     public float sample(boolean hovered) {
+        return sample(hovered, GuiAnimationController.isEnabled());
+    }
+
+    /** 设置中心可按用户动效偏好独立展示尚未应用的操作。 */
+    public float sample(boolean hovered, boolean animated) {
         long now = System.nanoTime();
         float target = hovered ? 1f : 0f;
-        if (lastFrame == 0 || !GuiAnimationController.isEnabled()) {
+        if (lastFrame == 0 || !animated) {
             value = target;
         } else {
             double elapsed = Math.clamp((now - lastFrame) / 1_000_000.0, 0, 100);

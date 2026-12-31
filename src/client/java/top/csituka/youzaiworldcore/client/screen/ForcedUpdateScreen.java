@@ -3,6 +3,7 @@ package top.csituka.youzaiworldcore.client.screen;
 import net.minecraft.util.Util;
 import java.net.URISyntaxException;
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.render.YzuiBackdrop;
 
@@ -29,13 +30,8 @@ public class ForcedUpdateScreen extends Screen implements YzuiPopupScreen {
 
     private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.CLIENT.module("ForcedUpdateScreen");
 
-    // ============ 布局常量 ============
-    private static final int DIALOG_WIDTH = 400;
-    private static final int DIALOG_HEIGHT = 200;
-    private static final int BUTTON_WIDTH = 170;
-    private static final int BUTTON_HEIGHT = 28;
-
-    // ============ 动画常量 ============
+    private YzuiDialog dialog;
+    private final Component body = Component.translatable("screen.youzaiworldcore.forced_update.message");
 
     private TransparentButton downloadBtn;
     private TransparentButton backBtn;
@@ -49,13 +45,13 @@ public class ForcedUpdateScreen extends Screen implements YzuiPopupScreen {
     @Override
     protected void init() {
         super.init();
-        int x = (width - DIALOG_WIDTH) / 2;
-        int y = (height - DIALOG_HEIGHT) / 2 + DIALOG_HEIGHT - BUTTON_HEIGHT - 24;
-        downloadBtn = addRenderableWidget(new TransparentButton(x + 24, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+        dialog = YzuiDialog.message(width, height, font, body);
+        downloadBtn = addRenderableWidget(new TransparentButton(dialog.actionX(0), dialog.actionY(), dialog.actionWidth(), YzuiDialog.ACTION_HEIGHT,
                 Component.translatable("screen.youzaiworldcore.forced_update.download_btn"), this::onDownload));
         downloadBtn.setStyle(YzuiTheme.ButtonStyle.FILLED);
-        backBtn = addRenderableWidget(new TransparentButton(x + 206, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+        backBtn = addRenderableWidget(new TransparentButton(dialog.actionX(1), dialog.actionY(), dialog.actionWidth(), YzuiDialog.ACTION_HEIGHT,
                 Component.translatable("screen.youzaiworldcore.forced_update.back_btn"), this::onBack));
+        backBtn.setStyle(YzuiTheme.ButtonStyle.TEXT);
         setFocused(backBtn);
     }
 
@@ -63,16 +59,7 @@ public class ForcedUpdateScreen extends Screen implements YzuiPopupScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        float alpha = 1f;
-        int x = (width - DIALOG_WIDTH) / 2, y = (height - DIALOG_HEIGHT) / 2;
-        YzuiTheme.card(guiGraphics, x, y, DIALOG_WIDTH, DIALOG_HEIGHT, alpha);
-        YzuiTheme.label(guiGraphics, font, getTitle(), x + 24, y + 24,
-                DIALOG_WIDTH - 48, YzuiTheme.alpha(YzuiTheme.text(), alpha), false);
-        YzuiTheme.wrapped(guiGraphics, font, Component.translatable("screen.youzaiworldcore.forced_update.message"),
-                x + 24, y + 52, DIALOG_WIDTH - 48, (DIALOG_HEIGHT - 114) / (font.lineHeight + 2),
-                YzuiTheme.alpha(YzuiTheme.textMuted(), alpha));
-        downloadBtn.setExternalAlpha(alpha);
-        backBtn.setExternalAlpha(alpha);
+        dialog.draw(guiGraphics, font, getTitle(), body);
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 

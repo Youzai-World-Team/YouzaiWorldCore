@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -36,13 +37,8 @@ public class QuitConfirmationScreen extends Screen implements YzuiPopupScreen {
 
     private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.CLIENT.module("QuitConfirmationScreen");
 
-    // ============ 布局常量 ============
-    private static final int DIALOG_WIDTH = 400;
-    private static final int DIALOG_HEIGHT = 184;
-    private static final int BUTTON_WIDTH = 170;
-    private static final int BUTTON_HEIGHT = 28;
-
-    // ============ 动画常量 ============
+    private YzuiDialog dialog;
+    private final Component body = Component.translatable("youzaiworldcore.message.gui.quit_message");
 
     /** 标记是否已确认退出，用于 {@link top.csituka.youzaiworldcore.mixin.client.MinecraftQuitMixin} 判断 */
     public static boolean quitConfirmed = false;
@@ -59,14 +55,14 @@ public class QuitConfirmationScreen extends Screen implements YzuiPopupScreen {
     @Override
     protected void init() {
         super.init();
-        int x = (width - DIALOG_WIDTH) / 2;
-        int y = (height - DIALOG_HEIGHT) / 2 + DIALOG_HEIGHT - BUTTON_HEIGHT - 24;
+        dialog = YzuiDialog.message(width, height, font, body);
         quitConfirmed = false;
-        confirmButton = addRenderableWidget(new TransparentButton(x + 24, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+        confirmButton = addRenderableWidget(new TransparentButton(dialog.actionX(0), dialog.actionY(), dialog.actionWidth(), YzuiDialog.ACTION_HEIGHT,
                 Component.translatable("youzaiworldcore.message.gui.quit_confirm"), this::onConfirmQuit));
         confirmButton.setStyle(YzuiTheme.ButtonStyle.DANGER);
-        cancelButton = addRenderableWidget(new TransparentButton(x + 206, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+        cancelButton = addRenderableWidget(new TransparentButton(dialog.actionX(1), dialog.actionY(), dialog.actionWidth(), YzuiDialog.ACTION_HEIGHT,
                 Component.translatable("youzaiworldcore.message.gui.quit_cancel"), this::onCancelQuit));
+        cancelButton.setStyle(YzuiTheme.ButtonStyle.TEXT);
         setFocused(cancelButton);
     }
 
@@ -76,16 +72,7 @@ public class QuitConfirmationScreen extends Screen implements YzuiPopupScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        float alpha = 1f;
-        int x = (width - DIALOG_WIDTH) / 2, y = (height - DIALOG_HEIGHT) / 2;
-        YzuiTheme.card(guiGraphics, x, y, DIALOG_WIDTH, DIALOG_HEIGHT, alpha);
-        YzuiTheme.label(guiGraphics, font, getTitle(), x + 24, y + 24,
-                DIALOG_WIDTH - 48, YzuiTheme.alpha(YzuiTheme.text(), alpha), false);
-        YzuiTheme.wrapped(guiGraphics, font, Component.translatable("youzaiworldcore.message.gui.quit_message"),
-                x + 24, y + 52, DIALOG_WIDTH - 48, (DIALOG_HEIGHT - 114) / (font.lineHeight + 2),
-                YzuiTheme.alpha(YzuiTheme.textMuted(), alpha));
-        confirmButton.setExternalAlpha(alpha);
-        cancelButton.setExternalAlpha(alpha);
+        dialog.draw(guiGraphics, font, getTitle(), body);
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 

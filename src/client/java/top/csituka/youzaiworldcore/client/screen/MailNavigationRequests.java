@@ -62,6 +62,7 @@ public final class MailNavigationRequests {
         pending = null;
         var client = Minecraft.getInstance();
         if (request.connection() != client.getConnection() || request.origin() != client.gui.screen()) return null;
+        if (request.origin() instanceof MenuScreen menu && !menu.isMailOpen()) return null;
         MailToast.clear();
         return request;
     }
@@ -107,7 +108,8 @@ public final class MailNavigationRequests {
 
     private static void feedback(Screen origin, String key, boolean success) {
         Component message = Component.translatable("screen.youzaiworldcore.mail." + key);
-        if (origin instanceof MailBaseScreen) MailToast.show(message.getString(), success);
+        if (origin instanceof MailBaseScreen || origin instanceof MenuScreen menu && (!success || menu.isMailOpen()))
+            MailToast.show(message.getString(), success);
         else {
             var player = Minecraft.getInstance().player;
             if (player != null) player.sendSystemMessage(message);

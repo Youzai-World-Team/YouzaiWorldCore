@@ -1,13 +1,27 @@
 package top.csituka.youzaiworldcore.client.chat;
 
 /**
- * 浮动聊天 HUD 的 GUI 像素布局。绘制、输入框与补全命中区域共用坐标。
+ * 全屏聊天与浮动 HUD 的 GUI 像素布局。绘制、输入框与补全命中区域共用坐标。
  * 位置、独立宽高与 HUD 缩放共同决定实际区域，并约束在当前窗口内。
  */
 public record YzuiChatLayout(int x, int y, int width, int height, int screenWidth, int screenHeight, boolean focused) {
-    public static final int INSET = 10;
+    public static final int INSET = 12;
     public static final int HEADER = 48;
     public static final int FOOTER = 44;
+    /** 补全行含 1 个单位的间隙，文字上下各留 3 个单位。 */
+    public static final int SUGGESTION_STEP = 16;
+
+    /** 全屏会话在左栏之外的剩余空间中展开。 */
+    public static YzuiChatLayout fullscreen(int sw, int sh) {
+        int sidebar = Math.clamp(sw / 4, Math.min(80, sw / 3), Math.min(180, sw / 3));
+        return new YzuiChatLayout(sidebar, 0, sw - sidebar, sh, sw, sh, true);
+    }
+
+    /** 矮窗口优先保证四个频道和玩家搜索可见。 */
+    public int channelTop() { return compact() ? 33 : 38; }
+    public int channelStep() { return Math.clamp((height - 72) / 6, 16, 37); }
+    public int contactsTop() { return channelTop() + channelStep() * 4 + 20; }
+    public int contactRows() { return Math.max(0, (height - contactsTop() - 5) / 26); }
 
     /** 创建底部对齐的默认面板，供独立布局调用使用。 */
     public static YzuiChatLayout of(int screenWidth, int screenHeight, int configuredWidth) {
@@ -30,24 +44,27 @@ public record YzuiChatLayout(int x, int y, int width, int height, int screenWidt
     }
 
     public boolean compact() { return height < 150; }
-    public int headerHeight() { return compact() ? 24 : HEADER; }
+    public int headerHeight() { return compact() && !fullscreen() ? 24 : HEADER; }
     public int footerHeight() { return compact() ? 28 : FOOTER; }
     public int tabsY() { return y + (compact() ? 4 : 26); }
 
     public int textX() { return x + INSET; }
     public int textWidth() { return Math.max(4, width - INSET * 2); }
     public int fieldY() { return y + height - footerHeight() + 4; }
-    public int messageBottom() { return focused ? fieldY() - 14 : y + height - 6; }
+    public int messageBottom() { return focused ? fieldY() - 14 : y + height - 8; }
     public int messageHeight() { return Math.max(0, messageBottom() - y - headerHeight() - 4); }
 
-    /** 给小窗口预留完整的说明区，再确定原版补全可见行数。 */
+    /** 候选列表最多占聊天区高度的三分之一，矮窗口优先保留用途说明。 */
     public int suggestionLimit() {
-        return Math.max(1, Math.min(10, (height - headerHeight() - footerHeight() - 34) / 12));
+        int available = height - headerHeight() - footerHeight() - 34;
+        return Math.clamp(Math.min(available, height / 3) / SUGGESTION_STEP, 1, 10);
     }
 
-    /** 宽窗口将补全停靠右侧，窄窗口叠在消息区内；输入框始终可见。 */
+    private boolean fullscreen() { return focused && x > 0 && y == 0 && height == screenHeight; }
+
+    /** 全屏补全锚定输入框上方，浮动 HUD 在空间足够时将补全停靠侧面。 */
     public Dock dock(int listHeight) {
-        if (focused && x > 0 && y == 0 && height == screenHeight) {
+        if (fullscreen()) {
             int description = Math.min(58, Math.max(0, fieldY() - headerHeight() - listHeight - 12));
             return new Dock(textX(), Math.max(y + headerHeight(), fieldY() - listHeight - description - 12),
                     Math.min(300, textWidth()), listHeight, description);

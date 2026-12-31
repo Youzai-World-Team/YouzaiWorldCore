@@ -7,6 +7,7 @@ import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -33,7 +34,7 @@ public final class HealthBarRenderer {
     public static final int BAR_WIDTH = 85;
     public static final int BAR_HEIGHT = 5;
     public static final int BAR_GAP = 8;
-    /** 血条距离屏幕底部的垂直偏移（YZUI 热键栏 24+2=26px，上移 6px 避免重叠） */
+    /** 血条顶边距屏幕底部的距离，给下方的经验条和热键栏留出空间。 */
     public static final int Y_OFFSET_FROM_BOTTOM = 45;
 
     private static final int TEXT_OFFSET_ABOVE_BAR = 10;
@@ -88,22 +89,15 @@ public final class HealthBarRenderer {
             DebugLogger.CLIENT.trace(LOG_TAG, "渲染血条: health={}, max={}, absorb={}, fill={}, pos=({},{})", LogValues.decimal(health, 1), LogValues.decimal(maxHealth, 1), LogValues.decimal(absorption, 1), LogValues.decimal(fillRatio, 2), barX, barY);
         }
 
-        // === 1. 背景（圆角） ===
-        fillBarBg(graphics, barX, barY, bgColor());
-
-        // === 2. 血条填充（左侧圆角） ===
         int fillWidth = (int) (fillRatio * BAR_WIDTH);
-        if (fillWidth > 0) {
-            int barColor = getHealthColor(fillRatio);
-            fillBarFill(graphics, barX, barY, fillWidth, barColor);
-        }
+        YzuiTheme.hudProgress(graphics, barX, barY, BAR_WIDTH, BAR_HEIGHT, fillWidth, bgColor(), getHealthColor(fillRatio));
 
-        // === 3. 吸收效果叠加（半透明，常规矩形不过度处理圆角） ===
+        // 吸收与预测值各为独立进度段。
         if (absorption > 0.0f) {
             float combinedRatio = Math.min(1.0f, (health + absorption) / maxHealth);
             int absorbWidth = (int) (combinedRatio * BAR_WIDTH);
             if (absorbWidth > fillWidth) {
-                graphics.fill(barX + fillWidth, barY, barX + absorbWidth, barY + BAR_HEIGHT, COLOR_ABSORPTION);
+                RoundedRect.pill(graphics, barX + fillWidth, barY, absorbWidth - fillWidth, BAR_HEIGHT, COLOR_ABSORPTION);
             }
         }
 
@@ -123,7 +117,7 @@ public final class HealthBarRenderer {
                 float flashAlpha = FoodBarRenderer.flashAlpha;
                 int a = Math.min(255, Math.max(40, (int) ((flashAlpha * 0.6f + 0.4f) * 255))); // 始终有基础可见度
                 int overlayColor = (a << 24) | 0x44FF44;
-                graphics.fill(overlayStart, barY, overlayEnd, barY + BAR_HEIGHT, overlayColor);
+                RoundedRect.pill(graphics, overlayStart, barY, overlayEnd - overlayStart, BAR_HEIGHT, overlayColor);
             }
 
             if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
@@ -196,57 +190,24 @@ public final class HealthBarRenderer {
     private static int cachedTextPredicted = Integer.MIN_VALUE;
     private static int cachedTextMax = Integer.MIN_VALUE;
 
-    /** 圆角半径（px），对于 5px 高的条取 1px 即足够 */
-    private static final int RADIUS = 1;
-
-    /**
-     * 绘制整条背景（全宽双端圆角），使用默认 BAR_WIDTH。
-     */
+    /** 绘制标准宽度的状态条轨道。 */
     public static void fillBarBg(GuiGraphicsExtractor graphics, int x, int y, int color) {
         fillBarBg(graphics, x, y, BAR_WIDTH, color);
     }
 
-    /**
-     * 绘制整条背景（全宽双端圆角），指定宽度。
-     */
+    /** 血量、饥饿、氧气和经验共用圆头轨道。 */
     public static void fillBarBg(GuiGraphicsExtractor graphics, int x, int y, int w, int color) {
-        int h = BAR_HEIGHT;
-        int r = RADIUS;
-        graphics.fill(x + r, y, x + w - r, y + h, color);
-        graphics.fill(x, y + r, x + r, y + h - r, color);
-        graphics.fill(x + w - r, y + r, x + w, y + h - r, color);
+        RoundedRect.fill(graphics, x, y, w, BAR_HEIGHT, BAR_HEIGHT, color);
     }
 
-    /**
-     * 绘制左对齐的部分填充（左侧圆角，右侧平直；若填充到右边缘则双端圆角），使用默认 BAR_WIDTH。
-     */
+    /** 绘制标准宽度的进度。 */
     public static void fillBarFill(GuiGraphicsExtractor graphics, int x, int y, int fillWidth, int color) {
         fillBarFill(graphics, x, y, fillWidth, BAR_WIDTH, color);
     }
 
-    /**
-     * 绘制左对齐的部分填充（左侧圆角，右侧平直；若填充到右边缘则双端圆角），指定总宽度。
-     */
+    /** 进度不越过轨道末端，极小进度也只提交一次。 */
     public static void fillBarFill(GuiGraphicsExtractor graphics, int x, int y, int fillWidth, int totalWidth, int color) {
-        if (fillWidth <= 0 || totalWidth <= 0) return;
-        int h = BAR_HEIGHT;
-        int r = RADIUS;
-        int actualW = Math.min(fillWidth, totalWidth);
-        int rightEdge = x + actualW;
-
-        // 主体（排除左右两端的角落像素列）
-        int rightLimit = (actualW >= totalWidth - r) ? rightEdge - r : rightEdge;
-        if (rightLimit > x + r) {
-            graphics.fill(x + r, y, rightLimit, y + h, color);
-        }
-
-        // 左端（填充圆角区域，排除左上/左下角落）
-        graphics.fill(x, y + r, x + r, y + h - r, color);
-
-        // 若填充覆盖到右边缘区域，也圆角右端
-        if (actualW >= totalWidth - r) {
-            graphics.fill(rightEdge - r, y + r, rightEdge, y + h - r, color);
-        }
+        fillBarBg(graphics, x, y, Math.min(fillWidth, totalWidth), color);
     }
 
     /**

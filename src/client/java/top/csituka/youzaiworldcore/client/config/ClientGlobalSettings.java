@@ -20,7 +20,7 @@ import java.nio.file.Path;
  *
  * <pre>
  * {
- *   "core_module":           { "dev_mode_enabled": false, "log_level": 0, "yzui_enabled": true, ... },
+ *   "core_module":           { "dev_mode_enabled": false, "log_level": 0, "yzui_enabled": true, "yzui_vanilla_layout": false, ... },
  *   "highlight_item_module": { "toggle": true, "color": 16755200, "comparator": "ITEM_ONLY", ... }
  * }
  * </pre>
@@ -38,7 +38,7 @@ public final class ClientGlobalSettings {
 
     // ===== 模块分节名（新增客户端模块时在此登记）=====
 
-    /** 客户端核心（开发者模式 / 日志级别 / 调试地址 / YZUI 开关等） */
+    /** 客户端核心（开发者模式 / 日志级别 / 调试地址 / UI 偏好等） */
     public static final String CORE_MODULE = "core_module";
     public static final String HIGHLIGHT_ITEM_MODULE = "highlight_item_module";
     /** 本机聊天栏配色 */

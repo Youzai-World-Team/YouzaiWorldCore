@@ -1,6 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen.block;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import net.minecraft.client.Minecraft;
@@ -26,10 +27,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 @SuppressWarnings("null")
 public class TeleportAnchorNameScreen extends Screen implements YzuiPopupScreen {
 
-    private static final int PANEL_WIDTH = 400;
-    private static final int PANEL_HEIGHT = 220;
-    private static final int BUTTON_WIDTH = 128;
-    private static final int BUTTON_HEIGHT = 28;
+    private YzuiDialog dialog;
 
     private final BlockPos anchorPos;
     private final ResourceKey<Level> anchorDim;
@@ -47,13 +45,11 @@ public class TeleportAnchorNameScreen extends Screen implements YzuiPopupScreen 
         super.init();
         String savedValue = nameInput == null ? "" : nameInput.getValue();
 
-        int panelX = (this.width - PANEL_WIDTH) / 2;
-        int panelY = (this.height - PANEL_HEIGHT) / 2;
-        addRenderableWidget(new YzuiCloseButton(panelX + PANEL_WIDTH - 40, panelY + 16, 24, this::onClose));
+        dialog = YzuiDialog.fit(width, height, 3 * (font.lineHeight + 2) + 26);
+        addRenderableWidget(new YzuiCloseButton(dialog.x() + dialog.width() - 28, dialog.y() + 6, 22, 8, this::onClose));
 
         nameInput = new EditBox(this.font,
-                panelX + 24, panelY + 100,
-                PANEL_WIDTH - 48, 26,
+                dialog.left(), dialog.actionY() - 34, dialog.innerWidth(), 22,
                 Component.translatable("screen.youzaiworldcore.teleport_anchor_name.hint"));
         nameInput.setMaxLength(32);
         nameInput.setValue(savedValue);
@@ -61,8 +57,7 @@ public class TeleportAnchorNameScreen extends Screen implements YzuiPopupScreen 
         addRenderableWidget(nameInput);
 
         confirmButton = new TransparentButton(
-                panelX + (PANEL_WIDTH / 2) - (BUTTON_WIDTH / 2), panelY + 162,
-                BUTTON_WIDTH, BUTTON_HEIGHT,
+                dialog.actionX(0), dialog.actionY(), dialog.actionWidth(), YzuiDialog.ACTION_HEIGHT,
                 Component.translatable("screen.youzaiworldcore.teleport_anchor_name.confirm"),
                 this::confirmName);
         confirmButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
@@ -80,11 +75,10 @@ public class TeleportAnchorNameScreen extends Screen implements YzuiPopupScreen 
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        int x = (width - PANEL_WIDTH) / 2, y = (height - PANEL_HEIGHT) / 2;
-        YzuiTheme.card(guiGraphics, x, y, PANEL_WIDTH, PANEL_HEIGHT);
-        YzuiTheme.label(guiGraphics, font, title, x + 24, y + 24, PANEL_WIDTH - 72, YzuiTheme.text(), false);
+        YzuiDialog.surface(guiGraphics, dialog.x(), dialog.y(), dialog.width(), dialog.height());
+        YzuiTheme.label(guiGraphics, font, title, dialog.left(), dialog.y() + 12, dialog.innerWidth() - 22, YzuiTheme.text(), false);
         YzuiTheme.wrapped(guiGraphics, font, Component.translatable("screen.youzaiworldcore.teleport_anchor_name.hint"),
-                x + 24, y + 54, PANEL_WIDTH - 48, 3, YzuiTheme.textMuted());
+                dialog.left(), dialog.bodyY(), dialog.innerWidth(), 3, YzuiTheme.textMuted());
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 

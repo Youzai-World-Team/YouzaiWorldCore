@@ -40,7 +40,7 @@ public final class YzuiJadeStyleManager {
         if (!isJadeLoaded()) {
             return;
         }
-        boolean yzuiEnabled = ClientExternalSettings.isYzuiEnabled();
+        boolean yzuiEnabled = ClientExternalSettings.usesNewLayout();
         JadeThemeBridge.tick(yzuiEnabled);
     }
 

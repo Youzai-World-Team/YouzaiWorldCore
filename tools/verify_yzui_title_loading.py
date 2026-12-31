@@ -12,6 +12,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / 'src/client/java/top/csituka/youzaiworldcore/client'
 STUBS = {
+    'top/csituka/youzaiworldcore/util/DebugLogger.java': """package top.csituka.youzaiworldcore.util;
+public class DebugLogger {
+    public static final DebugLogger CLIENT = new DebugLogger();
+    public void debug(String module, String format, Object... args) {}
+}
+""",
     'net/minecraft/resources/Identifier.java': '''package net.minecraft.resources;
 public record Identifier(String path) {
     public static Identifier fromNamespaceAndPath(String namespace,String path) { return new Identifier(namespace+":"+path); }
@@ -22,15 +28,33 @@ public final class RenderPipelines { public static final Object GUI_TEXTURED = n
 ''',
     'top/csituka/youzaiworldcore/client/render/YzuiTheme.java': '''package top.csituka.youzaiworldcore.client.render;
 public final class YzuiTheme {
+    public static int surfaceLow() { return palette().surfaceLow(); }
+    public static int text() { return palette().text(); }
+    public static int primary() { return palette().primary(); }
+    public static int primaryContainer() { return palette().primaryContainer(); }
+    public static int mix(int a,int b,float t) { return a; }
     public static YzuiPalette current = YzuiPalette.LIGHT;
     public static YzuiPalette palette() { return current; }
     public static int alpha(int color, float alpha) { return (Math.round(Math.clamp(alpha,0f,1f)*255)<<24)|(color&0xFFFFFF); }
 }
 ''',
+    'top/csituka/youzaiworldcore/client/animation/GuiAnimationController.java': '''package top.csituka.youzaiworldcore.client.animation;
+public class GuiAnimationController { public static boolean prefersStaticVisuals(){return false;} }
+''',
+    'top/csituka/youzaiworldcore/client/render/YzuiWave.java': '''package top.csituka.youzaiworldcore.client.render;
+public class YzuiWave { public interface Canvas {void youzaiworldcore$wave(float x,float cy,LoadingProgress.Frame frame,int color);} }
+''',
     'net/minecraft/client/gui/GuiGraphicsExtractor.java': '''package net.minecraft.client.gui;
 import java.util.*;
 import net.minecraft.resources.Identifier;
-public final class GuiGraphicsExtractor {
+import top.csituka.youzaiworldcore.client.render.*;
+public final class GuiGraphicsExtractor implements YzuiWave.Canvas {
+    public void youzaiworldcore$wave(float x,float cy,LoadingProgress.Frame frame,int color) {
+        for(int i=0;i<frame.end();i++) {
+            int y=Math.round(cy+frame.wave(i));
+            fill((int)x+i,y-1,(int)x+i+1,y+1,color);
+        }
+    }
     public final List<int[]> fills = new ArrayList<>();
     public final List<int[]> blits = new ArrayList<>();
     private final int width,height;
@@ -70,17 +94,17 @@ public class TitleLoadingChecks {
         for(int h:new int[]{240,270,299,300,360,480,720}) for(boolean developer:new boolean[]{false,true}) {
             var l=TitleMenuLayout.of(w,h,developer);layouts++;
             Rect screen=new Rect(0,0,w,h);
-            for(Rect r:List.of(l.logo(),l.subtitle(),l.theme(),l.navigation(),l.news())) check(inside(r,screen),"Element outside screen");
+            for(Rect r:List.of(l.logo(),l.subtitle(),l.navigation(),l.news())) check(inside(r,screen),"Element outside screen");
             check(Math.abs(l.logo().height()-l.logo().width()*1024.0/4383)<1,"Title logo stretched");
-            check(!overlaps(l.logo(),l.theme())&&!overlaps(l.navigation(),l.news()),"Cards/header overlap");
+            check(!overlaps(l.logo(),l.subtitle())&&!overlaps(l.navigation(),l.news()),"Cards/header overlap");
             check(l.subtitle().bottom()<=l.navigation().y(),"Subtitle overlaps cards");
             var actions=new ArrayList<>(List.of(l.join(),l.options(),l.quit()));
             if(developer) actions.add(l.test());
             for(int i=0;i<actions.size();i++) {
                 Rect a=actions.get(i); check(inside(a,l.navigation()),"Action clipped");
                 check(a.width()>=100&&a.height()>=20,"Action too small");
-                check(a.y()>=l.navigation().y()+l.padding()+28,"Action overlaps section label");
-                if(i>0) check(!overlaps(actions.get(i-1),a),"Actions overlap");
+                check(a.x()==l.navigation().x() && a.width()==l.navigation().width(),"操作行占满导航列");
+                check(a.y()==(i==0 ? l.news().y() : actions.get(i-1).bottom()+1),"导航首行与公告齐顶，行间仅隔一像素");
             }
             for(boolean update:new boolean[]{false,true}) for(boolean forced:new boolean[]{false,true}) {
                 Rect body=l.body(update,forced);
@@ -110,10 +134,21 @@ public class TitleLoadingChecks {
         }
     }
     static void drawing(String preview)throws Exception {
+        var model=new LoadingProgress();
+        model.sample(0,300,true,1);
+        var first=model.sample(.5f,300,true,100_000_001);
+        var second=model.sample(.5f,300,true,200_000_001);
+        check(first.end()>0 && first.end()<second.end() && second.end()<150,"真实进度突变时平滑推进且不超调");
+        check(first.wave(10)!=second.wave(10) && second.track()-second.end()==2,"波纹连续移动，轨道有间隔");
+        var flat=model.sample(.75f,300,false,300_000_001);
+        check(flat.end()==225 && flat.wave(10)==0,"关闭动效立即到位并停止波纹");
+        check(model.resources(.1f,false)==.75f,"资源任务增加时不回退");
+        check(model.resources(1f,false)<1 && model.resources(0,true)==1,"原版结束前留出应用阶段，淡出时才填满");
+        var reload=new LoadingProgress();
+        check(reload.resources(0,false)==0 && reload.resources(.5f,false)==.5f,"首次加载与后续重载各自使用整条进度");
         for(var palette:List.of(YzuiPalette.LIGHT,YzuiPalette.DARK)) {
             YzuiTheme.current=palette;
-            check(YzuiPalette.contrast(palette.textMuted(),palette.surface())>=4.5,"Loading percentage contrast");
-            check(YzuiPalette.contrast(palette.primary(),palette.surfaceHigh())>=3,"Loading progress contrast");
+            check(YzuiPalette.contrast(palette.primary(),palette.secondaryContainer())>=3,"Loading progress contrast");
             int behind=palette==YzuiPalette.DARK?0xFFFFFF:0;
             for(int fg:new int[]{palette.textMuted(),palette.primary()}) check(YzuiPalette.contrast(
                     palette.translucentText(fg,0.72f),YzuiPalette.composite(palette.background(),behind,0.72f))>=4.5,"Header contrast");
@@ -121,7 +156,7 @@ public class TitleLoadingChecks {
             for(float progress:new float[]{-1,0,0.01f,0.37f,0.999f,1,2,Float.NaN})
             for(float alpha:new float[]{0,0.25f,0.5f,1}) {
                 var g=new GuiGraphicsExtractor(size[0],size[1]);
-                YzuiLoadingRenderer.render(g,new Identifier("earlyLogo"),progress,alpha);frames++;
+                YzuiLoadingRenderer.render(g,new LoadingProgress(),progress,alpha);frames++;
                 if(alpha==0) {check(g.fills.isEmpty()&&g.blits.isEmpty(),"Transparent overlay still draws");continue;}
                 check(g.blits.size()==1,"Logo should be drawn as one image");
                 for(int[] f:g.fills) check((f[4]>>>24)<=Math.round(255*alpha),"Fade ignored");
@@ -133,7 +168,9 @@ public class TitleLoadingChecks {
                     check(b[1]+b[3]<layout.barY(),"Logo overlaps progress bar");
                 }
                 int right=layout.barX();
-                for(int[] f:g.fills) if(f[1]>=layout.barY()&&f[3]<=layout.barY()+6&&(f[4]&0xFFFFFF)==(palette.primary()&0xFFFFFF)) right=Math.max(right,f[2]);
+                for(int[] f:g.fills) check(f[1]>=layout.barY()&&f[3]<=layout.barY()+6,"进度条外不应再绘制百分比");
+                for(int[] f:g.fills) if(f[0]<layout.barX()+layout.barWidth()-2&&f[1]>=layout.barY()&&f[3]<=layout.barY()+6&&(f[4]&0xFFFFFF)==(palette.primary()&0xFFFFFF)) right=Math.max(right,f[2]);
+                if (progress==0.37f) check(Math.abs(right-layout.barX()-layout.barWidth()*progress)<=1,"波形可见且与真实进度一致");
                 check(right<=layout.barX()+layout.barWidth(),"Progress exceeds track");
                 if(progress==0||!Float.isFinite(progress)) check(right==layout.barX(),"Zero progress paints fill");
                 if(progress==1) check(right==layout.barX()+layout.barWidth(),"Completed progress does not fill track");
@@ -141,7 +178,7 @@ public class TitleLoadingChecks {
             if(!preview.isEmpty()) {
                 var g=new GuiGraphicsExtractor(854,480);
                 YzuiLoadingRenderer.background(g,1f);
-                YzuiLoadingRenderer.render(g,new Identifier("earlyLogo"),0.67f,1f);
+                YzuiLoadingRenderer.render(g,new LoadingProgress(),0.67f,1f);
                 List<String> lines=new ArrayList<>();
                 for(int[] f:g.fills) lines.add("F "+Arrays.toString(f));
                 for(int[] b:g.blits) lines.add("B "+Arrays.toString(b));
@@ -194,7 +231,7 @@ def main():
     suffix = '.exe' if os.name == 'nt' else ''
     binary = Path(args.java_home) / 'bin'
     sources = [CLIENT / p for p in ['render/RoundedRect.java', 'render/YzuiPalette.java',
-                                    'render/YzuiBrandLogo.java', 'render/YzuiLoadingRenderer.java', 'screen/title/TitleMenuLayout.java']]
+                                    'render/YzuiListRow.java', 'render/YzuiBrandLogo.java', 'render/LoadingProgress.java', 'render/YzuiProgressBar.java', 'render/YzuiLoadingRenderer.java', 'screen/title/TitleMenuLayout.java']]
     sources.append(ROOT / 'src/main/java/top/csituka/youzaiworldcore/update/TitleScreenScrollState.java')
     preview = Path(args.preview_dir).resolve() if args.preview_dir else None
     if preview:

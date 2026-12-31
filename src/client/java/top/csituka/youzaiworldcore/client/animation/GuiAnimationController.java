@@ -3,6 +3,7 @@ package top.csituka.youzaiworldcore.client.animation;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
 import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.Map;
@@ -13,6 +14,7 @@ import top.csituka.youzaiworldcore.client.config.YzuiVisualStyle;
 import top.csituka.youzaiworldcore.client.render.YzuiBackdrop;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.YzHudSettingsScreen;
+import top.csituka.youzaiworldcore.client.screen.YzuiSettingsPage;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 /**
@@ -31,6 +33,8 @@ public final class GuiAnimationController {
     private static Screen pendingScreen;
     private static long enterStartedAt;
     private static long exitStartedAt;
+    // 1 为进入子页，-1 为返回，0 沿用普通页面动效。退出和进入分开记录以支持中途返回。
+    private static int exitDirection, enterDirection;
     private static boolean transitionPending;
     private static boolean bypassSetScreen;
     private static boolean clientLevelTeardownInProgress;
@@ -61,10 +65,10 @@ public final class GuiAnimationController {
 
     /** 基础范围覆盖模组页面，完整范围还覆盖原版页面；两者共用同一套动效。 */
     public static boolean animates(Screen screen) {
+        if (!ClientExternalSettings.usesNewLayout() && !YzuiTheme.isModScreen(screen)) return false;
         var mode = getMode();
-        // 聊天同时使用 HUD 绘制和屏幕点击采集，不对整页施加独立位移/缩放。
-        return screen != null && !(screen instanceof YzHudSettingsScreen) && !(screen instanceof ChatScreen) && (mode == GuiAnimationMode.FULL
-                || mode == GuiAnimationMode.BASIC && YzuiTheme.isCustomScreen(screen));
+        return screen != null && !(screen instanceof YzHudSettingsScreen) && (mode == GuiAnimationMode.FULL
+                || mode == GuiAnimationMode.BASIC && (screen instanceof ChatScreen || YzuiTheme.isCustomScreen(screen)));
     }
 
     /** 当前是否允许项目原有的局部动画。关闭模式下所有局部动画都必须立即完成。 */
@@ -74,16 +78,16 @@ public final class GuiAnimationController {
 
     /**
      * 只反映用户的动效偏好，不含世界卸载期间的技术性禁用。
-     * 加载圈这类进度指示仍在推进时应当继续转动，否则会停在静止帧上。
+     * 几何加载指示器在等待期间应当继续变形，否则会停在静止帧上。
      */
     public static boolean prefersStaticVisuals() {
         return ClientExternalSettings.getYzuiVisualStyle() == YzuiVisualStyle.MINIMAL
                 || ClientExternalSettings.getGuiAnimationMode() == GuiAnimationMode.OFF;
     }
 
-    /** 读取当前配置，配置读取失败时由配置层负责报告并终止。 */
+    /** 只计算当前生效的动画范围。关闭 YZUI 时保留用户原先选择的动画档位。 */
     public static GuiAnimationMode getMode() {
-        if (clientLevelTeardownInProgress
+        if (clientLevelTeardownInProgress || !ClientExternalSettings.isYzuiEnabled()
                 || ClientExternalSettings.getYzuiVisualStyle() == YzuiVisualStyle.MINIMAL) {
             return GuiAnimationMode.OFF;
         }
@@ -101,6 +105,7 @@ public final class GuiAnimationController {
         clearPendingTransition();
         currentScreen = null;
         enterStartedAt = 0L;
+        enterDirection = 0;
         lastRenderedScreen = null;
         lastRenderedFrame = YzuiMotion.Frame.IDENTITY;
         PICTURE_OPACITY.clear();
@@ -109,11 +114,29 @@ public final class GuiAnimationController {
     }
 
     private static long enterDuration() {
-        return YzuiMotion.enterDuration(ClientExternalSettings.getYzuiVisualStyle());
+        var style = ClientExternalSettings.getYzuiVisualStyle();
+        return enterDirection == 0 ? YzuiMotion.enterDuration(style)
+                : YzuiMotion.switchDuration(style) - YzuiMotion.switchExitDuration(style);
     }
 
     private static long exitDuration() {
-        return YzuiMotion.exitDuration(ClientExternalSettings.getYzuiVisualStyle());
+        var style = ClientExternalSettings.getYzuiVisualStyle();
+        return exitDirection == 0 ? YzuiMotion.exitDuration(style) : YzuiMotion.switchExitDuration(style);
+    }
+
+    private static int subpageDirection(Screen from, Screen to) {
+        if (from == null || to == null || from == to || !isEnabled()
+                || YzuiBackdrop.isPopup(from) || YzuiBackdrop.isPopup(to)) return 0;
+        if (from instanceof PauseScreen pause && pause.showsPauseMenu() && to instanceof YzuiSettingsPage) return 1;
+        if (to instanceof PauseScreen pause && pause.showsPauseMenu() && from instanceof YzuiSettingsPage) return -1;
+        if (from instanceof YzuiSettingsPage page && to instanceof YzuiSettingsPage)
+            return page.settingsParent() == to ? -1 : 1;
+        return 0;
+    }
+
+    private static boolean switchingPage(Screen screen) {
+        return screen != null && (transitionPending ? screen == exitingScreen && exitDirection != 0
+                : screen == currentScreen && enterDirection != 0);
     }
 
     /** 配置在运行中变化时结束遗留切换，并避免当前页面突然重新播放进入动画。 */
@@ -122,6 +145,7 @@ public final class GuiAnimationController {
             finishPendingTransition();
         }
         enterStartedAt = 0L;
+        enterDirection = 0;
         lastRenderedScreen = null;
     }
 
@@ -134,12 +158,19 @@ public final class GuiAnimationController {
         // 原版必须在清空玩家前完成断线页面切换，不能保留旧容器等待退出动画。
         if (clientLevelTeardownInProgress) return false;
         if (isBackgroundRendering()) return true;
-        if (!animates(gui.screen()) || bypassSetScreen) {
-            return false;
-        }
+        if (bypassSetScreen) return false;
 
         Screen oldScreen = gui.screen();
         if (oldScreen == newScreen || oldScreen == null) {
+            return false;
+        }
+        // 基础档也允许菜单与独立子页交接，单独打开和关闭原版暂停菜单的策略保持原样。
+        int direction = subpageDirection(oldScreen, newScreen);
+        if (!animates(oldScreen) && direction == 0 && !transitionPending) return false;
+
+        // 聊天中收到容器、死亡等原版页面时必须马上交还输入，丢弃尚未提交的关闭动作。
+        if (oldScreen instanceof ChatScreen && newScreen != null && !YzuiTheme.isCustomScreen(newScreen)) {
+            clearPendingTransition();
             return false;
         }
 
@@ -154,6 +185,7 @@ public final class GuiAnimationController {
         if (transitionPending) {
             pendingGui = gui;
             pendingScreen = newScreen;
+            exitDirection = direction;
             return true;
         }
 
@@ -163,6 +195,7 @@ public final class GuiAnimationController {
         pendingGui = gui;
         pendingScreen = newScreen;
         exitStartFrame = inputFrame(oldScreen);
+        exitDirection = direction;
         exitingScreen = oldScreen;
         exitStartedAt = System.currentTimeMillis();
         transitionPending = true;
@@ -173,14 +206,13 @@ public final class GuiAnimationController {
     /** 在屏幕字段写入后登记新的页面进入时间。 */
     public static void onScreenChanged(Screen newScreen) {
         boolean returning = YzuiBackdrop.isReturning(currentScreen, newScreen);
+        enterDirection = subpageDirection(currentScreen, newScreen);
         YzuiBackdrop.onScreenChanged(currentScreen, newScreen);
         currentScreen = newScreen;
         lastRenderedScreen = null;
-        if (newScreen != null) {
-            enterStartedAt = returning || clientLevelTeardownInProgress ? 0L : System.currentTimeMillis();
-            if (!clientLevelTeardownInProgress) {
-                DebugLogger.CLIENT.debug(MODULE, "页面进入动画开始：{}", newScreen.getClass().getSimpleName());
-            }
+        enterStartedAt = returning || enterDirection == 0 && !animates(newScreen) ? 0L : System.currentTimeMillis();
+        if (enterStartedAt != 0L) {
+            DebugLogger.CLIENT.debug(MODULE, "页面进入动画开始：{}", newScreen.getClass().getSimpleName());
         }
     }
 
@@ -189,7 +221,7 @@ public final class GuiAnimationController {
         if (!transitionPending) {
             return;
         }
-        if (!animates(exitingScreen)) {
+        if (!isEnabled() || exitDirection == 0 && !animates(exitingScreen)) {
             finishPendingTransition();
             return;
         }
@@ -199,24 +231,32 @@ public final class GuiAnimationController {
     }
 
     /**
-     * 返回页面这一帧的透明度、缩放和纵向位移。进入时轻微上移归位，退出时反向收起。
+     * 普通页面缩放并上下移动。菜单子页只水平移动，背景与控件布局保持不变。
      */
     public static YzuiMotion.Frame frame(Screen screen) {
-        if (!animates(screen) || isBackgroundRendering()) return YzuiMotion.Frame.IDENTITY;
+        if (isBackgroundRendering()) return YzuiMotion.Frame.IDENTITY;
         var style = ClientExternalSettings.getYzuiVisualStyle();
-        if (transitionPending && screen == exitingScreen) {
-            return YzuiMotion.exit(style, exitStartFrame, progress(exitStartedAt, exitDuration()), screen.height);
+        if (switchingPage(screen) && isEnabled()) {
+            if (transitionPending)
+                return YzuiMotion.subpageExit(style, exitDirection < 0, exitStartFrame, progress(exitStartedAt, exitDuration()));
+            float phase = progress(enterStartedAt, enterDuration());
+            return YzuiMotion.subpage(style, enterDirection < 0, YzuiMotion.SWITCH_OUT + (1 - YzuiMotion.SWITCH_OUT) * phase);
         }
-        return screen == currentScreen
+        if (!animates(screen)) return YzuiMotion.Frame.IDENTITY;
+        var sample = transitionPending && screen == exitingScreen
+                ? YzuiMotion.exit(style, exitStartFrame, progress(exitStartedAt, exitDuration()), screen.height)
+                : screen == currentScreen
                 ? YzuiMotion.enter(style, progress(enterStartedAt, enterDuration()), screen.height)
                 : YzuiMotion.Frame.IDENTITY;
+        // 聊天与原版文字采集、输入法、补全点击共用窗口坐标，只过渡透明度。
+        return screen instanceof ChatScreen ? new YzuiMotion.Frame(sample.opacity(), 1f, 0f) : sample;
     }
 
     /**
      * 返回当前页面在进入或退出阶段的可见度，供固定遮罩执行淡入淡出。
      */
     public static float getScreenOpacity() {
-        return inputFrame(currentScreen).opacity();
+        return switchingPage(currentScreen) ? 1f : inputFrame(currentScreen).opacity();
     }
 
     public static YzuiMotion.Frame sampleFrame(Screen screen) {
@@ -227,7 +267,7 @@ public final class GuiAnimationController {
 
     /** 输入使用刚刚显示的帧，而不是事件处理时重新采样动画，避免低帧率下的命中漂移。 */
     public static YzuiMotion.Frame inputFrame(Screen screen) {
-        if (!animates(screen)) return YzuiMotion.Frame.IDENTITY;
+        if (!isEnabled() || !switchingPage(screen) && !animates(screen)) return YzuiMotion.Frame.IDENTITY;
         return screen == lastRenderedScreen ? lastRenderedFrame : frame(screen);
     }
 
@@ -273,6 +313,7 @@ public final class GuiAnimationController {
         pendingScreen = null;
         exitingScreen = null;
         exitStartedAt = 0L;
+        exitDirection = 0;
         exitStartFrame = YzuiMotion.Frame.IDENTITY;
     }
 

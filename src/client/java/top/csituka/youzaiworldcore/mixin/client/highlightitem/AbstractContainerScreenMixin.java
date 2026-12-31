@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.highlightitem.Configurator;
 import top.csituka.youzaiworldcore.highlightitem.ItemComparator;
 import top.csituka.youzaiworldcore.util.DebugLogger;
@@ -25,6 +27,14 @@ public abstract class AbstractContainerScreenMixin {
     @Shadow
     protected Slot hoveredSlot;
 
+    /** 模组容器已绘制圆角槽位底色，跳过原版前后两层方形高亮。 */
+    @Inject(method = {"extractSlotHighlightBack", "extractSlotHighlightFront"}, at = @At("HEAD"),
+            cancellable = true, require = 2)
+    private void youzaiworldcore$skipSquareHighlight(GuiGraphicsExtractor gui, CallbackInfo ci) {
+        if (YzuiTheme.isModScreen((AbstractContainerScreen<?>) (Object) this))
+            ci.cancel();
+    }
+
     @Inject(method = "extractSlot",
             at = @At("RETURN"))
     private void afterExtractSlot(GuiGraphicsExtractor gui, Slot slot, int x, int y, CallbackInfo ci) {
@@ -38,7 +48,7 @@ public abstract class AbstractContainerScreenMixin {
             return;
         }
 
-        // 悬停物品本身一律不着色（保留原版白色高亮），无论任何设置
+        // 悬停格使用界面自身的高亮。
         if (slot == this.hoveredSlot) {
             return;
         }
@@ -49,7 +59,11 @@ public abstract class AbstractContainerScreenMixin {
             if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
                 DebugLogger.CLIENT.trace("HighlightItem", "绘制高亮槽位: {} (mode={})", slot.getItem().getItem().getDescriptionId(), Configurator.COMPARATOR.name());
             }
-            gui.fillGradient(slot.x, slot.y, slot.x + 16, slot.y + 16, Configurator.COLOR, Configurator.COLOR);
+            if (YzuiTheme.isModScreen((AbstractContainerScreen<?>) (Object) this)) {
+                RoundedRect.fill(gui, slot.x, slot.y, 16, 16, YzuiTheme.SLOT_RADIUS, Configurator.COLOR);
+            } else {
+                gui.fillGradient(slot.x, slot.y, slot.x + 16, slot.y + 16, Configurator.COLOR, Configurator.COLOR);
+            }
         }
     }
 }

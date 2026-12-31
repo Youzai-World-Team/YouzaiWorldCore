@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.screen.YzuInventoryScreen;
 import top.csituka.youzaiworldcore.itemborder.ItemBorderRenderer;
 
 /**
@@ -28,13 +30,17 @@ public abstract class AbstractContainerScreenMixin {
      *
      * @param gui  GuiGraphicsExtractor 实例
      * @param slot 当前正在绘制的槽位
-     * @param x    槽位 X 坐标（与 slot.x 相同，加此形参便于直接使用）
-     * @param y    槽位 Y 坐标
+     * @param mouseX 鼠标 X 坐标，边框始终使用槽位自身位置
+     * @param mouseY 鼠标 Y 坐标
      * @param ci   回调信息
      */
     @Inject(method = "extractSlot",
             at = @At("RETURN"))
-    private void afterExtractSlot(GuiGraphicsExtractor gui, Slot slot, int x, int y, CallbackInfo ci) {
-        ItemBorderRenderer.renderBorder(gui, slot);
+    private void afterExtractSlot(GuiGraphicsExtractor gui, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+        if ((Object) this instanceof YzuInventoryScreen) {
+            ItemBorderRenderer.renderSlotBorder(gui, slot.x, slot.y, slot.getItem(), YzuiTheme.SLOT_RADIUS);
+        } else {
+            ItemBorderRenderer.renderBorder(gui, slot);
+        }
     }
 }

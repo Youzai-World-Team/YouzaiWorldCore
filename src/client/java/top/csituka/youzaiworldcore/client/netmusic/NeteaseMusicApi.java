@@ -106,19 +106,88 @@ final class NeteaseMusicApi {
         return new Account(id, name.isEmpty() ? Long.toString(id) : name);
     }
 
-    static List<MusicTrack> search(String keyword, String cookie) throws IOException, InterruptedException {
+    private static JsonObject searchResult(String keyword, int type, String cookie) throws IOException, InterruptedException {
         JsonObject body = desktop("/api/cloudsearch/pc",
-                Map.of("s", keyword, "type", 1, "limit", 20, "offset", 0, "total", true), cookieMap(cookie));
+                Map.of("s", keyword, "type", type, "limit", 20, "offset", 0, "total", true), cookieMap(cookie));
         requireSuccess(body);
-        List<MusicTrack> tracks = new ArrayList<>(20);
-        for (JsonElement value : array(object(body, "result"), "songs")) {
+        return object(body, "result");
+    }
+
+    static List<MusicTrack> search(String keyword, String cookie) throws IOException, InterruptedException {
+        return tracks(array(searchResult(keyword, 1, cookie), "songs"), 20);
+    }
+
+    private static List<MusicTrack> tracks(JsonArray songs, int limit) {
+        List<MusicTrack> tracks = new ArrayList<>(limit);
+        for (JsonElement value : songs) {
             if (value.isJsonObject()) {
                 MusicTrack track = track(value.getAsJsonObject());
                 if (track != null) tracks.add(track);
-                if (tracks.size() == 20) break;
+                if (tracks.size() == limit) break;
             }
         }
         return tracks;
+    }
+
+    /** 网易云云搜索的歌手分类，与单曲搜索使用同一关键词和分页大小。 */
+    static List<MusicArtist> searchArtists(String keyword, String cookie) throws IOException, InterruptedException {
+        var results = new LinkedHashMap<Long, MusicArtist>();
+        for (JsonElement item : array(searchResult(keyword, 100, cookie), "artists")) {
+            if (!(item instanceof JsonObject value)) continue;
+            var artist = artist(value);
+            if (artist.id() > 0 && !artist.name().isBlank()) results.putIfAbsent(artist.id(), artist);
+            if (results.size() == 20) break;
+        }
+        return List.copyOf(results.values());
+    }
+
+    /** 仅有服务端署名时先按歌曲取真实歌手 ID，避免以搜索首项代替同名歌手。 */
+    static MusicArtist.Profile artistProfile(MusicArtist selected, long songId, String cookie)
+            throws IOException, InterruptedException {
+        long id = selected.id();
+        if (id <= 0 && songId > 0) {
+            for (var entry : songDetails(List.of(songId), cookie)) {
+                if (!(entry instanceof JsonObject song) || number(song, "id", 0L) != songId) continue;
+                var credits = artists(song);
+                var matches = credits.stream().filter(a -> a.name().equalsIgnoreCase(selected.name())).toList();
+                if (matches.size() == 1) id = matches.getFirst().id();
+                else if (credits.size() == 1) id = credits.getFirst().id();
+                break;
+            }
+        }
+        if (id <= 0) throw new MusicHttp.Failure("未找到该歌曲的歌手资料，请按歌手名搜索");
+        JsonObject body = web("/api/v1/artist/" + id, Map.of("id", id), cookie);
+        requireSuccess(body);
+        JsonObject value = object(body, "artist");
+        MusicArtist artist = artist(value);
+        if (artist.id() != id || artist.name().isBlank()) throw new MusicHttp.Failure("歌手不存在或无法查看");
+        return new MusicArtist.Profile(artist, clean(str(value, "briefDesc"), 600),
+                tracks(array(body, "hotSongs"), 50));
+    }
+
+    private static String clean(String value, int limit) {
+        return value.replaceAll("[\\p{Cntrl}§]+", " ").strip().codePoints().limit(limit)
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+    }
+
+    private static MusicArtist artist(JsonObject data) {
+        String picture = str(data, "picUrl");
+        if (picture.isBlank()) picture = str(data, "img1v1Url");
+        return new MusicArtist(number(data, "id", 0L), clean(str(data, "name"), 80), picture,
+                number(data, "musicSize", -1), number(data, "albumSize", -1));
+    }
+
+    private static List<MusicArtist> artists(JsonObject song) {
+        JsonArray credits = array(song, "ar");
+        if (credits.isEmpty()) credits = array(song, "artists");
+        List<MusicArtist> result = new ArrayList<>();
+        for (JsonElement element : credits) {
+            if (!(element instanceof JsonObject value)) continue;
+            MusicArtist artist = artist(value);
+            if (!artist.name().isBlank()) result.add(artist);
+        }
+        MusicArtist.remember(number(song, "id", 0L), result);
+        return result;
     }
 
     static MusicTrack song(long id, String cookie) throws IOException, InterruptedException {
@@ -138,9 +207,10 @@ final class NeteaseMusicApi {
         return resolve(ids.subList(start, Math.min(end, ids.size())), playlist, cookie);
     }
 
-    static Page favorites(int page, String cookie) throws IOException, InterruptedException {
+    /** 未登录时返回空引用，和空歌单、请求失败分别处理。 */
+    static @Nullable Page favorites(int page, String cookie) throws IOException, InterruptedException {
         Account account = account(cookie);
-        if (account == null) throw new MusicHttp.Failure("请先登录网易云账户");
+        if (account == null) return null;
         JsonObject body = web("/api/user/playlist",
                 Map.of("uid", account.id(), "limit", 30, "offset", 0, "includeVideo", true), cookie);
         requireSuccess(body);
@@ -223,13 +293,19 @@ final class NeteaseMusicApi {
         return array(body, "songs");
     }
 
-    static String albumCover(long id, String cookie) throws IOException, InterruptedException {
-        for (JsonElement value : songDetails(List.of(id), cookie)) {
-            if (value instanceof JsonObject song && number(song, "id", 0L) == id) {
-                return str(object(song, "al"), "picUrl");
+    /** 合并可见行的资料查询，按歌曲 ID 匹配返回值，封面地址只留在本机。 */
+    static Map<Long, String> albumCovers(List<Long> ids, String cookie) throws IOException, InterruptedException {
+        Map<Long, String> covers = new HashMap<>();
+        for (JsonElement value : songDetails(ids, cookie)) {
+            if (value instanceof JsonObject song) {
+                long id = number(song, "id", 0L);
+                if (ids.contains(id)) {
+                    artists(song);
+                    covers.put(id, str(object(song, "al"), "picUrl"));
+                }
             }
         }
-        return "";
+        return covers;
     }
 
     static LyricTimeline lyrics(long id, String cookie) throws IOException, InterruptedException {
@@ -261,21 +337,12 @@ final class NeteaseMusicApi {
         return byId;
     }
 
-    @SuppressWarnings("null") // Gson 的字符串提取和 String.join 返回的文本不会为空。
+    @SuppressWarnings("null") // Gson 的字符串提取和歌手署名 返回的文本不会为空。
     private static MusicTrack track(JsonObject song) {
         long id = number(song, "id", 0L);
         int duration = number(song, "dt", number(song, "duration", 0));
         if (id <= 0 || duration <= 0) return null;
-        JsonArray artists = array(song, "ar");
-        if (artists.isEmpty()) artists = array(song, "artists");
-        List<String> names = new ArrayList<>();
-        for (JsonElement artist : artists) {
-            if (artist.isJsonObject()) {
-                String name = str(artist.getAsJsonObject(), "name");
-                if (!name.isBlank()) names.add(name);
-            }
-        }
-        return new MusicTrack(id, str(song, "name"), String.join("/", names), duration);
+        return new MusicTrack(id, str(song, "name"), MusicArtist.names(artists(song)), duration);
     }
 
     static URI audioUrl(long id, String cookie) throws IOException, InterruptedException {

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
+import top.csituka.youzaiworldcore.itemborder.ItemBorderConfig;
 import top.csituka.youzaiworldcore.itemborder.ItemBorderRenderer;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -46,48 +47,47 @@ public final class HotbarRenderer {
     private static final String LOG_TAG = "HotbarRenderer";
 
     // ===== 面板常量 =====
-    private static final int PANEL_WIDTH = 184;
-    private static final int PANEL_HEIGHT = 24;
-    private static final int PANEL_RADIUS = 6;
+    private static final int SLOT_PADDING_X = YzHudLayout.PADDING;
+    private static final int SLOT_PADDING_Y = 4;
+    private static final int SLOT_SIZE = YzHudLayout.HOTBAR_CELL;
+    private static final int ITEM_INSET = (SLOT_SIZE - 16) / 2;
+    private static final int SLOT_RADIUS = YzuiTheme.SLOT_RADIUS + ITEM_INSET;
+    private static final int PANEL_WIDTH = YzHudLayout.HOTBAR_WIDTH;
+    private static final int PANEL_HEIGHT = 2 * SLOT_PADDING_Y + SLOT_SIZE;
+    // 横向和纵向边距不同，外框取两者均值，保持物品中心与状态条的位置。
+    private static final int PANEL_RADIUS = SLOT_RADIUS + (SLOT_PADDING_X + SLOT_PADDING_Y) / 2;
     /** 面板背景色（50% 白色） */
     private static int panelBg() { return YzuiTheme.hudSurface(); }
     private static final int PANEL_BOTTOM_OFFSET = 2;
 
     // ===== 槽位常量 =====
-    private static final int SLOT_SIZE = 18;
-    private static final int SLOT_RADIUS = 3;
     /** 槽位默认背景色（25% 白色） */
     private static int slotColor() { return YzuiTheme.hudSlot(); }
     /** 槽位选中背景色（50% 白色，足够覆盖底层高亮） */
     private static int slotSelectedColor() { return YzuiTheme.hudSelected(); }
-    private static final int SLOT_PADDING_X = 2;
-    private static final int SLOT_PADDING_Y = 3;
     /** 槽位中心间距（对齐原版 20px 间隔） */
-    private static final int SLOT_SPACING = 20;
-    /** 物品在槽位内的偏移（将 16×16 物品居中于 18×18 槽位） */
-    private static final int ITEM_INSET = 1;
+    private static final int SLOT_SPACING = SLOT_SIZE + YzHudLayout.GAP;
 
     // ===== 选中高亮常量 =====
     private static final int SELECTION_OUTER_SIZE = 22;
-    private static final int SELECTION_OUTER_RADIUS = 4;
-    /** 高亮框内圆角半径（内填充尺寸恒为外框 -2，由 RoundedRect.fillWithBorder 推导） */
-    private static final int SELECTION_INNER_RADIUS = 3;
+    private static final int SELECTION_OUTSET = (SELECTION_OUTER_SIZE - SLOT_SIZE) / 2;
+    private static final int SELECTION_OUTER_RADIUS = SLOT_RADIUS + SELECTION_OUTSET;
+    private static final int SELECTION_INNER_RADIUS = SELECTION_OUTER_RADIUS - 1;
     /** 高亮框边框颜色（不透明白色，清晰勾勒边缘） */
     private static int selectionBorderColor() { return YzuiTheme.primary(); }
     /** 高亮框填充颜色（69% 白色，对齐 YZUI 按钮悬停态） */
     private static int selectionFillColor() { return YzuiTheme.hudSelected(); }
 
     // ===== 副手槽常量 =====
-    private static final int OFFHAND_OUTER_SIZE = 22;
-    private static final int OFFHAND_OUTER_RADIUS = 4;
-    /** 副手槽内圆角半径（内填充尺寸恒为外框 -2，由 RoundedRect.fillWithBorder 推导） */
-    private static final int OFFHAND_INNER_RADIUS = 3;
+    private static final int OFFHAND_OUTER_SIZE = YzHudLayout.OFFHAND_SIZE;
+    private static final int OFFHAND_ITEM_INSET = (OFFHAND_OUTER_SIZE - 16) / 2;
+    private static final int OFFHAND_OUTER_RADIUS = YzuiTheme.SLOT_RADIUS + OFFHAND_ITEM_INSET;
+    private static final int OFFHAND_INNER_RADIUS = OFFHAND_OUTER_RADIUS - 1;
     /** 副手槽背景色（褐色调） */
     private static int offhandFillColor() { return YzuiTheme.hudSelected(); }
     /** 副手槽边框色（半透明白色，清晰勾勒圆角边缘） */
     private static int offhandBorderColor() { return YzuiTheme.outlineVariant(); }
-    private static final int OFFHAND_GAP = 3;
-    private static final int OFFHAND_ITEM_INSET = 3;
+    private static final int OFFHAND_GAP = YzHudLayout.OFFHAND_GAP;
 
     // ===== 攻击冷却指示器常量 =====
     private static final int ATTACK_INDICATOR_SIZE = 18;
@@ -301,8 +301,8 @@ public final class HotbarRenderer {
         // === 3. 动画选中高亮框（绘制于槽位之下，scissor 裁剪到面板内） ===
         int selOuterX = panelX + SLOT_PADDING_X
                 + Math.round(animSelectedSlot * SLOT_SPACING)
-                - (SELECTION_OUTER_SIZE - SLOT_SIZE) / 2;
-        int selOuterY = panelY + SLOT_PADDING_Y - (SELECTION_OUTER_SIZE - SLOT_SIZE) / 2;
+                - SELECTION_OUTSET;
+        int selOuterY = panelY + SLOT_PADDING_Y - SELECTION_OUTSET;
         // enableScissor 签名为 (left, top, right, bottom)，四个均为边界坐标
         graphics.enableScissor(panelX, panelY,
                 panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT);
@@ -339,7 +339,9 @@ public final class HotbarRenderer {
             if (!stack.isEmpty()) {
                 graphics.item(stack, slotX + ITEM_INSET, slotY + ITEM_INSET);
                 graphics.itemDecorations(font, stack, slotX + ITEM_INSET, slotY + ITEM_INSET);
-                ItemBorderRenderer.renderBorder(graphics, slotX + ITEM_INSET, slotY + ITEM_INSET, stack);
+                if (ItemBorderConfig.HOTBAR)
+                    ItemBorderRenderer.renderSlotBorder(graphics, slotX + ITEM_INSET, slotY + ITEM_INSET,
+                            stack, YzuiTheme.SLOT_RADIUS);
             }
 
             // 数字指示器（复用常量字符串，避免每帧 9 次 String 分配）
@@ -372,8 +374,9 @@ public final class HotbarRenderer {
             Font font = Minecraft.getInstance().font;
             graphics.itemDecorations(font, offhandStack,
                     x + OFFHAND_ITEM_INSET, y + OFFHAND_ITEM_INSET);
-            ItemBorderRenderer.renderBorder(graphics,
-                    x + OFFHAND_ITEM_INSET, y + OFFHAND_ITEM_INSET, offhandStack);
+            if (ItemBorderConfig.HOTBAR)
+                ItemBorderRenderer.renderSlotBorder(graphics, x + OFFHAND_ITEM_INSET, y + OFFHAND_ITEM_INSET,
+                        offhandStack, YzuiTheme.SLOT_RADIUS);
         }
     }
 

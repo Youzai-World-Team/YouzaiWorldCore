@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.PlayerSkin;
+import top.csituka.youzaiworldcore.client.ClientNotice;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.cosmetic.CosmeticClientManager;
 import top.csituka.youzaiworldcore.client.cosmetic.CosmeticDraft;
@@ -40,6 +41,7 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
     private boolean uploading;
     private boolean failedToReadFiles;
     private boolean uploadFailed;
+    private boolean loadFailed;
     private long retryAtNanos;
     private int panelX, panelY, panelWidth, panelHeight;
 
@@ -102,6 +104,8 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
 
         boolean available = CosmeticClientManager.canEditAppearance();
         boolean failed = CosmeticClientManager.ownSnapshotFailed();
+        if (failed && !loadFailed) ClientNotice.COSMETIC.show(text("load_error"));
+        loadFailed = failed;
         boolean showGuide = isMissingLocalFiles();
         primary.setMessage(text(showGuide ? "get_files_again" : editing ? "apply" : failed ? "retry" : "change"));
         int primaryWidth = editing && !showGuide ? reload.getWidth() : reload.getWidth() * 2 + 6;
@@ -168,6 +172,7 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
             }
             retryAtNanos = System.nanoTime() + result.retryAfterSeconds() * 1_000_000_000L;
             uploadFailed = true;
+            if (!CosmeticClientManager.isLocalTestEnvironment()) ClientNotice.COSMETIC.show(text("upload_error"));
             tick();
         });
     }
@@ -299,7 +304,7 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
         if (uploadFailed) {
             long nanos = retryAtNanos - System.nanoTime();
             return nanos > 0 ? text("cooldown", (nanos + 999_999_999L) / 1_000_000_000L)
-                    : text(localTest ? "local_test_error" : "upload_error");
+                    : localTest ? text("local_test_error") : null;
         }
         if (failedToReadFiles) return text("file_error");
         if (editing) {
@@ -307,7 +312,7 @@ public final class CosmeticSettingsScreen extends Screen implements YzuiMenuScre
             if (draft.widePreferred()) return text("wide_preferred");
             return text(localTest ? "local_test" : "keep_saved");
         }
-        if (CosmeticClientManager.ownSnapshotFailed()) return text("load_error");
+        if (loadFailed) return null;
         if (saved != null) return localTest ? text("local_test") : null;
         return text(CosmeticClientManager.canEditAppearance() ? "loading" : "unavailable");
     }

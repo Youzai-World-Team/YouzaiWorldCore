@@ -28,9 +28,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * </p>
  *
  * <p>
- * 三个 HUD 直接以 GUI 单位坐标绘制（不做额外的响应式缩放），因此会像原版
- * 热键栏一样随 MC「界面缩放」设置等比例缩放，在不同 GUI 比例下保持与
- * 原版界面一致的大小。
+ * 左侧三块在较矮的窗口内按同一比例适配，手动锁定的缩放优先。绘制和编辑器共用布局。
  * </p>
  */
 @SuppressWarnings("null")
@@ -50,8 +48,7 @@ public abstract class InventoryHudMixin {
             return;
         }
 
-        // 直接使用当前 GUI 尺寸（GUI 单位坐标），三个 HUD 随界面缩放自然缩放，
-        // 并分别应用自己的位置变换。
+        // 各组件分别应用自己的位置和缩放。
         int guiWidth = graphics.guiWidth();
         int guiHeight = graphics.guiHeight();
         youzaiworldcore$renderComponent(
@@ -71,7 +68,7 @@ public abstract class InventoryHudMixin {
         try {
             if (!YzHudSettings.isEnabled(component) || YzHudSettings.getOpacity(component) <= 0.0F)
                 return;
-            float scale = YzHudSettings.getScale(component);
+            float scale = YzHudLayout.componentScale(component);
             int baseWidth = YzHudLayout.componentWidth(component);
             int baseHeight = YzHudLayout.componentHeight(component);
             int scaledWidth = Math.max(1, Math.round(baseWidth * scale));

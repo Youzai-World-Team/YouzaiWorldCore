@@ -3,6 +3,7 @@ package top.csituka.youzaiworldcore.client.screen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -10,7 +11,7 @@ import top.csituka.youzaiworldcore.client.config.InventoryItemGroupsConfig;
 import top.csituka.youzaiworldcore.client.inventory.InventoryItemGroupDefaults;
 import top.csituka.youzaiworldcore.client.inventory.InventoryItemGroupRule;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.screen.widget.CheckboxButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 
@@ -75,7 +76,7 @@ public final class InventoryItemGroupsScreen extends Screen {
         addRenderableWidget(sortButton);
 
         int searchY = compact ? 106 : 80;
-        EditBox search = new EditBox(font, left, searchY, panelWidth - 90, 20, text("search"));
+        EditBox search = new YzuiSearchBox(font, left, searchY, panelWidth - 90, 20, text("search"));
         search.setMaxLength(256);
         search.setHint(text("search"));
         search.setValue(filter);
@@ -133,31 +134,31 @@ public final class InventoryItemGroupsScreen extends Screen {
             edit.setTooltip(Tooltip.create(label.copy().append("\n").append(text("edit_hint"))));
             row(edit);
             TransparentButton up = new TransparentButton(left + panelWidth - 78, y, 22, 24,
-                    Component.literal("↑"), () -> move(index, -1));
+                    text("up"), () -> move(index, -1));
             up.active = index > 0;
-            up.setTooltip(Tooltip.create(text("up")));
+            up.setIcon(MdiIcon.ARROW_UP);
             row(up);
             TransparentButton down = new TransparentButton(left + panelWidth - 52, y, 22, 24,
-                    Component.literal("↓"), () -> move(index, 1));
+                    text("down"), () -> move(index, 1));
             down.active = index < groups.size() - 1;
-            down.setTooltip(Tooltip.create(text("down")));
+            down.setIcon(MdiIcon.ARROW_DOWN);
             row(down);
             TransparentButton remove = new TransparentButton(left + panelWidth - 26, y, 26, 24,
-                    Component.literal("×"), () -> {
+                    text("delete"), () -> {
                         groups.remove(index);
                         rebuildRows();
                     });
-            remove.setTooltip(Tooltip.create(text("delete")));
+            remove.setIcon(MdiIcon.TRASH);
             row(remove);
         }
         TransparentButton previous = new TransparentButton(left, height - 56, 48, 20,
                 Component.translatable("gui.recipebook.previous_page"), () -> { page--; rebuildRows(); })
-                .setLineIcon(MenuIcon.CHEVRON_LEFT);
+                .setIcon(MdiIcon.CHEVRON_LEFT);
         previous.active = page > 0;
         row(previous);
         TransparentButton next = new TransparentButton(left + panelWidth - 48, height - 56, 48, 20,
                 Component.translatable("gui.recipebook.next_page"), () -> { page++; rebuildRows(); })
-                .setLineIcon(MenuIcon.CHEVRON_RIGHT);
+                .setIcon(MdiIcon.CHEVRON_RIGHT);
         next.active = page < pageCount - 1;
         row(next);
     }

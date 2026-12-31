@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.render.YzuiWorkstationStyle;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 
@@ -7,9 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.recipebook.CraftingRecipeBookComponent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
@@ -43,12 +42,10 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * </table>
  * 面板尺寸 176×166；合成箭头 (93, 35, 20, 16)。
  * <p>
- * 主题色：<b>工作台浅木棕</b> —— 标题 {@code 0xFF8B6F47}、强调条 {@code 0xB0C8A05C}、
- * 槽位 {@code 0x40FFFFFF / 悬停 0x60FFFFFF}（统一白色系派生，与
- * {@link YzuContainerScreen}/{@link YzuShulkerBoxScreen} 同设计语言）。
+ * 标题、槽位与合成符号共用当前 YZUI 主题。
  * <p>
  * 开关机制：{@code YzuContainerScreenSwitchMixin} 在 {@code Gui.setScreen}
- * 拦截原版 {@code CraftingScreen}，仅当 {@code ClientExternalSettings.isYzuiEnabled()}
+ * 拦截原版 {@code CraftingScreen}，仅当 {@code ClientExternalSettings.usesNewLayout()}
  * 为 {@code true} 时替换为本类。零新增纹理（纯色矩形 + 原版物品图标/sprite）。
  */
 @SuppressWarnings({ "null", "unused" })
@@ -58,42 +55,13 @@ public class YzuCraftingScreen extends AbstractRecipeBookScreen<CraftingMenu> {
 
     // ========== YZUI 统一设计常量（与 YzuContainerScreen 一致） ==========
 
-    private static int panelBg() { return YzuiTheme.surface(); }
-    private static final int PANEL_RADIUS = 6;
-
     private static final int SLOT_SIZE = 16;
 
     private static int labelColor() { return YzuiTheme.text(); }
 
-    // ========== 装饰符号（→，自定义贴图，复用铁砧箭头） ==========
-
-    /** → 装饰贴图（anvil_arrow.png 22×15，与铁砧/锻造台共用；位于 textures/gui/sprites，atlas id 无前缀） */
-    private static final Identifier ARROW_SPRITE = Identifier.fromNamespaceAndPath("youzaiworldcore", "anvil_arrow");
-    /** "→" 绘制位置（相对面板）：3×3 合成格右缘 82 与结果槽左缘 124 之间水平居中、
-     *  与输出槽垂直居中 */
-    private static final int ARROW_X = 92, ARROW_Y = 36, ARROW_W = 22, ARROW_H = 15;
-
-    // ========== 关闭按钮 ==========
-
-    private static final int CLOSE_SIZE = 14;
-    private static final int CLOSE_MARGIN = 6;
-    private static final int CLOSE_TOP = 2;
     private YzuiCloseButton closeButton;
 
-    // ========== 标题区 ==========
-
-    private static final int TITLE_ICON_GAP = 4;
-    private static final float ICON_SCALE = 0.75f;
-    private static final int ICON_SIZE = 12;
-
-    // ========== 工作台主题（浅木棕） ==========
-
-    private static int titleColor() { return YzuiTheme.primary(); }
-    private static int slotColor() { return YzuiTheme.slot(); }
-    private static int accentBarColor() { return YzuiTheme.primary(); }
     private static final ItemStack ICON = new ItemStack(Items.CRAFTING_TABLE);
-
-    /** 合成箭头区域（常量见上方装饰符号节，使用原版纹理裁剪 blitSprite） */
 
     public YzuCraftingScreen(CraftingMenu menu, Inventory playerInventory, Component title) {
         super(menu, new CraftingRecipeBookComponent(menu), playerInventory, title);
@@ -105,8 +73,8 @@ public class YzuCraftingScreen extends AbstractRecipeBookScreen<CraftingMenu> {
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
         super.init();
-        closeButton = addRenderableWidget(new YzuiCloseButton(
-                leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN, topPos + CLOSE_TOP, CLOSE_SIZE, this::onClose));
+        closeButton = addRenderableWidget(YzuiWorkstationStyle.panelCloseButton(
+                leftPos, topPos, imageWidth, this::onClose));
         this.titleLabelX = 29;
         LOGGER.debug("YzuCraftingScreen.init() — leftPos={} topPos={} image={}x{} title={}",
                 this.leftPos, this.topPos, this.imageWidth, this.imageHeight, this.title.getString());
@@ -121,15 +89,15 @@ public class YzuCraftingScreen extends AbstractRecipeBookScreen<CraftingMenu> {
     @Override
     protected void onRecipeBookButtonClick() {
         super.onRecipeBookButtonClick();
-        closeButton.setPosition(leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN, topPos + CLOSE_TOP);
+        YzuiWorkstationStyle.positionCloseButton(closeButton, leftPos, topPos, imageWidth);
     }
 
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         drawMainPanel(g);
-        drawTitle(g);
+        YzuiWorkstationStyle.drawTitle(g, font, title, ICON, leftPos, topPos, imageWidth);
         drawInventoryLabel(g);
-        drawCraftOperator(g);
+        YzuiWorkstationStyle.output(g, leftPos + 103, topPos + 43, false);
 
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
@@ -159,40 +127,10 @@ public class YzuCraftingScreen extends AbstractRecipeBookScreen<CraftingMenu> {
         YzuiTheme.card(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
     }
 
-    /** 标题区：工作台图标（12×12 底衬 + 缩放物品）+ 标题文字 + 强调条。 */
-    private void drawTitle(GuiGraphicsExtractor g) {
-        int ix = this.leftPos + 8;
-        int iy = this.topPos + 5;
-
-        fillR(g, ix, iy, ICON_SIZE, ICON_SIZE, 3, slotColor());
-        if (!ICON.isEmpty()) {
-            g.pose().pushMatrix();
-            g.pose().translate(ix, iy);
-            g.pose().scale(ICON_SCALE, ICON_SCALE);
-            g.item(ICON, 0, 0, 0);
-            g.pose().popMatrix();
-        }
-
-        int tx = ix + ICON_SIZE + TITLE_ICON_GAP;
-        int ty = this.topPos + 5;
-        int titleMaxWidth = leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN - tx - 4;
-        YzuiTheme.label(g, this.font, this.title, tx, ty, titleMaxWidth, titleColor(), false);
-
-        int titleWidth = Math.min(this.font.width(this.title), titleMaxWidth);
-        fillR(g, tx, ty + 10, titleWidth, 2, 1, accentBarColor());
-    }
-
     /** 玩家背包区域标签（沿用原版标签坐标 imageHeight-94，无阴影）。 */
     private void drawInventoryLabel(GuiGraphicsExtractor g) {
         g.text(this.font, this.playerInventoryTitle,
                 this.leftPos + 8, this.topPos + this.imageHeight - 94, labelColor(), false);
-    }
-
-    /** 合成箭头：3×3 合成格与结果槽之间的"→"（自定义贴图 anvil_arrow.png 复用，
-     * 透明背景，居中于合成格右缘 82 与结果槽左缘 124 之间的间隙）。 */
-    private void drawCraftOperator(GuiGraphicsExtractor g) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW_SPRITE,
-                this.leftPos + ARROW_X, this.topPos + ARROW_Y, ARROW_W, ARROW_H);
     }
 
     /** 为活动槽绘制背景，合成结果槽使用强调色。 */
@@ -206,27 +144,6 @@ public class YzuCraftingScreen extends AbstractRecipeBookScreen<CraftingMenu> {
                     && mouseY >= this.topPos + slot.y && mouseY < this.topPos + slot.y + SLOT_SIZE;
             YzuiTheme.drawSlot(g, slot.x, slot.y, SLOT_SIZE, SLOT_SIZE, 0, hovered,
                     i == 0 ? YzuiTheme.SlotStyle.RESULT : YzuiTheme.SlotStyle.NORMAL);
-        }
-    }
-
-    private static void fillR(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int c) {
-        if (w <= 0 || h <= 0) {
-            return;
-        }
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 3) {
-            g.fill(x, y, x + w, y + h, c);
-            return;
-        }
-        g.fill(x, y + r, x + w, y + h - r, c);
-        for (int j = 0; j < r; j++) {
-            int n = 0;
-            while (n < r && n * n + j * j < r * r) {
-                n++;
-            }
-            int x0 = x + r - n, x1 = x + w - r + n;
-            g.fill(x0, y + r - j - 1, x1, y + r - j, c);
-            g.fill(x0, y + h - r + j, x1, y + h - r + j + 1, c);
         }
     }
 }

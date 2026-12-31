@@ -158,7 +158,7 @@ def check_screens(native, jar):
         assert not re.search(r"\b(?:imageWidth|imageHeight|leftPos|topPos)\s*=", text), f"改变原版命中坐标：{name}"
         assert not re.search(r"\b(?:mouseClicked|mouseDragged|mouseScrolled|containerTick|removed)\s*\(", text), name
     first_branch = route.index("if (newScreen instanceof ContainerScreen vanilla)")
-    assert route.index("if (!ClientExternalSettings.isYzuiEnabled())") < first_branch
+    assert route.index("if (!ClientExternalSettings.usesNewLayout())") < first_branch
     assert route.index("if (newScreen instanceof YzuiWorkstationScreen)") < first_branch
     assert "new YzuBrewingStandScreen(menu, player.getInventory(), title)" in route
     style = source("client/render/YzuiWorkstationStyle.java")

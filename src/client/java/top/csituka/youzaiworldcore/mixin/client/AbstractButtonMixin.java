@@ -4,11 +4,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiStyleOverride;
@@ -24,6 +29,22 @@ public class AbstractButtonMixin {
     @Unique
     private final YzuiHover youzaiworldcore$hover = new YzuiHover();
 
+    @Inject(method = "onClick", at = @At("HEAD"))
+    private void youzaiworldcore$press(MouseButtonEvent event, boolean doubleClick, CallbackInfo ci) {
+        if (youzaiworldcore$useRipple()) YzuiRipple.press((AbstractButton) (Object) this, event);
+    }
+
+    @Inject(method = "keyPressed", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/AbstractButton;onPress(Lnet/minecraft/client/input/InputWithModifiers;)V"))
+    private void youzaiworldcore$keyPress(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (youzaiworldcore$useRipple()) YzuiRipple.center(this);
+    }
+
+    @Unique
+    private boolean youzaiworldcore$useRipple() {
+        return yzwc$applyTheme() && !((Object) this instanceof CycleButton<?> cycle && cycle.getValue() instanceof Boolean);
+    }
+
     @Inject(method = "extractDefaultSprite", at = @At("HEAD"), cancellable = true)
     private void yzwc$drawButton(GuiGraphicsExtractor g, CallbackInfo ci) {
         yzwc$buttonGraphics = null;
@@ -36,9 +57,9 @@ public class AbstractButtonMixin {
             ci.cancel();
             return;
         }
-        YzuiTheme.button(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(),
+        YzuiRipple.button(g, button, button.getX(), button.getY(), button.getWidth(), button.getHeight(),
                 youzaiworldcore$hoverProgress, button.isFocused(), button.active,
-                button.getAlpha(), YzuiTheme.ButtonStyle.TONAL);
+                button.getAlpha(), youzaiworldcore$buttonStyle(button));
         ci.cancel();
     }
 
@@ -47,7 +68,7 @@ public class AbstractButtonMixin {
         if (!yzwc$applyTheme() || yzwc$buttonGraphics == null)
             return;
         AbstractButton button = (AbstractButton) (Object) this;
-        if (PauseButtonStyle.label(yzwc$buttonGraphics, button, youzaiworldcore$hoverProgress)) {
+        if (PauseButtonStyle.label(yzwc$buttonGraphics, button)) {
             ci.cancel();
             return;
         }
@@ -56,18 +77,24 @@ public class AbstractButtonMixin {
         YzuiTheme.label(yzwc$buttonGraphics, font, button.getMessage(), button.getX() + padding,
                 button.getY() + (button.getHeight() - font.lineHeight) / 2,
                 button.getWidth() - padding * 2,
-                YzuiTheme.alpha(YzuiTheme.buttonText(YzuiTheme.ButtonStyle.TONAL, button.active),
+                YzuiTheme.alpha(YzuiTheme.buttonText(youzaiworldcore$buttonStyle(button), button.active),
                         button.getAlpha() * (button.active ? 1f : 0.68f)),
                 true);
         ci.cancel();
     }
 
     @Unique
+    private static YzuiTheme.ButtonStyle youzaiworldcore$buttonStyle(AbstractButton button) {
+        return switch (YzuiStyleOverride.get(button)) {
+            case YzuiStyleOverride.STYLE_DIALOG_PRIMARY -> YzuiTheme.ButtonStyle.FILLED;
+            case YzuiStyleOverride.STYLE_DIALOG_SECONDARY -> YzuiTheme.ButtonStyle.TEXT;
+            default -> YzuiTheme.ButtonStyle.TONAL;
+        };
+    }
+
+    @Unique
     private boolean yzwc$applyTheme() {
-        int override = YzuiStyleOverride.get((AbstractButton) (Object) this);
-        if (override == YzuiStyleOverride.STYLE_VANILLA)
-            return false;
-        // 原版风格下所有按钮交还原版纹理与标签，自有页面同样如此。
-        return override == YzuiStyleOverride.STYLE_YZUI || YzuiTheme.enabled();
+        return YzuiTheme.styleButtons()
+                && YzuiStyleOverride.get((AbstractButton) (Object) this) != YzuiStyleOverride.STYLE_VANILLA_PREVIEW;
     }
 }

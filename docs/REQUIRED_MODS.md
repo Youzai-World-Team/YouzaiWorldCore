@@ -2,7 +2,7 @@
 
 现有 Fabric 硬依赖声明保持不变。Loader 在 PreLaunch 前发现缺少 Core 前置或其他模组硬依赖时会先拒绝启动，本功能只能修复已通过 Loader 依赖解析、能进入 PreLaunch 的实例。
 
-客户端在 Fabric `PreLaunch` 执行检查，复用原有 Swing 启动窗口与 `StartupLoadingStatus`。专用服务端和数据生成进程跳过。检查、下载及替换在独立工作线程执行，AWT 事件线程继续刷新阶段、当前模组、进度与百分比。
+客户端在 Fabric `PreLaunch` 执行检查，复用原有 Swing 启动窗口与 `StartupLoadingStatus`。专用服务端和数据生成进程跳过。检查、下载及替换在独立工作线程执行，AWT 事件线程继续刷新阶段、当前模组和波浪进度条。下载时另行显示文件大小与实时速度。
 
 ## 使用
 

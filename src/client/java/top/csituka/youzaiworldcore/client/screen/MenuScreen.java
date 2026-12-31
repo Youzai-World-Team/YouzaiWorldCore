@@ -20,21 +20,24 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
 import top.csituka.youzaiworldcore.client.MailClientState;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.animation.YzuiMotion;
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.screen.element.SwitchWorldMenuElements;
-import top.csituka.youzaiworldcore.client.screen.element.AboutMeMenuElements;
 import top.csituka.youzaiworldcore.client.screen.element.AdminEventMenuElements;
 import top.csituka.youzaiworldcore.client.screen.element.AdminMenuElements;
+import top.csituka.youzaiworldcore.client.screen.element.MailMenuElements;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.client.screen.element.MenuElementGroup;
 import top.csituka.youzaiworldcore.client.screen.element.MenuLayout;
+import top.csituka.youzaiworldcore.client.screen.element.MenuWorkspace;
 import top.csituka.youzaiworldcore.client.screen.element.MoreMenuElements;
+import top.csituka.youzaiworldcore.client.screen.element.PetMenuElements;
 import top.csituka.youzaiworldcore.client.screen.element.SettingsMenuElements;
 import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.DropdownButton;
@@ -43,6 +46,7 @@ import top.csituka.youzaiworldcore.client.screen.widget.WidgetFocus;
 import top.csituka.youzaiworldcore.network.AdminEventStatePayload;
 import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload.Action;
 import top.csituka.youzaiworldcore.network.AdminMenuStatePayload;
+import top.csituka.youzaiworldcore.network.PetMenuStatePayload;
 import top.csituka.youzaiworldcore.network.PlayerSettingsStatePayload;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -77,12 +81,12 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         pageButtons.clear();
         var layout = new MenuLayout(width, height);
         backButton = new TransparentButton(layout.backX(), 10, MenuLayout.NAVIGATION_SIZE, MenuLayout.NAVIGATION_SIZE,
-                Component.translatable("gui.back"), this::onClose).setLineIcon(MenuIcon.CHEVRON_LEFT);
+                Component.translatable("gui.back"), this::onClose).setIcon(MdiIcon.CHEVRON_LEFT);
         closeButton = new MenuCloseButton(layout.closeX(), 10, this);
         backButton.setBackgroundVisible(false);
         closeButton.setBackgroundVisible(false);
         activateCurrentGroup();
-        if (currentDialog != null)
+        if (hasDialog() && currentDialog.isFullyVisible())
             currentDialog.init(width, height);
         DebugLogger.CLIENT.debug("MenuScreen", "菜单布局更新：{}×{}，当前页面 {}", width, height, currentGroup.getClass().getSimpleName());
     }
@@ -104,6 +108,9 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
 
     private void navigate(MenuElementGroup next, boolean reverse) {
         rememberPageFocus();
+        currentGroup.onHidden(this);
+        clearFocus();
+        setDragging(false);
         if (hasAdminControls(next)) {
             adminMenu.cancelAction();
         } else if (hasAdminControls(currentGroup)) {
@@ -130,27 +137,54 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         return pageButtons.computeIfAbsent(group, page -> page.createButtons(this, width, height, 1f, 1f));
     }
 
+    /** 过渡预览、返回中的页面及已移除的菜单都不接收异步结果。 */
+    public @Nullable MenuElementGroup activePage() {
+        return targetGroup == null && currentGroup == shownGroup && !GuiAnimationController.isExiting(this)
+                ? currentGroup : null;
+    }
+
+    /** 动态列表重建后同步原版输入与旁白树，不重复触发子页的进入逻辑。 */
+    public void refreshPageButtons(MenuElementGroup page) {
+        var buttons = pageButtons.get(page);
+        if (buttons != null && activePage() == page)
+            registerButtons(buttons);
+    }
+
+    private void registerButtons(List<AbstractWidget> buttons) {
+        currentButtons.clear();
+        currentButtons.addAll(buttons);
+        if (!(currentGroup instanceof MenuWorkspace workspace && workspace.fullscreen())) {
+            if (!currentGroup.isRoot())
+                currentButtons.add(backButton);
+            currentButtons.add(closeButton);
+        }
+        if (getFocused() != null && !currentButtons.contains(getFocused())) {
+            clearFocus();
+            setDragging(false);
+        }
+        clearWidgets();
+        for (AbstractWidget button : currentButtons)
+            addWidget(button);
+    }
+
     private void activateCurrentGroup() {
         pageButtons.keySet().removeIf(page -> page != currentGroup && !history.contains(page));
         rememberedFocus.keySet().removeIf(page -> page != currentGroup && !history.contains(page));
-        clearWidgets();
-        currentButtons.clear();
-        currentButtons.addAll(buttonsFor(currentGroup));
-        if (!currentGroup.isRoot())
-            currentButtons.add(backButton);
-        currentButtons.add(closeButton);
-        for (AbstractWidget button : currentButtons)
-            addWidget(button);
+        var buttons = buttonsFor(currentGroup);
+        registerButtons(buttons);
         if (shownGroup != currentGroup) {
             shownGroup = currentGroup;
             currentGroup.onShown();
         }
-        currentGroup.updateButtons(buttonsFor(currentGroup));
+        currentGroup.updateButtons(buttons);
         Integer focus = rememberedFocus.get(currentGroup);
-        var buttons = buttonsFor(currentGroup);
         for (int i = 0; i < buttons.size(); i++) {
             var button = buttons.get(i);
-            button.setFocused(focus != null && i == focus && button.active && button.visible);
+            boolean selected = focus != null && i == focus && button.active && button.visible;
+            if (selected && currentGroup instanceof MenuWorkspace)
+                setFocused(button);
+            else
+                button.setFocused(selected);
         }
     }
 
@@ -168,8 +202,15 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     @Override
     public void removed() {
         rememberPageFocus();
+        currentGroup.onHidden(this);
+        shownGroup = null;
         adminMenu.reset();
         super.removed();
+    }
+
+    /** 邮件反馈只发给正在操作的收件箱，过渡预览和已经离开的页面不接收。 */
+    boolean isMailOpen() {
+        return currentGroup instanceof MailMenuElements && targetGroup == null && !GuiAnimationController.isExiting(this);
     }
 
     @Override
@@ -180,8 +221,9 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             adminMenu.tick();
             refreshAdminPages(previous);
         }
-        if (targetGroup == null && currentGroup instanceof AdminEventMenuElements events) {
-            events.tick();
+        if (targetGroup == null && !GuiAnimationController.isExiting(this)) {
+            if (hasDialog()) currentDialog.tick();
+            currentGroup.tick();
         }
     }
 
@@ -231,6 +273,13 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
                 && !GuiAnimationController.isExiting(this)) {
             events.applyState(payload);
         }
+    }
+
+    /** 只将响应交给仍在前台的宠物子页，由该页核对连接及请求编号。 */
+    public void applyPetMenuState(PetMenuStatePayload payload, Object connection) {
+        if (targetGroup == null && currentGroup instanceof PetMenuElements pets
+                && !GuiAnimationController.isExiting(this))
+            pets.applyState(payload, connection);
     }
 
     private static boolean hasAdminControls(MenuElementGroup group) {
@@ -288,10 +337,18 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         return currentDialog != null && currentDialog.isVisible();
     }
 
+    /** 异步名单只交给当前可见弹窗中的玩家选择器。 */
+    public @Nullable ConfirmationDialog visibleDialog() {
+        return hasDialog() ? currentDialog : null;
+    }
+
     @Override
     public void onClose() {
         if (hasDialog()) {
-            closeDialog();
+            if (currentGroup instanceof MenuWorkspace)
+                currentDialog.cancel();
+            else
+                closeDialog();
             return;
         }
         for (AbstractWidget button : currentButtons) {
@@ -312,6 +369,8 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             activateCurrentGroup();
             return;
         }
+        if (currentGroup.handleBack())
+            return;
         if (!history.isEmpty())
             goBack();
         else
@@ -359,29 +418,19 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         MenuElementGroup displayedGroup = currentGroup;
         float opacity = 1f, offset = 0f;
         if (targetGroup != null) {
-            // MD3 依次淡出、淡入；同一位置的标题、模型和按钮不会互相叠印。
-            boolean outgoing = progress < 0.4f;
-            displayedGroup = outgoing ? currentGroup : targetGroup;
-            float phase = outgoing ? progress / 0.4f : (progress - 0.4f) / 0.6f;
-            opacity = outgoing ? 1f - YzuiMotion.accelerate(phase) : YzuiMotion.decelerate(phase);
-            float distance = YzuiTheme.frosted() ? 18f : 10f;
-            float direction = transitionReverse ? 1f : -1f;
-            offset = (outgoing ? direction : -direction) * (1f - opacity) * distance;
+            displayedGroup = progress < YzuiMotion.SWITCH_OUT ? currentGroup : targetGroup;
+            var frame = YzuiMotion.subpage(YzuiTheme.visualStyle(), transitionReverse, progress);
+            opacity = frame.opacity();
+            offset = frame.offsetX();
         }
         var layout = new MenuLayout(width, height);
-        YzuiMenuPanel.card(g, layout.shellLeft(), 6, width - layout.shellLeft() * 2, 50);
-        if (!displayedGroup.isRoot() && !(displayedGroup instanceof SwitchWorldMenuElements)
-                && !(displayedGroup instanceof AboutMeMenuElements)) {
-            YzuiMenuPanel.card(g, layout.shellLeft(), 60, width - layout.shellLeft() * 2,
-                    layout.contentBottom() - 60);
-        }
         renderPage(g, displayedGroup, opacity, offset, mouseX, mouseY, partialTick, interactive);
-        if (!displayedGroup.isRoot())
-            renderWidget(backButton, g, mouseX, mouseY, partialTick, interactive);
-        renderWidget(closeButton, g, mouseX, mouseY, partialTick, interactive);
-        renderVersionText(g);
+        if (!(displayedGroup instanceof MenuWorkspace workspace && workspace.coversMenu()))
+            renderNavigation(g, displayedGroup, mouseX, mouseY, partialTick, interactive);
 
         if (interactive) {
+            if (isMailOpen())
+                MailToast.render(g, font, width);
             for (AbstractWidget button : currentButtons) {
                 if (button instanceof DropdownButton dropdown) {
                     dropdown.renderPopup(g, mouseX, mouseY, partialTick,
@@ -397,25 +446,50 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         }
     }
 
+    private void renderNavigation(GuiGraphicsExtractor g, MenuElementGroup group, int mouseX, int mouseY,
+            float partialTick, boolean interactive) {
+        if (!group.isRoot())
+            renderWidget(backButton, g, mouseX, mouseY, partialTick, interactive);
+        renderWidget(closeButton, g, mouseX, mouseY, partialTick, interactive);
+        renderVersionText(g);
+    }
+
     private void renderPage(GuiGraphicsExtractor g, MenuElementGroup group, float opacity, float offset,
             int mouseX, int mouseY, float partialTick, boolean interactive) {
         var previous = GuiAnimationController.pushContent(new YzuiMotion.Frame(opacity, 1f, 0f));
         try {
+            if (group instanceof MenuWorkspace workspace) {
+                // 过渡预览只创建绘制所需的控件，不注册到当前输入树。
+                buttonsFor(group);
+                g.pose().pushMatrix();
+                try {
+                    g.pose().translate(offset, 0f);
+                    workspace.render(g, interactive ? mouseX : -10000, interactive ? mouseY : -10000, partialTick, () -> {
+                        renderTitle(g, group);
+                        if (workspace.coversMenu())
+                            renderNavigation(g, group, -1, -1, partialTick, false);
+                    });
+                } finally {
+                    g.pose().popMatrix();
+                }
+                return;
+            }
             renderTitle(g, group);
             var layout = new MenuLayout(width, height);
             g.enableScissor(layout.shellLeft() + 12, 58, width - layout.shellLeft() - 12, layout.contentBottom());
             g.pose().pushMatrix();
             try {
                 g.pose().translate(offset, 0f);
-                group.renderCustomBackground(g, width, height, 1f, 0f);
                 List<AbstractWidget> buttons = buttonsFor(group);
+                if (group instanceof YzuiScroll.Area area)
+                    area.youzaiworldcore$advanceScroll();
                 group.updateButtons(buttons);
                 int localMouseX = (int) Math.floor(mouseX - offset);
                 for (AbstractWidget button : buttons) {
                     renderWidget(button, g, localMouseX, mouseY, partialTick, interactive);
                 }
                 group.renderCustomContent(g, width, height, 1f, 0f,
-                        interactive ? localMouseX : width / 2, interactive ? mouseY : height / 2);
+                        interactive ? localMouseX : -1, interactive ? mouseY : -1);
             } finally {
                 g.pose().popMatrix();
                 g.disableScissor();
@@ -442,10 +516,14 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
     private void renderTitle(GuiGraphicsExtractor g, MenuElementGroup group) {
         var layout = new MenuLayout(width, height);
         if (group.isRoot())
-            MenuIcon.WORLD.render(g, layout.backX() + 4, 19, YzuiTheme.primary());
-        YzuiTheme.label(g, font, Component.literal(group.getTitleText()),
-                layout.titleX(), 16, layout.titleWidth(), YzuiTheme.text(), false);
+            MdiIcon.WORLD.renderCentered(g, layout.backX(), 10, MenuLayout.NAVIGATION_SIZE, MenuLayout.NAVIGATION_SIZE,
+                    YzuiTheme.pageAccent());
         String subtitle = group instanceof MoreMenuElements ? adminMenu.statusText() : group.getSubtitleText();
+        int titleY = subtitle == null ? 10 + (MenuLayout.NAVIGATION_SIZE - font.lineHeight) / 2 : 16;
+        int titleWidth = group instanceof MenuWorkspace workspace ? layout.titleWidth() - workspace.headerControlsWidth()
+                : layout.titleWidth();
+        YzuiTheme.label(g, font, Component.literal(group.getTitleText()),
+                layout.titleX(), titleY, titleWidth, YzuiTheme.text(), false);
         if (subtitle != null) {
             YzuiTheme.label(g, font, Component.literal(subtitle),
                     layout.titleX(), 31, layout.titleWidth(), YzuiTheme.textMuted(), false);
@@ -460,7 +538,6 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
         g.pose().scale(0.5f, 0.5f);
         int iconSize = font.lineHeight * 2;
         String versionText = I18n.get("youzaiworldcore.message.gui.version_text", version);
-        YzuiMenuPanel.card(g, x * 2 - 8, y * 2 - 10, font.width(versionText) + iconSize + 20, 28);
         g.blit(RenderPipelines.GUI_TEXTURED, VERSION_ICON, x * 2, y * 2 - font.lineHeight / 2,
                 0, 0, iconSize, iconSize, iconSize, iconSize);
         g.text(font, versionText,
@@ -476,6 +553,8 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             return currentDialog.keyPressed(event);
         if (GuiAnimationController.isExiting(this) || targetGroup != null)
             return true;
+        if (currentGroup instanceof MenuWorkspace workspace)
+            return workspace.keyPressed(event, () -> super.keyPressed(event));
         currentGroup.updateButtons(buttonsFor(currentGroup));
         for (AbstractWidget button : currentButtons) {
             if (button instanceof DropdownButton dropdown && dropdown.isOpen() && dropdown.keyPressed(event))
@@ -498,8 +577,10 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (targetGroup != null || hasDialog() || GuiAnimationController.isExiting(this))
+        if (targetGroup != null || GuiAnimationController.isExiting(this))
             return true;
+        if (hasDialog())
+            return currentDialog.charTyped(event);
         currentGroup.updateButtons(buttonsFor(currentGroup));
         for (AbstractWidget button : currentButtons) {
             if (button instanceof EditBox input && input.active && input.visible && input.isFocused()
@@ -511,11 +592,31 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isActuallyClick) {
+        if (activePage() instanceof MenuWorkspace workspace) {
+            if (hasDialog()) {
+                if (event.button() == InputConstants.MOUSE_BUTTON_LEFT)
+                    currentDialog.mouseClicked(event.x(), event.y());
+                return true;
+            }
+            var click = workspace.prepareClick(event);
+            if (click == null) return true;
+            boolean handled = super.mouseClicked(click, isActuallyClick);
+            // 原版在回调之后才赋予焦点。此时点击的控件可能已经随翻页被替换。
+            if (handled && (hasDialog() || activePage() != workspace || !currentButtons.contains(getFocused()))) {
+                clearFocus();
+                setDragging(false);
+            }
+            return handled;
+        }
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && closeButton.mouseClicked(event, isActuallyClick))
             return true;
-        if (GuiAnimationController.isExiting(this) || targetGroup != null
-                || event.button() != InputConstants.MOUSE_BUTTON_LEFT)
+        if (GuiAnimationController.isExiting(this) || targetGroup != null)
             return true;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+            if (!hasDialog())
+                currentGroup.mouseClicked(event);
+            return true;
+        }
         if (hasDialog())
             return currentDialog.mouseClicked(event.x(), event.y());
         currentGroup.updateButtons(buttonsFor(currentGroup));
@@ -531,7 +632,7 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
             if (button.active && button.visible && button.mouseClicked(event, isActuallyClick))
                 return true;
         }
-        return false;
+        return currentGroup.mouseClicked(event);
     }
 
     @Override
@@ -546,7 +647,8 @@ public class MenuScreen extends Screen implements YzuiMenuScreen {
                 return true;
             }
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return currentGroup.mouseScrolled(mouseX, mouseY, scrollY)
+                || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override

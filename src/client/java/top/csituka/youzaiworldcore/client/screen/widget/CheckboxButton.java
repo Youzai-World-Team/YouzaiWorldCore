@@ -7,8 +7,8 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiControls;
 import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 
 /** 设置行开关：清晰区分启用、禁用、键盘焦点与鼠标悬停。 */
@@ -19,7 +19,6 @@ public class CheckboxButton extends AbstractWidget {
     private float externalAlpha = 1f;
     private boolean wrapMessage;
     private boolean labelVisible = true;
-    private boolean barePage;
     private boolean controlled;
 
     public CheckboxButton(int x, int y, int width, int height, Component message, boolean checked, Runnable onToggle) {
@@ -39,12 +38,6 @@ public class CheckboxButton extends AbstractWidget {
 
     public void setExternalAlpha(float alpha) {
         externalAlpha = Math.clamp(alpha, 0f, 1f);
-    }
-
-    /** 页面没有底板时改用亮色轨道、高对比滑块与页面正文色，避免压在暗化背景上看不清。 */
-    public CheckboxButton setBarePage(boolean value) {
-        barePage = value;
-        return this;
     }
 
     public CheckboxButton setWrapMessage(boolean value) {
@@ -72,29 +65,17 @@ public class CheckboxButton extends AbstractWidget {
             return;
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
         boolean hovered = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-        float opacity = externalAlpha * getAlpha() * (active ? 1f : 0.6f);
-        // 设置行本身已有整行底色，开关不再铺第二层输入框底板。
-        int trackW = Math.min(28, labelVisible ? w / 3 : Math.max(2, w - 12)), trackH = Math.min(14, h - 4);
-        int trackX = x + w - trackW - 6, trackY = y + (h - trackH) / 2;
-        // 滑块位置与轨道颜色按同一进度过渡，关闭↔开启不再瞬切；悬停与焦点只提亮轨道，不再新增底板。
+        float opacity = externalAlpha * getAlpha() * (active ? 1f : YzuiControls.DISABLED_OPACITY);
+        int trackW = Math.min(26, labelVisible ? w / 3 : Math.max(2, w - 12));
+        int trackX = x + w - trackW - 6;
         float on = switchState.sample(checked);
-        float highlight = active ? (isFocused() ? 0.35f : hovered ? 0.18f : 0f) : 0f;
-        int trackOn = YzuiTheme.switchTrack(true, barePage);
-        int track = YzuiTheme.mix(YzuiTheme.switchTrack(false, barePage), trackOn, on);
-        track = YzuiTheme.mix(track, trackOn, highlight);
-        RoundedRect.fill(g, trackX, trackY, trackW, trackH, trackH / 2, YzuiTheme.alpha(track, opacity));
-        int thumb = Math.max(2, trackH - 4);
-        int travel = Math.max(0, trackW - thumb - 4);
-        int thumbX = trackX + 2 + Math.round(travel * on);
-        int thumbColor = YzuiTheme.mix(YzuiTheme.switchThumb(false, barePage),
-                YzuiTheme.switchThumb(true, barePage), on);
-        RoundedRect.fill(g, thumbX, trackY + 2, thumb, thumb, thumb / 2, YzuiTheme.alpha(thumbColor, opacity));
-
+        YzuiControls.toggle(g, trackX + trackW * 0.5f, y + h * 0.5f, trackW, h - 2, on,
+                active && hovered, active && isFocused(), opacity);
         if (!labelVisible)
             return;
         var font = Minecraft.getInstance().font;
         int available = Math.max(1, trackX - x - 14);
-        int textColor = YzuiTheme.alpha(YzuiTheme.switchText(barePage), opacity);
+        int textColor = YzuiTheme.alpha(YzuiTheme.text(), opacity);
         if (wrapMessage) {
             var lines = font.split(getMessage(), available);
             int lineHeight = font.lineHeight + 2;

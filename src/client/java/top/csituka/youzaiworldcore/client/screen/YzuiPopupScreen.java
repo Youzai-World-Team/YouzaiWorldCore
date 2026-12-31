@@ -4,4 +4,7 @@ package top.csituka.youzaiworldcore.client.screen;
 public interface YzuiPopupScreen {
     /** 同一个屏幕类承载普通页面和确认框时，可按当前内容覆盖此判定。 */
     default boolean isPopup() { return true; }
+
+    /** 同一流程的相邻步骤可替换上一张表单，普通嵌套弹窗仍逐层保留。 */
+    default boolean replacesPopup(YzuiPopupScreen previous) { return false; }
 }

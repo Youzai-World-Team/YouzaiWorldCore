@@ -1,9 +1,11 @@
 package top.csituka.youzaiworldcore.client.guidebook;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import com.google.gson.*;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -14,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.YzuiMenuScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
@@ -34,9 +37,13 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
 
     private final Map<String, Point> positions = new LinkedHashMap<>();
     private final List<Hit> references = new ArrayList<>();
+    private final Object nodePress = new Object(), routePress = new Object();
+    private String pressedNode = "";
     private String route = "", selected = "", query = "";
     private double panX = 24, panY = 28, zoom = 1;
-    private int detailScroll, advancementScroll, canvasWidth, detailX, contentY = 76, detailHeight;
+    private final YzuiScroll detailMotion = new YzuiScroll();
+    private final YzuiScroll advancementMotion = new YzuiScroll();
+    private int detailMax, advancementMax, canvasWidth, detailX, contentY = 76, detailHeight;
     private boolean dragging;
     private boolean focusedInitially;
     private TransparentButton claimButton, trackButton;
@@ -77,22 +84,26 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
             focusedInitially = true;
         } else
             layout();
-        addRenderableWidget(new TransparentButton(12, 36, 26, 24, Component.literal("‹"), () -> changeRoute(-1)));
+        addRenderableWidget(new TransparentButton(12, 36, 26, 24, Component.translatable("gui.recipebook.previous_page"),
+                () -> changeRoute(-1)).setIcon(MdiIcon.CHEVRON_LEFT));
         Component routeTitle = route.equals(ADVANCEMENTS) ? GuideBookHud.text("other_advancements")
                 : GuideDefinitions.text(GuideBookClient.definitions().routes.get(route).get("title"));
         addRenderableWidget(
-                new TransparentButton(42, 36, Math.max(50, canvasWidth - 60), 24, routeTitle, () -> changeRoute(1)));
+                new TransparentButton(42, 36, Math.max(50, canvasWidth - 60), 24, routeTitle, () -> changeRoute(1))
+                        .setRippleKey(routePress));
         addRenderableWidget(
-                new TransparentButton(12 + canvasWidth - 26, 36, 26, 24, Component.literal("›"), () -> changeRoute(1)));
-        var search = new EditBox(font, detailX, 36, detailWidth, 24, GuideBookHud.text("search"));
+                new TransparentButton(12 + canvasWidth - 26, 36, 26, 24, Component.translatable("gui.recipebook.next_page"),
+                () -> changeRoute(1)).setIcon(MdiIcon.CHEVRON_RIGHT));
+        var search = new YzuiSearchBox(font, detailX, 36, detailWidth, 24, GuideBookHud.text("search"));
         search.setMaxLength(100);
         search.setValue(query);
         search.setResponder(value -> {
             query = value.toLowerCase(Locale.ROOT);
+            advancementMotion.jump(0);
             if (!query.isEmpty())
                 positions.keySet().stream().filter(this::visible).findFirst().ifPresent(id -> {
                     selected = id;
-                    detailScroll = 0;
+                    detailMotion.jump(0);
                     centerOn(id);
                 });
         });
@@ -142,8 +153,8 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
         selected = "";
         panX = 24;
         panY = 28;
-        detailScroll = 0;
-        advancementScroll = 0;
+        detailMotion.jump(0);
+        advancementMotion.jump(0);
         rebuildWidgets();
     }
 
@@ -188,9 +199,9 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
         YzuiTheme.backdrop(g);
         YzuiTheme.card(g, 12, contentY, canvasWidth, detailHeight);
         YzuiTheme.card(g, detailX, contentY, width - detailX - 12, detailHeight);
-        g.text(font, title, 12, 12, YzuiTheme.pageText(), false);
+        g.text(font, title, 12, 12, YzuiTheme.text(), false);
         if (!GuideBookClient.ready())
-            g.text(font, GuideBookHud.text("loading"), 24, contentY + 20, YzuiTheme.pageTextMuted(), false);
+            g.text(font, GuideBookHud.text("loading"), 24, contentY + 20, YzuiTheme.textMuted(), false);
         else if (route.equals(ADVANCEMENTS))
             drawAdvancements(g);
         else
@@ -230,6 +241,8 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
                     parent -> GuideBookClient.progress().node(parent).completed());
             RoundedRect.fill(g, x, y, size, size, 5, progress.completed() ? YzuiTheme.success()
                     : unlocked ? YzuiTheme.primaryContainer() : YzuiTheme.slot());
+            if (id.equals(pressedNode))
+                YzuiRipple.draw(g, nodePress, x, y, size, size, 5, 5, YzuiTheme.text(), 1f);
             if (selected.equals(id) || GuideBookClient.tracked().equals(id))
                 YzuiTheme.border(g, x - 2, y - 2, size + 4, size + 4, 6, YzuiTheme.primary());
             g.pose().pushMatrix();
@@ -237,7 +250,7 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
             g.pose().scale((float) zoom, (float) zoom);
             g.item(GuideBookClient.icon(node), 0, 0);
             g.pose().popMatrix();
-            YzuiTheme.label(g, font, node.title(), x - 28, y + size + 5, size + 56, YzuiTheme.pageText(), true);
+            YzuiTheme.label(g, font, node.title(), x - 28, y + size + 5, size + 56, YzuiTheme.text(), true);
             if (GuideBookClient.pending(id))
                 g.fill(x + size - 4, y - 3, x + size + 3, y + 4, YzuiTheme.error());
             if (mouseX >= 12 && mouseX <= 12 + canvasWidth && mouseY >= contentY && mouseY <= contentY + detailHeight
@@ -246,12 +259,13 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
                         mouseY);
         }
         if (positions.isEmpty())
-            g.text(font, GuideBookHud.text("empty"), 24, contentY + 20, YzuiTheme.pageTextMuted(), false);
+            g.text(font, GuideBookHud.text("empty"), 24, contentY + 20, YzuiTheme.textMuted(), false);
         g.disableScissor();
     }
 
     private void drawAdvancements(GuiGraphicsExtractor g) {
         g.enableScissor(12, contentY, 12 + canvasWidth, contentY + detailHeight);
+        int advancementScroll = (int) Math.round(advancementMotion.sample(advancementMax));
         int y = contentY + 12 - advancementScroll;
         for (JsonElement value : GuideBookClient.advancements()) {
             JsonObject entry = value.getAsJsonObject();
@@ -259,17 +273,22 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
             if (!query.isEmpty() && !title.getString().toLowerCase(Locale.ROOT).contains(query))
                 continue;
             YzuiTheme.label(g, font, title, 26, y, canvasWidth - 28,
-                    entry.get("completed").getAsBoolean() ? YzuiTheme.success() : YzuiTheme.pageText(), false);
+                    entry.get("completed").getAsBoolean() ? YzuiTheme.success() : YzuiTheme.text(), false);
             YzuiTheme.wrapped(g, font, GuideDefinitions.text(entry.get("description")), 26, y + 14, canvasWidth - 28, 2,
-                    YzuiTheme.pageTextMuted());
+                    YzuiTheme.textMuted());
             y += 49;
         }
+        advancementMax = Math.max(0, y + advancementScroll + 12 - contentY - detailHeight);
         g.disableScissor();
     }
 
     private int lines(GuiGraphicsExtractor g, Component text, int y, int color) {
-        for (var line : font.split(text, Math.max(30, width - detailX - 40))) {
-            g.text(font, line, detailX + 12, y, color, false);
+        return lines(g, text, y, color, 0);
+    }
+
+    private int lines(GuiGraphicsExtractor g, Component text, int y, int color, int indent) {
+        for (var line : font.split(text, Math.max(1, width - detailX - 40 - indent))) {
+            g.text(font, line, detailX + 12 + indent, y, color, false);
             y += 12;
         }
         return y + 6;
@@ -280,27 +299,30 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
         var node = GuideBookClient.definitions().nodes.get(selected);
         if (node == null) {
             YzuiTheme.wrapped(g, font, GuideBookHud.text("select_hint"), detailX + 12, contentY + 16,
-                    width - detailX - 36, 4, YzuiTheme.pageTextMuted());
+                    width - detailX - 36, 4, YzuiTheme.textMuted());
             return;
         }
         g.enableScissor(detailX, contentY, width - 12, contentY + detailHeight);
+        int detailScroll = (int) Math.round(detailMotion.sample(detailMax));
         int y = contentY + 12 - detailScroll;
-        y = lines(g, node.title(), y, YzuiTheme.pageText());
+        y = lines(g, node.title(), y, YzuiTheme.text());
         var state = GuideBookClient.progress().node(selected);
         y = lines(g, GuideBookHud.text(state.completed() ? "completed" : "incomplete"), y,
-                state.completed() ? YzuiTheme.success() : YzuiTheme.pageTextMuted());
-        y = lines(g, node.description(), y, YzuiTheme.pageText());
+                state.completed() ? YzuiTheme.success() : YzuiTheme.textMuted());
+        y = lines(g, node.description(), y, YzuiTheme.text());
         for (var group : node.parents().groups()) {
             String parents = String.join(" / ",
                     group.stream().map(id -> GuideBookClient.definitions().nodes.get(id).title().getString()).toList());
-            y = lines(g, GuideBookHud.text("prerequisite", parents), y, YzuiTheme.pageTextMuted());
+            y = lines(g, GuideBookHud.text("prerequisite", parents), y, YzuiTheme.textMuted());
         }
-        for (var criterion : node.criteria().entrySet())
-            y = lines(g, Component.literal(state.achievedCriteria().contains(criterion.getKey()) ? "✓ " : "○ ")
-                    .append(conditionText(criterion.getValue())), y, YzuiTheme.pageTextMuted());
+        for (var criterion : node.criteria().entrySet()) {
+            var icon = state.achievedCriteria().contains(criterion.getKey()) ? MdiIcon.CHECK : MdiIcon.CIRCLE;
+            icon.render(g, detailX + 12, y, 9, YzuiTheme.textMuted());
+            y = lines(g, conditionText(criterion.getValue()), y, YzuiTheme.textMuted(), 12);
+        }
         // 自动经验不属于手动奖励预览。
         if (!node.rewards().isEmpty())
-            y = lines(g, GuideBookHud.text("rewards"), y, YzuiTheme.pageText());
+            y = lines(g, GuideBookHud.text("rewards"), y, YzuiTheme.text());
         for (JsonObject reward : node.rewards()) {
             String label = switch (GuideDefinitions.string(reward, "type")) {
                 case "item" -> {
@@ -316,14 +338,15 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
                         GuideDefinitions.integer(reward, "duration", 1200, 1, 72_000) / 20).getString();
                 default -> "";
             };
-            y = lines(g, Component.literal(label), y, YzuiTheme.pageTextMuted());
+            y = lines(g, Component.literal(label), y, YzuiTheme.textMuted());
         }
         for (JsonObject reference : node.references()) {
             String type = GuideDefinitions.string(reference, "type");
             String label = reference.has("title") ? reference.get("title").getAsString()
                     : GuideBookHud.text("reference." + type).getString();
             int start = y;
-            y = lines(g, Component.literal("↗ " + label), y, YzuiTheme.primary());
+            MdiIcon.OPEN_IN_NEW.render(g, detailX + 12, y, 9, YzuiTheme.primary());
+            y = lines(g, Component.literal(label), y, YzuiTheme.primary(), 12);
             if (type.equals("image") && reference.has("url")) {
                 var image = GuideBookImages.get(reference.get("url").getAsString());
                 if (image != null) {
@@ -336,6 +359,7 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
             }
             references.add(new Hit(detailX + 12, start, width - detailX - 36, y - start, reference));
         }
+        detailMax = Math.max(0, y + detailScroll + 12 - contentY - detailHeight);
         g.disableScissor();
     }
 
@@ -389,7 +413,9 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
             if (visible(entry.getKey()) && event.x() >= px(entry.getValue()) && event.x() <= px(entry.getValue()) + size
                     && event.y() >= py(entry.getValue()) && event.y() <= py(entry.getValue()) + size) {
                 selected = entry.getKey();
-                detailScroll = 0;
+                pressedNode = selected;
+                YzuiRipple.press(nodePress, event.x() - px(entry.getValue()), event.y() - py(entry.getValue()), size, size);
+                detailMotion.jump(0);
                 rebuildWidgets();
                 return true;
             }
@@ -418,9 +444,9 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
         if (y < contentY || y > contentY + detailHeight)
             return super.mouseScrolled(x, y, horizontal, vertical);
         if (x >= detailX)
-            detailScroll = Math.max(0, detailScroll - (int) (vertical * 24));
+            detailMotion.by(-vertical * 24, detailMax);
         else if (route.equals(ADVANCEMENTS))
-            advancementScroll = Math.max(0, advancementScroll - (int) (vertical * 36));
+            advancementMotion.by(-vertical * 36, advancementMax);
         else {
             double next = Math.clamp(zoom * Math.pow(1.15, vertical), 0.5, 2.0);
             panX = x - 12 - (x - 12 - panX) * next / zoom;
@@ -440,7 +466,7 @@ public final class GuideBookScreen extends Screen implements YzuiMenuScreen {
                 return false;
             int index = Math.max(0, ids.indexOf(selected));
             selected = ids.get(Math.floorMod(index + (event.key() == InputConstants.KEY_RIGHT ? 1 : -1), ids.size()));
-            detailScroll = 0;
+            detailMotion.jump(0);
             rebuildWidgets();
             return true;
         }

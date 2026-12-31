@@ -6,18 +6,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 /** 开发者测试入口：本地账户界面预览与原有测试环境分别选择。 */
-public final class YouzaiWorldCoreTestScreen extends Screen implements YzuiMenuScreen {
+public final class YouzaiWorldCoreTestScreen extends AccountDialogScreen {
     private final Screen parent;
     private final Runnable openTestEnvironment;
-    private int panelX, panelY, panelWidth;
-    private static final int PANEL_HEIGHT = 246;
 
     public YouzaiWorldCoreTestScreen(Screen parent, Runnable openTestEnvironment) {
         super(Component.translatable("title.youzaiworldcore.test_page"));
@@ -27,17 +25,17 @@ public final class YouzaiWorldCoreTestScreen extends Screen implements YzuiMenuS
 
     @Override
     protected void init() {
-        panelWidth = Math.min(440, width - 40);
-        panelX = (width - panelWidth) / 2;
-        panelY = (height - PANEL_HEIGHT) / 2;
-        int buttonX = panelX + 24, buttonWidth = panelWidth - 48;
-        addRenderableWidget(new TransparentButton(buttonX, panelY + 82, buttonWidth, 30,
-                text("login"), () -> openPreview(false)));
-        addRenderableWidget(new TransparentButton(buttonX, panelY + 122, buttonWidth, 30,
-                text("register"), () -> openPreview(true)));
-        addRenderableWidget(new TransparentButton(buttonX, panelY + 188, buttonWidth, 30,
+        dialog = YzuiDialog.fit(width, height, 90);
+        int x = dialog.left(), y = dialog.bodyY(), w = dialog.innerWidth();
+        addRenderableWidget(new TransparentButton(x, y + 30, w, 26,
+                text("login"), () -> openPreview(false)).setLeadingIcon(MdiIcon.ACCOUNT)
+                .setTrailingIcon(MdiIcon.CHEVRON_RIGHT));
+        addRenderableWidget(new TransparentButton(x, y + 62, w, 26,
+                text("register"), () -> openPreview(true)).setLeadingIcon(MdiIcon.REGISTER)
+                .setTrailingIcon(MdiIcon.CHEVRON_RIGHT));
+        addRenderableWidget(new TransparentButton(dialog.actionX(0), dialog.actionY(), dialog.actionWidth(), YzuiDialog.ACTION_HEIGHT,
                 text("environment"), openTestEnvironment).setStyle(YzuiTheme.ButtonStyle.TEXT));
-        addRenderableWidget(new MenuCloseButton(panelX + panelWidth - 40, panelY + 14, this));
+        addRenderableWidget(createCloseButton());
     }
 
     @SuppressWarnings("null")
@@ -52,8 +50,7 @@ public final class YouzaiWorldCoreTestScreen extends Screen implements YzuiMenuS
     @Override
     public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mouseX, int mouseY,
             float tick) {
-        YzuiMenuPanel.card(g, panelX, panelY, panelWidth, PANEL_HEIGHT);
-        YzuiMenuPanel.header(g, font, title, text("description"), panelX, panelY, panelWidth);
+        dialog.drawForm(g, font, title, text("description"));
         super.extractRenderState(g, mouseX, mouseY, tick);
     }
 

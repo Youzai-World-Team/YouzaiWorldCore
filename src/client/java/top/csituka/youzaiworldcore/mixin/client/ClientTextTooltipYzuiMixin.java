@@ -16,7 +16,7 @@ public class ClientTextTooltipYzuiMixin {
     @Redirect(method = "extractText", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V"))
     private void youzaiworldcore$text(GuiGraphicsExtractor g, Font font, FormattedCharSequence text,
             int x, int y, int color, boolean shadow) {
-        if (!YzuiTheme.enabled()) {
+        if (!YzuiTheme.styleWidgets()) {
             g.text(font, text, x, y, color, shadow);
             return;
         }

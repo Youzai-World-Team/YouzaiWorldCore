@@ -1,22 +1,18 @@
 package top.csituka.youzaiworldcore.client.map;
 
-import java.util.EnumMap;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import top.csituka.youzaiworldcore.map.MapWaypointGroup;
 import top.csituka.youzaiworldcore.map.MapWaypointIcon;
 
-/** 分组图标共用白色透明蒙版；每次绘制传入当前 YZUI 状态色，不缓存主题颜色。 */
+/** 分组只持久化原有标识，实际图形由客户端统一解析。 */
 public final class MapGroupIcons {
-    @SuppressWarnings("null")
-    private static final EnumMap<MapWaypointIcon, Identifier> TEXTURES = new EnumMap<>(MapWaypointIcon.class);
-    static {
-        for (var icon : MapWaypointIcon.ALL)
-            TEXTURES.put(icon, Identifier.fromNamespaceAndPath(
-                    "youzaiworldcore", "textures/gui/dot/" + icon.id() + ".png"));
-    }
+    private static final MdiIcon MINERALS = MdiIcon.of("pickaxe");
+    private static final MdiIcon COMBAT = MdiIcon.of("sword-cross");
+    private static final MdiIcon RUINS = MdiIcon.of("pillar");
+    private static final MdiIcon COLLECTIBLES = MdiIcon.of("treasure-chest");
+    private static final MdiIcon DEATH = MdiIcon.of("skull-outline");
 
     private MapGroupIcons() {
     }
@@ -28,15 +24,23 @@ public final class MapGroupIcons {
                 : MapTexts.text(group.equals(MapWaypointGroup.DEATH) ? "category.death" : "ungrouped");
     }
 
-    /** 始终采样完整 16×16 原图，缩放和透明度由界面控制。 */
+    /** 在分组行预留的图标槽中居中显示。 */
     public static void render(GuiGraphicsExtractor g, MapWaypointGroup group, int x, int y, int size, int color) {
         render(g, group.icon(), x, y, size, color);
     }
 
-    /** 图标库预览与分组管理使用同一纹理及主题着色，地图地点标记使用自身颜色圆点。 */
-    @SuppressWarnings("null")
+    /** 图标库、分组管理器和提示共用一份映射。 */
     public static void render(GuiGraphicsExtractor g, MapWaypointIcon icon, int x, int y, int size, int color) {
-        g.blit(RenderPipelines.GUI_TEXTURED, TEXTURES.get(icon), x, y, 0, 0,
-                size, size, 16, 16, 16, 16, color);
+        MdiIcon glyph = switch (icon) {
+            case MINERALS -> MINERALS;
+            case COMBAT -> COMBAT;
+            case RUINS -> RUINS;
+            case STARRED -> MdiIcon.STAR;
+            case COLLECTIBLES -> COLLECTIBLES;
+            case BUILDINGS -> MdiIcon.HOME;
+            case OTHER -> MdiIcon.MORE;
+            case DEATH -> DEATH;
+        };
+        glyph.renderCentered(g, x, y, size, size, color);
     }
 }

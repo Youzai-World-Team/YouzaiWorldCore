@@ -1,13 +1,20 @@
 package top.csituka.youzaiworldcore.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.animation.RecipeBookReveal;
+import top.csituka.youzaiworldcore.client.animation.YzuiPageMotion;
+import top.csituka.youzaiworldcore.client.render.YzuiPageWindow;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiWorkstationStyle;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -56,8 +63,6 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     private static int titleColor() { return YzuiTheme.primary(); }
     private static int labelColor() { return YzuiTheme.text(); }
     private static int mutedColor() { return YzuiTheme.textMuted(); }
-    private static int accentColor() { return YzuiTheme.primary(); }
-    private static int guideAccent() { return YzuiTheme.primary(); }
 
     // ===== 槽位布局 =====
 
@@ -94,11 +99,10 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
 
     // ===== 标题按钮 =====
 
-    private static final int BUTTON_SIZE = 14;
+    private static final int BUTTON_SIZE = YzuiWorkstationStyle.CLOSE_SIZE;
     private static final int BUTTON_RADIUS = 4;
-    private static final int BUTTON_TOP = 2;
-    private static final int CLOSE_X = MAIN_WIDTH - 20;
-    private static final int GUIDE_TOGGLE_X = MAIN_WIDTH - 39;
+    private static final int BUTTON_TOP = YzuiWorkstationStyle.CLOSE_INSET;
+    private static final int GUIDE_TOGGLE_X = MAIN_WIDTH - BUTTON_TOP - 2 * BUTTON_SIZE - 5;
     private static int buttonBg() { return YzuiTheme.surface(); }
     private static int buttonBgHover() { return YzuiTheme.surfaceHigh(); }
     private YzuiCloseButton closeButton;
@@ -116,6 +120,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     private static final int ROW_W = GUIDE_WIDTH - 10;
     private static final int ROW_H = 24;
     private static final int ROWS_PER_PAGE = 5;
+    private static final int LIST_HEIGHT = ROWS_PER_PAGE * ROW_H;
     private static final int PAGE_Y = 169;
     private static final int PAGE_BUTTON_W = 16;
     private static final int PAGE_BUTTON_H = 14;
@@ -125,7 +130,11 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     private final List<BrewingGuideRecipe> filteredRecipes = new ArrayList<>();
 
     private EditBox guideSearchBox;
+    private final Object previousPress = new Object();
+    private final Object nextPress = new Object();
     private boolean guideOpen = true;
+    private final RecipeBookReveal guideReveal = new RecipeBookReveal();
+    private final YzuiPageMotion<Integer> guidePages = new YzuiPageMotion<>();
     private boolean guideInitialized;
     private int guidePage;
 
@@ -139,6 +148,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     @Override
     protected void init() {
         super.init();
+        guideReveal.finish();
 
         if (!this.guideInitialized) {
             this.guideOpen = canFitGuide();
@@ -148,8 +158,8 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         }
 
         positionMainPanel();
-        closeButton = addRenderableWidget(new YzuiCloseButton(
-                leftPos + CLOSE_X, topPos + BUTTON_TOP, BUTTON_SIZE, this::onClose));
+        closeButton = addRenderableWidget(YzuiWorkstationStyle.panelCloseButton(
+                leftPos, topPos, imageWidth, this::onClose));
         positionSlots();
         initGuideSearchBox();
         rebuildFilteredRecipes();
@@ -166,7 +176,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         if (this.guideOpen) {
             int totalWidth = MAIN_WIDTH + GUIDE_WIDTH + GUIDE_GAP;
             int groupLeft = Math.max(1, (this.width - totalWidth) / 2);
-            this.leftPos = groupLeft + GUIDE_WIDTH + GUIDE_GAP;
+            this.leftPos = guideReveal.interpolate((width - imageWidth) / 2, groupLeft + GUIDE_WIDTH + GUIDE_GAP);
         } else {
             this.leftPos = (this.width - this.imageWidth) / 2;
         }
@@ -204,7 +214,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     private void initGuideSearchBox() {
         String previousQuery = this.guideSearchBox == null ? "" : this.guideSearchBox.getValue();
         int guideX = guideLeft();
-        this.guideSearchBox = new EditBox(this.font,
+        this.guideSearchBox = new YzuiSearchBox(this.font,
                 guideX + SEARCH_X, this.topPos + SEARCH_Y,
                 SEARCH_W, SEARCH_H,
                 Component.translatable("screen.youzaiworldcore.brewing.search"));
@@ -219,20 +229,33 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         this.guideSearchBox.setValue(previousQuery);
         this.guideSearchBox.setVisible(this.guideOpen);
         this.guideSearchBox.active = this.guideOpen;
-        this.addRenderableWidget(this.guideSearchBox);
+        // 仍交给屏幕分发输入，绘制与指南共用裁剪范围。
+        this.addWidget(this.guideSearchBox);
     }
 
     // ===== 渲染 =====
 
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (guideReveal.active()) {
+            guideReveal.sample(System.nanoTime());
+            positionGuide();
+        }
         drawMainPanel(graphics);
         drawTitle(graphics);
         drawHeaderButtons(graphics, mouseX, mouseY);
         drawBrewingWorkspace(graphics, mouseX, mouseY);
         drawInventoryArea(graphics);
         if (this.guideOpen) {
-            drawGuide(graphics, mouseX, mouseY);
+            boolean clip = guideReveal.active();
+            if (clip) guideReveal.clip(graphics, guideLeft(), topPos, GUIDE_WIDTH, imageHeight);
+            try {
+                int guideMouseX = guideReveal.blocks(mouseX, guideLeft(), GUIDE_WIDTH) ? -10000 : mouseX;
+                drawGuide(graphics, guideMouseX, mouseY);
+                guideSearchBox.extractRenderState(graphics, guideMouseX, mouseY, partialTick);
+            } finally {
+                if (clip) graphics.disableScissor();
+            }
         }
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
@@ -260,8 +283,8 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
 
     private void drawTitle(GuiGraphicsExtractor graphics) {
         int iconX = this.leftPos + 8;
-        int iconY = this.topPos + 5;
-        fillRounded(graphics, iconX, iconY, 12, 12, 3, potionSlotColor());
+        int iconY = this.topPos + YzuiTheme.CARD_RADIUS - 6;
+        RoundedRect.fill(graphics, iconX, iconY, 12, 12, 3, potionSlotColor());
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(iconX, iconY);
@@ -272,9 +295,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         int titleX = iconX + 16;
         int titleMaxWidth = this.leftPos + GUIDE_TOGGLE_X - titleX - 3;
         String titleText = ellipsize(this.title, titleMaxWidth);
-        graphics.text(this.font, titleText, titleX, this.topPos + 5, titleColor(), false);
-        fillRounded(graphics, titleX, this.topPos + 15,
-                Math.min(this.font.width(titleText), 80), 2, 1, accentColor());
+        graphics.text(this.font, titleText, titleX, iconY + 1, titleColor(), false);
     }
 
     private void drawHeaderButtons(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -285,7 +306,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
             YzuiTheme.button(graphics, guideX, buttonY, BUTTON_SIZE, BUTTON_SIZE, guideHovered ? 1f : 0f,
                     false, true, 1f, YzuiTheme.ButtonStyle.TONAL);
         } else {
-            fillRounded(graphics, guideX, buttonY, BUTTON_SIZE, BUTTON_SIZE, BUTTON_RADIUS,
+            RoundedRect.fill(graphics, guideX, buttonY, BUTTON_SIZE, BUTTON_SIZE, BUTTON_RADIUS,
                     guideHovered ? buttonBgHover() : buttonBg());
         }
         graphics.pose().pushMatrix();
@@ -308,20 +329,20 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
                 x + 7, y + 27, mutedColor(), false);
 
         int fuelWidth = Mth.clamp((FUEL_BAR_W * this.menu.getFuel() + 19) / 20, 0, FUEL_BAR_W);
-        fillRounded(graphics, x + FUEL_BAR_X, y + FUEL_BAR_Y,
+        RoundedRect.fill(graphics, x + FUEL_BAR_X, y + FUEL_BAR_Y,
                 FUEL_BAR_W, FUEL_BAR_H, 2, fuelBarBg());
         if (fuelWidth > 0) {
-            fillRounded(graphics, x + FUEL_BAR_X, y + FUEL_BAR_Y,
+            RoundedRect.fill(graphics, x + FUEL_BAR_X, y + FUEL_BAR_Y,
                     fuelWidth, FUEL_BAR_H, 2, fuelBarFill());
         }
 
         int ticks = this.menu.getBrewingTicks();
         int brewWidth = ticks <= 0 ? 0
                 : Mth.clamp((int) (BREW_BAR_W * (1.0F - ticks / BREW_TIME_TICKS)), 0, BREW_BAR_W);
-        fillRounded(graphics, x + BREW_BAR_X, y + BREW_BAR_Y,
+        RoundedRect.fill(graphics, x + BREW_BAR_X, y + BREW_BAR_Y,
                 BREW_BAR_W, BREW_BAR_H, 3, brewBarBg());
         if (brewWidth > 0) {
-            fillRounded(graphics, x + BREW_BAR_X, y + BREW_BAR_Y,
+            RoundedRect.fill(graphics, x + BREW_BAR_X, y + BREW_BAR_Y,
                     brewWidth, BREW_BAR_H, 3, brewBarFill());
         }
 
@@ -380,23 +401,45 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         graphics.text(this.font,
                 ellipsize(Component.translatable("screen.youzaiworldcore.brewing.guide"), GUIDE_WIDTH - 14),
                 x + 7, y + 7, titleColor(), false);
-        fillRounded(graphics, x + 7, y + 17, GUIDE_WIDTH - 14, 2, 1, guideAccent());
 
-        int start = this.guidePage * ROWS_PER_PAGE;
-        int end = Math.min(start + ROWS_PER_PAGE, this.filteredRecipes.size());
+        Integer leaving = guidePages.sample(System.nanoTime());
         if (this.filteredRecipes.isEmpty()) {
             String noRecipes = ellipsize(
                     Component.translatable("screen.youzaiworldcore.brewing.no_results"), GUIDE_WIDTH - 12);
             drawCenteredTextWithoutShadow(
                     graphics, noRecipes, x + GUIDE_WIDTH / 2, y + 96, mutedColor());
+        } else if (leaving == null) {
+            drawGuidePage(graphics, guidePage, false, mouseX, mouseY);
         } else {
-            for (int index = start; index < end; index++) {
-                int row = index - start;
-                drawGuideRow(graphics, this.filteredRecipes.get(index), row, mouseX, mouseY);
+            int left = x + LIST_X;
+            int top = y + LIST_Y;
+            graphics.enableScissor(left, top, left + ROW_W, top + LIST_HEIGHT);
+            try {
+                YzuiPageWindow.drawList(graphics, Math.min(16, ROW_W / 5), LIST_HEIGHT, 0, 0, () -> {
+                    drawGuidePage(graphics, leaving, true, -1, -1);
+                    drawGuidePage(graphics, guidePage, false, -1, -1);
+                });
+            } finally {
+                graphics.disableScissor();
             }
         }
 
         drawPageControls(graphics, mouseX, mouseY);
+    }
+
+    private void drawGuidePage(GuiGraphicsExtractor graphics, int page, boolean departing, int mouseX, int mouseY) {
+        int start = page * ROWS_PER_PAGE;
+        int end = Math.min(start + ROWS_PER_PAGE, filteredRecipes.size());
+        for (int index = start; index < end; index++) {
+            int row = index - start;
+            BrewingGuideRecipe recipe = filteredRecipes.get(index);
+            if (guidePages.active()) {
+                guidePages.draw(graphics, departing, row * ROW_H,
+                        () -> drawGuideRow(graphics, recipe, row, mouseX, mouseY));
+            } else {
+                drawGuideRow(graphics, recipe, row, mouseX, mouseY);
+            }
+        }
     }
 
     private void drawGuideRow(GuiGraphicsExtractor graphics, BrewingGuideRecipe recipe,
@@ -404,15 +447,15 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         int x = guideLeft() + LIST_X;
         int y = this.topPos + LIST_Y + row * ROW_H;
         boolean hovered = isInside(mouseX, mouseY, x, y, ROW_W, ROW_H - 1);
-        fillRounded(graphics, x, y, ROW_W, ROW_H - 1, 3, hovered ? rowHoverBg() : rowBg());
+        RoundedRect.fill(graphics, x, y, ROW_W, ROW_H - 1, 3, hovered ? rowHoverBg() : rowBg());
 
         ItemStack input = recipe.inputStack();
         ItemStack ingredient = recipe.ingredientStack();
         ItemStack output = recipe.outputStack();
         graphics.item(input, x + 2, y + 3, 0);
-        graphics.text(this.font, "+", x + 20, y + 7, mutedColor(), false);
+        MdiIcon.PLUS.renderCentered(graphics, x + 17, y + 3, 11, 16, mutedColor());
         graphics.item(ingredient, x + 27, y + 3, 0);
-        MenuIcon.CHEVRON_RIGHT.renderCentered(graphics, x + 43, y + 3, 10, 16, mutedColor());
+        MdiIcon.CHEVRON_RIGHT.renderCentered(graphics, x + 43, y + 3, 10, 16, mutedColor());
         graphics.item(output, x + 52, y + 3, 0);
 
         int textX = x + 72;
@@ -446,13 +489,15 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
             YzuiTheme.button(graphics, nextX, y, PAGE_BUTTON_W, PAGE_BUTTON_H, nextHovered ? 1f : 0f,
                     false, canGoNext, 1f, YzuiTheme.ButtonStyle.TONAL);
         } else {
-            fillRounded(graphics, x + 5, y, PAGE_BUTTON_W, PAGE_BUTTON_H, 4,
+            RoundedRect.fill(graphics, x + 5, y, PAGE_BUTTON_W, PAGE_BUTTON_H, 4,
                     previousHovered ? rowHoverBg() : rowBg());
-            fillRounded(graphics, nextX, y, PAGE_BUTTON_W, PAGE_BUTTON_H, 4, nextHovered ? rowHoverBg() : rowBg());
+            RoundedRect.fill(graphics, nextX, y, PAGE_BUTTON_W, PAGE_BUTTON_H, 4, nextHovered ? rowHoverBg() : rowBg());
         }
-        MenuIcon.CHEVRON_LEFT.renderCentered(graphics, x + 5, y, PAGE_BUTTON_W, PAGE_BUTTON_H,
+        YzuiRipple.draw(graphics, previousPress, x + 5, y, PAGE_BUTTON_W, PAGE_BUTTON_H, 4, 4, titleColor(), 1f);
+        YzuiRipple.draw(graphics, nextPress, nextX, y, PAGE_BUTTON_W, PAGE_BUTTON_H, 4, 4, titleColor(), 1f);
+        MdiIcon.CHEVRON_LEFT.renderCentered(graphics, x + 5, y, PAGE_BUTTON_W, PAGE_BUTTON_H,
                 canGoPrevious ? titleColor() : mutedColor());
-        MenuIcon.CHEVRON_RIGHT.renderCentered(graphics, nextX, y,
+        MdiIcon.CHEVRON_RIGHT.renderCentered(graphics, nextX, y,
                 PAGE_BUTTON_W, PAGE_BUTTON_H, canGoNext ? titleColor() : mutedColor());
         graphics.centeredText(this.font,
                 Component.translatable("screen.youzaiworldcore.brewing.page", currentPage, totalPages),
@@ -460,6 +505,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     }
 
     private void rebuildFilteredRecipes() {
+        guidePages.finish();
         String query = this.guideSearchBox == null
                 ? ""
                 : this.guideSearchBox.getValue().trim().toLowerCase(Locale.ROOT);
@@ -554,6 +600,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         int oldPage = this.guidePage;
         this.guidePage = Mth.clamp(this.guidePage + delta, 0, totalPages - 1);
         if (oldPage != this.guidePage) {
+            guidePages.start(oldPage, guidePage, ROW_W + LIST_X * 2, LIST_HEIGHT, oldPage, System.nanoTime());
             DebugLogger.CLIENT.debug(MODULE, "切换酿造指南页码: {} -> {}", oldPage + 1, this.guidePage + 1);
         }
     }
@@ -564,6 +611,8 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean isActuallyClick) {
         int mouseX = (int) event.x();
         int mouseY = (int) event.y();
+        if (guideOpen && mouseY >= topPos && mouseY < topPos + imageHeight
+                && guideReveal.blocks(mouseX, guideLeft(), GUIDE_WIDTH)) return true;
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             if (this.guideOpen && this.guideSearchBox != null
                     && isInside(mouseX, mouseY,
@@ -586,7 +635,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (this.guideOpen && isInside(mouseX, mouseY,
                 guideLeft(), this.topPos, GUIDE_WIDTH, this.imageHeight) && scrollY != 0.0D) {
-            changePage(scrollY > 0.0D ? -1 : 1);
+            if (!guideReveal.blocks(mouseX, guideLeft(), GUIDE_WIDTH)) changePage(scrollY > 0.0D ? -1 : 1);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -596,11 +645,14 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         int x = guideLeft();
         int pageY = this.topPos + PAGE_Y;
         if (isInside(mouseX, mouseY, x + 5, pageY, PAGE_BUTTON_W, PAGE_BUTTON_H)) {
+            if (guidePage > 0) YzuiRipple.press(previousPress, mouseX - x - 5, mouseY - pageY, PAGE_BUTTON_W, PAGE_BUTTON_H);
             changePage(-1);
             return true;
         }
         if (isInside(mouseX, mouseY,
                 x + GUIDE_WIDTH - 5 - PAGE_BUTTON_W, pageY, PAGE_BUTTON_W, PAGE_BUTTON_H)) {
+            if (guidePage + 1 < pageCount()) YzuiRipple.press(nextPress, mouseX - x - GUIDE_WIDTH + 5 + PAGE_BUTTON_W,
+                    mouseY - pageY, PAGE_BUTTON_W, PAGE_BUTTON_H);
             changePage(1);
             return true;
         }
@@ -609,6 +661,7 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
         if (row >= 0 && row < ROWS_PER_PAGE
                 && isInside(mouseX, mouseY, x + LIST_X,
                         this.topPos + LIST_Y + row * ROW_H, ROW_W, ROW_H - 1)) {
+            if (guidePages.active()) return true;
             int recipeIndex = this.guidePage * ROWS_PER_PAGE + row;
             if (recipeIndex < this.filteredRecipes.size()) {
                 BrewingGuideRecipe recipe = this.filteredRecipes.get(recipeIndex);
@@ -633,13 +686,22 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
             return;
         }
 
+        if (guideOpen && !guideReveal.closing()) {
+            guideSearchBox.setFocused(false);
+            guideSearchBox.active = false;
+            guideReveal.close(() -> setGuideOpen(false));
+        } else {
+            guideReveal.open();
+            setGuideOpen(true);
+        }
+    }
+
+    private void setGuideOpen(boolean open) {
         boolean oldValue = this.guideOpen;
-        this.guideOpen = !this.guideOpen;
-        positionMainPanel();
-        closeButton.setPosition(leftPos + CLOSE_X, topPos + BUTTON_TOP);
+        this.guideOpen = open;
+        if (!open) guidePages.finish();
+        positionGuide();
         if (this.guideSearchBox != null) {
-            this.guideSearchBox.setX(guideLeft() + SEARCH_X);
-            this.guideSearchBox.setY(this.topPos + SEARCH_Y);
             this.guideSearchBox.setVisible(this.guideOpen);
             this.guideSearchBox.active = this.guideOpen;
             if (!this.guideOpen) {
@@ -647,6 +709,12 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
             }
         }
         DebugLogger.CLIENT.stateChange(MODULE, "brewing_guide", "open", oldValue, this.guideOpen);
+    }
+
+    private void positionGuide() {
+        positionMainPanel();
+        YzuiWorkstationStyle.positionCloseButton(closeButton, leftPos, topPos, imageWidth);
+        guideSearchBox.setPosition(guideLeft() + SEARCH_X, topPos + SEARCH_Y);
     }
 
     // ===== 工具方法 =====
@@ -671,29 +739,5 @@ public class YzuBrewingStandScreen extends AbstractContainerScreen<BrewingStandM
 
     private static boolean isInside(double mouseX, double mouseY, int x, int y, int width, int height) {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-    }
-
-    private static void fillRounded(GuiGraphicsExtractor graphics,
-            int x, int y, int width, int height, int radius, int color) {
-        if (width <= 0 || height <= 0) {
-            return;
-        }
-        radius = Math.min(radius, Math.min(width, height) / 2);
-        if (radius <= 3) {
-            graphics.fill(x, y, x + width, y + height, color);
-            return;
-        }
-        graphics.fill(x, y + radius, x + width, y + height - radius, color);
-        for (int offsetY = 0; offsetY < radius; offsetY++) {
-            int offsetX = 0;
-            while (offsetX < radius && offsetX * offsetX + offsetY * offsetY < radius * radius) {
-                offsetX++;
-            }
-            int left = x + radius - offsetX;
-            int right = x + width - radius + offsetX;
-            graphics.fill(left, y + radius - offsetY - 1, right, y + radius - offsetY, color);
-            graphics.fill(left, y + height - radius + offsetY,
-                    right, y + height - radius + offsetY + 1, color);
-        }
     }
 }

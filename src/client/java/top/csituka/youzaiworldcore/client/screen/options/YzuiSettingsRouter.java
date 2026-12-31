@@ -11,6 +11,8 @@ import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.WinScreen;
+import net.minecraft.client.gui.screens.achievement.StatsScreen;
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.multiplayer.RestrictionsScreen;
 import net.minecraft.client.gui.screens.options.InWorldGameRulesScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -20,13 +22,18 @@ import net.minecraft.client.gui.screens.WorldOptionsScreen;
 import net.minecraft.client.gui.screens.options.UnsupportedGraphicsWarningScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen;
+import net.minecraft.client.multiplayer.ClientAdvancements;
+import net.minecraft.stats.StatsCounter;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen;
+import top.csituka.youzaiworldcore.client.screen.stats.YzuiAdvancementsScreen;
+import top.csituka.youzaiworldcore.client.screen.stats.YzuiStatsScreen;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
-/** 在 Gui 屏幕切换入口选择独立的设置界面；不向原版设置屏幕注入新布局。 */
+/** 在 Gui 屏幕切换入口为原版设置、统计信息与进度选择对应的 YZUI 页面。 */
 public final class YzuiSettingsRouter {
     private record HostLink(WeakReference<Screen> screen, Screen origin, boolean inWorld,
-            boolean options, boolean unified, String anchor) {
+            boolean options, boolean vanillaRoot, String anchor) {
     }
 
     private static final Map<Screen, HostLink> HOSTS = new WeakHashMap<>();
@@ -40,12 +47,17 @@ public final class YzuiSettingsRouter {
     public static Screen resolve(Screen target) {
         if (target == null)
             return null;
-        // 关闭 YZUI 时不注入设置页：原版选项页原样显示，仅在表头补上本模组设置入口。
-        if (!ClientExternalSettings.isYzuiEnabled()) {
+        // 模组配置和外观入口始终复用同一套分页，只有内含原版选项的页面随开关退出。
+        boolean coreEntry = target instanceof YouzaiWorldCoreSettingsScreen;
+        if (!ClientExternalSettings.usesNewLayout() && !coreEntry) {
+            if (target instanceof YzuiAdvancementsScreen advancements)
+                return advancements.vanillaScreen();
+            if (target instanceof YzuiStatsScreen statistics)
+                return statistics.vanillaScreen();
             if (target instanceof YzuiOptionsScreen settings)
-                return settings.legacyScreen();
+                return settings.isCoreOnly() ? settings : settings.legacyScreen();
             if (target instanceof YzuiGameRulesScreen rules)
-                return rules.parent().legacyScreen();
+                return rules.settingsParent().legacyScreen();
             if (target.getClass() == OptionsScreen.class
                     && (HOSTS.containsKey(target) || COMPATIBILITY.containsKey(target))) {
                 OptionsScreen options = (OptionsScreen) target;
@@ -56,15 +68,26 @@ public final class YzuiSettingsRouter {
             }
             return target;
         }
-        if (target instanceof YzuiOptionsScreen || target instanceof YzuiGameRulesScreen)
+        if (target instanceof YzuiOptionsScreen || target instanceof YzuiGameRulesScreen
+                || target instanceof YzuiStatsScreen || target instanceof YzuiAdvancementsScreen)
             return target;
         Screen current = Minecraft.getInstance().gui.screen();
         if (COMPATIBILITY.containsKey(target))
             return target;
         if (COMPATIBILITY.containsKey(current) && target != COMPATIBILITY.get(current) && !HOSTS.containsKey(target)
+                && !coreEntry
                 && !(target instanceof TitleScreen) && !(target instanceof PauseScreen)) {
             COMPATIBILITY.put(target, COMPATIBILITY.get(current));
             return target;
+        }
+        // 保留调用方传入的父页和数据来源，第三方子类沿用自己的界面。
+        if (target.getClass() == AdvancementsScreen.class) {
+            return new YzuiAdvancementsScreen(SettingsWidgets.read(target, "lastScreen", Screen.class),
+                    SettingsWidgets.read(target, "advancements", ClientAdvancements.class));
+        }
+        if (target.getClass() == StatsScreen.class) {
+            return new YzuiStatsScreen(SettingsWidgets.read(target, "lastScreen", Screen.class),
+                    SettingsWidgets.read(target, "stats", StatsCounter.class));
         }
         if (target.getClass() == VideoSettingsScreen.class && SettingsCompatibility.sodiumAvailable()) {
             return SettingsCompatibility.createSodiumScreen(SettingsWidgets.read(target, "lastScreen", Screen.class));
@@ -77,15 +100,19 @@ public final class YzuiSettingsRouter {
             // 第三方页面可能只保存了原版父屏幕；即便旧外壳已被 GC，也恢复到 MD3 页面。
             if (link.options) {
                 @SuppressWarnings("null")
-                Screen source = link.unified && !(target instanceof OptionsScreen)
+                Screen source = link.vanillaRoot && !(target instanceof OptionsScreen)
                         ? new OptionsScreen(link.origin, Minecraft.getInstance().options)
                         : target;
                 YzuiOptionsScreen restored = new YzuiOptionsScreen(source, link.origin, link.inWorld);
-                if (link.unified)
+                if (link.anchor != null)
                     restored.reveal(link.anchor);
                 return restored;
             }
         }
+
+        // 先还原已嵌入的控件模型；独立入口只显示模组分页，并保留各自的返回页面。
+        if (target instanceof YouzaiWorldCoreSettingsScreen core)
+            return new YzuiOptionsScreen(core, core.parentScreen(), Minecraft.getInstance().level != null);
 
         // 链接确认也可来自主菜单、聊天或更新页，统一使用弹窗布局并保留原版回调。
         if (target.getClass() == ConfirmLinkScreen.class) {
@@ -97,7 +124,7 @@ public final class YzuiSettingsRouter {
         if (target.getClass() == OptionsScreen.class) {
             OptionsScreen original = (OptionsScreen) target;
             boolean inWorld = Minecraft.getInstance().level != null;
-            // 从 ModMenu 开启 YZUI 后，已初始化的原版首页可能仍缺少旧逻辑隐藏的项目。
+            // 已初始化的选项页可能被第三方布局调整过，重新收集原版控件。
             OptionsScreen source = original.children().isEmpty() ? original
                     : new OptionsScreen(original.getLastScreen(), Minecraft.getInstance().options);
             YzuiOptionsScreen host = new YzuiOptionsScreen(source, original.getLastScreen(), inWorld);
@@ -123,7 +150,7 @@ public final class YzuiSettingsRouter {
                 remember(target, screen);
                 return screen;
             }
-            return new YzuiOptionsScreen(target, parent.origin(), parent.inWorld(), parent.rootSettings());
+            return new YzuiOptionsScreen(target, parent.origin(), parent.inWorld(), parent);
         }
         if (UnifiedSettingsPage.contains(target)) {
             Screen origin = SettingsWidgets.read(target, "lastScreen", Screen.class);
@@ -142,8 +169,8 @@ public final class YzuiSettingsRouter {
             return new YzuiOptionsScreen(target, origin, Minecraft.getInstance().level != null);
         }
         if (current instanceof YzuiGameRulesScreen rules && target.getClass() == ConfirmScreen.class) {
-            return new YzuiOptionsScreen(target, rules.parent().origin(), rules.parent().inWorld(),
-                    rules.parent().rootSettings());
+            return new YzuiOptionsScreen(target, rules.settingsParent().origin(), rules.settingsParent().inWorld(),
+                    rules.settingsParent().rootSettings());
         }
         return target;
     }
@@ -163,7 +190,7 @@ public final class YzuiSettingsRouter {
     static void remember(Screen source, Screen host) {
         if (host instanceof YzuiOptionsScreen options) {
             HOSTS.put(source, new HostLink(new WeakReference<>(host), options.origin(), options.inWorld(), true,
-                    options.isUnified(), options.isUnified() ? UnifiedSettingsPage.anchor(source) : null));
+                    options.isUnified() && !options.isCoreOnly(), options.isUnified() ? UnifiedSettingsPage.anchor(source) : null));
         } else {
             HOSTS.put(source, new HostLink(new WeakReference<>(host), null, false, false, false, null));
         }

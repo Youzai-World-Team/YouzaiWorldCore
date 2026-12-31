@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen.block;
 
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -7,23 +9,17 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.NonNull;
-import top.csituka.youzaiworldcore.YouzaiworldCore;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
-import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
+import top.csituka.youzaiworldcore.client.render.YzuiWorkstationStyle;
 import top.csituka.youzaiworldcore.network.ClientNetworking;
 import top.csituka.youzaiworldcore.screen.DecompositionTableMenu;
 
 @SuppressWarnings("null")
 public class DecompositionTableScreen extends AbstractContainerScreen<DecompositionTableMenu> {
-
-    private static final Identifier DECOMPOSITION_BUTTON_TEXTURE = Identifier
-            .fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "textures/gui/decomposition_button.png");
 
     @SuppressWarnings("unused")
     private static int backgroundColor() {
@@ -53,7 +49,6 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
     private static final int BUTTON_X = 26;
     private static final int BUTTON_Y = 35;
     private static final int BUTTON_SIZE = 16;
-    private static final int CLOSE_SIZE = 14;
 
     private DecomposeButton decomposeButton;
 
@@ -66,8 +61,7 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
         super.init();
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
-        addRenderableWidget(new YzuiCloseButton(
-                leftPos + imageWidth - CLOSE_SIZE - 6, topPos + 2, CLOSE_SIZE, this::onClose));
+        addRenderableWidget(YzuiWorkstationStyle.panelCloseButton(leftPos, topPos, imageWidth, this::onClose));
 
         decomposeButton = new DecomposeButton(
                 this.leftPos + BUTTON_X,
@@ -196,13 +190,17 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
                 RoundedRect.fillOrSquare(guiGraphics, x, y, this.width, this.height, 3, color);
             }
 
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, DECOMPOSITION_BUTTON_TEXTURE, x, y, 0, 0, this.width,
-                    this.height, this.width, this.height);
+            int radius = YzuiTheme.light() ? height / 2 : 3;
+            YzuiRipple.draw(guiGraphics, this, x, y, width, height, radius, radius, YzuiTheme.text(), getAlpha());
+            MdiIcon.RECYCLE.renderCentered(guiGraphics, x, y, width, height,
+                    YzuiTheme.alpha(canDecompose ? YzuiTheme.buttonText(YzuiTheme.ButtonStyle.TONAL, true)
+                            : YzuiTheme.textMuted(), getAlpha()));
         }
 
         @Override
         public void onClick(@NonNull MouseButtonEvent event, boolean isActuallyClick) {
             if (screen.canDecompose()) {
+                YzuiRipple.press(this, event);
                 screen.onDecomposeClick();
             }
         }
@@ -215,7 +213,8 @@ public class DecompositionTableScreen extends AbstractContainerScreen<Decomposit
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         YzuiTheme.label(graphics, font, title, titleLabelX, titleLabelY,
-                imageWidth - titleLabelX - CLOSE_SIZE - 10, YzuiTheme.primary(), false);
+                imageWidth - titleLabelX - YzuiWorkstationStyle.CLOSE_SIZE - YzuiWorkstationStyle.CLOSE_INSET - 4,
+                YzuiTheme.primary(), false);
         YzuiTheme.label(graphics, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,
                 imageWidth - inventoryLabelX - 8, YzuiTheme.textMuted(), false);
     }

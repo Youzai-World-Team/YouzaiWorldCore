@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.render;
 
+import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
@@ -17,16 +18,7 @@ import java.io.InputStream;
  */
 public final class YzuiLoadingRenderer {
     private static final Identifier SERVER_LOGO_TEXTURE = YzuiBrandLogo.TEXTURE;
-    private static long animationStart = -1L;
-    private static float lastProgress;
     private static boolean soundStarted;
-    private static boolean firstReload = true;
-
-    // 3×5 数字字形；初次重载前 FontManager 尚不可用，百分比直接绘制几何像素。
-    private static final String[] DIGITS = {
-            "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
-            "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111"
-    };
 
     public record Layout(int x, int y, int width, int height, int logoWidth, int barX, int barY, int barWidth) {
         public static Layout of(int screenWidth, int screenHeight) {
@@ -47,38 +39,22 @@ public final class YzuiLoadingRenderer {
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), YzuiTheme.alpha(YzuiTheme.palette().background(), alpha));
     }
 
-    public static void render(GuiGraphicsExtractor g, Identifier earlyLogo, float progress, float alpha) {
+    /** 每次资源加载使用自己的进度状态，避免短时间内连续重载时继承上一次的弹簧速度。 */
+    public static void render(GuiGraphicsExtractor g, LoadingProgress animation, float progress, float alpha) {
         if (alpha <= 0f)
             return;
         Layout l = Layout.of(g.guiWidth(), g.guiHeight());
-        var p = YzuiTheme.palette();
-        updateAnimation(progress);
-        // 背景由 background 统一填充主题色；标志与进度随原版透明度一起淡出。
-        int center = g.guiWidth() / 2;
-        renderBrandSequence(g, center, l, alpha);
-        int tint = YzuiTheme.alpha(p.primary(), alpha);
-        float value = Float.isFinite(progress) ? Math.clamp(progress, 0f, 1f) : 0f;
-        RoundedRect.fill(g, l.barX(), l.barY(), l.barWidth(), 6, 3, YzuiTheme.alpha(p.surfaceHigh(), alpha));
-        int filled = Math.round(l.barWidth() * value);
-        if (filled > 0)
-            RoundedRect.fill(g, l.barX(), l.barY(), filled, 6, 3, tint);
-        percentage(g, center, l.barY() + 18, Math.round(value * 100), YzuiTheme.alpha(p.textMuted(), alpha));
-    }
-
-    private static void updateAnimation(float progress) {
-        if (animationStart < 0L || progress + 0.2f < lastProgress) {
-            animationStart = System.currentTimeMillis();
-        }
-        lastProgress = progress;
-        // 保持原有音效生命周期：只在首次加载周期启动一次。
-        if (!soundStarted && firstReload) {
+        if (!soundStarted) {
             soundStarted = true;
             playLoadingSound();
         }
+        renderBrand(g, g.guiWidth() / 2, l, alpha);
+        var frame = animation.sample(progress, l.barWidth(), !GuiAnimationController.prefersStaticVisuals(), System.nanoTime());
+        YzuiProgressBar.draw(g, l.barX(), l.barY() + 3, l.barWidth(), frame, alpha);
     }
 
     @SuppressWarnings("null")
-    private static void renderBrandSequence(GuiGraphicsExtractor g, int center, Layout layout, float alpha) {
+    private static void renderBrand(GuiGraphicsExtractor g, int center, Layout layout, float alpha) {
         int serverWidth = layout.logoWidth();
         int serverHeight = YzuiBrandLogo.heightForWidth(serverWidth);
         int serverX = center - serverWidth / 2;
@@ -109,22 +85,5 @@ public final class YzuiLoadingRenderer {
         }, "YouzaiWorldCore-LoadingSound");
         soundThread.setDaemon(true);
         soundThread.start();
-    }
-
-    private static void percentage(GuiGraphicsExtractor g, int center, int y, int percentage, int color) {
-        String digits = Integer.toString(percentage);
-        int x = center - (digits.length() * 8 + 10) / 2;
-        for (int i = 0; i < digits.length(); i++) {
-            glyph(g, DIGITS[digits.charAt(i) - '0'], x + i * 8, y, color);
-        }
-        glyph(g, "101001010100101", x + digits.length() * 8 + 2, y, color);
-    }
-
-    private static void glyph(GuiGraphicsExtractor g, String bits, int x, int y, int color) {
-        for (int i = 0; i < 15; i++) {
-            if (bits.charAt(i) == '1')
-                g.fill(x + i % 3 * 2, y + i / 3 * 2,
-                        x + i % 3 * 2 + 2, y + i / 3 * 2 + 2, color);
-        }
     }
 }

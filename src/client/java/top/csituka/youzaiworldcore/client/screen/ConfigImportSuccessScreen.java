@@ -1,6 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import net.minecraft.client.Minecraft;
@@ -25,13 +26,9 @@ public class ConfigImportSuccessScreen extends Screen implements YzuiPopupScreen
     private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.CLIENT.module("ConfigImportSuccessScreen");
     private static final String LOG_MODULE = "ConfigImportSuccessScreen";
 
-    // ============ 布局常量 ============
-    private static final int DIALOG_WIDTH = 400;
-    private static final int DIALOG_HEIGHT = 208;
-    @SuppressWarnings("unused")
-    private static final int CORNER_RADIUS = 6;
-    private static final int BUTTON_WIDTH = 120;
-    private static final int BUTTON_HEIGHT = 24;
+    private YzuiDialog dialog;
+    private final Component body = Component.translatable("screen.youzaiworldcore.config_io.import_success_hint1")
+            .append("\n\n").append(Component.translatable("screen.youzaiworldcore.config_io.import_success_hint2"));
 
     private TransparentButton quitButton;
 
@@ -45,14 +42,10 @@ public class ConfigImportSuccessScreen extends Screen implements YzuiPopupScreen
         super.init();
         DebugLogger.CLIENT.debug(LOG_MODULE, "初始化配置导入成功弹窗");
 
-        int dialogX = (this.width - DIALOG_WIDTH) / 2;
-        int dialogY = (this.height - DIALOG_HEIGHT) / 2;
-
-        int buttonX = dialogX + (DIALOG_WIDTH - BUTTON_WIDTH) / 2;
-        int buttonY = dialogY + DIALOG_HEIGHT - BUTTON_HEIGHT - 20;
+        dialog = YzuiDialog.message(width, height, font, body);
 
         this.quitButton = new TransparentButton(
-                buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
+                dialog.actionX(0), dialog.actionY(), dialog.actionWidth(), YzuiDialog.ACTION_HEIGHT,
                 Component.translatable("screen.youzaiworldcore.config_io.import_success_quit"),
                 this::onQuit);
         this.quitButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
@@ -61,15 +54,7 @@ public class ConfigImportSuccessScreen extends Screen implements YzuiPopupScreen
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        int x = (width - DIALOG_WIDTH) / 2, y = (height - DIALOG_HEIGHT) / 2;
-        YzuiTheme.card(guiGraphics, x, y, DIALOG_WIDTH, DIALOG_HEIGHT);
-        YzuiTheme.label(guiGraphics, font, title, x + 24, y + 24, DIALOG_WIDTH - 48, YzuiTheme.text(), false);
-        YzuiTheme.wrapped(guiGraphics, font,
-                Component.translatable("screen.youzaiworldcore.config_io.import_success_hint1"),
-                x + 24, y + 58, DIALOG_WIDTH - 48, 3, YzuiTheme.textMuted());
-        YzuiTheme.wrapped(guiGraphics, font,
-                Component.translatable("screen.youzaiworldcore.config_io.import_success_hint2"),
-                x + 24, y + 98, DIALOG_WIDTH - 48, 3, YzuiTheme.textMuted());
+        dialog.draw(guiGraphics, font, getTitle(), body);
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 

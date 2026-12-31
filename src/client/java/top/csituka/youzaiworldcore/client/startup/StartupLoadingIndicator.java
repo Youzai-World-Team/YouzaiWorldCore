@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.startup;
 
+import top.csituka.youzaiworldcore.client.render.LoadingIndicator;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import javax.swing.JComponent;
@@ -7,46 +8,21 @@ import javax.swing.Timer;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Path2D;
 
-/**
- * 启动窗口使用的独立 8-bit 加载动画组件。
- * <p>
- * 动画由 16 个方形像素块组成，每次显示连续的 8 个方块，
- * 以一秒一周的节奏顺时针追逐。
- * </p>
- */
+/** 启动窗口的实心几何加载动画，沿用状态行的前景色。 */
 @SuppressWarnings("serial")
 public final class StartupLoadingIndicator extends JComponent {
-
-    private static final int COMPONENT_SIZE = 42;
-    private static final int BLOCK_SIZE = 6;
-    private static final int BLOCK_COUNT = 16;
-    private static final int VISIBLE_BLOCK_COUNT = 8;
+    private static final int COMPONENT_SIZE = 40;
     private static final int REPAINT_INTERVAL_MILLIS = 16;
-    private static final long FRAME_DURATION_NANOS = 62_500_000L;
-
-    private static final int[] BLOCK_X = {
-            18, 24, 30, 36,
-            36, 36, 30, 24,
-            18, 12, 6, 0,
-            0, 0, 6, 12
-    };
-    private static final int[] BLOCK_Y = {
-            0, 0, 6, 12,
-            18, 24, 30, 36,
-            36, 36, 30, 24,
-            18, 12, 6, 0
-    };
 
     private final Timer repaintTimer;
     private long animationStartedAtNanos;
-    private int firstVisibleBlock = VISIBLE_BLOCK_COUNT;
+    private LoadingIndicator.Frame frame = LoadingIndicator.sample(0);
 
-    /**
-     * 创建指定颜色的像素风加载动画。
-     *
-     * @param color 方形像素块颜色
-     */
+    /** 创建指定前景色的几何指示器。 */
     public StartupLoadingIndicator(Color color) {
         Dimension size = new Dimension(COMPONENT_SIZE, COMPONENT_SIZE);
         setPreferredSize(size);
@@ -70,7 +46,7 @@ public final class StartupLoadingIndicator extends JComponent {
         }
 
         this.animationStartedAtNanos = System.nanoTime();
-        this.firstVisibleBlock = VISIBLE_BLOCK_COUNT;
+        this.frame = LoadingIndicator.sample(0);
         this.repaintTimer.start();
         repaint();
         DebugLogger.CLIENT.debug("StartupLoadingIndicator", "启动窗口加载动画已开始");
@@ -101,15 +77,21 @@ public final class StartupLoadingIndicator extends JComponent {
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
 
-        graphics.setColor(getForeground());
-        for (int offset = 0; offset < VISIBLE_BLOCK_COUNT; offset++) {
-            int blockIndex = (this.firstVisibleBlock + offset) % BLOCK_COUNT;
-            graphics.fillRect(
-                    BLOCK_X[blockIndex],
-                    BLOCK_Y[blockIndex],
-                    BLOCK_SIZE,
-                    BLOCK_SIZE
-            );
+        var g = (Graphics2D) graphics.create();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(getForeground());
+            double radius = Math.min(getWidth(), getHeight()) / 2.0;
+            g.translate(getWidth() / 2.0, getHeight() / 2.0);
+            g.rotate(frame.radians());
+            g.scale(radius, radius);
+            var path = new Path2D.Float(Path2D.WIND_NON_ZERO, LoadingIndicator.POINTS);
+            path.moveTo(frame.x(0), frame.y(0));
+            for (int i = 1; i < LoadingIndicator.POINTS; i++) path.lineTo(frame.x(i), frame.y(i));
+            path.closePath();
+            g.fill(path);
+        } finally {
+            g.dispose();
         }
     }
 
@@ -118,9 +100,7 @@ public final class StartupLoadingIndicator extends JComponent {
             stopAnimation();
             return;
         }
-        long elapsedNanos = Math.max(0L, System.nanoTime() - this.animationStartedAtNanos);
-        this.firstVisibleBlock = (int) ((VISIBLE_BLOCK_COUNT + elapsedNanos / FRAME_DURATION_NANOS) % BLOCK_COUNT);
-        // 保持约每 16 毫秒重绘，像素块按原有的一秒一周节奏移动。
+        frame = LoadingIndicator.sample(System.nanoTime() - animationStartedAtNanos);
         repaint();
     }
 }

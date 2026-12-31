@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
 
@@ -30,7 +31,30 @@ final class MailUi {
     static int red() { return YzuiTheme.error(); }
     static int orange() { return YzuiTheme.warning(); }
 
-    private MailUi() {
+    // 每页独立保存近期按压。固定按钮按矩形匹配，滚动行按内容标识匹配。
+    private final java.util.SequencedMap<Object, Object> presses = new java.util.LinkedHashMap<>();
+
+    boolean press(Rect rect, double mouseX, double mouseY) {
+        if (!rect.contains(mouseX, mouseY)) return false;
+        press(rect, rect, mouseX, mouseY);
+        return true;
+    }
+
+    void press(Object id, Rect rect, double mouseX, double mouseY) {
+        Object key = presses.computeIfAbsent(id, ignored -> new Object());
+        presses.putLast(id, key);
+        if (presses.size() > 8) presses.pollFirstEntry();
+        YzuiRipple.press(key, mouseX - rect.x(), mouseY - rect.y(), rect.width(), rect.height());
+    }
+
+    void rowWave(GuiGraphicsExtractor g, Object id, Rect rect) {
+        Object key = presses.get(id);
+        if (key != null) YzuiRipple.draw(g, key, rect.x(), rect.y(), rect.width(), rect.height(), 0, 0, textPrimary(), 1f);
+    }
+
+    void wave(GuiGraphicsExtractor g, Rect rect, int top, int bottom, int foreground) {
+        Object key = presses.get(rect);
+        if (key != null) YzuiRipple.draw(g, key, rect.x(), rect.y(), rect.width(), rect.height(), top, bottom, foreground, 1f);
     }
 
     static void drawPage(GuiGraphicsExtractor graphics, Rect page) {
@@ -44,22 +68,12 @@ final class MailUi {
         return new Rect((canvasWidth - pageWidth) / 2, (canvasHeight - pageHeight) / 2, pageWidth, pageHeight);
     }
 
-    /**
-     * 绘制圆角矩形。
-     * <p>三块矩形必须互不重叠：中间列 + 左右侧条。若改用「整宽横条 + 竖条」两块写法，
-     * 二者会在中央重叠，半透明色被混合两次，呈现「中心偏实、四周偏透」的假边框
-     * （宽度恰为 {@code radius}）。多数调用使用不透明色看不出差异，但
-     * {@link #panelBackground()}、邮件类型标签（alpha {@code 0x55}）、
-     * {@link MailToast} 与 {@link #yzuiInputBackground} 均为半透明，必须避免重叠。</p>
-     */
+    /** 通过共用轮廓一次绘制，避免半透明背景重复混合。 */
     static void roundedRect(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int radius, int color) {
-        // 行扫描实现，见 RoundedRect：中段与圆角行严格互不重叠，
-        // 半透明色（PANEL_BACKGROUND / 邮件类型标签 / MailToast / yzuiInputBackground）
-        // 不会被二次混合。点亮像素与原逐像素实现完全一致。
         RoundedRect.fill(graphics, x, y, width, height, radius, color);
     }
 
-    static void button(GuiGraphicsExtractor graphics, Font font, Rect rect, String label,
+    void button(GuiGraphicsExtractor graphics, Font font, Rect rect, String label,
                        int background, int textColor, boolean hovered, boolean enabled) {
         int color = enabled ? background : YzuiTheme.surfaceHigh();
         int foreground = enabled ? textColor : textMuted();
@@ -75,6 +89,7 @@ final class MailUi {
             YzuiTheme.border(graphics, rect.x(), rect.y(), rect.width(), rect.height(), radius,
                     YzuiTheme.alpha(filled ? YzuiTheme.onPrimary() : YzuiTheme.primary(), 0.32f));
         }
+        if (enabled) wave(graphics, rect, radius, radius, foreground);
         YzuiTheme.label(graphics, font, Component.literal(label), rect.x() + 8,
                 rect.y() + (rect.height() - font.lineHeight) / 2, rect.width() - 16, foreground, true);
     }

@@ -30,7 +30,6 @@ import top.csituka.youzaiworldcore.client.renderer.block.TeleportAnchorBlockEnti
 import top.csituka.youzaiworldcore.client.renderer.block.DuplicateBlockEntityRenderer;
 import top.csituka.youzaiworldcore.client.renderer.block.LargeSignBlockEntityRenderer;
 import top.csituka.youzaiworldcore.client.resource.ItemModelDefinitionValidator;
-import top.csituka.youzaiworldcore.client.resource.CustomFontResourcePack;
 import top.csituka.youzaiworldcore.client.screen.block.DecompositionTableScreen;
 import top.csituka.youzaiworldcore.client.screen.block.FlyBeaconScreen;
 import top.csituka.youzaiworldcore.client.screen.MenuScreen;
@@ -68,7 +67,7 @@ public class Client implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DebugLogger.CLIENT.entering("Client", "onInitializeClient");
-        StartupLoadingStatus.beginPhase("客户端初始化", 29);
+        StartupLoadingStatus.beginPhase(StartupLoadingStatus.CLIENT, 29);
 
         StartupLoadingStatus.beginStage("客户端全局配置");
         // 加载客户端全局配置（yzwc/client/global_settings.json）
@@ -159,10 +158,6 @@ public class Client implements ClientModInitializer {
         StartupLoadingStatus.beginStage("YZUI 侧边栏");
         DebugLogger.CLIENT.debug("Client", "初始化 YZUI 记分板侧边栏渲染...");
         ScoreboardSidebarRenderer.initialize();
-
-        StartupLoadingStatus.beginStage("自定义字体资源包");
-        DebugLogger.CLIENT.debug("Client", "注册自定义字体内置资源包...");
-        CustomFontResourcePack.register();
 
         StartupLoadingStatus.beginStage("外观管理器");
         DebugLogger.CLIENT.debug("Client", "初始化自定义皮肤与披风客户端管理器...");

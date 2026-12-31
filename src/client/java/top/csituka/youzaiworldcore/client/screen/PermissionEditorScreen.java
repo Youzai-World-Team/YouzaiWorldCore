@@ -14,13 +14,14 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme.ButtonStyle;
@@ -49,7 +50,7 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
     private record Line(Component message, int y) {
     }
 
-    private record DirectoryRow(Component label, Component tooltip, MenuIcon icon, int indent, boolean selected,
+    private record DirectoryRow(Component label, Component tooltip, MdiIcon icon, int indent, boolean selected,
             Runnable choose) {
     }
 
@@ -97,7 +98,7 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
         submit = null;
         addRenderableWidget(new TransparentButton(left() + 8, top() + 8, 24, 24,
                 Component.translatable("gui.back"), this::onClose).setStyle(ButtonStyle.TEXT)
-                .setLineIcon(MenuIcon.CHEVRON_LEFT)).active = !waitingForWrite();
+                .setIcon(MdiIcon.CHEVRON_LEFT)).active = !waitingForWrite();
         addRenderableWidget(new MenuCloseButton(left() + panelWidth() - 36, top() + 6, this));
         switch (page) {
             case PLAYERS -> buildPlayers();
@@ -131,7 +132,7 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
             var row = button(contentLeft(), start + (i - playerOffset) * ROW, contentWidth(),
                     Component.literal(profile.name()), ButtonStyle.TONAL, () -> find(profile.id().toString()));
             row.setTextLeftAligned(true);
-            row.setTrailingLineIcon(MenuIcon.CHEVRON_RIGHT);
+            row.setTrailingIcon(MdiIcon.CHEVRON_RIGHT);
             row.setTooltip(Tooltip.create(Component.literal(profile.id().toString())));
         }
         if (online.isEmpty()) line(text("no_online"), start + 4);
@@ -185,12 +186,13 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
             rebuild();
         });
         var length = button(contentLeft(), body() + 2 * ROW, contentWidth(),
-                text("duration", expiryLabel(expiry)).append("  ↻"), ButtonStyle.TONAL, () -> {
+                text("duration", expiryLabel(expiry)), ButtonStyle.TONAL, () -> {
                     Expiry[] options = Expiry.values();
                     expiry = options[(expiry.ordinal() + 1) % options.length];
                     if (expiry == Expiry.KEEP && selected == null) expiry = Expiry.PERMANENT;
                     rebuild();
                 });
+        length.setTrailingIcon(MdiIcon.REFRESH);
         length.setTooltip(Tooltip.create(text("duration_hint")));
         if (selected != null) {
             line(text("scope", scope(selected)).append("  ·  ").append(time(selected.expiry(), true)), body() + 3 * ROW + 3);
@@ -218,7 +220,7 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
         for (Branch branch : Branch.values()) {
             boolean open = expanded == branch;
             directory.add(new DirectoryRow(text("branch." + branch.label), null,
-                    open ? MenuIcon.CHEVRON_DOWN : MenuIcon.CHEVRON_RIGHT, 0, open, () -> {
+                    open ? MdiIcon.CHEVRON_DOWN : MdiIcon.CHEVRON_RIGHT, 0, open, () -> {
                 expanded = open ? null : branch;
                 rebuild();
             }));
@@ -227,7 +229,7 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
                 boolean chosen = current.equals(command.permission());
                 directory.add(new DirectoryRow(text("command." + command.label()).append("  ·  " + command.command()),
                         Component.literal(command.command() + "\n" + command.permission()),
-                        chosen ? MenuIcon.CHECK : MenuIcon.COMMAND, 12, chosen, () -> {
+                        chosen ? MdiIcon.CHECK : MdiIcon.COMMAND, 12, chosen, () -> {
                             if (directoryBack == Page.EDIT) nodeInput = command.permission();
                             else checkInput = command.permission();
                             show(directoryBack);
@@ -240,7 +242,7 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
             DirectoryRow row = directory.get(i);
             var widget = button(contentLeft() + row.indent(), body() + (i - directoryOffset) * ROW,
                     contentWidth() - row.indent(), row.label(), row.selected() ? ButtonStyle.FILLED : ButtonStyle.TONAL,
-                    row.choose()).setLeadingLineIcon(row.icon());
+                    row.choose()).setLeadingIcon(row.icon());
             widget.setTextLeftAligned(true);
             if (row.tooltip() != null) widget.setTooltip(Tooltip.create(row.tooltip()));
         }
@@ -470,7 +472,8 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
     }
 
     private void input(int y, int width, String hint, String value, int limit, Consumer<String> changed) {
-        EditBox box = new EditBox(font, contentLeft(), y, width, 20, text(hint));
+        EditBox box = hint.equals("node_input") ? new EditBox(font, contentLeft(), y, width, 20, text(hint))
+                : new YzuiSearchBox(font, contentLeft(), y, width, 20, text(hint));
         box.setMaxLength(limit);
         box.setHint(text(hint));
         box.setValue(value);
@@ -497,10 +500,10 @@ public final class PermissionEditorScreen extends Screen implements YzuiMenuScre
     private void pageButtons(int offset, int total, int count, Consumer<Integer> turn) {
         if (total <= count) return;
         button(contentLeft(), footer(), 30, Component.translatable("gui.recipebook.previous_page"),
-                ButtonStyle.TONAL, () -> turn.accept(offset - count)).setLineIcon(MenuIcon.CHEVRON_LEFT)
+                ButtonStyle.TONAL, () -> turn.accept(offset - count)).setIcon(MdiIcon.CHEVRON_LEFT)
                 .active = pending == null && offset > 0;
         button(right() - 30, footer(), 30, Component.translatable("gui.recipebook.next_page"),
-                ButtonStyle.TONAL, () -> turn.accept(offset + count)).setLineIcon(MenuIcon.CHEVRON_RIGHT)
+                ButtonStyle.TONAL, () -> turn.accept(offset + count)).setIcon(MdiIcon.CHEVRON_RIGHT)
                 .active = pending == null && offset + count < total;
         var counter = button(contentLeft() + 34, footer(), contentWidth() - 68,
                 text("page", offset / count + 1, (total - 1) / count + 1), ButtonStyle.TEXT, () -> {});

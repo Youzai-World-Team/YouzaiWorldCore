@@ -14,20 +14,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import top.csituka.youzaiworldcore.client.render.LoadingCircleRenderer;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.render.YzuiLoadingIndicator;
 
 /**
- * 将资源重载界面（ProgressScreen）改为左下角加载圈与状态文字布局。
+ * 将资源重载界面（ProgressScreen）改为左下角几何加载指示器与状态文字布局。
  * 背景继续使用原版 {@link ProgressScreen} 继承的屏幕背景；进入世界前会显示
  * 标题界面的旋转全景，而不会切换到启动阶段的淡绿色渐变。
  */
 @Mixin(ProgressScreen.class)
 public class ProgressScreenMixin {
-
-    @Unique
-    private static final int youzaiworldcore$LOADING_MARGIN = 16;
-    @Unique
-    private static final int youzaiworldcore$TEXT_GAP = 12;
 
     @Shadow
     private Component header;
@@ -36,15 +32,14 @@ public class ProgressScreenMixin {
     @Shadow
     private int progress;
 
-    @Unique
-    private LoadingCircleRenderer youzaiworldcore$loadingCircleRenderer;
-
     /** 屏蔽原版居中的标题和阶段文字，改由左下角状态组件统一绘制。 */
+    @SuppressWarnings("null")
     @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     private void youzaiworldcore$suppressCenteredLoadingText(GuiGraphicsExtractor graphics,
             Font font, Component text,
             int x, int y, int color) {
-        // 左下角组件会绘制同一份状态信息。
+        if (!ClientExternalSettings.usesNewLayout())
+            graphics.centeredText(font, text, x, y, color);
     }
 
     /** 在资源准备、保存世界等通用进度屏幕左下角绘制加载组件。 */
@@ -53,17 +48,11 @@ public class ProgressScreenMixin {
     private void youzaiworldcore$drawLoadingStatus(GuiGraphicsExtractor graphics,
             int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
-        if (this.youzaiworldcore$loadingCircleRenderer == null) {
-            this.youzaiworldcore$loadingCircleRenderer = new LoadingCircleRenderer();
-        }
-
-        int centerX = youzaiworldcore$LOADING_MARGIN + LoadingCircleRenderer.VISUAL_RADIUS;
-        int centerY = graphics.guiHeight() - youzaiworldcore$LOADING_MARGIN
-                - LoadingCircleRenderer.VISUAL_RADIUS;
-        this.youzaiworldcore$loadingCircleRenderer.render(graphics, centerX, centerY, 1.0f);
+        if (!ClientExternalSettings.usesNewLayout()) return;
+        int centerY = YzuiLoadingIndicator.draw(graphics);
 
         Font font = Minecraft.getInstance().font;
-        int textX = centerX + LoadingCircleRenderer.VISUAL_RADIUS + youzaiworldcore$TEXT_GAP;
+        int textX = YzuiLoadingIndicator.TEXT_X;
         Component stageText = youzaiworldcore$stageText();
         int textColor = ARGB.white(255);
 

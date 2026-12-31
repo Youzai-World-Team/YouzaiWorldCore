@@ -3,7 +3,8 @@ package top.csituka.youzaiworldcore.client.screen.widget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.YzuiMenuScreen;
 
@@ -24,9 +25,9 @@ public final class MenuCloseButton extends TransparentButton {
     protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
         refresh();
         if (!visible) return;
-        YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), isMouseOver(mouseX, mouseY) ? 1f : 0f,
+        YzuiRipple.button(g, this, getX(), getY(), getWidth(), getHeight(), isMouseOver(mouseX, mouseY) ? 1f : 0f,
                 isFocused(), true, getAlpha(), YzuiTheme.light() ? YzuiTheme.ButtonStyle.TONAL : YzuiTheme.ButtonStyle.TEXT);
-        MenuIcon.CLOSE.render(g, getX() + (getWidth() - 16) / 2, getY() + (getHeight() - 16) / 2,
+        MdiIcon.CLOSE.renderCentered(g, getX(), getY(), getWidth(), getHeight(),
                 YzuiTheme.alpha(YzuiTheme.text(), getAlpha()));
     }
 }

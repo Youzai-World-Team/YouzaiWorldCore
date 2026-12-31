@@ -136,7 +136,6 @@ final class SettingsChoiceControl {
         private Toggle(Binding<T> binding) {
             super(0, 0, 160, 24, binding.name, binding.isOn(), binding::toggle);
             this.binding = binding;
-            setBarePage(true);
             setWrapMessage(true);
         }
 

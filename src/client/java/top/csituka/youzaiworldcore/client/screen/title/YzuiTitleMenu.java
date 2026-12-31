@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.screen.title;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
 import net.minecraft.util.Util;
 import java.net.URISyntaxException;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -18,12 +19,15 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.config.ClientUpdateCheckerConfig;
-import top.csituka.youzaiworldcore.client.config.YzuiThemeMode;
-import top.csituka.youzaiworldcore.client.render.RoundedRect;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiBrandLogo;
+import top.csituka.youzaiworldcore.client.render.YzuiListRow;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiTypography;
+import top.csituka.youzaiworldcore.client.render.YzuiScrollbar;
 import top.csituka.youzaiworldcore.client.screen.ForcedUpdateScreen;
 import top.csituka.youzaiworldcore.client.screen.JoinBlockedScreen;
 import top.csituka.youzaiworldcore.client.screen.QuitConfirmationScreen;
@@ -41,6 +45,15 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 /** 标题页的主题卡片与操作入口；保留服务器限制、更新提示及原版选项路由。 */
 @SuppressWarnings("null")
 public final class YzuiTitleMenu {
+    private static final YzuiScroll NEWS_SCROLL = new YzuiScroll();
+
+    /** 标题页滚轮事件和公告绘制共享当前显示位置。 */
+    public static void scrollNews(double vertical) {
+        NEWS_SCROLL.by(-vertical * 16, TitleScreenScrollState.getMaxScroll());
+        TitleScreenScrollState.setScrollOffset(NEWS_SCROLL.position());
+    }
+
+    private final YzuiScrollbar scrollbar = new YzuiScrollbar(YzuiScrollbar.Size.LIST);
     private final TitleScreen screen;
     private final Minecraft minecraft;
     private final Font font;
@@ -61,17 +74,16 @@ public final class YzuiTitleMenu {
         accessor.youzaiworldcore$getChildren().clear();
         accessor.youzaiworldcore$getRenderables().clear();
         accessor.youzaiworldcore$getNarratables().clear();
+        NEWS_SCROLL.jump(0);
         TitleScreenScrollState.reset();
         ClientAnnouncementState.refreshIfDue();
 
-        add(layout.join(), "title.youzaiworldcore.join_server", this::join, YzuiTheme.ButtonStyle.FILLED);
-        add(layout.options(), "menu.options",
-                () -> minecraft.gui.setScreen(new OptionsScreen(screen, minecraft.options)), YzuiTheme.ButtonStyle.TONAL);
-        add(layout.quit(), "menu.quit",
-                () -> minecraft.gui.setScreen(new QuitConfirmationScreen()), YzuiTheme.ButtonStyle.TEXT);
-        if (ClientExternalSettings.isDevModeEnabled()) {
-            add(layout.test(), "title.youzaiworldcore.test_page", this::test, YzuiTheme.ButtonStyle.TEXT);
-        }
+        addRow(layout.join(), "title.youzaiworldcore.join_server", this::join, MdiIcon.WORLD);
+        addRow(layout.options(), "menu.options",
+                () -> minecraft.gui.setScreen(new OptionsScreen(screen, minecraft.options)), MdiIcon.SETTINGS);
+        addRow(layout.quit(), "menu.quit", () -> minecraft.gui.setScreen(new QuitConfirmationScreen()), MdiIcon.EXIT);
+        if (layout.test().height() > 0)
+            addRow(layout.test(), "title.youzaiworldcore.test_page", this::test, MdiIcon.BUILD);
         downloadButton = add(layout.download(false), "title.youzaiworldcore.update_download_btn",
                 this::download, YzuiTheme.ButtonStyle.FILLED);
         ignoreButton = add(layout.ignore(), "title.youzaiworldcore.update_ignore_btn",
@@ -85,39 +97,53 @@ public final class YzuiTitleMenu {
         }
     }
 
+    private void addRow(TitleMenuLayout.Rect rect, String key, Runnable action, MdiIcon icon) {
+        boolean first = rect == layout.join();
+        boolean last = rect == (layout.test().height() > 0 ? layout.test() : layout.quit());
+        var button = new TransparentButton(rect.x(), rect.y(), rect.width(), rect.height(),
+                Component.translatable(key), action) {
+            @Override
+            protected void drawBackground(GuiGraphicsExtractor g, float hover, float opacity, YzuiTheme.ButtonStyle style) {
+                YzuiListRow.draw(g, getX(), getY(), getWidth(), getHeight(), first, last, hover, isFocused(), opacity);
+                YzuiRipple.draw(g, this, getX(), getY(), getWidth(), getHeight(), YzuiListRow.radius(first),
+                        YzuiListRow.radius(last), YzuiTheme.text(), opacity);
+            }
+        };
+        button.setTextInsets(YzuiListRow.PADDING, YzuiListRow.PADDING);
+        button.setTextColor(YzuiTheme::text);
+        button.setLeadingIcon(icon);
+        register(button);
+    }
+
     private TransparentButton add(TitleMenuLayout.Rect rect, String key, Runnable action, YzuiTheme.ButtonStyle style) {
         TransparentButton button = new TransparentButton(rect.x(), rect.y(), rect.width(), rect.height(),
                 Component.translatable(key), action).setStyle(style);
+        register(button);
+        return button;
+    }
+
+    private void register(TransparentButton button) {
         button.setTooltip(Tooltip.create(button.getMessage()));
         ScreenAccessor accessor = (ScreenAccessor) screen;
         accessor.youzaiworldcore$getChildren().add(button);
         accessor.youzaiworldcore$getRenderables().add(button);
         accessor.youzaiworldcore$getNarratables().add(button);
         buttons.add(button);
-        return button;
     }
 
     /** 在原版全景之后、按钮之前绘制；透明度共用原版标题淡入值。 */
-    public void render(GuiGraphicsExtractor g, float alpha) {
-        var p = YzuiTheme.palette();
+    public void render(GuiGraphicsExtractor g, float alpha, int mouseX, int mouseY) {
         for (TransparentButton button : buttons) button.setAlpha(alpha);
         if (alpha <= 0.01f) return;
         var logo = layout.logo();
         YzuiBrandLogo.render(g, YzuiBrandLogo.TEXTURE, logo.x(), logo.y(), logo.width(), alpha);
         renderSubtitle(g, alpha);
-        card(g, layout.navigation(), alpha);
-        card(g, layout.news(), alpha);
-        int pad = layout.padding();
-        label(g, Component.translatable("title.youzaiworldcore.play"),
-                new TitleMenuLayout.Rect(layout.navigation().x() + pad, layout.navigation().y() + pad,
-                        layout.navigation().width() - pad * 2, 10), p.primary(), alpha);
-        label(g, Component.literal("play.mcyzw.top"),
-                new TitleMenuLayout.Rect(layout.navigation().x() + pad, layout.navigation().y() + pad + 15,
-                        layout.navigation().width() - pad * 2, 10), p.textMuted(), alpha);
-        renderNews(g, alpha);
+        var news = layout.news();
+        YzuiTheme.card(g, news.x(), news.y(), news.width(), news.height(), alpha);
+        renderNews(g, alpha, mouseX, mouseY);
     }
 
-    private void renderNews(GuiGraphicsExtractor g, float alpha) {
+    private void renderNews(GuiGraphicsExtractor g, float alpha, int mouseX, int mouseY) {
         ClientAnnouncementState.refreshIfDue();
         UpdateResult update = visibleUpdate();
         Announcement announcement = update == null ? ClientAnnouncementState.get() : null;
@@ -127,6 +153,7 @@ public final class YzuiTitleMenu {
             displayedUpdate = update;
             displayedAnnouncement = announcement;
             bodyLines = wrapBody(update, announcement, body.width());
+            NEWS_SCROLL.jump(0);
             TitleScreenScrollState.reset();
         }
         downloadButton.visible = update != null;
@@ -142,7 +169,8 @@ public final class YzuiTitleMenu {
         int lineHeight = font.lineHeight + 4;
         int contentHeight = Math.max(0, bodyLines.size() * lineHeight - 4);
         TitleScreenScrollState.setViewport(body.x(), body.y(), body.width() + 6, body.height(), contentHeight);
-        int offset = (int) Math.round(TitleScreenScrollState.getScrollOffset());
+        TitleScreenScrollState.setScrollOffset(NEWS_SCROLL.sample(TitleScreenScrollState.getMaxScroll()));
+        int offset = NEWS_SCROLL.pixels(1);
         g.enableScissor(body.x(), body.y(), body.right(), body.bottom());
         try {
             for (int i = 0; i < bodyLines.size(); i++) {
@@ -156,11 +184,8 @@ public final class YzuiTitleMenu {
         }
         int max = TitleScreenScrollState.getMaxScroll();
         if (max > 0) {
-            int thumb = Math.min(body.height(), Math.max(12, body.height() * body.height() / contentHeight));
-            int top = body.y() + (int) Math.round(offset * (body.height() - thumb) / (double) max);
-            RoundedRect.fill(g, body.right() + 3, body.y(), 3, body.height(), 1,
-                    YzuiTheme.alpha(YzuiTheme.outlineVariant(), alpha * 0.5f));
-            RoundedRect.fill(g, body.right() + 3, top, 3, thumb, 1, YzuiTheme.alpha(YzuiTheme.primary(), alpha));
+            scrollbar.draw(g, body.x(), body.right() + 4.5f, body.y(), body.height(),
+                    body.height(), contentHeight, offset, mouseX, mouseY, alpha);
         }
     }
 
@@ -208,6 +233,7 @@ public final class YzuiTitleMenu {
             default -> { return false; }
         }
         TitleScreenScrollState.setScrollOffset(offset);
+        NEWS_SCROLL.jump(TitleScreenScrollState.getScrollOffset());
         return true;
     }
 
@@ -267,25 +293,17 @@ public final class YzuiTitleMenu {
         DebugLogger.CLIENT.debug("YzuiTitleMenu", "已忽略版本更新提示: {}", result.latestVersion());
     }
 
-    private static void card(GuiGraphicsExtractor g, TitleMenuLayout.Rect rect, float alpha) {
-        YzuiTheme.card(g, rect.x(), rect.y(), rect.width(), rect.height(), alpha);
-    }
-
     private void renderSubtitle(GuiGraphicsExtractor g, float alpha) {
         var rect = layout.subtitle();
         String text = font.plainSubstrByWidth(Component.translatable("title.youzaiworldcore.subtitle").getString(),
                 Math.max(0, rect.width() - 2));
-        if (text.isEmpty()) return;
-        boolean light = ClientExternalSettings.getYzuiTheme() == YzuiThemeMode.LIGHT;
-        int outline = YzuiTheme.alpha(light ? 0xFFFFFFFF : 0xFF101B17, alpha * 0.9f);
-        int foreground = YzuiTheme.alpha(light ? 0xFF1C3028 : 0xFFE3F0E7, alpha);
-        int x = rect.x() + 1, y = rect.y();
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                if (dx != 0 || dy != 0) g.text(font, text, x + dx, y + dy, outline, false);
-            }
-        }
-        g.text(font, text, x, y, foreground, false);
+        panoramaLabel(g, font, text, rect.x() + 1, rect.y(), YzuiTheme.light() ? 0xFF1C3028 : 0xFFE3F0E7, alpha);
+    }
+
+    /** 标志下的副标题和左下角版本信息直接叠在全景上，使用与主题相反明度的外轮廓。 */
+    public static void panoramaLabel(GuiGraphicsExtractor g, Font font, String text, int x, int y, int color, float alpha) {
+        int outline = YzuiTheme.alpha(YzuiTheme.light() ? 0xFFFFFFFF : 0xFF101B17, alpha * 0.9f);
+        YzuiTypography.outlined(g, font, text, x, y, YzuiTheme.alpha(color, alpha), outline);
     }
 
     private void label(GuiGraphicsExtractor g, Component text, TitleMenuLayout.Rect rect, int color, float alpha) {

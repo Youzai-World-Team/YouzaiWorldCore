@@ -21,28 +21,31 @@ public record MenuLayout(int width, int height) {
         return CONTENT_TOP + Math.max(0, (contentHeight() - contentHeight) / 2);
     }
 
-    /** 首页两组常用入口与独立页脚；小视口保留名称和状态的行距。 */
-    public Dashboard dashboard() {
-        int tileWidth = (contentWidth(640) - GRID_GAP * 2) / 3;
-        int tileHeight = Math.min(70, Math.max(1, (contentHeight() - 76) / 2));
-        int totalHeight = tileHeight * 2 + 76;
-        return new Dashboard((width - tileWidth * 3 - GRID_GAP * 2) / 2,
-                centeredTop(totalHeight), tileWidth, tileHeight);
+    /** 首页六宫格与底部横排共用左右边界，组间保留独立留白。 */
+    public Dashboard dashboard(int gap) {
+        int width = contentWidth(640);
+        int fixed = gap + Dashboard.SHORTCUT_GAP + Dashboard.SHORTCUT_HEIGHT;
+        int tileHeight = Math.clamp((contentHeight() - fixed) / 2, 1, 70);
+        return new Dashboard((this.width - width) / 2, centeredTop(tileHeight * 2 + fixed), width, tileHeight, gap);
     }
 
-    public record Dashboard(int left, int top, int tileWidth, int tileHeight) {
-        public int headingY(int group) { return top + group * (tileHeight + 26); }
+    public record Dashboard(int left, int top, int width, int tileHeight, int gap) {
+        public static final int COLUMNS = 3;
+        private static final int SHORTCUT_GAP = 8, SHORTCUT_HEIGHT = 26;
+
         public Rect tile(int index) {
-            return new Rect(left + index % 3 * (tileWidth + GRID_GAP),
-                    headingY(index / 3) + 16, tileWidth, tileHeight);
+            return cell(index % COLUMNS, COLUMNS, top + index / COLUMNS * (tileHeight + gap), tileHeight);
         }
+
         public Rect shortcut(int index, int count) {
-            int width = (tileWidth * 3 + GRID_GAP * 2 - (count - 1) * GRID_GAP) / count;
-            return new Rect(left + index * (width + 8), top + tileHeight * 2 + 54, width, 22);
+            return cell(index, count, top + tileHeight * 2 + gap + SHORTCUT_GAP, SHORTCUT_HEIGHT);
         }
-        public Rect footer(int index) {
-            int width = (tileWidth * 3 + GRID_GAP * 2 - 8) / 2;
-            return new Rect(left + index * (width + 8), top + tileHeight * 2 + 54, width, 22);
+
+        // 按各列边界分配余数，避免三列和五列取整后右边缘错位。
+        private Rect cell(int column, int count, int y, int height) {
+            int x = left + column * (width + gap) / count;
+            int right = left + (column + 1) * (width + gap) / count - gap;
+            return new Rect(x, y, right - x, height);
         }
     }
 

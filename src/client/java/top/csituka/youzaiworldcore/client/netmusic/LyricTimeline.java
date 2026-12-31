@@ -59,6 +59,8 @@ record LyricTimeline(List<Cue> cues) {
             return this;
         LyricTimeline translated = parseYrc(ytlrc);
         if (translated.cues().isEmpty())
+            translated = parse(ytlrc);
+        if (translated.cues().isEmpty())
             translated = parse(tlyric);
         if (translated.cues().isEmpty())
             return this;

@@ -36,6 +36,31 @@ public final class ChatHudChecks {
   }
 
   static void layouts() {
+    for (int[] size : List.of(new int[]{213,120}, new int[]{320,180}, new int[]{427,240}, new int[]{640,360}, new int[]{960,540})) {
+      var l = YzuiChatLayout.fullscreen(size[0], size[1]);
+      check(l.channelTop() + l.channelStep() * 4 <= size[1], "四个频道按钮在小窗口内可见");
+      check(l.x() >= 70 && l.textWidth() - 38 >= 80, "左右栏各保留图标与输入空间");
+      check(l.contactRows() == 0 || l.contactsTop() + l.contactRows() * 26 <= size[1], "私聊列表不超出窗口");
+      for (int rows = 1; rows <= l.suggestionLimit(); rows++) {
+        var dock = l.dock(rows * YzuiChatLayout.SUGGESTION_STEP);
+        check(dock.x() == l.textX() && dock.x() + dock.width() <= size[0], "补全锚定输入框");
+        check(dock.y() >= l.headerHeight() && dock.descriptionY() + dock.descriptionHeight() <= l.fieldY() - 6,
+                "补全和说明不遮住标题及输入");
+      }
+    }
+    var motion = new ChatCompletionMotion();
+    check(motion.sample(true, true, 0) == 0, "首帧淡入");
+    float partial = motion.sample(true, true, 60_000_000);
+    check(partial > 0 && partial < 1 && motion.sample(true, true, 80_000_000) > partial, "替换候选不中断淡入");
+    float exit = motion.sample(false, true, 90_000_000);
+    float leaving = motion.sample(false, true, 120_000_000);
+    check(exit > leaving && leaving > 0, "失焦后保留最后显示的候选淡出");
+    check(motion.sample(true, true, 130_000_000) == leaving, "重新聚焦从当前透明度折返");
+    check(motion.sample(true, true, 400_000_000) == 1, "淡入抵达终点");
+    check(motion.sample(false, true, 405_000_000) == 1 && motion.sample(false, true, 600_000_000) == 0,
+            "淡出后释放候选");
+    check(motion.sample(true, false, 610_000_000) == 1 && motion.sample(false, false, 620_000_000) == 0,
+            "静态模式立即显示和隐藏");
     for (int[] size : List.of(new int[] { 213, 120 }, new int[] { 320, 180 }, new int[] { 427, 240 },
         new int[] { 640, 360 }, new int[] { 960, 540 }, new int[] { 1600, 450 }))
       for (int w : List.of(160, 300, 1200))
@@ -48,7 +73,7 @@ public final class ChatHudChecks {
                     "移动/缩放后面板不越界");
                 check(l.textX() + l.textWidth() <= l.x() + l.width(), "输入和消息等宽");
                 check(!focus || l.fieldY() + 22 <= l.y() + l.height(), "小窗口保留输入框");
-                int rows = l.suggestionLimit() * 12;
+                int rows = l.suggestionLimit() * YzuiChatLayout.SUGGESTION_STEP;
                 var dock = l.dock(rows);
                 check(dock.x() >= 0 && dock.x() + dock.width() <= size[0], "左右停靠或内部补全不越界");
                 check(dock.y() + rows <= l.fieldY(), "补全不遮住输入框");
@@ -282,14 +307,14 @@ public final class ChatHudChecks {
       themed.fill(-4, 0, 100, 9, 0xff000000);
       themed.fill(100, 0, 102, 9, 0xff777777);
       check(original.fills == 1, "统一底板不叠画，保留滚动条");
-      Style style = Style.EMPTY.withColor(0xff5555).withInsertion("insert text")
+      Style style = Style.EMPTY.withColor(0xff5555).withShadowColor(0xAA000000).withInsertion("insert text")
           .withClickEvent(new ClickEvent.SuggestCommand("/help"));
       check(themed.handleMessage(20, .5f, FormattedCharSequence.forward("A", style)), "保留原版悬停结果");
       original.text.accept((index, s, cp) -> {
         check(
             Objects.requireNonNull(s.getClickEvent()).equals(style.getClickEvent())
-                && Objects.requireNonNull(s.getInsertion()).equals(style.getInsertion()) && s.getShadowColor() != null,
-            "颜色转换保留交互并提供透景字形阴影");
+                && Objects.requireNonNull(s.getInsertion()).equals(style.getInsertion()) && Integer.valueOf(0).equals(s.getShadowColor()),
+            "颜色转换保留交互并去除显式阴影");
         return true;
       });
       var tag = GuiMessageTag.chatModified("original");

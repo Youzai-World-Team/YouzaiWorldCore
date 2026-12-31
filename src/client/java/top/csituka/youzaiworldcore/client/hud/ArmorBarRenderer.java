@@ -62,14 +62,8 @@ public final class ArmorBarRenderer {
             DebugLogger.CLIENT.trace(LOG_TAG, "渲染盔甲条: armor={}, fill={}, pos=({},{})", armor, LogValues.decimal(fillRatio, 2), barX, barY);
         }
 
-        // === 1. 背景（圆角） ===
-        HealthBarRenderer.fillBarBg(graphics, barX, barY, bgColor());
-
-        // === 2. 填充（左侧圆角） ===
-        int fillWidth = (int) (fillRatio * bw);
-        if (fillWidth > 0) {
-            HealthBarRenderer.fillBarFill(graphics, barX, barY, fillWidth, COLOR_ARMOR);
-        }
+        YzuiTheme.hudProgress(graphics, barX, barY, bw, HealthBarRenderer.BAR_HEIGHT, fillRatio * bw,
+                bgColor(), COLOR_ARMOR);
 
         // === 3. 文字 ===
         Font font = client.font;

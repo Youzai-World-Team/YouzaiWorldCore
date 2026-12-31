@@ -90,7 +90,7 @@ public final class RequiredModsUpdater {
     }
 
     private boolean checkAndUpdate(String minecraftVersion) throws Exception {
-        phase("检查必需模组");
+        phase(StartupLoadingStatus.CHECK);
         StartupLoadingStatus.setStage("请求必需模组清单");
         JsonObject response = http.json("/api/mods/required");
         String revision = string(response, "revision");
@@ -148,7 +148,7 @@ public final class RequiredModsUpdater {
         Path staging = data.resolve("session-" + UUID.randomUUID());
         Files.createDirectory(staging);
         try {
-            phase("下载模组更新");
+            phase(StartupLoadingStatus.DOWNLOAD);
             List<Entry> entries = download(repairs, local, staging, revision);
             Plan plan = new Plan(mods, staging, ProcessHandle.current().pid(),
                     ProcessHandle.current().info().startInstant().orElseThrow().toString(), settings.announce(),
@@ -157,7 +157,7 @@ public final class RequiredModsUpdater {
             Properties active = new Properties();
             active.setProperty("session", staging.getFileName().toString());
             DeferredModUpdater.writeProperties(data.resolve("active.properties"), active);
-            phase("替换模组文件");
+            phase(StartupLoadingStatus.REPLACE);
             boolean deferred = false;
             for (int i = 0; i < entries.size(); i++) {
                 Entry entry = entries.get(i);
@@ -172,7 +172,8 @@ public final class RequiredModsUpdater {
                         log("文件占用，启用退出后落地：{}；暂存区 {}", entry.id(), staging);
                     }
                 }
-                StartupLoadingStatus.setProgress(i + 1, entries.size());
+                // 最后一步留给清理、记录结果或启动退出后更新器；成功后才填满进度条。
+                StartupLoadingStatus.setProgress(i + 1, entries.size() + 1);
             }
             if (!deferred) {
                 try {

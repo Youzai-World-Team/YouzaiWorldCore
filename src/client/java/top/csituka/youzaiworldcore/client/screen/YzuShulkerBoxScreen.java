@@ -2,8 +2,8 @@ package top.csituka.youzaiworldcore.client.screen;
 
 import top.csituka.youzaiworldcore.util.LogValues;
 
+import top.csituka.youzaiworldcore.client.render.YzuiWorkstationStyle;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -37,7 +37,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  *     （16 色物品，ColorCollection 顺序与 DyeColor.values() 一致）；未染色/自定义
  *     命名无法解析 → {@link Items#SHULKER_BOX}（默认紫色）；</li>
  * <li>主题色：即时读取当前浅色或深色 MD3 语义色；</li>
- * <li>布局：顶部留白 5px、文字与图标顶部对齐、强调条 15..17、关闭按钮 14×14
+ * <li>布局：标题与关闭按钮垂直居中，首排槽位保持原版坐标
  *     距格子 2px（与 YzuContainerScreen 同一套设计语言）。</li>
  * </ul>
  * 开关机制：{@code YzuContainerScreenSwitchMixin} 在 {@code Gui.setScreen}
@@ -51,41 +51,16 @@ public class YzuShulkerBoxScreen extends AbstractContainerScreen<ShulkerBoxMenu>
 
     // ========== YZUI 统一设计常量（与 YzuContainerScreen 一致） ==========
 
-    private static int panelBg() { return YzuiTheme.surface(); }
-    private static final int PANEL_RADIUS = 6;
-
     private static final int SLOT_SIZE = 16;
 
     /** 玩家背包标题（深灰，白底可读，无阴影） */
     private static int labelColor() { return YzuiTheme.text(); }
-
-    // ========== 关闭按钮 ==========
-
-    private static final int CLOSE_SIZE = 14;
-    /** 距面板右缘的间距 */
-    private static final int CLOSE_MARGIN = 6;
-    /** 距面板上缘的间距（底部 ≤16，与容器格 y=18 保持 2px 间隙） */
-    private static final int CLOSE_TOP = 2;
-    private YzuiCloseButton closeButton;
-
-    // ========== 标题区 ==========
-
-    private static final int TITLE_ICON_GAP = 4;
-    /** 标题区图标缩放（16px 物品模型 → 12px 显示，为顶部留白腾空间） */
-    private static final float ICON_SCALE = 0.75f;
-    private static final int ICON_SIZE = 12;
 
     /** 未染色/无法解析颜色时的默认染料（紫色潜影盒） */
     private static final DyeColor DEFAULT_DYE = DyeColor.PURPLE;
 
     // ========== 主题色与潜影盒图标 ==========
 
-    /** 标题文字色（100% 不透明） */
-    private static int titleColor() { return YzuiTheme.primary(); }
-    /** 槽位常态底色（~31% alpha） */
-    private static int slotColor() { return YzuiTheme.slot(); }
-    /** 标题下方强调条色（~69% alpha） */
-    private static int accentBarColor() { return YzuiTheme.primary(); }
     /** 标题区图标（跟随潜影盒颜色） */
     private final ItemStack icon;
 
@@ -128,8 +103,8 @@ public class YzuShulkerBoxScreen extends AbstractContainerScreen<ShulkerBoxMenu>
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
         super.init();
-        closeButton = addRenderableWidget(new YzuiCloseButton(
-                leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN, topPos + CLOSE_TOP, CLOSE_SIZE, this::onClose));
+        addRenderableWidget(YzuiWorkstationStyle.panelCloseButton(
+                leftPos, panelTop(), imageWidth, this::onClose));
         LOGGER.debug("YzuShulkerBoxScreen.init() — leftPos={} topPos={} image={}x{} title={}",
                 this.leftPos, this.topPos, this.imageWidth, this.imageHeight, this.title.getString());
     }
@@ -137,7 +112,7 @@ public class YzuShulkerBoxScreen extends AbstractContainerScreen<ShulkerBoxMenu>
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         drawMainPanel(g);
-        drawTitle(g);
+        YzuiWorkstationStyle.drawTitle(g, font, title, icon, leftPos, panelTop(), imageWidth);
         drawInventoryLabel(g);
 
         super.extractRenderState(g, mouseX, mouseY, partialTick);
@@ -157,45 +132,23 @@ public class YzuShulkerBoxScreen extends AbstractContainerScreen<ShulkerBoxMenu>
 
     @Override
     protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        // no-op — 标题由 drawTitle 绘制
+        // no-op — 标题由共用容器标题栏绘制
     }
 
     // ========== YZUI 面板绘制 ==========
 
-    /** 面板背景：半透明白圆角矩形。 */
-    private void drawMainPanel(GuiGraphicsExtractor g) {
-        YzuiTheme.card(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
+    private int panelTop() {
+        return topPos - YzuiWorkstationStyle.COMPACT_EXTENSION;
     }
 
-    /**
-     * 标题区：潜影盒图标（12×12 底衬 + 缩放物品，颜色跟随潜影盒）+ 标题文字 + 强调条。
-     * <p>
-     * ⚠️ 26.2 {@code GuiGraphicsExtractor.text()} 的 y 参数是<b>文字顶部</b>
-     * （非基线），字形占 y..y+9。头部可用高度 18px（容器格起点 y=18），
-     * 顶部留白 5px：图标/文字顶部 y=5，强调条 15..17。
-     */
-    private void drawTitle(GuiGraphicsExtractor g) {
-        int ix = this.leftPos + 8;
-        int iy = this.topPos + 5;
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+        return YzuiWorkstationStyle.hasClickedOutside(mouseX, mouseY, left, top, imageWidth, imageHeight,
+                YzuiWorkstationStyle.COMPACT_EXTENSION);
+    }
 
-        // 图标底衬 12×12（物品模型缩放 0.75 → 12×12 居中覆盖）
-        fillR(g, ix, iy, ICON_SIZE, ICON_SIZE, 3, slotColor());
-        if (!this.icon.isEmpty()) {
-            g.pose().pushMatrix();
-            g.pose().translate(ix, iy);
-            g.pose().scale(ICON_SCALE, ICON_SCALE);
-            g.item(this.icon, 0, 0, 0);
-            g.pose().popMatrix();
-        }
-
-        int tx = ix + ICON_SIZE + TITLE_ICON_GAP;
-        int ty = this.topPos + 5; // 文字顶部（字形 5..14），与图标行顶部对齐
-        int titleMaxWidth = leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN - tx - 4;
-        YzuiTheme.label(g, this.font, this.title, tx, ty, titleMaxWidth, titleColor(), false);
-
-        // 强调条：位于标题下方（字形底 14 + 1 → 15..17），不压容器格
-        int titleWidth = Math.min(this.font.width(this.title), titleMaxWidth);
-        fillR(g, tx, ty + 10, titleWidth, 2, 1, accentBarColor());
+    private void drawMainPanel(GuiGraphicsExtractor g) {
+        YzuiTheme.card(g, leftPos, panelTop(), imageWidth, imageHeight + YzuiWorkstationStyle.COMPACT_EXTENSION);
     }
 
     /** 玩家背包区域标签（沿用原版标签坐标 imageHeight-94，无阴影）。 */
@@ -212,35 +165,6 @@ public class YzuShulkerBoxScreen extends AbstractContainerScreen<ShulkerBoxMenu>
             boolean hovered = mouseX >= this.leftPos + slot.x && mouseX < this.leftPos + slot.x + SLOT_SIZE
                     && mouseY >= this.topPos + slot.y && mouseY < this.topPos + slot.y + SLOT_SIZE;
             YzuiTheme.drawSlot(g, slot.x, slot.y, SLOT_SIZE, SLOT_SIZE, 0, hovered);
-        }
-    }
-
-    /**
-     * 圆角矩形填充（优化版，与 YzuContainerScreen 一致）。
-     * <p>
-     * 每次 {@code g.fill} 都会往 GuiRenderState 塞一个 ColoredRectangleRenderState，
-     * 圆角必须按整行扫描线输出，不能逐像素填：
-     * <ul>
-     * <li>{@code r <= 3}：圆角判定对所有角像素恒成立 → 只发 1 个 fill（实心矩形）；</li>
-     * <li>其余：中间整块 1 个 + 上下各 r 行、每行 1 个，共 1 + 2r 个。</li>
-     * </ul>
-     */
-    private static void fillR(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int c) {
-        if (w <= 0 || h <= 0)
-            return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 3) {
-            g.fill(x, y, x + w, y + h, c);
-            return;
-        }
-        g.fill(x, y + r, x + w, y + h - r, c);
-        for (int j = 0; j < r; j++) {
-            int n = 0;
-            while (n < r && n * n + j * j < r * r)
-                n++;
-            int x0 = x + r - n, x1 = x + w - r + n;
-            g.fill(x0, y + r - j - 1, x1, y + r - j, c);
-            g.fill(x0, y + h - r + j, x1, y + h - r + j + 1, c);
         }
     }
 }

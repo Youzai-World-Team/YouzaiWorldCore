@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
@@ -37,6 +38,7 @@ public final class TextureTileButton extends TransparentButton {
             RoundedRect.fill(g, x, y, w, h, radius,
                     YzuiTheme.alpha(0xFFFFFFFF, opacity * (0.08f * hover + (isFocused() ? 0.04f : 0f))));
         }
+        YzuiRipple.draw(g, this, x, y, w, h, radius, radius, 0xFFFFFFFF, opacity);
         YzuiTheme.border(g, x, y, w, h, radius,
                 YzuiTheme.alpha(isFocused() ? YzuiTheme.primary() : YzuiTheme.outlineVariant(),
                         opacity * (isFocused() ? 1f : 0.35f + hover * 0.25f)));

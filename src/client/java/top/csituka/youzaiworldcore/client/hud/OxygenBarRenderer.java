@@ -68,15 +68,8 @@ public final class OxygenBarRenderer {
             DebugLogger.CLIENT.trace(LOG_TAG, "渲染氧气条: air={}, max={}, fill={}, pos=({},{})", displayAir, maxAirSupply, LogValues.decimal(fillRatio, 2), barX, barY);
         }
 
-        // === 1. 背景（圆角） ===
-        HealthBarRenderer.fillBarBg(graphics, barX, barY, bgColor());
-
-        // === 2. 填充（左侧圆角；氧气低时显示红色警告） ===
-        int fillWidth = (int) (fillRatio * bw);
-        if (fillWidth > 0) {
-            int color = (fillRatio <= LOW_OXYGEN_RATIO) ? COLOR_OXYGEN_LOW : COLOR_OXYGEN;
-            HealthBarRenderer.fillBarFill(graphics, barX, barY, fillWidth, color);
-        }
+        YzuiTheme.hudProgress(graphics, barX, barY, bw, HealthBarRenderer.BAR_HEIGHT, fillRatio * bw,
+                bgColor(), fillRatio <= LOW_OXYGEN_RATIO ? COLOR_OXYGEN_LOW : COLOR_OXYGEN);
 
         // === 3. 文字 ===
         Font font = client.font;

@@ -44,8 +44,10 @@ public final class YzuiBackdrop {
             previous = null;
             scene = nextScene;
         }
-        // 普通页面开始新的背景层；同类弹窗也可能嵌套，返回必须按窗口实例识别。
-        HISTORY.change(previous, next, isPopup(next), (first, second) -> first == second);
+        // 默认按窗口实例保留嵌套关系。相互替换的表单不能把旧输入留在背景里。
+        HISTORY.change(previous, next, isPopup(next), (first, second) ->
+                first instanceof YzuiPopupScreen parent && second instanceof YzuiPopupScreen popup
+                        && popup.replacesPopup(parent));
     }
 
     /** 调用方已经恢复物理 GUI 坐标；遮罩和全景图不参与卡片的位移与缩放。 */
@@ -69,16 +71,20 @@ public final class YzuiBackdrop {
             }
         }
         g.nextStratum();
-        boolean menu = screen instanceof YzuiMenuScreen page && page.usesMenuOverlay();
+        boolean settings = YzuiTheme.settingsOverlay(screen);
+        boolean menu = !settings && !isPopup(screen) && screen instanceof YzuiMenuScreen page && page.usesMenuOverlay();
         if (!menu && YzuiTheme.frosted()) g.blurBeforeThisStratum();
-        g.fill(0, 0, g.guiWidth(), g.guiHeight(),
-                YzuiTheme.multiplyAlpha(menu ? 0x0C0B1912 : YzuiTheme.scrim(), GuiAnimationController.getScreenOpacity()));
+        int color = settings ? YzuiTheme.settingsScrim() : menu ? 0x0C0B1912 : YzuiTheme.scrim();
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), YzuiTheme.multiplyAlpha(color, GuiAnimationController.getScreenOpacity()));
     }
 
     private static void renderParent(GuiGraphicsExtractor g, Screen parent, float partialTick) {
         int width = g.guiWidth(), height = g.guiHeight();
         float scale = Math.min(width / (float) parent.width, height / (float) parent.height);
         g.nextStratum();
+        // 弹窗只重绘父页内容，先恢复设置页自己的遮罩，不跟随弹窗淡入淡出。
+        if (YzuiTheme.settingsOverlay(parent))
+            g.fill(0, 0, width, height, YzuiTheme.settingsScrim());
         g.pose().pushMatrix();
         g.pose().translate((width - parent.width * scale) / 2f, (height - parent.height * scale) / 2f);
         g.pose().scale(scale, scale);

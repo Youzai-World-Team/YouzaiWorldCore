@@ -10,6 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 import top.csituka.youzaiworldcore.client.map.MapGroupIcons;
 import top.csituka.youzaiworldcore.client.map.MapTexts;
@@ -40,11 +42,11 @@ final class MapGroupButton extends TransparentButton {
     }
 
     /** 编辑入口显示当前分组，打开分页选择页，避免大量自建分组挤出坐标和保存按钮。 */
-    static int selector(int x, int y, int width, Supplier<MapWaypointGroup> selected,
+    static int selector(MapPanel source, int x, int y, int width, Supplier<MapWaypointGroup> selected,
             Consumer<MapWaypointGroup> choose, Consumer<MapGroupButton> add, boolean active) {
         var button = new MapGroupButton(x, y, width, selected.get(), () -> false, () -> {
             var client = Minecraft.getInstance();
-            client.gui.setScreen(new MapGroupSelectScreen(client.gui.screen(), selected.get(), choose));
+            new MapGroupSelectScreen(client.gui.screen(), selected.get(), choose).openFrom(source, MdiIcon.PIN, MapPanel.WIDE);
         });
         button.active = active;
         add.accept(button);
@@ -72,7 +74,7 @@ final class MapGroupButton extends TransparentButton {
         var style = chosen ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL;
         float opacity = externalAlpha() * getAlpha();
         isHovered = isMouseOver(mx, my);
-        YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), hover.sample(active && isHovered),
+        YzuiRipple.button(g, this, getX(), getY(), getWidth(), getHeight(), hover.sample(active && isHovered),
                 isFocused(), active, opacity, style);
         if (chosen)
             YzuiTheme.border(g, getX(), getY(), getWidth(), getHeight(), Math.min(12, getHeight() / 2),

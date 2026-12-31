@@ -1,11 +1,9 @@
 package top.csituka.youzaiworldcore.mixin.client;
 
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -54,7 +52,7 @@ public abstract class HotbarMixin {
             cancellable = true)
     private void yzwc$onExtractItemHotbar(GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker, CallbackInfo ci) {
-        if (!yzwc$shouldApplyYzui()) {
+        if (!ClientExternalSettings.usesNewLayout()) {
             return;
         }
 
@@ -65,25 +63,5 @@ public abstract class HotbarMixin {
         } catch (Exception e) {
             DebugLogger.CLIENT.error(LOG_TAG, "YZUI 热键栏渲染异常: {}", e.getMessage());
         }
-    }
-
-    // ===== YZUI 开关判断 =====
-
-    /**
-     * 判断是否应用 YZUI 样式（与 {@code HealthBarMixin}、{@code AbstractButtonMixin} 等一致）。
-     * <ul>
-     *   <li>全局 YZUI 开启 → 强制应用</li>
-     *   <li>全局关闭但当前屏幕为模组自定义屏幕 → 仍然应用</li>
-     *   <li>否则 → 回退原版</li>
-     * </ul>
-     */
-    @Unique
-    private static boolean yzwc$shouldApplyYzui() {
-        if (ClientExternalSettings.isYzuiEnabled()) {
-            return true;
-        }
-        var screen = Minecraft.getInstance().gui.screen();
-        return screen != null
-                && screen.getClass().getName().startsWith("top.csituka.youzaiworldcore");
     }
 }

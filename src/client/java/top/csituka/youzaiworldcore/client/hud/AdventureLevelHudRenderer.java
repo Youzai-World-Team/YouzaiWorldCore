@@ -156,14 +156,9 @@ public class AdventureLevelHudRenderer {
         int barX = (sw - BAR_WIDTH) / 2;
         int barY = yzuiTextTop - 2 - BAR_HEIGHT + slide;
 
-        g.fill(barX, barY, barX + BAR_WIDTH, barY + BAR_HEIGHT,
-                YzuiTheme.multiplyAlpha(YzuiTheme.hudSurface(), alpha / 255f));
-
-        int fillWidth = (int) (smoothDisplayExp * BAR_WIDTH);
-        if (fillWidth > 0) {
-            int fillColor = YzuiTheme.alpha(YzuiTheme.primary(), alpha / 255f);
-            g.fill(barX, barY, barX + fillWidth, barY + BAR_HEIGHT, fillColor);
-        }
+        YzuiTheme.hudProgress(g, barX, barY, BAR_WIDTH, BAR_HEIGHT, smoothDisplayExp * BAR_WIDTH,
+                YzuiTheme.multiplyAlpha(YzuiTheme.hudSurface(), alpha / 255f),
+                YzuiTheme.alpha(YzuiTheme.primary(), alpha / 255f));
 
         if (displayLevel != cachedLevel || displayCurrentExp != cachedCurrentExp || displayNeededExp != cachedNeededExp) {
             cachedLevel = displayLevel;

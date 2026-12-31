@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.map;
 
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -26,6 +27,11 @@ public final class MapRenderer {
     /** 小地图设计基准（GUI 单位）：960×540 时 {@link MapSettings#size()} 即为实际显示边长。 */
     private static final float DESIGN_WIDTH = 960f, DESIGN_HEIGHT = 540f;
 
+    private static final int PADDING = YzHudLayout.PADDING;
+    private static final int INFO_STEP = 13;
+    private static final int INFO_GAP = 4;
+    private static final int INFO_INSET = 3;
+
     private static final MapCanvas MINIMAP = new MapCanvas();
     private MapRenderer() { }
 
@@ -37,11 +43,11 @@ public final class MapRenderer {
         return Math.min(window.getGuiScaledWidth() / DESIGN_WIDTH, window.getGuiScaledHeight() / DESIGN_HEIGHT);
     }
 
-    /** @return 设计空间里的信息栏高度（行数 × 11 + 4），仅 pose 内部绘制使用 */
+    /** @return 设计空间里的信息栏与地图之间的留白及行高，仅 pose 内部绘制使用 */
     private static int designInformationHeight() {
         int rows = 0;
         for (var option : new MapSettings.Toggle[] {MapSettings.Toggle.COORDINATES, MapSettings.Toggle.BIOME_LABEL, MapSettings.Toggle.LAYER_LABEL}) if (MapSettings.enabled(option)) rows++;
-        return rows == 0 ? 0 : rows * 11 + 4;
+        return rows == 0 ? 0 : INFO_GAP + rows * INFO_STEP + 2 * INFO_INSET;
     }
 
     /** @return 适配屏幕后的设计边长（设计单位），地图视口与服务端同步半径共用 */
@@ -49,9 +55,9 @@ public final class MapRenderer {
         var window = Minecraft.getInstance().getWindow();
         float scale = hudScale();
         int size = Math.min(MapSettings.size(),
-                (int) Math.floor((window.getGuiScaledWidth() - 12) / scale) - 8);
+                (int) Math.floor((window.getGuiScaledWidth() - 12) / scale) - 2 * PADDING);
         size = Math.min(size,
-                (int) Math.floor((window.getGuiScaledHeight() - 12) / scale) - 8 - designInformationHeight());
+                (int) Math.floor((window.getGuiScaledHeight() - 12) / scale) - 2 * PADDING - designInformationHeight());
         return Math.max(1, size);
     }
 
@@ -62,12 +68,45 @@ public final class MapRenderer {
 
     /** @return 小地图卡片在屏幕上实际占用的宽度（GUI 单位） */
     public static int cardWidth() {
-        return Math.round((designSize() + 8) * hudScale());
+        return Math.round((designSize() + 2 * PADDING) * hudScale());
     }
 
     /** @return 小地图卡片在屏幕上实际占用的高度（GUI 单位） */
     public static int cardHeight() {
-        return Math.round((designSize() + 8 + designInformationHeight()) * hudScale());
+        return Math.round((designSize() + 2 * PADDING + designInformationHeight()) * hudScale());
+    }
+
+    /** 预览采用与实际地图相同的设计比例、形状和信息行，避免小窗口的边框超出占位。 */
+    public static void preview(GuiGraphicsExtractor g, float opacity) {
+        int size = designSize(), information = designInformationHeight();
+        g.pose().pushMatrix();
+        g.pose().scale(hudScale(), hudScale());
+        int radius = frame(g, size, information, opacity);
+        RoundedRect.fill(g, PADDING, PADDING, size, size, radius, YzuiTheme.multiplyAlpha(YzuiTheme.hudSlot(), opacity));
+        outline(g, size, radius, opacity);
+        RoundedRect.fill(g, PADDING + size / 2 - 4, PADDING + size / 2 - 4, 8, 8, 4, YzuiTheme.alpha(YzuiTheme.primary(), opacity));
+        for (int dy = 0; dy + INFO_STEP <= information - INFO_GAP - 2 * INFO_INSET; dy += INFO_STEP)
+            RoundedRect.pill(g, 2 * PADDING, infoY(size) + dy + 3, size * .62f, 3,
+                    YzuiTheme.alpha(YzuiTheme.textMuted(), .4f * opacity));
+        g.pose().popMatrix();
+    }
+
+    private static int infoY(int size) {
+        return PADDING + size + INFO_GAP + INFO_INSET + 2;
+    }
+
+    private static int frame(GuiGraphicsExtractor g, int size, int information, float opacity) {
+        int width = size + 2 * PADDING;
+        YzuiTheme.hudCard(g, 0, 0, width, width + information, opacity);
+        if (information > 0)
+            YzuiTheme.hudListRow(g, PADDING, PADDING + size + INFO_GAP, size, information - INFO_GAP,
+                    true, true, opacity);
+        return switch (MapSettings.shape()) { case CIRCLE -> size / 2; case SQUARE -> 0; case ROUNDED -> 8; };
+    }
+
+    private static void outline(GuiGraphicsExtractor g, int size, int radius, float opacity) {
+        YzuiTheme.borderRound(g, PADDING - 1, PADDING - 1, size + 2, size + 2, radius == 0 ? 0 : radius + 1,
+                YzuiTheme.alpha(YzuiTheme.primary(), 0.75f * opacity));
     }
 
     /** 由 HUD 提取尾部调用，尊重 F1、死亡界面、服务器地图开关和 YZHUD 透明度。 */
@@ -100,8 +139,7 @@ public final class MapRenderer {
         g.pose().scale(scale, scale);
         // ===== 以下坐标均为设计单位，由上面的 pose 统一缩放 =====
         int information = designInformationHeight();
-        YzuiTheme.hudCard(g, 0, 0, size + 8, size + 8 + information, opacity);
-        int radius = switch (MapSettings.shape()) { case CIRCLE -> size / 2; case SQUARE -> 0; case ROUNDED -> 10; };
+        int radius = frame(g, size, information, opacity);
         double angle = MapSettings.enabled(MapSettings.Toggle.ROTATE) ? Math.toRadians(client.player.getYRot()) + Math.PI : 0;
         // 玩家坐标每刻才更新一次，取亚刻插值坐标，地形才能逐帧滑动而不是每刻跳一格。
         var position = client.player.getPosition(partial);
@@ -109,24 +147,23 @@ public final class MapRenderer {
         String dimension = MapClient.dimension();
         var layer = MapClient.minimapLayer();
         int terrainHeight = MapClient.height(layer);
-        MapView displayed = MINIMAP.draw(g, view, dimension, layer, terrainHeight, 4, 4, radius, opacity,
+        MapView displayed = MINIMAP.draw(g, view, dimension, layer, terrainHeight, PADDING, PADDING, radius, opacity,
                 scale * client.getWindow().getGuiScale());
-        overlay(g, displayed, dimension, 4, 4, radius, opacity, false, partial);
-        YzuiTheme.borderRound(g, 3, 3, size + 2, size + 2, radius == 0 ? 0 : radius + 1,
-                YzuiTheme.alpha(YzuiTheme.primary(), 0.75f * opacity));
-        int y = size + 8;
+        overlay(g, displayed, dimension, PADDING, PADDING, radius, opacity, false, partial);
+        outline(g, size, radius, opacity);
+        int y = infoY(size);
         if (MapSettings.enabled(MapSettings.Toggle.COORDINATES)) {
-            info(g, client.player.getBlockX() + "  /  " + client.player.getBlockY() + "  /  " + client.player.getBlockZ(), 7, y, size - 6, opacity); y += 11;
+            info(g, client.player.getBlockX() + "  /  " + client.player.getBlockY() + "  /  " + client.player.getBlockZ(), 2 * PADDING, y, size - 2 * PADDING, opacity); y += INFO_STEP;
         }
         if (MapSettings.enabled(MapSettings.Toggle.BIOME_LABEL)) {
             int cx = Math.floorDiv(client.player.getBlockX(), 16), cz = Math.floorDiv(client.player.getBlockZ(), 16);
             var tile = Math.abs((long) cx) > MapTileKey.CHUNK_LIMIT || Math.abs((long) cz) > MapTileKey.CHUNK_LIMIT ? null
                     : MapClient.cache().get(new MapTileKey(dimension, layer, terrainHeight, cx, cz));
             String name = tile == null ? MapTexts.text("unknown").getString() : MapTexts.biome(tile.biome(MapTileKey.pixelIndex(client.player.getBlockX(), client.player.getBlockZ()))).getString();
-            info(g, name, 7, y, size - 6, opacity); y += 11;
+            info(g, name, 2 * PADDING, y, size - 2 * PADDING, opacity); y += INFO_STEP;
         }
         if (MapSettings.enabled(MapSettings.Toggle.LAYER_LABEL)) info(g, MapTexts.text("layer." + layer.name().toLowerCase(java.util.Locale.ROOT)).getString()
-                + (layer.hasHeight() ? " Y " + terrainHeight : "") + "  ×" + String.format(java.util.Locale.ROOT, "%.2g", MapSettings.zoom()), 7, y, size - 6, opacity);
+                + (layer.hasHeight() ? " Y " + terrainHeight : "") + "  ×" + String.format(java.util.Locale.ROOT, "%.2g", MapSettings.zoom()), 2 * PADDING, y, size - 2 * PADDING, opacity);
         g.pose().popMatrix();
     }
 
@@ -165,11 +202,11 @@ public final class MapRenderer {
             if (!MapShapes.contains(view, p.x(), p.y(), radius, 10)) continue;
             if (MapSettings.markersVisible()) marker(g, left + p.x(), top + p.y(), (graphics, x, y) -> {
                 if (point.id().equals(MapClient.navigation()))
-                    RoundedRect.fillRound(graphics, x - 9, y - 9, 18, 18, 9, YzuiTheme.alpha(point.color(), opacity * 0.35F));
+                    RoundedRect.fill(graphics, x - 9, y - 9, 18, 18, 9, YzuiTheme.alpha(point.color(), opacity * 0.35F));
                 waypointIcon(graphics, point, x, y, opacity);
             });
-            if (labels) markerLabel(g, view, left, top, p.x(), p.y(), MapTexts.waypoint(point).getString()
-                    + (point.dimension().equals(dimension) ? "" : " ↔"), opacity);
+            if (labels) markerLabel(g, view, left, top, p.x(), p.y(), MapTexts.waypoint(point).getString(),
+                    !point.dimension().equals(dimension), opacity);
         }
         for (var radar : MapClient.radar()) {
             if (!radar.dimension().equals(dimension)) continue;
@@ -191,8 +228,8 @@ public final class MapRenderer {
                         YzuiTheme.alpha(radar.color(), opacity), opacity);
                 if (selected) {
                     float pulse = 0.7f + 0.3f * (float) Math.sin(System.currentTimeMillis() / 220.0);
-                    RoundedRect.fillRound(graphics, x - 9, y - 9, 18, 18, 5, YzuiTheme.alpha(YzuiTheme.primary(), opacity * pulse));
-                    RoundedRect.fillRound(graphics, x - 7, y - 7, 14, 14, 4, YzuiTheme.alpha(YzuiTheme.background(), opacity));
+                    RoundedRect.fill(graphics, x - 9, y - 9, 18, 18, 5, YzuiTheme.alpha(YzuiTheme.primary(), opacity * pulse));
+                    RoundedRect.fill(graphics, x - 7, y - 7, 14, 14, 4, YzuiTheme.alpha(YzuiTheme.background(), opacity));
                     if (edge) {
                         double angle = Math.atan2(p.x() - view.width() / 2.0, -(p.y() - view.height() / 2.0));
                         arrow(graphics, x + Math.sin(angle) * 7, y - Math.cos(angle) * 7, angle, YzuiTheme.alpha(YzuiTheme.primary(), opacity));
@@ -214,10 +251,10 @@ public final class MapRenderer {
                         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x - 4, y - 4, 40, 8, 8, 8, 64, 64, tint); head = true;
                     }
                 }
-                if (!head) RoundedRect.fillRound(graphics, x - 2, y - 2, 5, 5, radar.player() ? 1 : 2, YzuiTheme.alpha(radar.color(), opacity));
+                if (!head) RoundedRect.fill(graphics, x - 2, y - 2, 5, 5, radar.player() ? 1 : 2, YzuiTheme.alpha(radar.color(), opacity));
                 if (radar.id().equals(MapClient.trackedId())) graphics.outline(x - 6, y - 6, 13, 13, YzuiTheme.alpha(YzuiTheme.primary(), opacity));
             });
-            if (labels && !edge) markerLabel(g, view, left, top, p.x(), p.y(), radar.name(), opacity);
+            if (labels && !edge) markerLabel(g, view, left, top, p.x(), p.y(), radar.name(), false, opacity);
         }
         var player = Minecraft.getInstance().player;
         if (player != null && dimension.equals(MapClient.dimension())) {
@@ -255,16 +292,28 @@ public final class MapRenderer {
     }
 
     /** 名称固定在图标下方，并裁切到当前地图边界。 */
-    private static void markerLabel(GuiGraphicsExtractor g, MapView view, int left, int top, double x, double y, String name, float opacity) {
+    private static void markerLabel(GuiGraphicsExtractor g, MapView view, int left, int top, double x, double y,
+            String name, boolean projected, float opacity) {
         if (!MapSettings.markerLabels()) return;
+        int ty = (int) Math.round(y) + 10;
+        if (ty < 2 || ty + Minecraft.getInstance().font.lineHeight > view.height() - 2) return;
+        waypointLabel(g, name, left + (int) Math.round(x), top + ty, left + 4, left + view.width() - 4,
+                180, projected, YzuiTheme.text(), opacity);
+    }
+
+    /** 地图和世界导航的跨维度标记共用文本布局，截断长名称时仍保留标记。 */
+    private static void waypointLabel(GuiGraphicsExtractor g, String name, int cx, int y, int left, int right,
+            int maxWidth, boolean projected, int color, float opacity) {
         var font = Minecraft.getInstance().font;
-        int room = view.width() - 8;
+        int slot = projected ? 11 : 0;
+        int room = Math.min(maxWidth, right - left) - slot;
         if (room < 8) return;
-        String text = font.plainSubstrByWidth(name, Math.min(180, room));
-        int width = font.width(text), tx = (int) Math.round(x) - width / 2, ty = (int) Math.round(y) + 10;
-        if (ty < 2 || ty + font.lineHeight > view.height() - 2) return;
-        tx = Math.clamp(tx, 4, Math.max(4, view.width() - width - 4));
-        YzuiTheme.hudLabel(g, font, text, left + tx, top + ty, YzuiTheme.text(), opacity);
+        String text = font.plainSubstrByWidth(name, room);
+        int width = font.width(text) + slot;
+        int x = Math.clamp(cx - width / 2, left, right - width);
+        YzuiTheme.hudLabelBackground(g, font, width, x, y, opacity);
+        YzuiTheme.hudText(g, font, text, x, y, color, opacity);
+        if (projected) MdiIcon.SWAP.render(g, x + width - 8, y, 8, YzuiTheme.alpha(color, opacity));
     }
 
     /** 标记按亚像素落位：地形已经逐帧滑动，图标只按整数 GUI 像素会明显跳格；文字仍按整格绘制避免发虚。 */
@@ -295,18 +344,15 @@ public final class MapRenderer {
     }
 
     private static void arrow(GuiGraphicsExtractor g, double x, double y, double angle, int color) {
-        double fx = Math.sin(angle), fy = -Math.cos(angle);
-        MapShapes.rawLine(g, x + fx * 6, y + fy * 6, x - fx * 4 + fy * 4, y - fy * 4 - fx * 4, color, 2);
-        MapShapes.rawLine(g, x + fx * 6, y + fy * 6, x - fx * 4 - fy * 4, y - fy * 4 + fx * 4, color, 2);
+        MdiIcon.NAV_ARROW.renderAt(g, (float) x, (float) y, 12, (float) angle, color);
     }
 
     /** 小地图与全屏地图共用的头像圆框与朝向箭头，随 HUD 透明度显示。 */
     private static void playerDirection(GuiGraphicsExtractor g, int x, int y, double angle, int color, float opacity) {
         double fx = Math.sin(angle), fy = -Math.cos(angle);
-        MapShapes.rawLine(g, x + fx * 15, y + fy * 15, x + fx * 6 + fy * 5, y + fy * 6 - fx * 5, color, 2);
-        MapShapes.rawLine(g, x + fx * 15, y + fy * 15, x + fx * 6 - fy * 5, y + fy * 6 + fx * 5, color, 2);
-        RoundedRect.fillRound(g, x - 7, y - 7, 15, 15, 7, color);
-        RoundedRect.fillRound(g, x - 5, y - 5, 11, 11, 5, YzuiTheme.alpha(YzuiTheme.background(), opacity));
+        arrow(g, x + fx * 10, y + fy * 10, angle, color);
+        RoundedRect.fill(g, x - 7, y - 7, 15, 15, 7, color);
+        RoundedRect.fill(g, x - 5, y - 5, 11, 11, 5, YzuiTheme.alpha(YzuiTheme.background(), opacity));
     }
 
     /** 世界标点与光柱共用显示门槛，F10、F1、界面和 HUD 总透明度同时生效。 */
@@ -362,10 +408,9 @@ public final class MapRenderer {
                 x = clip.x < 0 ? 20 : g.guiWidth() - 20; y = g.guiHeight() / 2 + edgeIndex++ * 24;
                 arrow(g, x, y, clip.x < 0 ? -Math.PI / 2 : Math.PI / 2, YzuiTheme.alpha(point.color(), opacity));
             }
-            String text = MapTexts.waypoint(point).getString() + " · " + (int) distance + "m" + (point.dimension().equals(MapClient.dimension()) ? "" : " ↔");
-            text = client.font.plainSubstrByWidth(text, Math.max(50, g.guiWidth() / 3));
-            int tx = Math.clamp(x - client.font.width(text) / 2, 6, Math.max(6, g.guiWidth() - client.font.width(text) - 6));
-            YzuiTheme.hudLabel(g, client.font, text, tx, y + 9, point.color(), opacity);
+            String text = MapTexts.waypoint(point).getString() + " · " + (int) distance + "m";
+            waypointLabel(g, text, x, y + 9, 6, g.guiWidth() - 6, Math.max(50, g.guiWidth() / 3),
+                    !point.dimension().equals(MapClient.dimension()), point.color(), opacity);
             if (visible) waypointIcon(g, point, x, y, opacity);
         }
     }

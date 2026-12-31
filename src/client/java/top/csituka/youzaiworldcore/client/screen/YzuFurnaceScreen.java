@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.render.YzuiWorkstationStyle;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 
@@ -67,7 +69,7 @@ import java.util.List;
  * <p>
  * 开关机制：{@code YzuContainerScreenSwitchMixin} 在 {@code Gui.setScreen}
  * 拦截原版 {@code FurnaceScreen} / {@code BlastFurnaceScreen} / {@code SmokerScreen}，
- * 仅当 {@code ClientExternalSettings.isYzuiEnabled()} 为 {@code true} 时替换为本类。
+ * 仅当 {@code ClientExternalSettings.usesNewLayout()} 为 {@code true} 时替换为本类。
  * 零新增纹理（除复用原版 {@code container/{kind}/lit_progress} sprite 外）。
  */
 @SuppressWarnings({ "null", "unused" })
@@ -77,25 +79,11 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
 
     // ========== YZUI 统一设计常量（与 YzuContainerScreen / YzuBrewingStandScreen 一致） ==========
 
-    private static int panelBg() { return YzuiTheme.surface(); }
-    private static final int PANEL_RADIUS = 6;
-
     private static final int SLOT_SIZE = 16;
 
     private static int labelColor() { return YzuiTheme.text(); }
 
-    // ========== 关闭按钮（与现有 YZUI 容器屏一致） ==========
-
-    private static final int CLOSE_SIZE = 14;
-    private static final int CLOSE_MARGIN = 6;
-    private static final int CLOSE_TOP = 2;
     private YzuiCloseButton closeButton;
-
-    // ========== 标题区（与现有 YZUI 容器屏一致） ==========
-
-    private static final int TITLE_ICON_GAP = 4;
-    private static final float ICON_SCALE = 0.75f;
-    private static final int ICON_SIZE = 12;
 
     // ========== 火焰（lit progress，复用原版 sprite） ==========
 
@@ -138,8 +126,8 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
         super.init();
-        closeButton = addRenderableWidget(new YzuiCloseButton(
-                leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN, topPos + CLOSE_TOP, CLOSE_SIZE, this::onClose));
+        closeButton = addRenderableWidget(YzuiWorkstationStyle.panelCloseButton(
+                leftPos, topPos, imageWidth, this::onClose));
         LOGGER.debug("YzuFurnaceScreen.init() — kind={} leftPos={} topPos={} image={}x{} title={}",
                 kind, this.leftPos, this.topPos, this.imageWidth, this.imageHeight, this.title.getString());
     }
@@ -154,13 +142,13 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
     @Override
     protected void onRecipeBookButtonClick() {
         super.onRecipeBookButtonClick();
-        closeButton.setPosition(leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN, topPos + CLOSE_TOP);
+        YzuiWorkstationStyle.positionCloseButton(closeButton, leftPos, topPos, imageWidth);
     }
 
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         drawMainPanel(g);
-        drawTitle(g);
+        YzuiWorkstationStyle.drawTitle(g, font, title, kind.icon, leftPos, topPos, imageWidth);
         drawInventoryLabel(g);
         drawFurnaceIndicators(g);
 
@@ -201,10 +189,10 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
         int oy = this.topPos;
 
         // 1. 进度箭头底槽（常显）+ 填充（按比例）
-        fillR(g, ox + ARROW_X, oy + ARROW_Y, ARROW_W, ARROW_H, 2, arrowBg());
+        RoundedRect.fill(g, ox + ARROW_X, oy + ARROW_Y, ARROW_W, ARROW_H, 2, arrowBg());
         int burned = Mth.ceil(ARROW_FULL * this.menu.getBurnProgress());
         if (burned > 0) {
-            fillR(g, ox + ARROW_X, oy + ARROW_Y, burned, ARROW_H, 2, arrowFill());
+            RoundedRect.fill(g, ox + ARROW_X, oy + ARROW_Y, burned, ARROW_H, 2, arrowFill());
         }
 
         // 2. 火焰（仅燃烧时显示，沿用 26.2 原版 10 参 blitSprite 截取逻辑）
@@ -224,32 +212,6 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
         YzuiTheme.card(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
     }
 
-    /** 标题区：容器图标（12×12 底衬 + 缩放物品）+ 标题文字 + 类型强调条。 */
-    private void drawTitle(GuiGraphicsExtractor g) {
-        int ix = this.leftPos + 8;
-        int iy = this.topPos + 5;
-
-        // 图标底衬 12×12
-        fillR(g, ix, iy, ICON_SIZE, ICON_SIZE, 3, YzuiTheme.slot());
-        ItemStack icon = kind.icon;
-        if (!icon.isEmpty()) {
-            g.pose().pushMatrix();
-            g.pose().translate(ix, iy);
-            g.pose().scale(ICON_SCALE, ICON_SCALE);
-            g.item(icon, 0, 0, 0);
-            g.pose().popMatrix();
-        }
-
-        int tx = ix + ICON_SIZE + TITLE_ICON_GAP;
-        int ty = this.topPos + 5;
-        int titleMaxWidth = leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN - tx - 4;
-        YzuiTheme.label(g, this.font, this.title, tx, ty, titleMaxWidth, YzuiTheme.primary(), false);
-
-        // 强调条：标题下方，字形底 14 + 1 → 15..17
-        int titleWidth = Math.min(this.font.width(this.title), titleMaxWidth);
-        fillR(g, tx, ty + 10, titleWidth, 2, 1, YzuiTheme.primary());
-    }
-
     /** 玩家背包区域标签（沿用原版标签坐标 imageHeight-94，无阴影）。 */
     private void drawInventoryLabel(GuiGraphicsExtractor g) {
         g.text(this.font, this.playerInventoryTitle,
@@ -264,32 +226,6 @@ public class YzuFurnaceScreen extends AbstractRecipeBookScreen<AbstractFurnaceMe
             boolean hovered = mouseX >= this.leftPos + slot.x && mouseX < this.leftPos + slot.x + SLOT_SIZE
                     && mouseY >= this.topPos + slot.y && mouseY < this.topPos + slot.y + SLOT_SIZE;
             YzuiTheme.drawSlot(g, slot.x, slot.y, SLOT_SIZE, SLOT_SIZE, 0, hovered);
-        }
-    }
-
-    /**
-     * 圆角矩形填充（YZUI 统一实现，与 YzuContainerScreen / YzuBrewingStandScreen 一致）。
-     * <ul>
-     * <li>{@code r <= 3}：圆角判定对所有角像素恒成立 → 只发 1 个 fill（实心矩形）；</li>
-     * <li>其余：中间整块 1 个 + 上下各 r 行、每行 1 个，共 1 + 2r 个。</li>
-     * </ul>
-     */
-    private static void fillR(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int c) {
-        if (w <= 0 || h <= 0)
-            return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 3) {
-            g.fill(x, y, x + w, y + h, c);
-            return;
-        }
-        g.fill(x, y + r, x + w, y + h - r, c);
-        for (int j = 0; j < r; j++) {
-            int n = 0;
-            while (n < r && n * n + j * j < r * r)
-                n++;
-            int x0 = x + r - n, x1 = x + w - r + n;
-            g.fill(x0, y + r - j - 1, x1, y + r - j, c);
-            g.fill(x0, y + h - r + j, x1, y + h - r + j + 1, c);
         }
     }
 

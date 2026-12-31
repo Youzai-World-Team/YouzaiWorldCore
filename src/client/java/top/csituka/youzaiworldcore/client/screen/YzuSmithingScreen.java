@@ -1,12 +1,11 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.render.YzuiWorkstationStyle;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.CyclingSlotBackground;
 import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -43,7 +42,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  *       非装甲物品左手持有逻辑，复制原版 {@code updateArmorStandPreview}）；</li>
  *   <li><b>空槽位图标循环</b>：三个 {@link CyclingSlotBackground} 展示模板/基底/附加
  *       的空槽位提示图标（模板图标随模板类型切换）；</li>
- *   <li><b>错误图标</b>：配方不可用时复用原版 {@code container/smithing/error} sprite；</li>
+ *   <li><b>错误图标</b>：配方不可用时，箭头位置显示错误标记；</li>
  *   <li><b>槽位交互</b>：点击、Shift 快捷移动、双击收集、拖拽分发全继承原版。</li>
  * </ul>
  * <p>
@@ -58,12 +57,10 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * </table>
  * 面板尺寸 176×166；装甲架预览区 (121, 20)-(161, 80)。
  * <p>
- * 主题色：<b>锻造台暗木棕</b> —— 标题 {@code 0xFF7A5C3E}、强调条 {@code 0xB0A8854F}、
- * 槽位 {@code 0x40FFFFFF / 悬停 0x60FFFFFF}（统一白色系派生，与
- * {@link YzuContainerScreen}/{@link YzuShulkerBoxScreen} 同设计语言）。
+ * 标题、槽位与合成符号共用当前 YZUI 主题。
  * <p>
  * 开关机制：{@code YzuContainerScreenSwitchMixin} 在 {@code Gui.setScreen}
- * 拦截原版 {@code SmithingScreen}，仅当 {@code ClientExternalSettings.isYzuiEnabled()}
+ * 拦截原版 {@code SmithingScreen}，仅当 {@code ClientExternalSettings.usesNewLayout()}
  * 为 {@code true} 时替换为本类。零新增纹理（纯色矩形 + 原版物品图标/sprite）。
  */
 @SuppressWarnings({ "null", "unused" })
@@ -73,43 +70,14 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
 
     // ========== YZUI 统一设计常量（与 YzuContainerScreen 一致） ==========
 
-    private static int panelBg() { return YzuiTheme.surface(); }
-    private static final int PANEL_RADIUS = 6;
-
     private static final int SLOT_SIZE = 16;
 
     private static int labelColor() { return YzuiTheme.text(); }
 
-    // ========== 关闭按钮 ==========
-
-    private static final int CLOSE_SIZE = 14;
-    private static final int CLOSE_MARGIN = 6;
-    private static final int CLOSE_TOP = 2;
-    private YzuiCloseButton closeButton;
-
-    // ========== 标题区 ==========
-
-    private static final int TITLE_ICON_GAP = 4;
-    private static final float ICON_SCALE = 0.75f;
-    private static final int ICON_SIZE = 12;
-
-    // ========== 锻造台主题（暗木棕） ==========
-
-    private static int titleColor() { return YzuiTheme.primary(); }
-    private static int slotColor() { return YzuiTheme.slot(); }
-    private static int accentBarColor() { return YzuiTheme.primary(); }
     private static final ItemStack ICON = new ItemStack(Items.SMITHING_TABLE);
-
-    // ========== 装饰符号（→，自定义贴图，复用铁砧箭头） ==========
-
-    /** → 装饰贴图（anvil_arrow.png 22×15，与铁砧/工作台共用；位于 textures/gui/sprites，atlas id 无前缀） */
-    private static final Identifier ARROW_SPRITE = Identifier.fromNamespaceAndPath("youzaiworldcore", "anvil_arrow");
-    /** "→" 绘制位置（相对面板，附加槽与结果槽之间） */
-    private static final int ARROW_X = 68, ARROW_Y = 49, ARROW_W = 22, ARROW_H = 15;
 
     // ========== 原版资源（复用，零新增纹理） ==========
 
-    private static final Identifier ERROR_SPRITE = Identifier.withDefaultNamespace("container/smithing/error");
     private static final Identifier EMPTY_SLOT_SMITHING_TEMPLATE_ARMOR_TRIM =
             Identifier.withDefaultNamespace("container/slot/smithing_template_armor_trim");
     private static final Identifier EMPTY_SLOT_SMITHING_TEMPLATE_NETHERITE_UPGRADE =
@@ -126,12 +94,6 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
     private static final int ARMOR_STAND_TOP = 20;
     private static final int ARMOR_STAND_RIGHT = 161;
     private static final int ARMOR_STAND_BOTTOM = 80;
-    /** 错误图标位置（相对面板，复制原版） */
-    private static final int ERROR_ICON_X = 65;
-    private static final int ERROR_ICON_Y = 46;
-    private static final int ERROR_ICON_WIDTH = 28;
-    private static final int ERROR_ICON_HEIGHT = 21;
-
     // ========== 锻造台特有 ==========
 
     private final CyclingSlotBackground templateIcon;
@@ -164,8 +126,8 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
         super.init();
-        closeButton = addRenderableWidget(new YzuiCloseButton(
-                leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN, topPos + CLOSE_TOP, CLOSE_SIZE, this::onClose));
+        addRenderableWidget(YzuiWorkstationStyle.panelCloseButton(
+                leftPos, topPos, imageWidth, this::onClose));
         LOGGER.debug("YzuSmithingScreen.init() — leftPos={} topPos={} image={}x{} title={}",
                 this.leftPos, this.topPos, this.imageWidth, this.imageHeight, this.title.getString());
     }
@@ -178,7 +140,7 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         drawMainPanel(g);
-        drawTitle(g);
+        YzuiWorkstationStyle.drawTitle(g, font, title, ICON, leftPos, topPos, imageWidth);
         drawInventoryLabel(g);
 
         // 空槽位图标循环（原版在 extractBackground 绘制，此处移到面板之上、槽位之下）
@@ -187,8 +149,7 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
         this.additionalIcon.extractRenderState(this.menu, g, partialTick, this.leftPos, this.topPos);
 
         drawArmorStandPreview(g);
-        drawErrorIcon(g);
-        drawOperators(g);
+        YzuiWorkstationStyle.output(g, leftPos + 79, topPos + 56, menu.hasRecipeError());
 
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
@@ -212,7 +173,7 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
 
     @Override
     protected void extractErrorIcon(@NonNull GuiGraphicsExtractor g, int x, int y) {
-        // no-op — 错误图标由 extractRenderState 中的 drawErrorIcon 绘制
+        // 配方状态由共用输出图标显示。
     }
 
     // ========== 锻造台特有渲染 ==========
@@ -222,15 +183,6 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
         g.entity(this.armorStandPreview, 25.0F, ARMOR_STAND_TRANSLATION, ARMOR_STAND_ANGLE, null,
                 this.leftPos + ARMOR_STAND_LEFT, this.topPos + ARMOR_STAND_TOP,
                 this.leftPos + ARMOR_STAND_RIGHT, this.topPos + ARMOR_STAND_BOTTOM);
-    }
-
-    /** 配方不可用错误图标（条件由菜单 DataSlot 驱动，原版 sprite）。 */
-    private void drawErrorIcon(GuiGraphicsExtractor g) {
-        if (this.menu.hasRecipeError()) {
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, ERROR_SPRITE,
-                    this.leftPos + ERROR_ICON_X, this.topPos + ERROR_ICON_Y,
-                    ERROR_ICON_WIDTH, ERROR_ICON_HEIGHT);
-        }
     }
 
     // ========== 锻造台交互（复制原版逻辑，保证行为一致） ==========
@@ -318,29 +270,6 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
         YzuiTheme.card(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
     }
 
-    /** 标题区：锻造台图标（12×12 底衬 + 缩放物品）+ 标题文字 + 强调条。 */
-    private void drawTitle(GuiGraphicsExtractor g) {
-        int ix = this.leftPos + 8;
-        int iy = this.topPos + 5;
-
-        fillR(g, ix, iy, ICON_SIZE, ICON_SIZE, 3, slotColor());
-        if (!ICON.isEmpty()) {
-            g.pose().pushMatrix();
-            g.pose().translate(ix, iy);
-            g.pose().scale(ICON_SCALE, ICON_SCALE);
-            g.item(ICON, 0, 0, 0);
-            g.pose().popMatrix();
-        }
-
-        int tx = ix + ICON_SIZE + TITLE_ICON_GAP;
-        int ty = this.topPos + 5;
-        int titleMaxWidth = leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN - tx - 4;
-        YzuiTheme.label(g, this.font, this.title, tx, ty, titleMaxWidth, titleColor(), false);
-
-        int titleWidth = Math.min(this.font.width(this.title), titleMaxWidth);
-        fillR(g, tx, ty + 10, titleWidth, 2, 1, accentBarColor());
-    }
-
     private void drawInventoryLabel(GuiGraphicsExtractor g) {
         g.text(this.font, this.playerInventoryTitle,
                 this.leftPos + 8, this.topPos + this.imageHeight - 94, labelColor(), false);
@@ -355,37 +284,5 @@ public class YzuSmithingScreen extends ItemCombinerScreen<SmithingMenu> {
                     && mouseY >= this.topPos + slot.y && mouseY < this.topPos + slot.y + SLOT_SIZE;
             YzuiTheme.drawSlot(g, slot.x, slot.y, SLOT_SIZE, SLOT_SIZE, 0, hovered);
         }
-    }
-
-    private static void fillR(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int c) {
-        if (w <= 0 || h <= 0) {
-            return;
-        }
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 3) {
-            g.fill(x, y, x + w, y + h, c);
-            return;
-        }
-        g.fill(x, y + r, x + w, y + h - r, c);
-        for (int j = 0; j < r; j++) {
-            int n = 0;
-            while (n < r && n * n + j * j < r * r) {
-                n++;
-            }
-            int x0 = x + r - n, x1 = x + w - r + n;
-            g.fill(x0, y + r - j - 1, x1, y + r - j, c);
-            g.fill(x0, y + h - r + j, x1, y + h - r + j + 1, c);
-        }
-    }
-
-    /**
-     * 补画锻造台装饰符号（自定义贴图 blitSprite）：
-     * <ul>
-     *   <li>{@code →}（anvil_arrow.png）在附加槽与结果槽之间 @ (68,49,22,15)。</li>
-     * </ul>
-     */
-    private void drawOperators(GuiGraphicsExtractor g) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW_SPRITE,
-                this.leftPos + ARROW_X, this.topPos + ARROW_Y, ARROW_W, ARROW_H);
     }
 }

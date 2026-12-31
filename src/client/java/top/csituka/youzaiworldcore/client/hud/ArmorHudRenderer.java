@@ -13,8 +13,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import top.csituka.youzaiworldcore.client.config.YzHudComponent;
 import top.csituka.youzaiworldcore.client.config.YzHudSettings;
-import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.itemborder.ItemBorderRenderer;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -35,25 +35,8 @@ public final class ArmorHudRenderer {
 
     private static final String MODULE = "ArmorHudRenderer";
 
-    private static final int BASE_SLOT_SIZE = 18;
-    private static final int BASE_SLOT_SPACING = 20;
-    private static final int BASE_ITEM_INSET = 1;
-    private static final int BASE_PADDING = 3;
-    private static final int BASE_PANEL_RADIUS = 6;
-    private static final int BASE_LEFT_OFFSET = 2;
-    private static final int BASE_TEXT_GAP = 4;
-    private static final int BASE_TEXT_WIDTH = 22;
-    private static final int BASE_BOTTOM_OFFSET = 70;
-
-    private static int slotEmptyColor() { return YzuiTheme.hudSlot(); }
-    private static int slotFilledColor() { return YzuiTheme.hudSlot(); }
-    private static int panelBg() { return YzuiTheme.hudSurface(); }
-
-    /** 装备槽位数（含主手） */
-    private static final int EQUIP_SLOT_COUNT = 9;
-    /** 指示器槽位数（箭矢 + 烟花火箭 + 空位数） */
-    private static final int INDICATOR_SLOT_COUNT = 3;
-    private static final int TOTAL_SLOT_COUNT = EQUIP_SLOT_COUNT + INDICATOR_SLOT_COUNT;
+    /** 除箭矢、烟花和空位指示外的装备格。 */
+    private static final int EQUIP_SLOT_COUNT = YzHudLayout.ARMOR_ROWS - 3;
 
     // ===== 颜色 =====
     private static int colorWhite() { return YzuiTheme.text(); }
@@ -223,23 +206,18 @@ public final class ArmorHudRenderer {
         emptySlotsAnimation.synchronize(ARROW_STACK, cachedEmptySlots,
                 nowMillis, !playerChanged);
 
-        int slotSize = BASE_SLOT_SIZE;
-        int slotSpacing = BASE_SLOT_SPACING;
-        int itemInset = BASE_ITEM_INSET;
-        int padding = BASE_PADDING;
-        int textGap = BASE_TEXT_GAP;
-        int textWidth = BASE_TEXT_WIDTH;
-
-        int gridH = (TOTAL_SLOT_COUNT - 1) * slotSpacing + slotSize;
-        int panelH = gridH + padding * 2;
-        int panelW = padding + slotSize + textGap + textWidth + padding;
-
-        int panelX = BASE_LEFT_OFFSET;
-        int panelY = guiHeight - panelH - BASE_BOTTOM_OFFSET;
+        int slotSize = YzHudLayout.CELL;
+        int slotSpacing = slotSize + YzHudLayout.GAP;
+        int itemInset = (slotSize - 16) / 2;
+        int padding = YzHudLayout.PADDING;
+        int textGap = YzHudLayout.TEXT_GAP;
+        int panelW = YzHudLayout.componentWidth(YzHudComponent.ARMOR);
+        int panelH = YzHudLayout.componentHeight(YzHudComponent.ARMOR);
+        int panelX = YzHudLayout.defaultLeft(YzHudComponent.ARMOR, graphics.guiWidth(), panelW);
+        int panelY = YzHudLayout.defaultTop(YzHudComponent.ARMOR, guiHeight, panelH);
         Font font = client.font;
 
-        RoundedRect.fillOrSquare(graphics, panelX, panelY, panelW, panelH,
-                BASE_PANEL_RADIUS, YzHudLayout.applyOpacity(panelBg()));
+        YzuiTheme.hudCard(graphics, panelX, panelY, panelW, panelH, YzHudSettings.getOpacity());
 
         int iconSize = 16;
 
@@ -274,8 +252,7 @@ public final class ArmorHudRenderer {
         SlotEntry entry = cachedEntries[index];
         boolean hasItem = entry.stack != null && !entry.stack.isEmpty();
 
-        g.fill(slotX, slotY, slotX + slotSize, slotY + slotSize,
-                YzHudLayout.applyOpacity(hasItem ? slotFilledColor() : slotEmptyColor()));
+        YzuiTheme.hudCell(g, slotX, slotY, slotSize, YzHudSettings.getOpacity());
 
         if (!hasItem && entry.placeholderIcon != null) {
             g.blitSprite(RenderPipelines.GUI_TEXTURED, entry.placeholderIcon,
@@ -306,7 +283,7 @@ public final class ArmorHudRenderer {
             int displayCount, long nowMillis, boolean outgoing) {
         int itemX = slotX + itemInset;
         int itemY = slotY + itemInset;
-        int animatedWidth = slotSize + textGap + BASE_TEXT_WIDTH;
+        int animatedWidth = slotSize + textGap + YzHudLayout.ARMOR_TEXT_WIDTH;
         float centerX = slotX + animatedWidth / 2.0f;
         float centerY = slotY + slotSize / 2.0f;
 
@@ -344,10 +321,9 @@ public final class ArmorHudRenderer {
     private static void drawArrowIndicator(GuiGraphicsExtractor g, Font font,
             int slotX, int slotY, int slotSize, int itemInset, int textGap,
             long nowMillis) {
-        g.fill(slotX, slotY, slotX + slotSize, slotY + slotSize,
-                YzHudLayout.applyOpacity(slotFilledColor()));
+        YzuiTheme.hudCell(g, slotX, slotY, slotSize, YzHudSettings.getOpacity());
 
-        int animatedWidth = slotSize + textGap + BASE_TEXT_WIDTH;
+        int animatedWidth = slotSize + textGap + YzHudLayout.ARMOR_TEXT_WIDTH;
         float centerX = slotX + animatedWidth / 2.0f;
         float centerY = slotY + slotSize / 2.0f;
         arrowAnimation.pushCurrentTransform(g, ARROW_STACK,
@@ -378,10 +354,9 @@ public final class ArmorHudRenderer {
     private static void drawFireworkIndicator(GuiGraphicsExtractor g, Font font,
             int slotX, int slotY, int slotSize, int itemInset, int textGap,
             long nowMillis) {
-        g.fill(slotX, slotY, slotX + slotSize, slotY + slotSize,
-                YzHudLayout.applyOpacity(slotFilledColor()));
+        YzuiTheme.hudCell(g, slotX, slotY, slotSize, YzHudSettings.getOpacity());
 
-        int animatedWidth = slotSize + textGap + BASE_TEXT_WIDTH;
+        int animatedWidth = slotSize + textGap + YzHudLayout.ARMOR_TEXT_WIDTH;
         float centerX = slotX + animatedWidth / 2.0f;
         float centerY = slotY + slotSize / 2.0f;
         fireworkAnimation.pushCurrentTransform(g, FIREWORK_STACK,
@@ -411,10 +386,9 @@ public final class ArmorHudRenderer {
     private static void drawEmptySlotsIndicator(GuiGraphicsExtractor g, Font font,
             int slotX, int slotY, int slotSize, int itemInset, int textGap,
             int iconSize, long nowMillis) {
-        g.fill(slotX, slotY, slotX + slotSize, slotY + slotSize,
-                YzHudLayout.applyOpacity(slotFilledColor()));
+        YzuiTheme.hudCell(g, slotX, slotY, slotSize, YzHudSettings.getOpacity());
 
-        int animatedWidth = slotSize + textGap + BASE_TEXT_WIDTH;
+        int animatedWidth = slotSize + textGap + YzHudLayout.ARMOR_TEXT_WIDTH;
         float centerX = slotX + animatedWidth / 2.0f;
         float centerY = slotY + slotSize / 2.0f;
         emptySlotsAnimation.pushCurrentTransform(g, ItemStack.EMPTY,

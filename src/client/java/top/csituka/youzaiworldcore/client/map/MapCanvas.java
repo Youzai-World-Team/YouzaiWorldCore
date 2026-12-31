@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import top.csituka.youzaiworldcore.client.config.MapSettings;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
@@ -109,14 +108,15 @@ public final class MapCanvas implements AutoCloseable {
             RASTER.execute(() -> {
                 try {
                     var raster = new MapRaster(tiles, surface, frame.style);
-                    byte[] pixels = new byte[tw * th * 4];
+                    // 透明外圈使快速拖动、旋转越出已加载范围时，边缘采样露出地图底色。
+                    byte[] pixels = new byte[(tw + 2) * (th + 2) * 4];
                     MapView sample = frame.view;
                     double cos = Math.cos(sample.angle()), sin = Math.sin(sample.angle());
                     double stepX = sample.width() / (tw * sample.scale());
                     double stepZ = sample.height() / (th * sample.scale());
                     double outline = Math.clamp(Math.max(stepX, stepZ), 0.5, MAX_CAVE_OUTLINE);
-                    int offset = 0;
                     for (int py = 0; py < th && epoch == ticket; py++) {
+                        int offset = ((py + 1) * (tw + 2) + 1) * 4;
                         double dz = (py + 0.5 - th / 2.0) * stepZ;
                         for (int px = 0; px < tw; px++) {
                             double dx = (px + 0.5 - tw / 2.0) * stepX;
@@ -131,7 +131,7 @@ public final class MapCanvas implements AutoCloseable {
                         }
                     }
                     if (epoch == ticket)
-                        ready = new Ready(ticket, frame, tw, th, pixels);
+                        ready = new Ready(ticket, frame, tw + 2, th + 2, pixels);
                 } catch (Exception error) {
                     DebugLogger.CLIENT.exception("MapCanvas", "合成地图纹理", error);
                 } finally {
@@ -143,7 +143,7 @@ public final class MapCanvas implements AutoCloseable {
             drawTransformed(graphics, view, left, top, radius, opacity);
             return view;
         }
-        RoundedRect.fillRound(graphics, left, top, view.width(), view.height(), radius,
+        RoundedRect.fill(graphics, left, top, view.width(), view.height(), radius,
                 YzuiTheme.multiplyAlpha(style.unknown(), opacity));
         return view;
     }
@@ -190,27 +190,25 @@ public final class MapCanvas implements AutoCloseable {
     @SuppressWarnings("null")
     private void drawTransformed(GuiGraphicsExtractor graphics, MapView view, int left, int top, int radius, float opacity) {
         // 新露出的区域先铺底色；后台纹理到达后仍按当前视口投影，避免回跳到旧位置。
-        RoundedRect.fillRound(graphics, left, top, view.width(), view.height(), radius,
+        RoundedRect.fill(graphics, left, top, view.width(), view.height(), radius,
                 YzuiTheme.multiplyAlpha(displayed.style.unknown(), opacity));
         // 单独一层绘制地形，避免 GUI 批处理将不透明底色盖在纹理上。
         graphics.nextStratum();
-        MapView source = displayed.view;
-        MapView.Point center = view.screen(source.centerX(), source.centerZ());
-        float zoom = (float) (view.scale() / source.scale());
-        RoundedRect.clippedRound(graphics, left, top, view.width(), view.height(), radius, () -> {
-            graphics.pose().pushMatrix();
-            try {
-                graphics.pose().translate((float) (left + center.x()), (float) (top + center.y()));
-                graphics.pose().rotate((float) (source.angle() - view.angle()));
-                graphics.pose().scale(zoom, zoom);
-                graphics.pose().translate(-source.width() / 2f, -source.height() / 2f);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0,
-                        source.width(), source.height(), textureWidth, textureHeight,
-                        textureWidth, textureHeight, YzuiTheme.alpha(0xFFFFFFFF, opacity));
-            } finally {
-                graphics.pose().popMatrix();
-            }
-        });
+        var texture = projection(id, displayed.view, view, textureWidth, textureHeight);
+        RoundedRect.projectedTexture(graphics, texture, left, top, view.width(), view.height(), radius,
+                YzuiTheme.alpha(0xFFFFFFFF, opacity));
+    }
+
+    /** 将新视口的中心和坐标轴反投影至旧帧的纹理空间，扣除透明外圈。 */
+    static RoundedRect.Texture projection(Identifier id, MapView source, MapView view, int tw, int th) {
+        var center = source.screen(view.centerX(), view.centerZ());
+        double angle = source.angle() - view.angle();
+        double zoom = source.scale() / view.scale();
+        double dx = Math.cos(angle) * zoom, dy = Math.sin(angle) * zoom;
+        double u = (tw - 2.0) / tw / source.width();
+        double v = (th - 2.0) / th / source.height();
+        return new RoundedRect.Texture(id, (float) (1.0 / tw + center.x() * u), (float) (1.0 / th + center.y() * v),
+                (float) (dx * u), (float) (dy * u), (float) (-dy * v), (float) (dx * v));
     }
 
     /** 页面关闭、切服或尺寸变化时释放旧 GPU 纹理与 NativeImage。 */

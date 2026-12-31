@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.render.YzuiBackdrop;
+import top.csituka.youzaiworldcore.client.render.YzuiRecipeBook;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.render.YzuiViewport;
 import top.csituka.youzaiworldcore.client.screen.YzHudSettingsScreen;
@@ -31,6 +32,12 @@ public abstract class GuiAnimationScreenMixin {
     private void youzaiworldcore$renderPage(GuiGraphicsExtractor g, int mouseX, int mouseY,
             float partialTick, Operation<Void> original) {
         Screen screen = (Screen) (Object) this;
+        if (screen instanceof YzuiRecipeBook.Host host) host.youzaiworldcore$positionBook();
+        boolean modScreen = YzuiTheme.isModScreen(screen);
+        if (!modScreen && !YzuiTheme.enabled()) {
+            original.call(g, mouseX, mouseY, partialTick);
+            return;
+        }
         var frame = GuiAnimationController.sampleFrame(screen);
         float viewportScale = YzuiViewport.scale(screen);
         int localX = (int) Math.floor(frame.toLocalX(mouseX / viewportScale, screen.width));
@@ -41,7 +48,7 @@ public abstract class GuiAnimationScreenMixin {
         g.pose().translate(frame.translateX(screen.width), frame.translateY(screen.height));
         g.pose().scale(frame.scale(), frame.scale());
         var previousContent = GuiAnimationController.pushContent(frame);
-        Screen previousViewport = YzuiViewport.beginRendering(YzuiTheme.isCustomScreen(screen) ? screen : null);
+        Screen previousViewport = YzuiViewport.beginRendering(modScreen ? screen : null);
         try {
             original.call(g, localX, localY, partialTick);
         } finally {
@@ -53,6 +60,10 @@ public abstract class GuiAnimationScreenMixin {
 
     @Redirect(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
     private void youzaiworldcore$themeBackground(Screen screen, GuiGraphicsExtractor g, int x, int y, float tick) {
+        if (!YzuiTheme.enabled() && !YzuiTheme.isModScreen(screen)) {
+            screen.extractBackground(g, x, y, tick);
+            return;
+        }
         g.pose().pushMatrix();
         g.pose().identity();
         Screen previousViewport = YzuiViewport.beginRendering(null);

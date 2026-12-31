@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 
@@ -24,7 +26,6 @@ import org.jspecify.annotations.NonNull;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import top.csituka.youzaiworldcore.network.InventoryCollectPayload;
@@ -55,13 +56,14 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
 
     private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.CLIENT.module("YzuInventoryScreen");
 
-    // ========== YZUI 配色常量 ==========
-    private static int panelBg() { return YzuiTheme.surface(); }
-
-    private static final int PANEL_RADIUS = 6;
+    // 原版装备栏和快捷栏距面板边缘各 8，外框与角落物品格共用圆心。
+    private static final int SLOT_INSET = 8;
     private static final int SLOT_SIZE = 16;
+    private static final int PANEL_RADIUS = SLOT_INSET + YzuiTheme.SLOT_RADIUS;
+    // 关闭按钮与下方合成输出格对齐，距上边、右边和输出格各 6。
+    private static final int CLOSE_INSET = 6;
+    private static final int CLOSE_RADIUS = PANEL_RADIUS - CLOSE_INSET;
 
-    private static final int CLOSE_SIZE = 14;
     private YzuiCloseButton closeButton;
 
     // ========== 配方书布局常量 ==========
@@ -110,8 +112,8 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
         super.init();
-        closeButton = addRenderableWidget(new YzuiCloseButton(
-                leftPos + imageWidth - CLOSE_SIZE - 6, topPos + 2, CLOSE_SIZE, this::onClose));
+        closeButton = addRenderableWidget(new YzuiCloseButton(closeX(), topPos + CLOSE_INSET,
+                SLOT_SIZE, CLOSE_RADIUS, this::onClose));
         LOGGER.debug("YzuInventoryScreen.init() — leftPos={} topPos={} imageWidth={} imageHeight={}",
                 this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
     }
@@ -140,7 +142,7 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
 
     @Override
     protected void extractSlots(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        drawSlotBackgrounds(guiGraphics, mouseX, mouseY);
+        drawSlotBackgrounds(guiGraphics);
         super.extractSlots(guiGraphics, mouseX, mouseY);
     }
 
@@ -350,17 +352,12 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
     // ========== YZUI 面板绘制方法 ==========
 
     private void drawMainPanel(GuiGraphicsExtractor g) {
-        YzuiTheme.card(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
+        RoundedRect.fill(g, leftPos, topPos, imageWidth, imageHeight, PANEL_RADIUS, YzuiTheme.surface());
     }
 
-    /** 在 2×2 合成格与输出槽之间绘制原版交易箭头贴图。 */
+    /** 合成格和输出槽之间的方向提示。 */
     private void drawCraftArrow(GuiGraphicsExtractor g) {
-        // 箭头位置：合成格右边缘 (left+132) 与输出槽左边缘 (left+154) 之间
-        int ax = this.leftPos + 133;
-        int ay = this.topPos + 30;
-        g.blitSprite(RenderPipelines.GUI_TEXTURED,
-                Identifier.parse("container/villager/trade_arrow"),
-                ax, ay, 20, 16);
+        MdiIcon.ARROW_RIGHT.renderCentered(g, leftPos + 133, topPos + 30, 20, 16, YzuiTheme.textMuted());
     }
 
     private void drawPlayerModel(@NonNull GuiGraphicsExtractor g) {
@@ -382,24 +379,19 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
 
     // ========== 槽位背景绘制 ==========
 
-    private void drawSlotBackgrounds(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    private void drawSlotBackgrounds(GuiGraphicsExtractor guiGraphics) {
         for (int index = 0; index < this.menu.slots.size(); index++) {
             Slot slot = this.menu.slots.get(index);
             if (!slot.isActive())
                 continue;
 
-            int sx = slot.x;
-            int sy = slot.y;
-
-            boolean isHovered = mouseX >= sx + this.leftPos && mouseX < sx + this.leftPos + SLOT_SIZE
-                    && mouseY >= sy + this.topPos && mouseY < sy + this.topPos + SLOT_SIZE;
-
+            boolean isHovered = hoveredSlot == slot && slot.isHighlightable();
             YzuiTheme.SlotStyle style = switch (index) {
                 case 0 -> YzuiTheme.SlotStyle.RESULT;
                 case 45 -> YzuiTheme.SlotStyle.ACCENT;
                 default -> YzuiTheme.SlotStyle.NORMAL;
             };
-            YzuiTheme.drawSlot(guiGraphics, sx, sy, SLOT_SIZE, SLOT_SIZE, 0, isHovered, style);
+            YzuiTheme.drawSlot(guiGraphics, slot.x, slot.y, SLOT_SIZE, SLOT_SIZE, YzuiTheme.SLOT_RADIUS, isHovered, style);
         }
     }
 
@@ -416,11 +408,15 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
         return new ScreenPosition(btnX, btnY);
     }
 
+    private int closeX() {
+        return leftPos + imageWidth - CLOSE_INSET - SLOT_SIZE;
+    }
+
     @Override
     protected void onRecipeBookButtonClick() {
         LOGGER.debug("Recipe book button toggled");
         super.onRecipeBookButtonClick();
-        closeButton.setPosition(leftPos + imageWidth - CLOSE_SIZE - 6, topPos + 2);
+        closeButton.setPosition(closeX(), topPos + CLOSE_INSET);
     }
 
     // ========== 标签 ==========
@@ -437,27 +433,6 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
     @Override
     protected boolean isBiggerResultSlot() {
         return false;
-    }
-
-    /**
-     * 圆角矩形填充，r≤3 时走矩形快速路径（无肉眼可见圆角效果），
-     * r>3 时走扫描线优化（每行一次 fill，非逐像素）。
-     */
-    private static void fillRoundedRect(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
-        if (w <= 0 || h <= 0) return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 3) {
-            g.fill(x, y, x + w, y + h, color);
-            return;
-        }
-        g.fill(x, y + r, x + w, y + h - r, color);
-        for (int j = 0; j < r; j++) {
-            int n = 0;
-            while (n < r && n * n + j * j < r * r) n++;
-            int x0 = x + r - n, x1 = x + w - r + n;
-            g.fill(x0, y + r - j - 1, x1, y + r - j, color);
-            g.fill(x0, y + h - r + j, x1, y + h - r + j + 1, color);
-        }
     }
 
     // ========== Trinkets 悬停提示 ==========
@@ -510,22 +485,18 @@ public class YzuInventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> 
             int baseX = src.x + this.leftPos + 16 + 2;
             int baseY = src.y + this.topPos;
             int indW = activeTrinketSlots.size() * 18 - 2;
-            // 与创造模式保持一致：用半径 4 的圆角矩形保留四角灰色阴影。
-            fillRoundedRect(g, baseX - 2, baseY - 2, indW + 4, 16 + 4, 4, YzuiTheme.surfaceLow());
+            RoundedRect.fill(g, baseX - 2, baseY - 2, indW + 4, SLOT_SIZE + 4,
+                    YzuiTheme.SLOT_RADIUS + 2, YzuiTheme.surfaceLow());
             for (int i = 0; i < activeTrinketSlots.size(); i++) {
                 int sx = baseX + i * 18;
                 TrinketHelper.TrinketSlotInfo slotInfo = activeTrinketSlots.get(i);
                 ItemStack ti = slotInfo.stack();
+                RoundedRect.fill(g, sx, baseY, SLOT_SIZE, SLOT_SIZE, YzuiTheme.SLOT_RADIUS, YzuiTheme.surfaceHigh());
                 if (ti.isEmpty()) {
                     Identifier iconId = TrinketHelper.getSlotIcon(slotInfo);
-                    if (iconId != null) {
-                        g.fill(sx, baseY, sx + 16, baseY + 16, YzuiTheme.surfaceHigh());
-                        g.blitSprite(RenderPipelines.GUI_TEXTURED, Objects.requireNonNull(iconId), sx, baseY, 16, 16);
-                    } else {
-                        g.fill(sx, baseY, sx + 16, baseY + 16, YzuiTheme.surfaceHigh());
-                    }
+                    if (iconId != null)
+                        g.blitSprite(RenderPipelines.GUI_TEXTURED, iconId, sx, baseY, 16, 16);
                 } else {
-                    g.fill(sx, baseY, sx + 16, baseY + 16, YzuiTheme.surfaceHigh());
                     g.fakeItem(ti, sx, baseY);
                 }
             }

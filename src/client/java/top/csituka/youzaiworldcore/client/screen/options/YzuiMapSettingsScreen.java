@@ -9,16 +9,19 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import top.csituka.youzaiworldcore.client.screen.YzuiSettingsPage;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 /** 地图分类使用设置中心的滚动、搜索和直接选择控件，返回原来的地图画布。 */
-public class YzuiMapSettingsScreen extends Screen {
+public class YzuiMapSettingsScreen extends Screen implements YzuiSettingsPage {
     private final Screen parent;
     private final SettingsDetails.MapGroup group;
     private final SettingsViewState viewState = new SettingsViewState();
     private SettingsFrame frame;
     private List<AbstractWidget> controls = List.of();
+
+    @Override public Screen settingsParent() { return parent; }
 
     public YzuiMapSettingsScreen(Screen parent, String group) {
         super(SettingsDetails.mapGroupTitle(SettingsDetails.MapGroup.valueOf(group)));

@@ -4,6 +4,7 @@ import top.csituka.youzaiworldcore.util.LogValues;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.contextualbar.ContextualBar;
@@ -39,8 +40,6 @@ public abstract class ContextualBarMixin {
     private static final String LOG_TAG = "ContextualBarMixin";
     /** 上下文栏宽度（与原版 {@link ContextualBar#WIDTH} 一致） */
     private static final int BAR_WIDTH = 182;
-    /** YZUI 风格背景色 */
-    private static final int BG_COLOR = 0xAA333333;
     /** 经验条填充色（绿色系） */
     private static final int COLOR_EXP_FILL = 0xFF88FF88;
     /** 跳跃条填充色（蓝色系） */
@@ -62,23 +61,22 @@ public abstract class ContextualBarMixin {
             at = @At("HEAD"), cancellable = true)
     private void yzwc$onExtractBackground(GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker, CallbackInfo ci) {
-        if (!ClientExternalSettings.isYzuiEnabled()) return;
+        if (!ClientExternalSettings.usesNewLayout()) return;
 
         Minecraft client = Minecraft.getInstance();
         ContextualBar bar = (ContextualBar) (Object) this;
 
         int left = bar.left(client.getWindow());
-        // YZUI 热键栏比原版高 4px（24 vs 22），上移 6px 避免重叠
+        // 原版栏底距屏幕底边 24，向上移 6，和下方高 26、底距 2 的热键栏相隔 2。
         int top = bar.top(client.getWindow()) - 6;
-
-        HealthBarRenderer.fillBarBg(graphics, left, top, BAR_WIDTH, BG_COLOR);
 
         if (bar instanceof ExperienceBar) {
             drawExpProgress(graphics, left, top, client.player);
         } else if (bar instanceof JumpableVehicleBar) {
             drawJumpProgress(graphics, left, top, client.player);
+        } else {
+            HealthBarRenderer.fillBarBg(graphics, left, top, BAR_WIDTH, YzuiTheme.hudSurface());
         }
-        // LocatorBar: 仅绘制背景，航点由 extractRenderState 绘制
 
         ci.cancel();
     }
@@ -99,9 +97,8 @@ public abstract class ContextualBarMixin {
 
         float progress = player.experienceProgress;
         int progressWidth = (int) (progress * BAR_WIDTH);
-        if (progressWidth > 0) {
-            HealthBarRenderer.fillBarFill(graphics, left, top, progressWidth, BAR_WIDTH, COLOR_EXP_FILL);
-        }
+        YzuiTheme.hudProgress(graphics, left, top, BAR_WIDTH, HealthBarRenderer.BAR_HEIGHT,
+                progressWidth, YzuiTheme.hudSurface(), COLOR_EXP_FILL);
 
         // 经验数值文字：与血条/饥饿条文本同位置（居中在各自的 85px 区域内）
         int sw = graphics.guiWidth();
@@ -113,7 +110,6 @@ public abstract class ContextualBarMixin {
         Font font = Minecraft.getInstance().font;
         int currentXp = (int) (progress * xpNeeded);
         int textY = top - 2; // 条上方 2px（基线）
-        int shadowOffset = 1;
 
         String currentText = String.valueOf(currentXp);
         String neededText = String.valueOf(xpNeeded);
@@ -122,17 +118,13 @@ public abstract class ContextualBarMixin {
         int healthCenterX = startX + yzuiBarWidth / 2;
         int currentWidth = font.width(currentText);
         int currentX = healthCenterX - currentWidth / 2;
-        graphics.text(font, currentText, currentX + shadowOffset, textY + shadowOffset,
-                0xFF000000, false);
-        graphics.text(font, currentText, currentX, textY, 0xFFFFFFFF, false);
+        YzuiTheme.hudLabel(graphics, font, currentText, currentX, textY, YzuiTheme.text(), 1f);
 
         // 右经验值：居中在饥饿条区域（foodX + 85/2）
         int foodCenterX = startX + yzuiBarWidth + yzuiGap + yzuiBarWidth / 2;
         int neededWidth = font.width(neededText);
         int neededX = foodCenterX - neededWidth / 2;
-        graphics.text(font, neededText, neededX + shadowOffset, textY + shadowOffset,
-                0xFF000000, false);
-        graphics.text(font, neededText, neededX, textY, 0xFFFFFFFF, false);
+        YzuiTheme.hudLabel(graphics, font, neededText, neededX, textY, YzuiTheme.text(), 1f);
 
         if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
             DebugLogger.CLIENT.trace(LOG_TAG, "经验条: progress={}, current={}, needed={}, width={}/{}", LogValues.decimal(progress, 3), currentXp, xpNeeded, progressWidth, BAR_WIDTH);
@@ -158,14 +150,11 @@ public abstract class ContextualBarMixin {
         } else {
             // 蓄力进度：蓝色
             float scale = localPlayer.getJumpRidingScale();
-            if (scale > 0.0f) {
-                int progressWidth = Mth.lerpDiscrete(scale, 0, BAR_WIDTH);
-                if (progressWidth > 0) {
-                    HealthBarRenderer.fillBarFill(graphics, left, top, progressWidth, BAR_WIDTH, COLOR_JUMP_FILL);
-                }
-                if (DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
-                    DebugLogger.CLIENT.trace(LOG_TAG, "跳跃条: scale={}, width={}", LogValues.decimal(scale, 3), progressWidth);
-                }
+            int progressWidth = Mth.lerpDiscrete(scale, 0, BAR_WIDTH);
+            YzuiTheme.hudProgress(graphics, left, top, BAR_WIDTH, HealthBarRenderer.BAR_HEIGHT,
+                    progressWidth, YzuiTheme.hudSurface(), COLOR_JUMP_FILL);
+            if (scale > 0 && DebugLogger.CLIENT.isEnabled(DebugLogger.LEVEL_DEBUG)) {
+                DebugLogger.CLIENT.trace(LOG_TAG, "跳跃条: scale={}, width={}", LogValues.decimal(scale, 3), progressWidth);
             }
         }
     }

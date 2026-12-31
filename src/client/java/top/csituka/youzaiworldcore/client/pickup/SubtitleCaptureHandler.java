@@ -75,7 +75,7 @@ public final class SubtitleCaptureHandler implements SoundEventListener {
         // 计算方向（相对于当前玩家视角）
         Minecraft client = Minecraft.getInstance();
         Direction dir = Direction.NONE;
-        if (client.player != null) {
+        if (client.player != null && !sound.isRelative()) {
             dir = computeDirection(client.player.position(), client.player.getYRot(), soundPos);
         }
 
@@ -92,25 +92,13 @@ public final class SubtitleCaptureHandler implements SoundEventListener {
         double dz = soundPos.z - playerPos.z;
         if (dx * dx + dz * dz < 1.0) return Direction.NONE; // 太近，无方向指示
 
-        // 计算声音相对于玩家的水平方位角
-        double soundAngle = Math.atan2(dz, dx); // 弧度，相对于 X 正轴
-        double playerAngle = Math.toRadians(playerYaw);
-
-        // 计算相对角度（-PI 到 PI）
-        double relativeAngle = soundAngle - playerAngle;
-        // 归一化到 (-PI, PI]
-        while (relativeAngle > Math.PI) relativeAngle -= 2 * Math.PI;
-        while (relativeAngle <= -Math.PI) relativeAngle += 2 * Math.PI;
-
-        if (relativeAngle > Math.PI / 4 && relativeAngle <= Math.PI * 3 / 4) {
-            return Direction.LEFT;
-        } else if (relativeAngle > -Math.PI * 3 / 4 && relativeAngle <= -Math.PI / 4) {
-            return Direction.RIGHT;
-        } else if (relativeAngle > -Math.PI / 4 && relativeAngle <= Math.PI / 4) {
-            return Direction.FORWARD;
-        } else {
-            return Direction.BEHIND;
-        }
+        // 原版偏航角 0 面向 +Z，此时 +X 在玩家左侧。投影到玩家坐标系后取主方向。
+        double yaw = Math.toRadians(playerYaw);
+        double sin = Math.sin(yaw), cos = Math.cos(yaw);
+        double forward = dz * cos - dx * sin;
+        double left = dx * cos + dz * sin;
+        if (Math.abs(left) > Math.abs(forward)) return left > 0 ? Direction.LEFT : Direction.RIGHT;
+        return forward > 0 ? Direction.FORWARD : Direction.BEHIND;
     }
 
     public enum Direction {

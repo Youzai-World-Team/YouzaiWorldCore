@@ -11,6 +11,8 @@ import net.minecraft.resources.Identifier;
  * 保留布局、配方插件绘制、排除区域和原有输入协议，不参与服务端权限或网络操作。
  */
 public final class YzuiJeiStyle {
+    private static final YzuiScrollSprites JEI_SCROLL = new YzuiScrollSprites();
+    private static final YzuiScrollSprites CONFIG_SCROLL = new YzuiScrollSprites();
     private static final ThreadLocal<Boolean> CONTENT = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<List<Bounds>> EXCLUSIONS = ThreadLocal.withInitial(List::of);
 
@@ -124,9 +126,10 @@ public final class YzuiJeiStyle {
             case "ingredient_list_slot_background_v2", "bookmark_list_slot_background_v2" ->
                 outsideExclusions(g, x, y, w, h, () -> grid(g, x, y, w, h));
             case "recipe_catalyst_slot_background_v2" -> grid(g, x, y, w, h);
-            case "catalyst_tab_v2", "recipe_options_tab_v2", "search_background_v2" -> area(g, x, y, w, h);
-            case "scrollbar_background_v2" -> RoundedRect.fill(g, x, y, w, h, 3, YzuiTheme.surfaceLow());
-            case "scrollbar_marker_v2" -> RoundedRect.fill(g, x, y, w, h, 3, YzuiTheme.primary());
+            case "catalyst_tab_v2", "recipe_options_tab_v2" -> area(g, x, y, w, h);
+            case "search_background_v2" -> YzuiSearchField.surface(g, x, y, w, h, 0, false, true, 1f);
+            case "scrollbar_background_v2" -> JEI_SCROLL.track(g, x, y, w, h);
+            case "scrollbar_marker_v2" -> JEI_SCROLL.handle(g, x, y, w, h);
             case "button_disabled_v2", "button_enabled_v2", "button_highlight_v2", "button_pressed_v2",
                     "button_pressed_highlight_v2" -> button(g, path, x, y, w, h);
             case "exclusion_area_shadow" -> YzuiTheme.border(g, x, y, w, h, 4, YzuiTheme.alpha(YzuiTheme.outline(), 0.3f));
@@ -138,9 +141,9 @@ public final class YzuiJeiStyle {
     private static boolean configSprite(GuiGraphicsExtractor g, String path, int x, int y, int w, int h) {
         switch (path) {
             case "gui_background" -> YzuiTheme.card(g, x, y, w, h);
-            case "search_background" -> area(g, x, y, w, h);
-            case "scrollbar_background" -> RoundedRect.fill(g, x, y, w, h, 3, YzuiTheme.surfaceLow());
-            case "scrollbar_marker" -> RoundedRect.fill(g, x, y, w, h, 3, YzuiTheme.primary());
+            case "search_background" -> YzuiSearchField.surface(g, x, y, w, h, 0, false, true, 1f);
+            case "scrollbar_background" -> CONFIG_SCROLL.track(g, x, y, w, h);
+            case "scrollbar_marker" -> CONFIG_SCROLL.handle(g, x, y, w, h);
             case "mod_tab_selected", "mod_tab_unselected" -> tab(g, x, y, w, h, path.equals("mod_tab_selected"));
             case "button_disabled", "button_enabled", "button_highlight", "button_pressed", "button_pressed_highlight" ->
                 button(g, path, x, y, w, h);
@@ -196,26 +199,12 @@ public final class YzuiJeiStyle {
                         path.equals("output_slot") ? YzuiTheme.SlotStyle.RESULT : YzuiTheme.SlotStyle.NORMAL);
             }
             case "tab_selected", "tab_unselected" -> tab(g, x, y, w, h, path.equals("tab_selected"));
-            case "icons/arrow_next_v2", "icons/arrow_previous_v2", "icons/arrow_up", "icons/arrow_down" -> {
-                int direction = path.contains("previous") || path.endsWith("_up") ? -1 : 1;
-                int cx = x + w / 2, cy = y + h / 2;
-                for (int offset = -2; offset <= 2; offset++) {
-                    int d = direction * (2 - Math.abs(offset));
-                    if (path.endsWith("_up") || path.endsWith("_down")) g.fill(cx + offset, cy + d, cx + offset + 1, cy + d + 2, YzuiTheme.text());
-                    else g.fill(cx + d, cy + offset, cx + d + 2, cy + offset + 1, YzuiTheme.text());
-                }
-            }
-            case "recipe_arrow" -> {
-                g.fill(x + 2, y + h / 2 - 1, x + w - 5, y + h / 2 + 1, YzuiTheme.textMuted());
-                for (int offset = -4; offset <= 4; offset++) {
-                    int end = x + w - Math.abs(offset);
-                    g.fill(end - 2, y + h / 2 + offset, end, y + h / 2 + offset + 1, YzuiTheme.textMuted());
-                }
-            }
-            case "recipe_plus_sign", "icons/recipe_transfer" -> {
-                g.fill(x + w / 2 - 1, y + 2, x + w / 2 + 1, y + h - 2, YzuiTheme.text());
-                g.fill(x + 2, y + h / 2 - 1, x + w - 2, y + h / 2 + 1, YzuiTheme.text());
-            }
+            case "icons/arrow_next_v2" -> MdiIcon.CHEVRON_RIGHT.renderCentered(g, x, y, w, h, YzuiTheme.text());
+            case "icons/arrow_previous_v2" -> MdiIcon.CHEVRON_LEFT.renderCentered(g, x, y, w, h, YzuiTheme.text());
+            case "icons/arrow_up" -> MdiIcon.CHEVRON_UP.renderCentered(g, x, y, w, h, YzuiTheme.text());
+            case "icons/arrow_down" -> MdiIcon.CHEVRON_DOWN.renderCentered(g, x, y, w, h, YzuiTheme.text());
+            case "recipe_arrow" -> MdiIcon.ARROW_RIGHT.renderCentered(g, x, y, w, h, YzuiTheme.textMuted());
+            case "recipe_plus_sign", "icons/recipe_transfer" -> MdiIcon.PLUS.renderCentered(g, x, y, w, h, YzuiTheme.text());
             default -> { return false; }
         }
         return true;
@@ -254,7 +243,9 @@ public final class YzuiJeiStyle {
             return key.contains("TITLE") || key.startsWith("SECTION_HEADER") ? YzuiTheme.primary() : YzuiTheme.text();
         }
         if (key.endsWith("_BORDER_DARK") || key.endsWith("_BORDER_LIGHT") || key.endsWith("_BORDER") || key.endsWith("_DIVIDER")) return YzuiTheme.outlineVariant();
-        if (key.contains("SCROLLBAR") || key.endsWith("_RANGE_FILL") || key.endsWith("_ACCENT")) return key.endsWith("_TRACK") ? YzuiTheme.surfaceLow() : YzuiTheme.primary();
+        if (key.contains("SCROLLBAR"))
+            return key.endsWith("_TRACK") ? 0 : YzuiScrollbar.handleColor(false, false, false, 1);
+        if (key.endsWith("_RANGE_FILL") || key.endsWith("_ACCENT")) return YzuiTheme.primary();
         if (key.contains("HOVER") || key.contains("SELECTED") || key.contains("DROP_TARGET")) return YzuiTheme.alpha(YzuiTheme.primaryContainer(), 0.7f);
         if (key.equals("PENDING_CHANGES_BACKGROUND")) return YzuiTheme.scrim();
         if (key.endsWith("_BACKGROUND") || key.contains("ROW_STRIPE") || key.endsWith("_UNDERLAY")) return YzuiTheme.surfaceLow();
@@ -266,7 +257,7 @@ public final class YzuiJeiStyle {
         if (!enabled()) return color;
         return switch (color) {
             case -12566368, -13551034 -> YzuiTheme.primaryContainer();
-            case -12566464, -267382248, -1441129180 -> YzuiTheme.surfaceLow();
+            case -12566464, -267382248, -1441129180 -> YzuiTheme.alpha(YzuiTheme.surfaceLow(), 1f);
             case -8355712, -7359265, -13214846 -> YzuiTheme.primary();
             case -12094561 -> YzuiTheme.mix(YzuiTheme.primaryContainer(), YzuiTheme.primary(), 0.25f);
             case -14790784, -536870912, 0x45FFFFFF, 0x22FFFFFF -> YzuiTheme.outlineVariant();

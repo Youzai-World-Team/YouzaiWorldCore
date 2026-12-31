@@ -13,10 +13,11 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import top.csituka.youzaiworldcore.client.render.LoadingCircleRenderer;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.render.YzuiLoadingIndicator;
 
 /**
- * 将 26.2 的世界加载界面改为左下角加载圈与状态文字布局。
+ * 将世界加载界面改为左下角几何加载指示器与状态文字布局。
  * <p>
  * 原版的区块可视化、居中提示和居中进度条均由此界面的集中式状态组件替代，
  * 背景绘制仍交由原版 {@link LevelLoadingScreen} 保持不变。
@@ -24,16 +25,8 @@ import top.csituka.youzaiworldcore.client.render.LoadingCircleRenderer;
 @Mixin(LevelLoadingScreen.class)
 public class LevelLoadingScreenMixin {
 
-    @Unique
-    private static final int youzaiworldcore$LOADING_MARGIN = 16;
-    @Unique
-    private static final int youzaiworldcore$TEXT_GAP = 12;
-
     @Shadow
     private LevelLoadTracker loadTracker;
-
-    @Unique
-    private LoadingCircleRenderer youzaiworldcore$loadingCircleRenderer;
 
     /**
      * 在原版开始绘制区块状态前切换为左下角加载组件。
@@ -44,16 +37,10 @@ public class LevelLoadingScreenMixin {
     private void youzaiworldcore$drawLoadingStatus(GuiGraphicsExtractor graphics,
             int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
-        if (this.youzaiworldcore$loadingCircleRenderer == null) {
-            this.youzaiworldcore$loadingCircleRenderer = new LoadingCircleRenderer();
-        }
+        if (!ClientExternalSettings.usesNewLayout()) return;
+        int centerY = YzuiLoadingIndicator.draw(graphics);
 
-        int centerX = youzaiworldcore$LOADING_MARGIN + LoadingCircleRenderer.VISUAL_RADIUS;
-        int centerY = graphics.guiHeight() - youzaiworldcore$LOADING_MARGIN
-                - LoadingCircleRenderer.VISUAL_RADIUS;
-        this.youzaiworldcore$loadingCircleRenderer.render(graphics, centerX, centerY, 1.0f);
-
-        int textX = centerX + LoadingCircleRenderer.VISUAL_RADIUS + youzaiworldcore$TEXT_GAP;
+        int textX = YzuiLoadingIndicator.TEXT_X;
         int textY = centerY - Minecraft.getInstance().font.lineHeight / 2;
         graphics.text(
                 Minecraft.getInstance().font,

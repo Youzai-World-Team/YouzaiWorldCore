@@ -43,9 +43,9 @@ import net.minecraft.sounds.Music;
 import net.minecraft.util.FormattedCharSequence;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.screen.CoreSettingsSection;
 import top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen;
 import top.csituka.youzaiworldcore.client.screen.YzuiPopupScreen;
+import top.csituka.youzaiworldcore.client.screen.YzuiSettingsPage;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -55,17 +55,14 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  */
 @SuppressWarnings("null")
 public final class YzuiOptionsScreen extends Screen
-        implements HasDifficultyReaction, HasGamemasterPermissionReaction, YzuiPopupScreen {
+        implements HasDifficultyReaction, HasGamemasterPermissionReaction, YzuiPopupScreen, YzuiSettingsPage {
     private final Screen source;
     private final Screen origin;
-    private final Screen back;
     private final boolean inWorld;
-    private final int coreSection;
     private final UnifiedSettingsPage unified;
-    private final YzuiOptionsScreen settingsRoot;
+    private final YzuiOptionsScreen settingsParent;
     private String pendingAnchor;
     private SettingsFrame frame;
-    private EmbeddedCoreSettings corePanel;
     private final List<KeyControls> keyControls = new ArrayList<>();
     private List<AbstractWidget> captured = List.of();
     private String query = "";
@@ -81,34 +78,23 @@ public final class YzuiOptionsScreen extends Screen
     private boolean leavingForLegacy;
 
     YzuiOptionsScreen(Screen source, Screen origin, boolean inWorld) {
-        this(source, origin, inWorld, null, -1);
+        this(source, origin, inWorld, null);
     }
 
-    YzuiOptionsScreen(Screen source, Screen origin, boolean inWorld, YzuiOptionsScreen settingsRoot) {
-        this(source, origin, inWorld, null, -1, settingsRoot);
-    }
-
-    private YzuiOptionsScreen(Screen source, Screen origin, boolean inWorld, Screen back, int coreSection) {
-        this(source, origin, inWorld, back, coreSection, null);
-    }
-
-    private YzuiOptionsScreen(Screen source, Screen origin, boolean inWorld, Screen back, int coreSection,
-            YzuiOptionsScreen settingsRoot) {
-        super(source == null ? text("mods")
-                : source instanceof OptionsScreen ? text("title")
-                        : source instanceof LanguageSelectScreen ? Component.translatable("options.language")
-                                : source instanceof WinScreen
-                                        ? Component.translatable("credits_and_attribution.button.credits")
-                                        : source.getTitle());
+    YzuiOptionsScreen(Screen source, Screen origin, boolean inWorld, YzuiOptionsScreen settingsParent) {
+        super(source instanceof OptionsScreen ? text("title")
+                : source instanceof LanguageSelectScreen ? Component.translatable("options.language")
+                : source instanceof WinScreen ? Component.translatable("credits_and_attribution.button.credits")
+                : source.getTitle());
         this.source = source;
         this.origin = origin;
         this.inWorld = inWorld;
-        this.back = back;
-        this.coreSection = coreSection;
-        this.settingsRoot = settingsRoot;
-        this.unified = source instanceof OptionsScreen options ? new UnifiedSettingsPage(this, options) : null;
-        if (source != null)
-            YzuiSettingsRouter.remember(source, this);
+        this.settingsParent = settingsParent;
+        this.unified = source instanceof OptionsScreen options ? new UnifiedSettingsPage(this, options)
+                : isCoreOnly() ? new UnifiedSettingsPage(this, null) : null;
+        if (source instanceof YouzaiWorldCoreSettingsScreen)
+            pendingAnchor = UnifiedSettingsPage.anchor(source);
+        YzuiSettingsRouter.remember(source, this);
         DebugLogger.CLIENT.debug("YzuiSettings", "创建设置页面：{}", getTitle().getString());
     }
 
@@ -124,8 +110,12 @@ public final class YzuiOptionsScreen extends Screen
         return unified != null;
     }
 
+    boolean isCoreOnly() {
+        return source instanceof YouzaiWorldCoreSettingsScreen;
+    }
+
     boolean isLinkConfirmation() {
-        return source != null && source.getClass() == ConfirmLinkScreen.class;
+        return source.getClass() == ConfirmLinkScreen.class;
     }
 
     /** 仅确认框与显卡警告属于弹窗，普通设置页使用场景背景。 */
@@ -135,8 +125,10 @@ public final class YzuiOptionsScreen extends Screen
     }
 
     YzuiOptionsScreen rootSettings() {
-        return isUnified() ? this : settingsRoot;
+        return source instanceof OptionsScreen ? this : settingsParent == null ? null : settingsParent.rootSettings();
     }
+
+    @Override public Screen settingsParent() { return settingsParent == null ? origin : settingsParent; }
 
     void reveal(String anchor) {
         pendingAnchor = anchor;
@@ -152,8 +144,7 @@ public final class YzuiOptionsScreen extends Screen
     }
 
     private boolean busy() {
-        return unified != null && unified.busyMessage() != null
-                || source instanceof YouzaiWorldCoreSettingsScreen core && core.isConfigOperationActive();
+        return unified != null && unified.busyMessage() != null;
     }
 
     static Component text(String key, Object... args) {
@@ -166,9 +157,6 @@ public final class YzuiOptionsScreen extends Screen
         try {
             if (unified != null)
                 unified.flush();
-            String sectionAnchor = unified != null && frame != null
-                    ? unified.anchorKey(frame.content.selectedSection())
-                    : null;
             AbstractWidget focused = SettingsWidgets.focused(this);
             boolean searchFocused = frame != null && frame.search.isFocused();
             if (frame != null) {
@@ -179,18 +167,12 @@ public final class YzuiOptionsScreen extends Screen
             clearFocus();
             clearWidgets();
             keyControls.clear();
-            if (source instanceof YouzaiWorldCoreSettingsScreen core) {
-                initCore(core);
-                return;
-            }
-            if (source != null)
+            if (!isCoreOnly())
                 source.init(width, height);
             List<SettingsList.Row> rows = new ArrayList<>();
             List<AbstractWidget> footer = new ArrayList<>();
-            if (source == null) {
-                SettingsCompatibility.addModRows(this, rows);
-            } else if (source instanceof OptionsScreen) {
-                buildHome(rows, footer);
+            if (unified != null) {
+                unified.appendRows(rows, footer);
             } else if (isPopup()) {
                 buildDialog(rows, footer);
             } else if (source instanceof WinScreen) {
@@ -209,7 +191,7 @@ public final class YzuiOptionsScreen extends Screen
             if (footer.isEmpty())
                 footer.add(action(Component.translatable("gui.done"), this::onClose));
             boolean searchable = !isPopup();
-            SettingsList.Row selectedSection = unified == null ? null : unified.anchorRow(sectionAnchor);
+            SettingsList.Row selectedSection = null;
             if (pendingAnchor != null && unified != null) {
                 SettingsList.Row target = unified.anchorRow(pendingAnchor);
                 if (target != null) {
@@ -226,24 +208,20 @@ public final class YzuiOptionsScreen extends Screen
             }
             frame = new SettingsFrame(this, rows, footer, this::addRenderableWidget, query, scroll, searchable,
                     selectedSection, viewState);
-            if (source != null)
+            if (!isCoreOnly())
                 captured = SettingsWidgets.flatten(source);
             if (videoPage() != null)
                 videoPreset = minecraft.options.graphicsPreset().get();
             refreshKeyLabels();
             if (searchFocused && searchable)
                 setInitialFocus(frame.search);
-            else if (isLinkConfirmation() && focused == null)
+            else if (source instanceof ConfirmScreen && focused == null)
                 setInitialFocus(SettingsWidgets.read(source, "noButton", Button.class));
             else
                 frame.restoreFocus(focused);
         } finally {
             rebuilding = false;
         }
-    }
-
-    private void buildHome(List<SettingsList.Row> rows, List<AbstractWidget> footer) {
-        unified.appendRows(rows, footer);
     }
 
     private void collectRows(List<SettingsList.Row> rows, List<AbstractWidget> footer) {
@@ -291,7 +269,7 @@ public final class YzuiOptionsScreen extends Screen
 
     private static void addWidgetRow(List<SettingsList.Row> rows, AbstractWidget widget) {
         if (widget instanceof StringWidget)
-            rows.add(SettingsList.Row.heading(widget.getMessage()));
+            rows.add(SettingsList.Row.subheading(widget.getMessage()));
         else
             rows.add(SettingsList.Row.widget(widget));
     }
@@ -324,7 +302,7 @@ public final class YzuiOptionsScreen extends Screen
                     paragraph.setLength(0);
                 }
                 if (!line.isBlank())
-                    rows.add(SettingsList.Row.heading(Component.literal(line)));
+                    rows.add(SettingsList.Row.subheading(Component.literal(line)));
             } else {
                 if (!paragraph.isEmpty())
                     paragraph.append('\n');
@@ -502,48 +480,6 @@ public final class YzuiOptionsScreen extends Screen
         }
     }
 
-    // ===== YouzaiWorldCore：同一内容实现同时用于嵌入页与原有 ModMenu 页面 =====
-
-    private void initCore(YouzaiWorldCoreSettingsScreen core) {
-        frame = new SettingsFrame(this, List.of(), List.of(action(Component.translatable("gui.done"), this::onClose)),
-                this::addRenderableWidget, "", 0, false);
-        removeWidget(frame.content);
-        frame.content.visible = false;
-        CoreSettingsSection[] sections = CoreSettingsSection.values();
-        int tabWidth = (frame.bodyWidth - (sections.length - 1) * 6) / sections.length;
-        for (int index = 0; index < sections.length; index++) {
-            CoreSettingsSection section = sections[index];
-            TransparentButton tab = new TransparentButton(frame.bodyX + index * (tabWidth + 6), frame.bodyY - 29,
-                    tabWidth, 23, section.title(), () -> {
-                        if (!core.isConfigOperationActive()) {
-                            core.setEmbeddedSection(section.id());
-                            initCoreTabs();
-                        }
-                    });
-            tab.setTooltip(Tooltip.create(tab.getMessage()));
-            addRenderableWidget(tab);
-        }
-        core.configureEmbedded(frame.bodyX + 10, frame.bodyY + 8, frame.bodyWidth - 28,
-                frame.bodyHeight - 16, coreSection);
-        core.init(width, height);
-        corePanel = new EmbeddedCoreSettings(core, frame.bodyX, frame.bodyY, frame.bodyWidth, frame.bodyHeight);
-        addRenderableWidget(corePanel);
-        initCoreTabs();
-    }
-
-    private void initCoreTabs() {
-        if (!(source instanceof YouzaiWorldCoreSettingsScreen core))
-            return;
-        int index = 0;
-        for (GuiEventListener child : children()) {
-            if (child instanceof TransparentButton tab && tab.getY() == frame.bodyY - 29) {
-                tab.setStyle(CoreSettingsSection.values()[index++].id() == core.getSelectedSection()
-                        ? YzuiTheme.ButtonStyle.FILLED
-                        : YzuiTheme.ButtonStyle.TONAL);
-            }
-        }
-    }
-
     private TransparentButton action(Component label, Runnable onPress) {
         return new TransparentButton(0, 0, 160, 24, label, onPress);
     }
@@ -567,8 +503,8 @@ public final class YzuiOptionsScreen extends Screen
 
     @Override
     public void tick() {
-        // 关闭 YZUI 后本页面不再自绘，立即换回原版设置页。
-        if (!ClientExternalSettings.isYzuiEnabled()) {
+        // 关闭重绘后退出原版选项的外壳，独立的模组设置继续使用当前分页。
+        if (!isCoreOnly() && !ClientExternalSettings.usesNewLayout()) {
             if (!leavingForLegacy) {
                 leavingForLegacy = true;
                 minecraft.gui.setScreen(legacyScreen());
@@ -576,7 +512,7 @@ public final class YzuiOptionsScreen extends Screen
             return;
         }
         leavingForLegacy = false;
-        if (source != null)
+        if (!isCoreOnly())
             source.tick();
         if (unified != null)
             unified.tick();
@@ -593,18 +529,16 @@ public final class YzuiOptionsScreen extends Screen
         frame.updateBackState();
         if (unified != null) {
             frame.setBusy(unified.busyMessage());
-            if (unified.structureChanged() || !captured.equals(SettingsWidgets.flatten(source)))
+            if (unified.structureChanged() || !isCoreOnly() && !captured.equals(SettingsWidgets.flatten(source)))
                 rebuildView();
-        } else if (source instanceof YouzaiWorldCoreSettingsScreen core)
-            frame.setChromeActive(!core.isConfigOperationActive());
-        else if (source instanceof PackSelectionScreen) {
+        } else if (source instanceof PackSelectionScreen) {
             // 目录内同名包也可能被替换；比较原版行实例，同时识别顺序、元数据和图标更新。
             if (!packEntries.equals(nativePackEntries()))
                 rebuildView();
         } else if (source instanceof TelemetryInfoScreen && telemetryOptIn != (minecraft.extraTelemetryAvailable()
                 && minecraft.options.telemetryOptInExtra().get())) {
             rebuildView();
-        } else if (source != null && !(source instanceof KeyBindsScreen) && !(source instanceof LanguageSelectScreen)
+        } else if (!(source instanceof KeyBindsScreen) && !(source instanceof LanguageSelectScreen)
                 && !captured.equals(SettingsWidgets.flatten(source)))
             rebuildView();
         checkGraphicsWarning();
@@ -720,23 +654,23 @@ public final class YzuiOptionsScreen extends Screen
 
     @Override
     public void onFilesDrop(List<java.nio.file.Path> paths) {
-        if (source != null)
+        if (!isCoreOnly())
             source.onFilesDrop(paths);
     }
 
     @Override
     public boolean isPauseScreen() {
-        return source == null || source.isPauseScreen();
+        return source.isPauseScreen();
     }
 
     @Override
     public Music getBackgroundMusic() {
-        return source == null ? super.getBackgroundMusic() : source.getBackgroundMusic();
+        return source.getBackgroundMusic();
     }
 
     @Override
     public Component getNarrationMessage() {
-        return source == null ? super.getNarrationMessage() : source.getNarrationMessage();
+        return source.getNarrationMessage();
     }
 
     @Override
@@ -747,15 +681,13 @@ public final class YzuiOptionsScreen extends Screen
             Button cancel = SettingsWidgets.read(source, "noButton", Button.class);
             return cancel != null && cancel.active;
         }
-        if (source instanceof YouzaiWorldCoreSettingsScreen core)
-            return !core.isConfigOperationActive();
-        return source == null || source.shouldCloseOnEsc();
+        return source.shouldCloseOnEsc();
     }
 
     @Override
     public void updateNarratorStatus(boolean active, NarrationTrigger trigger) {
         super.updateNarratorStatus(active, trigger);
-        if (source != null)
+        if (!isCoreOnly())
             source.updateNarratorStatus(active, trigger);
         if (unified != null)
             unified.narratorChanged(active, trigger);
@@ -768,13 +700,13 @@ public final class YzuiOptionsScreen extends Screen
             source.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
         else if (!shouldCloseOnEsc())
             return;
-        else if (source != null) {
+        else {
             if (unified != null)
                 unified.flush();
-            SettingsWidgets.flush(source);
+            if (!isCoreOnly())
+                SettingsWidgets.flush(source);
             source.onClose();
-        } else
-            minecraft.gui.setScreen(back);
+        }
     }
 
     @Override
@@ -785,7 +717,7 @@ public final class YzuiOptionsScreen extends Screen
             frame.content.closePopups();
         if (unified != null)
             unified.removed();
-        if (source != null) {
+        if (!isCoreOnly()) {
             SettingsWidgets.flush(source);
             source.removed();
         }
@@ -794,7 +726,7 @@ public final class YzuiOptionsScreen extends Screen
 
     @Override
     public void added() {
-        if (source != null)
+        if (!isCoreOnly())
             source.added();
         if (unified != null)
             unified.added();

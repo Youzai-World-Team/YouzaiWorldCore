@@ -370,8 +370,8 @@ public class ClientNetworking {
         ClientPlayNetworking.registerGlobalReceiver(PetMenuStatePayload.ID, (payload, context) -> {
             var connection = context.client().getConnection();
             context.client().execute(() -> {
-                if (context.client().gui.screen() instanceof top.csituka.youzaiworldcore.client.screen.PetScreen screen)
-                    screen.receive(payload, connection);
+                if (context.client().gui.screen() instanceof MenuScreen menu)
+                    menu.applyPetMenuState(payload, connection);
             });
         });
 
@@ -397,7 +397,7 @@ public class ClientNetworking {
                 top.csituka.youzaiworldcore.client.MailClientState.currentInbox = new java.util.ArrayList<>(payload.entries());
                 // 列表是权威快照，按它重算未读数，避免徽标与列表对不上
                 top.csituka.youzaiworldcore.client.MailClientState.recalculateUnreadCount();
-                // MailScreen.renderMailContent 已从 MailClientState.currentInbox 读取数据
+                // 菜单与独立信箱由 MailInbox 直接读取快照，收包不主动切页。
             });
             DebugLogger.CLIENT.exiting("ClientNetworking", "MailListPayload handler");
         });
@@ -495,7 +495,7 @@ public class ClientNetworking {
             context.client().execute(() -> {
                 top.csituka.youzaiworldcore.client.MailClientState.unreadCount = payload.unreadCount();
                 top.csituka.youzaiworldcore.client.MailClientState.canSend = payload.canSend();
-                // MainMenuElements.renderCustomContent 已读取 MailClientState.unreadCount 绘制徽标
+                // 菜单首页与收件箱子页在下一帧读取最新的未读数与发布权限。
             });
             DebugLogger.CLIENT.exiting("ClientNetworking", "MailUnreadCountPayload handler");
         });
@@ -540,7 +540,7 @@ public class ClientNetworking {
     /**
      * 展示一条邮件系统反馈。
      * <p>
-     * 邮件界面打开时聊天栏被界面遮住，玩家看不到反馈，因此改用界面顶部的浮动提示条；
+     * 邮件界面成功时在页内提示，失败时和管理菜单一起使用系统通知。
      * 界面未打开（例如通过 {@code /yzwc mail} 命令操作）时仍回落到聊天栏。
      * </p>
      *
@@ -552,7 +552,8 @@ public class ClientNetworking {
         if (message == null || message.isBlank()) {
             return;
         }
-        if (top.csituka.youzaiworldcore.client.screen.MailToast.isMailScreenOpen()) {
+        if (top.csituka.youzaiworldcore.client.screen.MailToast.isMailScreenOpen()
+                || !success && client.gui.screen() instanceof MenuScreen) {
             top.csituka.youzaiworldcore.client.screen.MailToast.show(message, success);
             return;
         }

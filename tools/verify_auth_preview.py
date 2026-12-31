@@ -19,7 +19,6 @@ def adapt_stubs():
     protected final Component title;
     public Screen(Component c){title=c;}
     protected <T extends AbstractWidget> T addRenderableWidget(T w){return addWidget(w);}
-    public boolean charTyped(CharacterEvent event){return false;}
 """)
     stub("net.minecraft.client.input.CharacterEvent", "public record CharacterEvent(int codepoint) {}")
     stub("net.minecraft.client.gui.components.EditBox", """
@@ -75,6 +74,7 @@ import net.minecraft.client.input.*;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.screen.*;
+import top.csituka.youzaiworldcore.client.render.*;
 import top.csituka.youzaiworldcore.client.screen.widget.*;
 import top.csituka.youzaiworldcore.network.AuthRequestPayload;
 
@@ -82,7 +82,11 @@ public class AuthPreviewChecks {
     static int checks;
     static void check(boolean value,String message){checks++;if(!value)throw new AssertionError(message);}
     static Object field(Object target,String name)throws Exception {
-        Field f=target.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(target);
+        for(Class<?> type=target.getClass(); type!=null; type=type.getSuperclass()) {
+            try { Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(target); }
+            catch(NoSuchFieldException ignored) {}
+        }
+        throw new NoSuchFieldException(name);
     }
     static void invoke(Object target,String method)throws Exception {
         Method m=target.getClass().getDeclaredMethod(method);m.setAccessible(true);m.invoke(target);
@@ -90,6 +94,31 @@ public class AuthPreviewChecks {
     static void fill(Screen screen,boolean register)throws Exception {
         ((EditBox)field(screen,"passwordField")).setValue("local-test-password");
         if(register)((EditBox)field(screen,"confirmPasswordField")).setValue("local-test-password");
+    }
+    static void layouts(boolean register)throws Exception {
+        Screen parent=new Screen(Component.literal("parent"));
+        Screen screen=register?RegisterScreen.preview("LocalPreview",parent):LoginScreen.preview("LocalPreview",parent);
+        for (int[] size:new int[][]{{480,360},{559,360},{560,360},{620,360},{854,480},{1920,1080}}) {
+            screen.width=size[0];screen.height=size[1];invoke(screen,"init");
+            var panel=(YzuiDialog)field(screen,"dialog");
+            check(screen instanceof YzuiPopupScreen popup&&popup.isPopup(),"账户页应按公共弹窗显示");
+            check(panel.width()==YzuiDialog.widthFor(screen.width)&&panel.x()==(screen.width-panel.width())/2
+                &&panel.y()==(screen.height-panel.height())/2,"弹窗未按公共宽度居中");
+            var submit=(AbstractWidget)field(screen,register?"registerButton":"loginButton");
+            check(submit.getX()==panel.actionX(0)&&submit.getY()==panel.actionY()&&submit.getWidth()==panel.actionWidth()
+                   &&submit.getHeight()==YzuiDialog.ACTION_HEIGHT,"主按钮应使用公共弹窗操作区");
+            @SuppressWarnings("unchecked") var widgets=(List<AbstractWidget>)field(screen,"allWidgets");
+            for(var widget:widgets)check(widget.getX()>=panel.x()&&widget.getRight()<=panel.x()+panel.width()
+                    &&widget.getY()>=panel.y()&&widget.getBottom()<=panel.y()+panel.height(),"控件越过弹窗边界");
+            for(var theme:List.of(YzuiPalette.LIGHT,YzuiPalette.DARK)){
+                YzuiTheme.colors=theme;
+                var g=new GuiGraphicsExtractor();screen.extractRenderState(g,0,0,0);
+                check(g.scissors==0&&g.pose().stack.isEmpty(),"认证页矩阵或裁剪没有恢复");
+                check(g.blits.isEmpty(),"账户弹窗不应绘制右侧插图或标志");
+                check(g.boxes.stream().anyMatch(b->b.text().endsWith(".local_notice")&&b.y()<panel.actionY()),
+                    "本地预览提示缺失或遮挡底部操作");
+            }
+        }
     }
     static void preview(boolean register)throws Exception {
         Minecraft client=Minecraft.getInstance();
@@ -163,7 +192,7 @@ public class AuthPreviewChecks {
     }
     public static void main(String[] args)throws Exception {
         // 保留非空的玩家及连接，确保“不发包”不是仅因没有服务器连接。
-        preview(false);preview(true);hub();
+        layouts(false);layouts(true);preview(false);preview(true);hub();
         Minecraft.getInstance().player=new net.minecraft.client.player.LocalPlayer();
         live(false);live(true);
         System.out.println("账户预览回归通过："+checks+" 项断言；真实页面、本地副作用隔离、关闭与测试入口。");
@@ -181,10 +210,12 @@ def main():
     javac = str(binary / ("javac" + suffix)) if binary else "javac"
     java = str(binary / ("java" + suffix)) if binary else "java"
     adapt_stubs()
+    fixtures.dialog_stubs(STUBS)
+    fixtures.secret_input_stubs(STUBS)
     production = [
-        "screen/LoginScreen.java", "screen/RegisterScreen.java", "screen/YouzaiWorldCoreTestScreen.java",
+        "chat/ChatStyleMode.java", "screen/LoginScreen.java", "screen/RegisterScreen.java", "screen/YouzaiWorldCoreTestScreen.java",
         "screen/YzuiMenuScreen.java", "screen/widget/MenuCloseButton.java", "screen/widget/TransparentButton.java",
-        "screen/widget/WidgetFocus.java", "render/YzuiMenuPanel.java", "render/YzuiPalette.java", "render/MenuIcon.java",
+        "screen/widget/WidgetFocus.java", "screen/widget/SecretEditBox.java", "render/YzuiMenuPanel.java", "render/YzuiBrandLogo.java", "render/YzuiDialog.java", "screen/AccountDialogScreen.java", "screen/YzuiPopupScreen.java", "render/YzuiPalette.java", "render/MdiIcon.java", "render/MdiFont.java",
         "render/RoundedRect.java", "animation/YzuiHover.java", "animation/YzuiMotion.java", "config/YzuiVisualStyle.java",
     ]
     with tempfile.TemporaryDirectory(prefix="yz-auth-preview-", dir=ROOT) as temporary:
@@ -197,7 +228,7 @@ def main():
             sources.append(str(path))
         subprocess.run([javac, "--release", "25", "-encoding", "UTF-8", "-d", str(temporary),
                         *sources, *[str(CLIENT / path) for path in production], str(Path(__file__).resolve().parents[1] / "src/main/java/top/csituka/youzaiworldcore/util/LogValues.java")], cwd=ROOT, check=True)
-        subprocess.run([java, "-cp", str(temporary), "AuthPreviewChecks"], cwd=ROOT, check=True)
+        subprocess.run([java, "-cp", os.pathsep.join([str(temporary), str(ROOT / "src/client/resources")]), "AuthPreviewChecks"], cwd=ROOT, check=True)
     for path in (ROOT / "src/main/resources/assets/youzaiworldcore/lang").glob("*.json"):
         pairs = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=list)
         language = dict(pairs)

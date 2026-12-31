@@ -57,6 +57,8 @@ def main():
     core = args.core or next(iter(sorted((ROOT / "run/mods").glob("sophisticatedcore-*.jar"))), None)
     backpacks = args.backpacks or next(iter(sorted((ROOT / "run/mods").glob("sophisticatedbackpacks-*.jar"))), None)
     minecraft = ROOT / "minecraft_jar/26.3/26.3.jar"
+    if not minecraft.is_file():
+        minecraft = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle')) / 'caches/fabric-loom/26.3/minecraft-client.jar'
     assert core and core.is_file() and backpacks and backpacks.is_file() and minecraft.is_file(), "缺少参考 JAR"
     classpath = os.pathsep.join(map(str, (core, backpacks, minecraft)))
     cache = {}
@@ -111,7 +113,8 @@ def main():
                 selector = re.search(r'method = "([^"]+)"', annotation)[1]
                 descriptor, bytecode = entry(target, selector)
                 if kind == "Inject":
-                    expected = java_types(descriptor.split(")")[0]) + ["CallbackInfo"]
+                    callback = "CallbackInfo" if descriptor.endswith("V") else "CallbackInfoReturnable"
+                    expected = java_types(descriptor.split(")")[0]) + [callback]
                     validate_arguments(arguments, expected, {"Position": {"Object"}}, handler)
                     assert returns == "void", handler
                 elif kind == "WrapMethod":

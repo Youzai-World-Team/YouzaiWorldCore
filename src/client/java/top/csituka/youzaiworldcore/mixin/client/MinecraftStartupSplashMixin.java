@@ -15,6 +15,13 @@ import top.csituka.youzaiworldcore.client.startup.StartupSplashWindow;
 @Mixin(Minecraft.class)
 public class MinecraftStartupSplashMixin {
 
+    /** Fabric 已执行完客户端入口。先让 Swing 画出完成帧，初始化图形后端期间仍保留启动窗口。 */
+    @Inject(method = "<init>(Lnet/minecraft/client/main/GameConfig;)V", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/systems/RenderSystem;initBackendSystem()Lnet/minecraft/util/TimeSource$NanoTimeSource;"))
+    private void youzaiworldcore$finishModLoading(GameConfig config, CallbackInfo ci) {
+        StartupSplashWindow.finishModLoading();
+    }
+
     /**
      * 26.3 的原版窗口在创建时即可见，没有单独的显示调用；窗口对象写入字段后关闭加载窗口。
      */

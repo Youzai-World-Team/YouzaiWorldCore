@@ -52,6 +52,7 @@ public class ItemStack {
 """)
 stub(C + ".animation.GuiAnimationController", """
 public class GuiAnimationController {
+    public static boolean isEnabled(){return false;}
     public static boolean isExiting(Object o){return false;}
     public static boolean isBackgroundRendering(){return false;}
     public static void setScreenImmediately(net.minecraft.client.Minecraft.Gui gui,net.minecraft.client.gui.screens.Screen screen){gui.setScreen(screen);}
@@ -65,6 +66,8 @@ stub(C + ".screen.element.MainMenuElements", "public class MainMenuElements {}")
 stub(C + ".screen.MenuScreen", """
 public class MenuScreen extends net.minecraft.client.gui.screens.Screen {
     public MenuScreen(Object group){super(net.minecraft.network.chat.Component.empty());}
+    public boolean mailOpen=true;
+    boolean isMailOpen(){return mailOpen;}
 }
 """)
 stub(C + ".screen.MailToast", """
@@ -173,7 +176,7 @@ source = (CLIENT / "screen/MailComposeScreen.java").read_text(encoding="utf-8")
 # protected init 的签名转换仅供提取；方法体仍逐字使用生产代码。
 methods = "\n".join(fixtures.method(source.replace("protected void init()", "public void init()"), name) for name in (
     "init", "capturePrefill", "captureOptions", "restoreOptions", "onClose", "closeMenu",
-    "hasDiscardDialog", "isEditing", "requestLeave", "hasUnsavedChanges", "cancelEditing", "navigateBack", "setFormScroll", "narrow"))
+    "hasDiscardDialog", "isEditing", "requestLeave", "hasUnsavedChanges", "cancelEditing", "navigateBack", "setFormScroll", "positionForm", "narrow"))
 records = source[source.index("    private record FormOptions"):source.rfind("\n}")]
 stub(C + ".screen.MailComposeScreen", """
 import java.util.*;
@@ -200,6 +203,7 @@ public class MailComposeScreen extends MailBaseScreen {
     private ConfirmationDialog discardDialog;
     private MenuCloseButton closeButton;
     private String draftKey;
+    private final top.csituka.youzaiworldcore.client.animation.YzuiScroll formMotion = new top.csituka.youzaiworldcore.client.animation.YzuiScroll();
     private int formScroll;
     private MailUi.Rect formViewport,pickItemRect=new MailUi.Rect(0,0,0,0);
     private MailUi.Rect[] slotRects=new MailUi.Rect[2];
@@ -262,21 +266,6 @@ public class MailComposeScreen extends MailBaseScreen {
     public ConfirmationDialog dialog(){return discardDialog;}
 """ + methods + records + "\n}")
 
-network = (CLIENT.parent / "network/ClientNetworking.java").read_text(encoding="utf-8")
-
-
-def receiver_body(payload):
-    """原样运行实际接收器的主线程回调，避免在检查中重写导航条件。"""
-    start = network.index("ClientPlayNetworking.registerGlobalReceiver(" + payload + ".ID")
-    start = network.index("context.client().execute(() -> {", start)
-    start = network.index("{", start)
-    depth, end = 1, start + 1
-    while depth:
-        depth += (network[end] == "{") - (network[end] == "}")
-        end += 1
-    return network[start + 1:end - 1]
-
-
 receivers = """
 import net.minecraft.client.Minecraft;
 import top.csituka.youzaiworldcore.network.*;
@@ -289,7 +278,7 @@ public class MailReceivers {
 for name, payload in (("compose", "OpenMailComposePayload"), ("sent", "MailSentListPayload"), ("update", "MailUpdatePayload")):
     kind = "Object" if name == "compose" else payload
     receivers += "public static void " + name + "(" + kind + " payload){var context=new Context(Minecraft.getInstance());"
-    receivers += receiver_body(payload) + "}\n"
+    receivers += fixtures.receiver_body(payload) + "}\n"
 receivers += "}\n"
 
 CHECK = """
@@ -310,6 +299,19 @@ public class MailNavigationChecks {
     }
     static void requests()throws Exception{
         var client=Minecraft.getInstance();MailNavigationRequests.clear();ClientPlayNetworking.sent.clear();
+        var menu=new MenuScreen(null);client.gui.setScreen(menu);
+        check(MailNavigationRequests.sent(menu) && MailToast.message.endsWith("requesting"),"菜单内等待未显示邮件提示");
+        MailNavigationRequests.cancel(menu);menu.mailOpen=false;
+        MailReceivers.sent(new MailSentListPayload(java.util.List.of("late")));
+        check(client.gui.screen()==menu,"返回首页后迟到响应仍跳转到已发送");
+        menu.mailOpen=true;MailNavigationRequests.sent(menu);menu.mailOpen=false;
+        MailReceivers.sent(new MailSentListPayload(java.util.List.of("during exit")));
+        check(client.gui.screen()==menu,"子页退出期间仍接受已发送页跳转");
+        menu.mailOpen=true;MailNavigationRequests.compose(menu);MailReceivers.compose(null);
+        check(client.gui.screen() instanceof MailComposeScreen,"从菜单打开发布页失败");
+        client.gui.screen().onClose();
+        check(client.gui.screen()==menu,"取消发布没有返回原菜单");
+        ClientPlayNetworking.sent.clear();
         var origin=new MailScreen();client.gui.setScreen(origin);
         check(MailNavigationRequests.compose(origin),"发布请求未发出");
         check(!MailNavigationRequests.compose(origin)&&ClientPlayNetworking.sent.size()==1,"连续点击重复发送");
@@ -406,7 +408,7 @@ def main():
     javac = str(binary / ("javac" + suffix)) if binary else "javac"
     java = str(binary / ("java" + suffix)) if binary else "java"
     production = [CLIENT / path for path in (
-        "screen/YzuiMenuScreen.java", "screen/MailBaseScreen.java", "screen/MailViewport.java", "screen/MailNavigationRequests.java")]
+        "animation/YzuiScroll.java", "screen/YzuiMenuScreen.java", "screen/MailBaseScreen.java", "screen/MailViewport.java", "screen/MailNavigationRequests.java")]
     with tempfile.TemporaryDirectory(prefix=".tmp-mail-navigation-", dir=ROOT) as directory:
         temporary = Path(directory)
         files = []

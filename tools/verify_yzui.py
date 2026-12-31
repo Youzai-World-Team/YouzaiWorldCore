@@ -37,6 +37,25 @@ def read_json(path):
 
 
 def check_resources():
+    client_assets = ROOT / "src/client/resources/assets/youzaiworldcore"
+    assert (client_assets / "shaders/core/yzui_page.fsh").is_file(), "缺少翻页边缘合成着色器"
+    fonts = client_assets / "font"
+    fallback = {"type": "reference", "id": "minecraft:default"}
+    normal = {"type": "reference", "id": "youzaiworldcore:yzui"}
+    for name, weight, expected in (("yzui", "bold", fallback), ("yzui_bold", "heavy", normal)):
+        face, reference = read_json(fonts / f"{name}.json")["providers"]
+        assert face["type"] == "ttf" and face["file"] == f"youzaiworldcore:opposans_{weight}.ttf"
+        assert face["oversample"] == 4 and face["size"] == 8.5 and reference == expected, "YZUI 字号或缺字回退错误"
+        if name == "yzui":
+            assert face["shift"] == [0, 0.25], "默认字体基线应保持原位"
+    assert read_json(fonts / "yzui_outline.json")["providers"] == [normal], "描边应复用正文字形"
+    *emoji, emoji_fallback = read_json(fonts / "emoji.json")["providers"]
+    assert emoji and emoji_fallback == fallback, "表情缺字应回退到默认字库"
+    for provider in emoji:
+        texture = ASSETS / "textures" / provider["file"].partition(":")[2]
+        assert provider["type"] == "bitmap" and texture.is_file(), f"缺少表情贴图：{texture}"
+        assert len({len(row) for row in provider["chars"]}) == 1, f"表情字形网格宽度不一致：{texture}"
+
     languages = {path.stem: read_json(path) for path in (ASSETS / "lang").glob("*.json")}
     assert len(languages) == 10, "应有 10 种语言"
     expected_keys = set(languages["zh_cn"])
@@ -181,43 +200,74 @@ def check_mixins():
         assert name in names, f"缺少注册：{name}"
 
     # 这些类包含本轮新增或变更的 Minecraft 注入点。
-    checked = ["GuiAnimationScreenMixin", "GuiAnimationMouseHandlerMixin", "GuiAnimationGuiGraphicsExtractorMixin",
+    checked = ["YzuiShapeMixin", "GuiRendererPageMixin", "YzuiTextMixin", "YzuiFontMixin", "YzuiFontFrameMixin", "YzuiGlyphMixin", "YzuiGlyphSamplerMixin",
+               "YzuiGlyphStitcherMixin", "YzuiTrueTypeBitmapMixin", "YzuiToastMixin", "YzuiToastMotionMixin",
+               "YzuiToastLinesMixin", "YzuiToastLabelMixin", "YzuiNowPlayingToastMixin", "YzuiTutorialToastMixin",
+               "GuiAnimationScreenMixin", "ScreenRippleMixin", "GuiAnimationMouseHandlerMixin", "GuiAnimationGuiGraphicsExtractorMixin",
                "GuiAnimationGuiMixin", "GuiAnimationKeyboardMixin", "MouseHandlerScrollMixin",
                "GuiRenderStateYzuiOpacityMixin", "PictureInPictureYzuiOpacityMixin", "GuiItemRenderStateMixin",
                "MultiLineEditBoxYzuiMixin", "MultiLineEditBoxYzuiCursorMixin", "TooltipRenderUtilYzuiMixin",
-               "ClientTextTooltipYzuiMixin", "ScrollAreaYzuiMixin", "AbstractButtonMixin",
+               "ClientTextTooltipYzuiMixin", "ScrollAreaYzuiMixin", "ScrollFrameMixin", "MerchantScreenYzuiMixin", "AbstractButtonMixin",
                "AbstractSliderButtonMixin", "CycleButtonYzuiMixin", "EditBoxMixin",
-               "RecipeBookTabButtonMixin", "ImageButtonYzuiMixin", "RecipeBookBackgroundMixin", "RecipeButtonMixin"]
+               "highlightitem.AbstractContainerScreenMixin", "itemborder.AbstractContainerScreenMixin",
+               "RecipeBookTabButtonMixin", "ImageButtonYzuiMixin", "RecipeBookBackgroundMixin", "RecipeButtonMixin",
+               "TitleScreenMixin", "OptionsScreenMixin", "PauseScreenMixin", "HotbarMixin", "HealthBarMixin", "ConnectScreenMixin",
+               "LevelLoadingScreenMixin", "ProgressScreenMixin", "ScreenMixinForLoadingStatus",
+               "MinecraftStartupSplashMixin", "LoadingOverlayMixin"]
     jar = ROOT / f"minecraft_jar/{MINECRAFT_VERSION}/{MINECRAFT_VERSION}.jar"
+    if not jar.is_file():
+        jar = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / f"caches/fabric-loom/{MINECRAFT_VERSION}/minecraft-client.jar"
     assert jar.is_file(), f"缺少本地 Minecraft {MINECRAFT_VERSION} 参考 JAR；检查不会下载文件。"
     method_count, reference_count = 0, 0
     with zipfile.ZipFile(jar) as archive:
         for name in checked:
-            source = (JAVA / "mixin/client" / f"{name}.java").read_text(encoding="utf-8")
-            simple = re.search(r"@Mixin\((\w+)\.class\)", source).group(1)
-            owner = re.search(r"import ([\w.]+\." + simple + r");", source).group(1).replace(".", "/")
-            signatures = ClassSignatures(archive.read(owner + ".class"))
+            assert name in names, f"缺少注册：{name}"
+            source = (JAVA / "mixin/client" / (name.replace(".", "/") + ".java")).read_text(encoding="utf-8")
+            # HUD 等较长的目标描述符在 Java 源码中会分行拼接。
+            source = re.sub(r'"\s*\+\s*"', '', source)
+            declaration = re.search(r"@Mixin\(([^)]+)\)", source).group(1)
+            owners = re.findall(r'"([\w.$]+)"', declaration)
+            for simple in re.findall(r"(\w+)\.class", declaration):
+                owners.append(re.search(r"import ([\w.]+\." + simple + r");", source).group(1))
+            assert owners, f"{name} 没有可检查的目标类"
+            methods = set()
+            for owner in owners:
+                signatures = ClassSignatures(archive.read(owner.replace(".", "/") + ".class"))
+                for spec in re.findall(r'method\s*=\s*(\{[^}]*\}|"[^"\n]+")', source):
+                    matches = 0
+                    for target in re.findall(r'"([^"\n]+)"', spec):
+                        method_name, _, descriptor_tail = target.partition("(")
+                        descriptor = "(" + descriptor_tail if descriptor_tail else None
+                        if any(n == method_name and (descriptor is None or d == descriptor) for n, d in signatures.methods):
+                            methods.add(target)
+                            method_count += 1
+                            matches += 1
+                        elif len(owners) == 1:
+                            raise AssertionError(f"{name} 的目标方法不存在：{target}")
+                    assert matches, f"{name} 的目标类 {owner} 没有匹配 {spec} 的方法"
+                for target in re.findall(r'target\s*=\s*"L([^;]+);([^"\n]+)"', source):
+                    target_owner, member = target
+                    if "(" in member:
+                        member_name, tail = member.split("(", 1)
+                        descriptor = "(" + tail
+                    else:
+                        member_name, descriptor = member.split(":", 1)
+                    assert (target_owner, member_name, descriptor) in signatures.references, (
+                        f"{name} 的目标类 {owner} 不包含调用或字段引用：{target}")
+                    reference_count += 1
             for spec in re.findall(r'method\s*=\s*(\{[^}]*\}|"[^"\n]+")', source):
-                for target in re.findall(r'"([^"\n]+)"', spec):
-                    method_name, _, descriptor_tail = target.partition("(")
-                    descriptor = "(" + descriptor_tail if descriptor_tail else None
-                    assert any(n == method_name and (descriptor is None or d == descriptor)
-                               for n, d in signatures.methods), f"{name} 的目标方法不存在：{target}"
-                    method_count += 1
-            for target in re.findall(r'target\s*=\s*"L([^;]+);([^"\n]+)"', source):
-                target_owner, member = target
-                if "(" in member:
-                    member_name, tail = member.split("(", 1)
-                    descriptor = "(" + tail
-                else:
-                    member_name, descriptor = member.split(":", 1)
-                assert (target_owner, member_name, descriptor) in signatures.references, (
-                    f"{name} 的目标类不包含调用或字段引用：{target}")
-                reference_count += 1
+                assert set(re.findall(r'"([^"\n]+)"', spec)) <= methods, f"{name} 的部分目标方法不存在：{spec}"
+    for path in ("mixin/client/EditBoxMixin", "mixin/client/MultiLineEditBoxYzuiMixin",
+                 "mixin/client/compat/JeiSearchFieldYzuiMixin", "mixin/client/compat/SophisticatedSearchYzuiMixin",
+                 "mixin/client/AbstractSliderButtonMixin", "client/render/YzuiSlider", "client/screen/map/MapWaypointColorScreen"):
+        assert 'YzuiRipple' not in (JAVA / (path + '.java')).read_text(), f"输入框或拖动条仍有涟漪：{path}"
     print(f"Mixin 静态检查通过：{len(names)} 项注册、{method_count} 个目标方法、{reference_count} 个调用或字段签名；运行时注入仍需游戏验证。")
 
 
 JAVA_CHECK = r'''
+import java.nio.ByteBuffer;
+import top.csituka.youzaiworldcore.client.render.YzuiGlyphOutline;
+import top.csituka.youzaiworldcore.client.animation.YzuiToastMotion;
 import top.csituka.youzaiworldcore.client.render.YzuiLayout;
 import top.csituka.youzaiworldcore.client.render.YzuiPalette;
 import top.csituka.youzaiworldcore.client.render.YzuiLayerHistory;
@@ -244,19 +294,16 @@ public final class YzuiInvariantCheck {
             double coverage = 1 - (1 - style.hudPanelOpacity()) * (1 - style.hudSlotOpacity())
                     * (1 - style.hudSelectionOpacity());
             require(coverage < 0.6, "HUD 底板、槽位与选中填充叠加后至少保留四成视野");
-            require(style.hudLabelOpacity() <= style.hudSlotOpacity(), "文字底衬不能比 HUD 槽位更实");
-            require(style.hudLabelOpacity() > 0 && style.hudLabelOpacity() <= 0.2f, "文字底衬至少保留八成透景");
-            double labelCoverage = 1 - (1 - coverage) * (1 - style.hudLabelOpacity());
-            require(labelCoverage < 0.67, "文字矩形叠加后仍保留至少三分之一世界画面");
+            require(style.hudLabelOpacity() >= 0.6f && style.hudLabelOpacity() <= 0.75f, "无阴影文字需要局部透景底色");
             for (YzuiPalette palette : new YzuiPalette[] {YzuiPalette.LIGHT, YzuiPalette.DARK}) {
-                for (float opacity : new float[] {style.surfaceOpacity()}) {
+                for (float opacity : new float[] {style.surfaceOpacity(), style.hudLabelOpacity(), style.settingsOpacity()}) {
                     float actual = Math.round(opacity * 255) / 255f;
-                    for (int color : new int[] {palette.text(), palette.textMuted(), palette.error(), palette.success(),
+                    for (int color : new int[] {palette.text(), palette.textMuted(), palette.primary(), palette.error(), palette.success(),
                             palette.warning(), palette.info(), 0xFFFF55, 0x55FF55, 0xFF5555, 0x5555FF}) {
                         int foreground = palette.translucentText(color, actual);
                         for (int world : new int[] {0, 0xFFFFFF, 0x00FF00, 0xFF0000, 0x0000FF}) {
                             int background = YzuiPalette.composite(palette.surface(), world, actual);
-                            require(YzuiPalette.contrast(foreground, background) >= 4.5, "实际透明页面卡片对比度");
+                            require(YzuiPalette.contrast(foreground, background) >= 4.5, "实际透明页面和 HUD 文字对比度");
                         }
                     }
                 }
@@ -320,7 +367,86 @@ public final class YzuiInvariantCheck {
         history.change(root, null, false, same);
         require(history.parent(root) == null && history.parents(root).isEmpty(), "关闭页面释放历史");
     }
-    public static void main(String[] args) {
+    private static int ink(java.awt.Font face, String text) {
+        require(face.canDisplayUpTo(text) < 0, "样本缺字：" + text);
+        var image = new java.awt.image.BufferedImage(1200, 90, java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+        var g = image.createGraphics();
+        try {
+            g.setFont(face);
+            g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.drawString(text, 2, 62);
+        } finally {
+            g.dispose();
+        }
+        int sum = 0;
+        for (byte pixel : ((java.awt.image.DataBufferByte)image.getRaster().getDataBuffer()).getData()) sum += pixel & 255;
+        return sum;
+    }
+    private static void checkOutline() {
+        for (float oversample : new float[]{1, 2, 4, 5.5f}) {
+            int pad = YzuiGlyphOutline.padding(oversample);
+            int width = 3, height = 5, stride = width + pad * 2, rows = height + pad * 2;
+            var raw = ByteBuffer.allocateDirect(width * height);
+            var outline = ByteBuffer.allocateDirect(stride * rows);
+            for (int ink : new int[]{0, 1, 64, 128, 255}) {
+                raw.put(7, (byte)ink);
+                YzuiGlyphOutline.render(raw, width, height, oversample, outline);
+                int middle = outline.capacity() / 2;
+                require(outline.get(middle) == 0, "轮廓覆盖了字面内部");
+                for (int y = 0; y < rows; y++) for (int x = 0; x < stride; x++) {
+                    int value = outline.get(y * stride + x) & 255;
+                    require(value <= ink && value == (outline.get((rows - y - 1) * stride + x) & 255)
+                            && value == (outline.get(y * stride + stride - x - 1) & 255), "灰度放大或轮廓不对称");
+                    if (x == 0 || y == 0 || x == stride-1 || y == rows-1) require(value == 0, "图集留白不足");
+                }
+                if (ink == 255) require(outline.get(middle+1) != 0 && outline.get(middle+1) == outline.get(middle+stride),
+                        "横竖轮廓厚度不一致");
+            }
+            raw.put(0, (byte)255);raw.put(1, (byte)127);
+            YzuiGlyphOutline.render(raw, width, height, oversample, outline);
+            int corner = pad * (stride+1);
+            require(outline.get(corner - pad) == 0 && outline.get(corner - pad * stride) == 0, "贴边字形污染相邻图块");
+            if (oversample >= 2) require((outline.get(corner+1) & 255) == 255, "抗锯齿边缘出现透明缝隙");
+        }
+    }
+    private static void checkToasts() {
+        for (boolean hiding : new boolean[]{false,true}) {
+            float last = hiding ? 1 : 0;
+            for (int i=0; i<=600; i++) {
+                float t = i / 600f, portion = hiding ? 1-t*t : t*t;
+                float shown = YzuiToastMotion.visibility(portion,hiding,true);
+                require(shown >= 0 && shown <= 1 && (hiding ? shown <= last : shown >= last), "通知透明度回弹");
+                require(YzuiToastMotion.visibility(portion,hiding,false) == (hiding ? 0 : 1), "关闭动效后仍有过渡");
+                last = shown;
+            }
+            require(last == (hiding ? 0 : 1), "通知未到达终点");
+        }
+        for (int w : new int[]{160,210,290}) {
+            require(YzuiToastMotion.x(320,w,false,1) + w == 312 && YzuiToastMotion.x(320,w,true,1) == 8,
+                    "通知左右间距不一致");
+            require(YzuiToastMotion.x(320,w,false,0) + w == 344 && YzuiToastMotion.x(320,w,true,0) == -24,
+                    "通知进出应只平移 32 个界面像素");
+        }
+        require(YzuiToastMotion.visibility(.25f,false,true) == .875f && YzuiToastMotion.visibility(.75f,true,true) == .875f,
+                "通知没有减速进入、加速退出");
+        require(YzuiToastMotion.x(320,314,false,1) == 3 && YzuiToastMotion.x(320,320,false,1) == 0,
+                "窄窗口没有为长通知收缩间距");
+        require(YzuiToastMotion.y(0,false)+1==8 && YzuiToastMotion.y(2,false)==YzuiToastMotion.y(0,false)+64,
+                "通知顶部间距或多行通知的槽位出现偏差");
+    }
+    private static void checkFonts() throws Exception {
+        var root = new java.io.File("src/client/resources/assets/youzaiworldcore/font");
+        var normal = java.awt.Font.createFont(0, new java.io.File(root, "opposans_bold.ttf")).deriveFont(60f);
+        var bold = java.awt.Font.createFont(0, new java.io.File(root, "opposans_heavy.ttf")).deriveFont(60f);
+        // 早期 Heavy 以独立字族发布，OS/2 的常规样式数值无法代表实际笔画粗细。
+        require(normal.getPSName().endsWith("-Bold") && bold.getPSName().equals("OPPOSans-H"), "界面字体文件不正确");
+        for (String sample : List.of("悠然探索，自在生活。设置音乐", "ABCDEF abcdef 012345"))
+            require(ink(bold, sample) > ink(normal, sample) * 1.05, "同字号粗体未加重：" + sample);
+    }
+    public static void main(String[] args) throws Exception {
+        checkFonts();
+        checkOutline();
+        checkToasts();
         checkTranslucency();
         checkMotion();
         checkLayers();
@@ -378,13 +504,14 @@ def check_java(java_home):
         subprocess.run([javac, "--release", "25", "-encoding", "UTF-8", "-d", str(temporary),
                         str(JAVA / "client/render/YzuiPalette.java"), str(JAVA / "client/render/YzuiLayout.java"),
                         str(JAVA / "client/render/YzuiLayerHistory.java"), str(JAVA / "client/animation/YzuiMotion.java"),
-                        str(JAVA / "client/config/YzuiVisualStyle.java"),
+                        str(JAVA / "client/config/YzuiVisualStyle.java"), str(JAVA / "client/render/YzuiGlyphOutline.java"),
+                        str(JAVA / "client/animation/YzuiToastMotion.java"),
                         str(source), str(Path(__file__).resolve().parents[1] / "src/main/java/top/csituka/youzaiworldcore/util/LogValues.java")], cwd=ROOT, check=True)
         subprocess.run([java, "-cp", str(temporary), "YzuiInvariantCheck"], cwd=ROOT, check=True)
-    print("Java 检查通过：6 种外观的实际透明度/文字对比、30 组视口、1212 帧动画与点击/拖拽往返、淡入打断连续性、有界页面层级。")
+    print("Java 检查通过：字重、圆形描边、通知间距和动效、6 种外观的实际透明度/文字对比、30 组视口、1212 帧动画与点击/拖拽往返、淡入打断连续性、有界页面层级。")
 
 
-def check_creative_layout():
+def check_inventory_layout():
     source = (JAVA / "client/screen/YzuCreativeInventoryScreen.java").read_text(encoding="utf-8")
     values = {name: int(value) for name, value in re.findall(r"\b([A-Z][A-Z_]+)\s*=\s*(\d+)", source)}
     preview = (values["PM_X"], values["PM_Y"], values["PM_W"], values["PM_H"])
@@ -392,6 +519,20 @@ def check_creative_layout():
     assert preview[1] >= values["SY"] + values["SH"] + 4
     assert preview[1] + preview[3] <= values["INV_Y"] - 8
     slot_size, step = values["SS"], values["SS"] + values["SG"]
+    theme = (JAVA / "client/render/YzuiTheme.java").read_text(encoding="utf-8")
+    radii = {key: int(value) for key, value in re.findall(r"\b(CARD_RADIUS|SLOT_RADIUS)\s*=\s*(\d+)", theme)}
+    grid_inset = radii["CARD_RADIUS"] - radii["SLOT_RADIUS"]
+    grid_width = values["COLS"] * step - values["SG"]
+    grid_height = values["VROWS"] * step - values["SG"]
+    assert values["GX"] == values["PW"] - values["HB_X"] - grid_width == grid_inset, "左右网格外角应与卡片同心"
+    assert values["PH"] - values["GY"] - grid_height == values["PH"] - values["HB_Y"] - slot_size == grid_inset, (
+        "物品列表与快捷栏底角应与卡片同心")
+    # 26.3 的生存栏为 176×166，快捷栏始于 (8,142)，合成输出格始于 (154,28)。
+    survival = (JAVA / "client/screen/YzuInventoryScreen.java").read_text(encoding="utf-8")
+    sizes = {name: int(value) for name, value in re.findall(r"\b(SLOT_INSET|SLOT_SIZE|CLOSE_INSET)\s*=\s*(\d+)", survival)}
+    inset, size, close = sizes["SLOT_INSET"], sizes["SLOT_SIZE"], sizes["CLOSE_INSET"]
+    assert size == slot_size == 16 and inset == (176 - grid_width) // 2 == 166 - 142 - size == 8, "生存栏网格边距"
+    assert 176 - close - size == 154 and 2 * close + size == 28, "关闭按钮应对齐合成输出格，且上下留白相等"
     slots = [(values["OFF_X"], values["OFF_Y"])]
     for prefix, rows, columns in (("ARM", 2, 2), ("INV", 3, 9), ("HB", 1, 9)):
         slots.extend((values[prefix + "_X"] + col * step, values[prefix + "_Y"] + row * step)
@@ -399,7 +540,7 @@ def check_creative_layout():
     x, y, w, h = preview
     assert all(x + w <= sx or sx + slot_size <= x or y + h <= sy or sy + slot_size <= y for sx, sy in slots)
     assert "enableScissor(lp + PM_X" in source, "玩家预览需限制在独立区域"
-    print(f"创造布局检查通过：玩家预览与 {len(slots)} 个装备/副手/物品格均不重叠，搜索框与背包间距通过。")
+    print(f"物品栏布局检查通过：生存栏关闭按钮对齐输出格，创造栏网格与外框圆角同心，玩家预览避开 {len(slots)} 个槽位。")
 
 
 def compile_client_from_cache(java_home, gradle_cache):
@@ -471,7 +612,7 @@ def main():
     check_resources()
     check_mixins()
     check_java(options.java_home)
-    check_creative_layout()
+    check_inventory_layout()
 
 
 if __name__ == "__main__":

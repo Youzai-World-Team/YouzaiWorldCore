@@ -1,7 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.render.YzuiWorkstationStyle;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -29,27 +29,9 @@ public class YzuContainerScreen extends AbstractContainerScreen<ChestMenu> {
 
     // ========== YZUI 统一设计常量 ==========
 
-    /** 面板背景随主题及效果预设切换。 */
-    private static int panelBg() { return YzuiTheme.surface(); }
-    private static final int PANEL_RADIUS = 6;
-
     private static final int SLOT_SIZE = 16;
 
     private static int labelColor() { return YzuiTheme.text(); }
-
-    // ========== 关闭按钮 ==========
-
-    private static final int CLOSE_SIZE = 14;
-    /** 距面板右缘的间距 */
-    private static final int CLOSE_MARGIN = 6;
-    /** 距面板上缘的间距（底部 ≤16，与容器格 y=18 保持 2px 间隙） */
-    private static final int CLOSE_TOP = 2;
-    private YzuiCloseButton closeButton;
-
-    private static final int TITLE_ICON_GAP = 4;
-    /** 标题区图标缩放（16px 物品模型 → 12px 显示，为顶部留白腾空间） */
-    private static final float ICON_SCALE = 0.75f;
-    private static final int ICON_SIZE = 12;
 
     private final int containerRows;
     private final Kind kind;
@@ -67,8 +49,8 @@ public class YzuContainerScreen extends AbstractContainerScreen<ChestMenu> {
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
         super.init();
-        closeButton = addRenderableWidget(new YzuiCloseButton(
-                leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN, topPos + CLOSE_TOP, CLOSE_SIZE, this::onClose));
+        addRenderableWidget(YzuiWorkstationStyle.panelCloseButton(
+                leftPos, panelTop(), imageWidth, this::onClose));
         LOGGER.debug("YzuContainerScreen.init() — kind={} rows={} leftPos={} topPos={} image={}x{} title={}",
                 kind, containerRows, this.leftPos, this.topPos, this.imageWidth, this.imageHeight,
                 this.title.getString());
@@ -76,9 +58,9 @@ public class YzuContainerScreen extends AbstractContainerScreen<ChestMenu> {
 
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        // 面板、标题、强调条、背包标签在 super 之前绘制；关闭按钮由控件系统处理
+        // 面板、标题、背包标签在 super 之前绘制；关闭按钮由控件系统处理
         drawMainPanel(g);
-        drawTitle(g);
+        YzuiWorkstationStyle.drawTitle(g, font, title, kind.icon, leftPos, panelTop(), imageWidth);
         drawInventoryLabel(g);
 
         super.extractRenderState(g, mouseX, mouseY, partialTick);
@@ -98,53 +80,23 @@ public class YzuContainerScreen extends AbstractContainerScreen<ChestMenu> {
 
     @Override
     protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        // no-op — 标题由 drawTitle 绘制（替换原版深灰文字）
+        // no-op — 标题由共用容器标题栏绘制（替换原版深灰文字）
     }
 
     // ========== YZUI 面板绘制 ==========
 
-    /** 面板背景：半透明白圆角矩形（尺寸与槽位布局严格一致）。 */
-    private void drawMainPanel(GuiGraphicsExtractor g) {
-        YzuiTheme.card(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
+    private int panelTop() {
+        return topPos - YzuiWorkstationStyle.COMPACT_EXTENSION;
     }
 
-    /**
-     * 标题区：容器图标（带槽位风格底衬）+ 标题文字 + 类型强调条。
-     * <p>
-     * ⚠️ 26.2 {@code GuiGraphicsExtractor.text()} 的 y 参数是<b>文字顶部</b>
-     * （非基线，与原版 titleLabelY=6 的标题渲染位置一致），字形占 y..y+9。
-     * 头部可用高度 18px（容器格起点 y=18），顶部留白 5px：
-     * <ul>
-     * <li>图标底衬 12×12 @ (8,5) → 5..17；物品模型 16×16 经 pose 矩阵缩放
-     *     0.75 渲染为 12×12，与底衬精确对齐（translate+scale，参照
-     *     MailViewport/ItemDisplayEntry 的既有用法）；</li>
-     * <li>标题文字顶部 ty=5 → 字形 5..14，与图标行顶部对齐；</li>
-     * <li>强调条 y=15..17，紧跟文字下方、不压容器格。</li>
-     * </ul>
-     */
-    private void drawTitle(GuiGraphicsExtractor g) {
-        int ix = this.leftPos + 8;
-        int iy = this.topPos + 5;
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+        return YzuiWorkstationStyle.hasClickedOutside(mouseX, mouseY, left, top, imageWidth, imageHeight,
+                YzuiWorkstationStyle.COMPACT_EXTENSION);
+    }
 
-        // 图标底衬 12×12（物品模型缩放 0.75 → 12×12 居中覆盖）
-        fillR(g, ix, iy, ICON_SIZE, ICON_SIZE, 3, YzuiTheme.slot());
-        ItemStack icon = kind.icon;
-        if (!icon.isEmpty()) {
-            g.pose().pushMatrix();
-            g.pose().translate(ix, iy);
-            g.pose().scale(ICON_SCALE, ICON_SCALE);
-            g.item(icon, 0, 0, 0);
-            g.pose().popMatrix();
-        }
-
-        int tx = ix + ICON_SIZE + TITLE_ICON_GAP;
-        int ty = this.topPos + 5; // 文字顶部（字形 5..14），与图标行顶部对齐
-        int titleMaxWidth = leftPos + imageWidth - CLOSE_SIZE - CLOSE_MARGIN - tx - 4;
-        YzuiTheme.label(g, this.font, this.title, tx, ty, titleMaxWidth, YzuiTheme.primary(), false);
-
-        // 强调条：位于标题下方（字形底 14 + 1 → 15..17），不压容器格；宽度取标题实际宽度
-        int titleWidth = Math.min(this.font.width(this.title), titleMaxWidth);
-        fillR(g, tx, ty + 10, titleWidth, 2, 1, YzuiTheme.primary());
+    private void drawMainPanel(GuiGraphicsExtractor g) {
+        YzuiTheme.card(g, leftPos, panelTop(), imageWidth, imageHeight + YzuiWorkstationStyle.COMPACT_EXTENSION);
     }
 
     /** 玩家背包区域标签（沿用原版标签坐标 imageHeight-94，仅改 YZUI 配色，无阴影）。 */
@@ -161,38 +113,6 @@ public class YzuContainerScreen extends AbstractContainerScreen<ChestMenu> {
             boolean hovered = mouseX >= this.leftPos + slot.x && mouseX < this.leftPos + slot.x + SLOT_SIZE
                     && mouseY >= this.topPos + slot.y && mouseY < this.topPos + slot.y + SLOT_SIZE;
             YzuiTheme.drawSlot(g, slot.x, slot.y, SLOT_SIZE, SLOT_SIZE, 0, hovered);
-        }
-    }
-
-    /**
-     * 圆角矩形填充（优化版，与 YzuCreativeInventoryScreen 一致）。
-     * <p>
-     * 每次 {@code g.fill} 都会往 GuiRenderState 塞一个 ColoredRectangleRenderState，
-     * 圆角必须按整行扫描线输出，不能逐像素填：
-     * <ul>
-     * <li>{@code r <= 3}：圆角判定对所有角像素恒成立 → 只发 1 个 fill（实心矩形）；</li>
-     * <li>其余：中间整块 1 个 + 上下各 r 行、每行 1 个，共 1 + 2r 个。</li>
-     * </ul>
-     */
-    private static void fillR(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int c) {
-        if (w <= 0 || h <= 0)
-            return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 3) {
-            // 圆角不裁掉任何像素，等价于实心矩形
-            g.fill(x, y, x + w, y + h, c);
-            return;
-        }
-        // 中间整块（含左右两条直边）
-        g.fill(x, y + r, x + w, y + h - r, c);
-        // 上下圆角区：每行一条扫描线
-        for (int j = 0; j < r; j++) {
-            int n = 0;
-            while (n < r && n * n + j * j < r * r)
-                n++;
-            int x0 = x + r - n, x1 = x + w - r + n;
-            g.fill(x0, y + r - j - 1, x1, y + r - j, c);
-            g.fill(x0, y + h - r + j, x1, y + h - r + j + 1, c);
         }
     }
 

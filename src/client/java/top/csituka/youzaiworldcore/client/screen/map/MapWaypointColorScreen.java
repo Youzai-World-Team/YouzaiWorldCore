@@ -40,10 +40,12 @@ final class MapWaypointColorScreen extends MapScreen {
 
     @Override protected void init() {
         super.init();
-        panelWidth = Math.min(400, width - 16);
-        panelHeight = Math.min(320, height - 16);
-        panelX = (width - panelWidth) / 2;
-        panelY = (height - panelHeight) / 2;
+        if (!inSidebar()) {
+            panelWidth = Math.min(400, width - 16);
+            panelHeight = Math.min(320, height - 16);
+            panelX = (width - panelWidth) / 2;
+            panelY = (height - panelHeight) / 2;
+        }
         int x = panelX + 16, w = panelWidth - 32;
         input = field(x + 40, panelY + 40, w - 40, "color", text, 7, this::readText);
         int chartY = panelY + 72, chartHeight = Math.max(16, panelHeight - 140);
@@ -151,7 +153,9 @@ final class MapWaypointColorScreen extends MapScreen {
             chartChanged();
         }
 
-        @Override public void onClick(MouseButtonEvent event, boolean actual) { select(event.x(), event.y()); }
+        @Override public void onClick(MouseButtonEvent event, boolean actual) {
+            select(event.x(), event.y());
+        }
         @Override protected void onDrag(MouseButtonEvent event, double dx, double dy) { select(event.x(), event.y()); }
 
         @Override public boolean keyPressed(KeyEvent event) {

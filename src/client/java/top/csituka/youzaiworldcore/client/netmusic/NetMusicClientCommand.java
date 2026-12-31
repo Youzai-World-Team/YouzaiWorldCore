@@ -194,7 +194,7 @@ public final class NetMusicClientCommand {
         NetMusicClient.run(minecraft, () -> NeteaseMusicApi.favorites(page, cookie), (result, error) -> {
             if (!cookie.equals(NetMusicClientConfig.cookie())) return;
             if (error != null || result == null || result.tracks().isEmpty()) {
-                NetMusicClient.message(minecraft, error == null ? "这一页没有喜欢的歌曲" : error);
+                NetMusicClient.message(minecraft, error != null ? error : result == null ? "请先登录网易云账户" : "这一页没有喜欢的歌曲");
                 return;
             }
             line(minecraft, Component.literal("我喜欢的音乐 · 第 " + page + " 页"));

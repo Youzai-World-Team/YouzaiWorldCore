@@ -14,8 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.AccountManagementScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.PauseButtonStyle;
@@ -64,7 +63,7 @@ public final class YzuiPauseMenu {
                             button -> client.setScreenAndShow(new AccountManagementScreen(screen)))
                     .bounds(rect.x(), rect.y(), rect.width(), rect.height()).build();
             account.setTooltip(Tooltip.create(account.getMessage()));
-            PauseButtonStyle.set(account, MenuIcon.ACCOUNT, YzuiTheme.ButtonStyle.TONAL);
+            PauseButtonStyle.set(account, MdiIcon.ACCOUNT, PauseButtonStyle.Row.ACTION);
             accessor.youzaiworldcore$getChildren().add(account);
             accessor.youzaiworldcore$getRenderables().add(account);
             accessor.youzaiworldcore$getNarratables().add(account);
@@ -76,28 +75,25 @@ public final class YzuiPauseMenu {
         children.removeAll(buttons);
         children.addAll(buttons);
         restoreFocus();
-        DebugLogger.CLIENT.debug("YzuiPauseMenu", "暂停屏幕已初始化：{}×{}，玩家卡片={}，账户入口={}", screen.width, screen.height, layout.profile().width() > 0, accountAllowed);
+        DebugLogger.CLIENT.debug("YzuiPauseMenu", "暂停屏幕已初始化：{}×{}，玩家预览={}，账户入口={}", screen.width, screen.height, layout.profile().width() > 0, accountAllowed);
     }
 
-    /** 在原版控件之前绘制卡片与玩家预览；原版音乐和举报草稿提示仍由暂停屏幕绘制。 */
+    /** 在原版控件之前绘制标题与玩家预览；原版音乐和举报草稿提示仍由暂停屏幕绘制。 */
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         lastFocus = focusedKey();
         var font = ((ScreenAccessor) screen).youzaiworldcore$getFont();
         var actions = layout.actions();
         var p = YzuiTheme.palette();
-        int text = YzuiMenuPanel.textOn(p.text(), p.surface());
-        int muted = YzuiMenuPanel.textOn(p.textMuted(), p.surface());
-        YzuiMenuPanel.card(g, actions.x(), actions.y(), actions.width(), actions.height());
+        float opacity = YzuiTheme.visualStyle().settingsOpacity();
+        int text = p.translucentText(p.text(), opacity);
+        int muted = p.translucentText(p.textMuted(), opacity);
         int x = actions.x() + layout.padding(), y = actions.y() + layout.padding();
-        MenuIcon.GAME.render(g, x + 2, y + 2, 12, YzuiMenuPanel.textOn(p.primary(), p.surface()));
+        MdiIcon.GAME.render(g, x + 2, y + 2, 12, p.translucentText(p.primary(), opacity));
         YzuiTheme.label(g, font, screen.getTitle(), x + 26, y + 3,
                 actions.width() - layout.padding() * 2 - 26, text, false);
         if (layout.footerY() >= 0) {
-            // 底部提示直接位于世界画面上，沿用 HUD 的字形阴影。
-            Component hint = Component.translatable("screen.youzaiworldcore.pause.hint");
-            YzuiTheme.hudText(g, font, hint.getVisualOrderText(),
-                    actions.x() + (actions.width() - font.width(hint)) / 2,
-                    layout.footerY(), p.text(), 1f);
+            YzuiTheme.label(g, font, Component.translatable("screen.youzaiworldcore.pause.hint"),
+                    actions.x(), layout.footerY(), actions.width(), muted, true);
         }
         renderProfile(g, mouseX, mouseY, text, muted);
     }
@@ -108,8 +104,7 @@ public final class YzuiPauseMenu {
             return;
         var client = Minecraft.getInstance();
         var font = ((ScreenAccessor) screen).youzaiworldcore$getFont();
-        YzuiMenuPanel.card(g, profile.x(), profile.y(), profile.width(), profile.height());
-        MenuIcon.ACCOUNT.render(g, profile.x() + 14, profile.y() + 16, 12, muted);
+        MdiIcon.ACCOUNT.render(g, profile.x() + 14, profile.y() + 16, 12, muted);
         YzuiTheme.label(g, font, Component.translatable("screen.youzaiworldcore.pause.profile"),
                 profile.x() + 34, profile.y() + 17, profile.width() - 46, muted, false);
         Component name = client.player == null ? Component.empty() : client.player.getName();
@@ -132,7 +127,7 @@ public final class YzuiPauseMenu {
 
     /** 与原版 Screen 的焦点对象同步，让回车和朗读跟随方向键选中的按钮。 */
     public boolean moveFocus(KeyEvent event) {
-        if (!WidgetFocus.moveInGrid(event, buttons, true))
+        if (!WidgetFocus.moveInGrid(event, buttons))
             return false;
         buttons.stream().filter(Button::isFocused).findFirst().ifPresent(screen::setFocused);
         lastFocus = focusedKey();
@@ -170,21 +165,21 @@ public final class YzuiPauseMenu {
         };
     }
 
-    private static MenuIcon icon(String key) {
+    private static MdiIcon icon(String key) {
         return switch (key) {
-            case "menu.returnToGame" -> MenuIcon.GAME;
-            case "gui.advancements" -> MenuIcon.CROWN;
-            case "gui.stats" -> MenuIcon.LEVEL;
-            case "menu.options" -> MenuIcon.SETTINGS;
-            default -> MenuIcon.EXIT;
+            case "menu.returnToGame" -> MdiIcon.GAME;
+            case "gui.advancements" -> MdiIcon.CROWN;
+            case "gui.stats" -> MdiIcon.LEVEL;
+            case "menu.options" -> MdiIcon.SETTINGS;
+            default -> MdiIcon.EXIT;
         };
     }
 
-    private static YzuiTheme.ButtonStyle style(String key) {
+    private static PauseButtonStyle.Row style(String key) {
         return switch (key) {
-            case "menu.returnToGame" -> YzuiTheme.ButtonStyle.FILLED;
-            case "menu.returnToMenu", "menu.disconnect" -> YzuiTheme.ButtonStyle.DANGER;
-            default -> YzuiTheme.ButtonStyle.TONAL;
+            case "menu.returnToGame" -> PauseButtonStyle.Row.RESUME;
+            case "menu.returnToMenu", "menu.disconnect" -> PauseButtonStyle.Row.EXIT;
+            default -> PauseButtonStyle.Row.ACTION;
         };
     }
 

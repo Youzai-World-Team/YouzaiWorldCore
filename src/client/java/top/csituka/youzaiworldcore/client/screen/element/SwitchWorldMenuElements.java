@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.screen.MenuScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuNavigationButton;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.network.WorldPoolMenuRequestPayload;
@@ -23,15 +23,15 @@ import top.csituka.youzaiworldcore.network.WorldPoolTeleportResultPayload;
 public class SwitchWorldMenuElements implements MenuElementGroup {
     @SuppressWarnings("null")
     private static final List<Destination> DESTINATIONS = List.of(
-            new Destination("survival_world", MenuIcon.WORLD, "survival_world_pool"),
-            new Destination("kingdom", MenuIcon.HOME, "main_city_pool"),
-            new Destination("gameplay", MenuIcon.GAME, "gameplay_pool"),
-            new Destination("creative", MenuIcon.CROWN, "creation_pool"),
-            new Destination("building", MenuIcon.BUILD, "building_pool"),
-            new Destination("tutorials_world", MenuIcon.BOOK, "tutorial_world_pool"),
-            new Destination("command_zone", MenuIcon.COMMAND, "commands_pool"));
+            new Destination("survival_world", MdiIcon.WORLD, "survival_world_pool"),
+            new Destination("kingdom", MdiIcon.HOME, "main_city_pool"),
+            new Destination("gameplay", MdiIcon.GAME, "gameplay_pool"),
+            new Destination("creative", MdiIcon.CROWN, "creation_pool"),
+            new Destination("building", MdiIcon.BUILD, "building_pool"),
+            new Destination("tutorials_world", MdiIcon.BOOK, "tutorial_world_pool"),
+            new Destination("command_zone", MdiIcon.COMMAND, "commands_pool"));
 
-    private record Destination(String navigationId, MenuIcon icon, String poolId) {
+    private record Destination(String navigationId, MdiIcon icon, String poolId) {
     }
 
     private Map<String, WorldPoolMenuStatePayload.Entry> worlds = Map.of();

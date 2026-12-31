@@ -111,6 +111,7 @@ public final class AdminEventMenuElements implements MenuElementGroup {
     }
 
     /** 开关及输入在服务端确认前保留原状态。 */
+    @Override
     public void tick() {
         if (pending != null && System.nanoTime() - sentAt >= TIMEOUT) {
             pending = null;

@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.ClientNotice;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import net.minecraft.client.Minecraft;
@@ -7,14 +9,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 
-/**
- * 邮件界面顶部的浮动提示条。
- * <p>
- * 服务端返回的操作结果（领取 / 撤回 / 权限不足等）原先只发到聊天栏，界面打开时看不见。
- * 本组件在邮件界面顶部居中显示一条彩色提示：淡入 → 停留 3 秒 → 淡出，不阻挡任何点击。
- * 状态为静态单例，因为收包时机与界面实例无关。
- * </p>
- */
+/** 邮件操作成功与加载进度在页内短暂显示，失败通过原版通知队列反馈。 */
 @SuppressWarnings("null")
 public final class MailToast {
 
@@ -23,7 +18,6 @@ public final class MailToast {
     private static final long FADE_OUT_MS = 400L;
 
     private static String message = "";
-    private static boolean success = true;
     private static long shownAt = -1L;
 
     private MailToast() {
@@ -33,14 +27,18 @@ public final class MailToast {
      * 显示一条提示。
      *
      * @param text      提示文本（空白则忽略）
-     * @param isSuccess true 为绿色成功样式，false 为红色失败样式
+     * @param isSuccess 成功或进行中的状态为 true，失败为 false
      */
     public static void show(String text, boolean isSuccess) {
         if (text == null || text.isBlank()) {
             return;
         }
+        if (!isSuccess) {
+            clear();
+            ClientNotice.MAIL.show(text);
+            return;
+        }
         message = text;
-        success = isSuccess;
         shownAt = System.currentTimeMillis();
     }
 
@@ -53,7 +51,8 @@ public final class MailToast {
     /** 当前是否有任意邮件界面处于打开状态（决定反馈走提示条还是聊天栏）。 */
     public static boolean isMailScreenOpen() {
         var screen = Minecraft.getInstance().gui.screen();
-        return screen instanceof MailScreen
+        return screen instanceof MenuScreen menu && menu.isMailOpen()
+                || screen instanceof MailScreen
                 || screen instanceof MailSentScreen
                 || screen instanceof MailComposeScreen;
     }
@@ -78,12 +77,11 @@ public final class MailToast {
         int x = (designWidth - boxWidth) / 2;
         int y = 12;
 
-        int accent = success ? MailUi.green() : MailUi.red();
-        YzuiTheme.card(graphics, x, y, boxWidth, boxHeight, alpha);
-        // 左侧色条标示成败
+        int accent = MailUi.green();
+        YzuiTheme.hudTextCard(graphics, x, y, boxWidth, boxHeight, alpha);
         MailUi.roundedRect(graphics, x, y, 4, boxHeight, 2, withAlpha(accent, alpha));
-        graphics.text(font, success ? "✔" : "✖", x + 14, y + (boxHeight - font.lineHeight) / 2,
-                withAlpha(accent, alpha), false);
+        MdiIcon.CHECK_CIRCLE.renderCentered(graphics, x + 7, y, 24, boxHeight,
+                withAlpha(accent, alpha));
         for (int row = 0; row < Math.min(3, lines.size()); row++) {
             graphics.text(font, lines.get(row), x + 32, y + 8 + row * 11, withAlpha(YzuiTheme.text(), alpha), false);
         }

@@ -41,7 +41,7 @@ public abstract class InventoryScreenSwitchMixin {
         if (newScreen == null)
             return;
         // 关闭 YZUI 时不接管物品栏与创造物品栏，交还原版（含资源包）绘制。
-        if (!ClientExternalSettings.isYzuiEnabled())
+        if (!ClientExternalSettings.usesNewLayout())
             return;
 
         // ───── 物品栏 ─────

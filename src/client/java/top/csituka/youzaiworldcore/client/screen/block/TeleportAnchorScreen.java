@@ -1,11 +1,15 @@
 package top.csituka.youzaiworldcore.client.screen.block;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import com.mojang.blaze3d.platform.InputConstants;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiScrollbar;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -21,6 +25,7 @@ import top.csituka.youzaiworldcore.YouzaiworldCore;
 import top.csituka.youzaiworldcore.client.effect.TeleportFovEffect;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiScrollButton;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 import top.csituka.youzaiworldcore.data.TeleportAnchorData;
 import top.csituka.youzaiworldcore.item.tool.TeleportStoneItem;
@@ -52,6 +57,7 @@ import java.util.Locale;
  */
 @SuppressWarnings("null")
 public class TeleportAnchorScreen extends Screen {
+    private final YzuiScrollbar scrollbar = new YzuiScrollbar(YzuiScrollbar.Size.LIST);
 
     private int panelWidth;
     private int panelHeight;
@@ -64,9 +70,6 @@ public class TeleportAnchorScreen extends Screen {
     private static final int BUTTON_WIDTH = 96;
     private static final int BUTTON_HEIGHT = 28;
     private static final int ICON_BUTTON_SIZE = 28;
-
-    /** 标题栏右上角关闭按钮的尺寸（与其它菜单的关闭按钮一致）。 */
-    private static final int CLOSE_BUTTON_SIZE = 24;
 
     /** 列表区域最多同时显示的条目数，超出时启用滚动。 */
     private static final int MAX_VISIBLE_ITEMS = 10;
@@ -126,24 +129,6 @@ public class TeleportAnchorScreen extends Screen {
     /** 条目右侧距离文本与条目右边缘的间距。 */
     private static final int DISTANCE_PADDING = 6;
 
-    private static final Identifier LOCATION_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_location.png");
-    private static final Identifier COPY_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_copy.png");
-    private static final Identifier EDIT_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_edit.png");
-    private static final Identifier BACK_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_back.png");
-    private static final Identifier RENAME_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_rename.png");
-    private static final Identifier REMOVE_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_remove.png");
-    private static final Identifier MOVE_UP_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_moveup.png");
-    private static final Identifier MOVE_DOWN_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_movedown.png");
-    private static final Identifier SEARCH_ICON = Identifier.fromNamespaceAndPath(
-            YouzaiworldCore.MOD_ID, "textures/gui/teleport_search.png");
     private static final Identifier STONE_ICON = Identifier.fromNamespaceAndPath(
             YouzaiworldCore.MOD_ID, "textures/item/teleport_stone.png");
     private static final Identifier SCROLL_ICON = Identifier.fromNamespaceAndPath(
@@ -183,6 +168,7 @@ public class TeleportAnchorScreen extends Screen {
     private boolean editMode = false;
 
     /** 滚动偏移（列表顶部显示的第几个条目）。 */
+    private final YzuiScroll pointScroll = new YzuiScroll();
     private int scrollOffset = 0;
 
     /** 平滑过渡进度 0..1：0=未展开，1=完全展开。 */
@@ -210,24 +196,24 @@ public class TeleportAnchorScreen extends Screen {
     /** 列表区域顶部 Y 坐标，供绘制空列表提示时定位。 */
     private int listTopY;
 
-    private final List<TransparentButton> pointButtons = new ArrayList<>();
+    private final List<YzuiScrollButton> pointButtons = new ArrayList<>();
     private final List<TransparentButton> renameConfirmButtons = new ArrayList<>();
     @Nullable
-    private TextureIconButton teleportButton;
+    private TransparentButton teleportButton;
     @Nullable
-    private TextureIconButton copyButton;
+    private TransparentButton copyButton;
     @Nullable
-    private TextureIconButton editToggleButton;
+    private TransparentButton editToggleButton;
     @Nullable
-    private TextureIconButton renameButton;
+    private TransparentButton renameButton;
     @Nullable
-    private TextureIconButton removeButton;
+    private TransparentButton removeButton;
     @Nullable
-    private TextureIconButton moveUpButton;
+    private TransparentButton moveUpButton;
     @Nullable
-    private TextureIconButton moveDownButton;
+    private TransparentButton moveDownButton;
     @Nullable
-    private TextureIconButton searchButton;
+    private TransparentButton searchButton;
     @Nullable
     private YzuiCloseButton closeButton;
     private EditBox renameEditBox;
@@ -274,6 +260,7 @@ public class TeleportAnchorScreen extends Screen {
         visibleRows = Math.clamp((height - 32 - fixedHeight + ITEM_GAP) / (ITEM_HEIGHT + ITEM_GAP),
                 1, MAX_VISIBLE_ITEMS);
         scrollOffset = Math.clamp(scrollOffset, 0, Math.max(0, displayPointCount - visibleRows));
+        pointScroll.jump(scrollOffset);
         int visibleCount = Math.min(displayPointCount, visibleRows);
         showEmptyHint = displayPointCount == 0;
         int listHeight = Math.max(1, visibleCount) * (ITEM_HEIGHT + ITEM_GAP) - ITEM_GAP;
@@ -284,13 +271,11 @@ public class TeleportAnchorScreen extends Screen {
         listBottomY = listTopY + listHeight;
         actionsY = listBottomY + PANEL_PADDING + (confirmingDelete ? 28 : 0);
 
-        closeButton = new YzuiCloseButton(
-                panelX + panelWidth - PANEL_PADDING - CLOSE_BUTTON_SIZE,
-                panelY + 8, CLOSE_BUTTON_SIZE, this::onClose);
+        closeButton = YzuiCloseButton.forCard(panelX, panelY, panelWidth, this::onClose);
         addRenderableWidget(closeButton);
 
         if (searchMode) {
-            searchBox = new EditBox(font, panelX + PANEL_PADDING, panelY + TITLE_HEIGHT + PANEL_PADDING,
+            searchBox = new YzuiSearchBox(font, panelX + PANEL_PADDING, panelY + TITLE_HEIGHT + PANEL_PADDING,
                     panelWidth - PANEL_PADDING * 2, 24,
                     Component.translatable("screen.youzaiworldcore.teleport_anchor.search_hint"));
             searchBox.setMaxLength(32);
@@ -307,16 +292,28 @@ public class TeleportAnchorScreen extends Screen {
                 setFocused(searchBox);
         }
 
-        for (int i = 0; i < visibleCount; i++) {
+        buildPointRows();
+        if (confirmingDelete)
+            buildDeleteConfirmUI();
+        else if (renameMode)
+            buildRenameUI();
+        else
+            buildBottomButtons();
+    }
+
+    private void buildPointRows() {
+        for (var button : pointButtons) removeWidget(button);
+        pointButtons.clear();
+        for (int i = 0; i <= visibleRows && scrollOffset + i < displayPointCount; i++) {
             TeleportAnchorData point = displayedPoints.get(scrollOffset + i);
             int pointIndex = points.indexOf(point);
             boolean selected = pointIndex == selectedIndex;
-            TransparentButton button = new TransparentButton(panelX + PANEL_PADDING,
+            var button = new YzuiScrollButton(panelX + PANEL_PADDING,
                     listTopY + i * (ITEM_HEIGHT + ITEM_GAP), panelWidth - PANEL_PADDING * 2, ITEM_HEIGHT,
                     Component.literal(point.name()), () -> {
                         if (!selected)
                             selectPoint(pointIndex);
-                    });
+                    }, listTopY, listBottomY);
             button.setStyle(selected ? YzuiTheme.ButtonStyle.TONAL : YzuiTheme.ButtonStyle.TEXT);
             button.setTextLeftAligned(true);
             button.setTextInsets(isCurrentAnchor(point) ? 26 : 10,
@@ -326,12 +323,21 @@ public class TeleportAnchorScreen extends Screen {
             pointButtons.add(button);
             addRenderableWidget(button);
         }
-        if (confirmingDelete)
-            buildDeleteConfirmUI();
-        else if (renameMode)
-            buildRenameUI();
-        else
-            buildBottomButtons();
+    }
+
+    private void positionPointRows() {
+        int step = ITEM_HEIGHT + ITEM_GAP;
+        pointScroll.sample(displayPointCount - visibleRows);
+        int first = pointScroll.rowAt(0, step);
+        if (first != scrollOffset) {
+            scrollOffset = first;
+            buildPointRows();
+        }
+        int y = listTopY - pointScroll.pixels(step) % step;
+        for (var row : pointButtons) {
+            row.positionRow(y);
+            y += step;
+        }
     }
 
     @Override
@@ -397,11 +403,9 @@ public class TeleportAnchorScreen extends Screen {
 
         // 传送按钮（文字 + 半透明白底）
         int teleportX = panelX + PANEL_PADDING;
-        teleportButton = new TextureIconButton(
+        teleportButton = new TransparentButton(
                 teleportX, actionsY, BUTTON_WIDTH, BUTTON_HEIGHT,
-                null,
                 Component.translatable("screen.youzaiworldcore.teleport_anchor.teleport"),
-                Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_teleport"),
                 () -> {
                     if (hasSelection && !isCurrentAnchor) {
                         TeleportAnchorData point = points.get(selectedIndex);
@@ -414,25 +418,25 @@ public class TeleportAnchorScreen extends Screen {
                         Minecraft.getInstance().setScreenAndShow(null);
                     }
                 });
+        teleportButton.setTooltip(Tooltip.create(Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_teleport")));
         teleportButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
         teleportButton.active = hasSelection && !isCurrentAnchor && affordable;
 
         addRenderableWidget(teleportButton);
 
-        // 编辑/返回按钮（贴图，已含文字，不显示额外 label）
+        // 编辑/返回按钮（操作名称用于提示与朗读）
         int editX = panelX + panelWidth - PANEL_PADDING - ICON_BUTTON_SIZE;
         // 复制按钮默认在编辑按钮左侧；编辑模式展开时再往左移动腾出空间
         int copyX = editX - ICON_BUTTON_SIZE - EDIT_GAP;
         int searchX = copyX - ICON_BUTTON_SIZE - EDIT_GAP;
-        Identifier editIcon = editMode ? BACK_ICON : EDIT_ICON;
+        MdiIcon editIcon = editMode ? MdiIcon.BACK : MdiIcon.EDIT;
         Component editTooltip = Component.translatable(editMode
                 ? "screen.youzaiworldcore.teleport_anchor.back"
                 : "screen.youzaiworldcore.teleport_anchor.tooltip_edit");
 
-        editToggleButton = new TextureIconButton(
+        editToggleButton = iconButton(
                 editX, actionsY, ICON_BUTTON_SIZE, ICON_BUTTON_SIZE,
                 editIcon,
-                Component.empty(),
                 editTooltip,
                 () -> {
                     if (!hasSelection)
@@ -458,10 +462,9 @@ public class TeleportAnchorScreen extends Screen {
             copyX = moveDownX - ICON_BUTTON_SIZE - EDIT_GAP;
             searchX = copyX - ICON_BUTTON_SIZE - EDIT_GAP;
 
-            renameButton = new TextureIconButton(
+            renameButton = iconButton(
                     renameX, actionsY, ICON_BUTTON_SIZE, ICON_BUTTON_SIZE,
-                    RENAME_ICON,
-                    Component.empty(),
+                    MdiIcon.RENAME,
                     Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_rename"),
                     () -> {
                         editMode = false;
@@ -475,10 +478,9 @@ public class TeleportAnchorScreen extends Screen {
 
             addRenderableWidget(renameButton);
 
-            removeButton = new TextureIconButton(
+            removeButton = iconButton(
                     removeX, actionsY, ICON_BUTTON_SIZE, ICON_BUTTON_SIZE,
-                    REMOVE_ICON,
-                    Component.empty(),
+                    MdiIcon.TRASH,
                     Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_remove"),
                     () -> {
                         editMode = false;
@@ -491,10 +493,9 @@ public class TeleportAnchorScreen extends Screen {
 
             addRenderableWidget(removeButton);
 
-            moveUpButton = new TextureIconButton(
+            moveUpButton = iconButton(
                     moveUpX, actionsY, ICON_BUTTON_SIZE, ICON_BUTTON_SIZE,
-                    MOVE_UP_ICON,
-                    Component.empty(),
+                    MdiIcon.ARROW_UP,
                     Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_move_up"),
                     () -> {
                         if (!hasSelection)
@@ -507,10 +508,9 @@ public class TeleportAnchorScreen extends Screen {
 
             addRenderableWidget(moveUpButton);
 
-            moveDownButton = new TextureIconButton(
+            moveDownButton = iconButton(
                     moveDownX, actionsY, ICON_BUTTON_SIZE, ICON_BUTTON_SIZE,
-                    MOVE_DOWN_ICON,
-                    Component.empty(),
+                    MdiIcon.ARROW_DOWN,
                     Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_move_down"),
                     () -> {
                         if (!hasSelection)
@@ -525,10 +525,9 @@ public class TeleportAnchorScreen extends Screen {
         }
 
         // 搜索按钮（一个可用锚点都没有时无从搜索，直接置灰）
-        searchButton = new TextureIconButton(
+        searchButton = iconButton(
                 searchX, actionsY, ICON_BUTTON_SIZE, ICON_BUTTON_SIZE,
-                SEARCH_ICON,
-                Component.empty(),
+                MdiIcon.SEARCH,
                 Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_search"),
                 () -> {
                     searchMode = !searchMode;
@@ -543,10 +542,9 @@ public class TeleportAnchorScreen extends Screen {
         addRenderableWidget(searchButton);
 
         // 复制坐标按钮（在编辑模式展开逻辑之后创建，确保 X 坐标正确）
-        copyButton = new TextureIconButton(
+        copyButton = iconButton(
                 copyX, actionsY, ICON_BUTTON_SIZE, ICON_BUTTON_SIZE,
-                COPY_ICON,
-                Component.empty(),
+                MdiIcon.COPY,
                 Component.translatable("screen.youzaiworldcore.teleport_anchor.tooltip_copy"),
                 () -> {
                     if (!hasSelection)
@@ -922,11 +920,8 @@ public class TeleportAnchorScreen extends Screen {
             return true;
         if (mouseX >= panelX && mouseX < panelX + panelWidth && mouseY >= listTopY && mouseY < listBottomY
                 && displayPointCount > visibleRows && scrollY != 0) {
-            int next = Math.clamp(scrollOffset + (scrollY < 0 ? 1 : -1), 0, displayPointCount - visibleRows);
-            if (next != scrollOffset) {
-                scrollOffset = next;
-                rebuildWidgets();
-            }
+            pointScroll.rows(scrollY, displayPointCount - visibleRows);
+            positionPointRows();
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -939,20 +934,22 @@ public class TeleportAnchorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        if (pointScroll.moving()) positionPointRows();
         editModeProgress = !GuiAnimationController.isEnabled() ? (editMode ? 1f : 0f)
                 : Math.min(1f, editModeProgress + (YzuiTheme.frosted() ? 0.08f : 0.18f));
         if (!confirmingDelete && !renameMode)
             refreshTeleportAffordability();
         if (editMode) {
-            for (TextureIconButton button : new TextureIconButton[] { renameButton, removeButton, moveUpButton,
+            for (TransparentButton button : new TransparentButton[] { renameButton, removeButton, moveUpButton,
                     moveDownButton }) {
                 if (button != null)
                     button.setAlpha(editModeProgress);
             }
         }
         YzuiTheme.card(guiGraphics, panelX, panelY, panelWidth, panelHeight);
-        YzuiTheme.label(guiGraphics, font, getTitle(), panelX + PANEL_PADDING, panelY + 16,
-                panelWidth - PANEL_PADDING * 2 - CLOSE_BUTTON_SIZE - 8, YzuiTheme.text(), false);
+        YzuiTheme.label(guiGraphics, font, getTitle(), panelX + PANEL_PADDING,
+                panelY + YzuiCloseButton.FORM_CENTER_Y - font.lineHeight / 2,
+                panelWidth - PANEL_PADDING * 2 - YzuiCloseButton.FORM_SIZE - 8, YzuiTheme.text(), false);
         if (confirmingDelete) {
             YzuiTheme.wrapped(guiGraphics, font,
                     Component.translatable("screen.youzaiworldcore.teleport_anchor.delete_hint"),
@@ -964,11 +961,8 @@ public class TeleportAnchorScreen extends Screen {
         drawCostInfo(guiGraphics);
         guiGraphics.disableScissor();
         if (displayPointCount > visibleRows) {
-            int x = panelX + panelWidth - 8, trackHeight = listBottomY - listTopY;
-            int thumbHeight = Math.max(12, trackHeight * visibleRows / displayPointCount);
-            int thumbY = listTopY + (trackHeight - thumbHeight) * scrollOffset / (displayPointCount - visibleRows);
-            guiGraphics.fill(x, listTopY, x + 3, listBottomY, YzuiTheme.surfaceHigh());
-            guiGraphics.fill(x, thumbY, x + 3, thumbY + thumbHeight, YzuiTheme.outline());
+            scrollbar.draw(guiGraphics, panelX, panelX + panelWidth - 6, listTopY, listBottomY - listTopY,
+                    visibleRows, displayPointCount, pointScroll.position(), mouseX, mouseY, 1f);
         }
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
         if (showEmptyHint) {
@@ -978,8 +972,10 @@ public class TeleportAnchorScreen extends Screen {
             YzuiTheme.wrapped(guiGraphics, font, hint, panelX + PANEL_PADDING, listTopY + 6,
                     panelWidth - PANEL_PADDING * 2, 2, emptyHintColor());
         }
+        guiGraphics.enableScissor(panelX, listTopY, panelX + panelWidth, listBottomY);
         drawCurrentAnchorIcons(guiGraphics);
         drawEntryDistances(guiGraphics);
+        guiGraphics.disableScissor();
     }
 
     /**
@@ -1085,11 +1081,7 @@ public class TeleportAnchorScreen extends Screen {
             TransparentButton btn = pointButtons.get(i);
             int iconX = btn.getX() + 4;
             int iconY = btn.getY() + (ITEM_HEIGHT - LOCATION_ICON_SIZE) / 2;
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, LOCATION_ICON,
-                    iconX, iconY,
-                    0, 0,
-                    LOCATION_ICON_SIZE, LOCATION_ICON_SIZE,
-                    LOCATION_ICON_SIZE, LOCATION_ICON_SIZE);
+            MdiIcon.PIN.render(guiGraphics, iconX, iconY, LOCATION_ICON_SIZE, YzuiTheme.primary());
             break;
         }
     }
@@ -1181,47 +1173,8 @@ public class TeleportAnchorScreen extends Screen {
         return false;
     }
 
-    /**
-     * 贴图图标按钮：内部用 blit 渲染一张纹理，可选叠加文字。
-     * 继承 TransparentButton 以复用主题按钮、悬停与禁用状态。
-     * 使用 vanilla {@link Tooltip} 提供悬停提示。
-     */
-    @SuppressWarnings("null")
-    private static class TextureIconButton extends TransparentButton {
-        @Nullable
-        private final Identifier texture;
-
-        TextureIconButton(int x, int y, int width, int height,
-                @Nullable Identifier texture,
-                @Nullable Component message,
-                @Nullable Component tooltip,
-                Runnable onPress) {
-            super(x, y, width, height, message != null ? message : Component.empty(), onPress);
-            this.texture = texture;
-            this.setStyle(YzuiTheme.ButtonStyle.TONAL);
-            if (tooltip != null) {
-                this.setTooltip(Tooltip.create(tooltip));
-            }
-        }
-
-        @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
-                float partialTick) {
-            // 先绘制主题容器，再用主题文字色着色图标。
-            super.extractWidgetRenderState(guiGraphics, mouseX, mouseY, partialTick);
-            if (texture == null)
-                return;
-            float vis = Math.min(1f, Math.max(0f, this.getAlpha()));
-            if (vis < 0.001f)
-                return;
-            int x = this.getX();
-            int y = this.getY();
-            int size = Math.min(20, Math.min(getWidth(), getHeight()) - 6);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture,
-                    x + (getWidth() - size) / 2, y + (getHeight() - size) / 2,
-                    0, 0, size, size, size, size,
-                    YzuiTheme.alpha(active ? YzuiTheme.onPrimaryContainer() : YzuiTheme.textMuted(),
-                            vis * (active ? 1f : 0.55f)));
-        }
+    private static TransparentButton iconButton(int x, int y, int width, int height, MdiIcon icon,
+            Component label, Runnable action) {
+        return new TransparentButton(x, y, width, height, label, action).setIcon(icon);
     }
 }

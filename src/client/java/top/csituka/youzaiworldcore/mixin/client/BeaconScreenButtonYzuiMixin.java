@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.YzuBeaconScreen;
@@ -30,7 +31,7 @@ public abstract class BeaconScreenButtonYzuiMixin {
         }
         AbstractButton button = (AbstractButton) (Object) this;
         boolean selected = sprite.getPath().equals("container/beacon/button_selected");
-        YzuiTheme.button(g, x, y, w, h,
+        YzuiRipple.button(g, this, x, y, w, h,
                 youzaiworldcore$hover.sample(button.active && button.isHoveredOrFocused()),
                 button.isFocused(), button.active, button.getAlpha(),
                 selected ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL);

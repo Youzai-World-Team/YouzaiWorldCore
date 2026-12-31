@@ -9,6 +9,7 @@ import top.csituka.youzaiworldcore.client.map.MapTexts;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.map.MapWaypointGroup;
 import top.csituka.youzaiworldcore.map.MapWaypointIcon;
+import top.csituka.youzaiworldcore.util.DebugLogger;
 
 /** 创建及编辑私人分组，提供内置图标预览与二次删除确认，死亡点分组不开放此入口。 */
 final class MapGroupEditScreen extends MapScreen {
@@ -84,6 +85,7 @@ final class MapGroupEditScreen extends MapScreen {
             return;
         }
         changed.accept(result);
+        DebugLogger.CLIENT.debug("MapWaypoints", "保存地图分组：{}", result.id());
         onClose();
     }
 

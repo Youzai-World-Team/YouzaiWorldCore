@@ -1,8 +1,9 @@
 package top.csituka.youzaiworldcore.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -109,12 +110,12 @@ public class ConfigBackupListScreen extends Screen {
         if (pageCount > 1) {
             TransparentButton previous = new TransparentButton(listX, height - 42, 72, 26,
                     Component.translatable("gui.recipebook.previous_page"), () -> { page--; rebuildEntryWidgets(); })
-                        .setLineIcon(MenuIcon.CHEVRON_LEFT);
+                        .setIcon(MdiIcon.CHEVRON_LEFT);
             previous.active = page > 0 && !importInProgress;
             addRenderableWidget(previous);
             TransparentButton next = new TransparentButton(listX + listWidth - 72, height - 42, 72, 26,
                     Component.translatable("gui.recipebook.next_page"), () -> { page++; rebuildEntryWidgets(); })
-                        .setLineIcon(MenuIcon.CHEVRON_RIGHT);
+                        .setIcon(MdiIcon.CHEVRON_RIGHT);
             next.active = page < pageCount - 1 && !importInProgress;
             addRenderableWidget(next);
         }
@@ -138,7 +139,7 @@ public class ConfigBackupListScreen extends Screen {
         if (importInProgress) {
             guiGraphics.nextStratum();
             guiGraphics.fill(0, 0, width, height, YzuiTheme.scrim());
-            YzuiTheme.card(guiGraphics, width / 2 - 180, height / 2 - 32, 360, 64);
+            YzuiDialog.surface(guiGraphics, width / 2 - 180, height / 2 - 32, 360, 64);
             YzuiTheme.wrapped(guiGraphics, font, Component.translatable("screen.youzaiworldcore.config_io.importing_hint"),
                     width / 2 - 160, height / 2 - 8, 320, 3, YzuiTheme.text());
         }

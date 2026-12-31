@@ -6,21 +6,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import top.csituka.youzaiworldcore.client.screen.element.MainMenuElements;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 
-/**
- * 三个邮件界面的公共基类。
- * <p>
- * 统一负责两件事：
- * </p>
- * <ol>
- * <li><b>自适应视口</b>——界面按当前 GUI 宽高排版，普通窗口保留字号；
- * 极端小窗口由视口统一换算绘制与点击坐标。</li>
- * <li><b>进出场动画</b>——所有动画范围使用统一页面过渡，
- * 返回/关闭时完成过渡再切屏，绘制与点击使用同一坐标变换。</li>
- * </ol>
- */
+/** 独立邮件页共用的自适应视口、操作反馈和父页返回逻辑。切页过渡由统一控制器负责。 */
 @SuppressWarnings("null")
 public abstract class MailBaseScreen extends Screen implements YzuiMenuScreen {
 
@@ -67,7 +55,6 @@ public abstract class MailBaseScreen extends Screen implements YzuiMenuScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         viewport.update(width, height);
-        viewport.setTransitionOffsetY(0f);
         int designMouseX = (int) viewport.toDesignX(mouseX);
         int designMouseY = (int) viewport.toDesignY(mouseY);
         viewport.push(graphics);
@@ -88,28 +75,10 @@ public abstract class MailBaseScreen extends Screen implements YzuiMenuScreen {
 
     // ===== 页面切换 =====
 
-    /** 播放淡出动画，结束后执行 {@code action}。 */
-    protected void startExit(Runnable action) {
-        if (!isExiting())
-            action.run();
-    }
-
-    /** 返回打开邮件的父页面；无父页面时回到主菜单。 */
-    protected void backToMenu() {
-        MailToast.clear();
-        startExit(() -> GuiAnimationController.setScreenImmediately(Minecraft.getInstance().gui,
-                parent == null ? new MenuScreen(new MainMenuElements()) : parent));
-    }
-
     /** 关闭界面立即回到游戏。 */
     protected void closeToGame() {
         MailToast.clear();
         closeMenu();
-    }
-
-    /** 切换到另一个邮件界面；由统一页面动画负责切换。 */
-    protected void switchTo(Screen screen) {
-        Minecraft.getInstance().setScreenAndShow(screen);
     }
 
     @Override

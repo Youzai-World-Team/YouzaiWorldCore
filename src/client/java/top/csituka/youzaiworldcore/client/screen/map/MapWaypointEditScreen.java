@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.screen.map;
 
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -43,7 +44,7 @@ public final class MapWaypointEditScreen extends MapScreen {
         edit("name", x, y, w, 64);
         groupLabelWidth = w >= 294 ? 74 : 0;
         groupHeight = Math.max(rowHeight,
-                MapGroupButton.selector(x + groupLabelWidth, y + rowHeight, w - groupLabelWidth,
+                MapGroupButton.selector(null, x + groupLabelWidth, y + rowHeight, w - groupLabelWidth,
                         () -> group, value -> group = value, this::addRenderableWidget,
                         !MapClient.isAnchor(original) && original.kind() != MapWaypoint.Kind.DEATH));
         int dimensionY = y + rowHeight + groupHeight;
@@ -53,10 +54,10 @@ public final class MapWaypointEditScreen extends MapScreen {
         edit("y", x + cw + 6, dimensionY + rowHeight, cw, 10);
         edit("z", x + (cw + 6) * 2, dimensionY + rowHeight, cw, 10);
         button(x + 74, dimensionY + rowHeight * 2, w - 74,
-                net.minecraft.network.chat.Component.literal("#" + values.get("color") + "  ✎"),
+                net.minecraft.network.chat.Component.literal("#" + values.get("color")),
                 () -> Minecraft.getInstance().gui.setScreen(new MapWaypointColorScreen(this,
                         MapWaypointColors.parse(values.get("color")), selected ->
-                                values.put("color", MapWaypointColors.hex(selected))))).active = editable();
+                                values.put("color", MapWaypointColors.hex(selected))))).setTrailingIcon(MdiIcon.EDIT).active = editable();
         int bw = (w - 12) / 3, footer = panelY + panelHeight - 34;
         button(x, footer, bw, MapTexts.text("save"), this::savePoint)
                 .setStyle(YzuiTheme.ButtonStyle.FILLED).active = editable();

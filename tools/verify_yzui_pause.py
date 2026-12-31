@@ -19,11 +19,13 @@ STUBS = {}
 for name in (
     "org.joml.Vector2f", "net.minecraft.resources.Identifier", "net.minecraft.client.gui.Font",
     "net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.input.KeyEvent",
+    "net.minecraft.client.input.CharacterEvent",
     "net.minecraft.client.input.MouseButtonEvent", "com.mojang.blaze3d.platform.InputConstants",
     "net.minecraft.client.gui.narration.NarrationElementOutput", "net.minecraft.client.gui.components.Tooltip",
     "net.minecraft.client.gui.components.AbstractWidget", "net.minecraft.client.gui.components.EditBox",
-    "net.minecraft.client.gui.GuiGraphicsExtractor", "net.minecraft.client.gui.screens.inventory.InventoryScreen",
-    P + ".util.DebugLogger", C + ".render.YzuiTheme",
+    "net.minecraft.util.FormattedCharSequence", "net.minecraft.network.chat.Style", C + ".render.YzuiTypography",
+             "net.minecraft.client.gui.GuiGraphicsExtractor", "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+    P + ".util.DebugLogger", C + ".render.YzuiTheme", C + ".render.YzuiRipple",
 ):
     path = name.replace(".", "/") + ".java"
     STUBS[path] = MENU_STUBS[path]
@@ -136,7 +138,9 @@ public class Minecraft {
     private static final Minecraft INSTANCE=new Minecraft();
     public final net.minecraft.client.gui.Font font=new net.minecraft.client.gui.Font();
     public net.minecraft.client.player.LocalPlayer player=new net.minecraft.client.player.LocalPlayer();
-    public boolean singleplayer,paused;
+    public boolean singleplayer,paused,draft;
+    public Minecraft getReportingContext(){return this;}
+    public boolean hasDraftReport(){return draft;}
     public net.minecraft.client.multiplayer.ServerData server;
     public net.minecraft.client.gui.screens.Screen screen;
     public static Minecraft getInstance(){return INSTANCE;}
@@ -149,7 +153,7 @@ public class Minecraft {
 stub(C + ".config.ClientExternalSettings", """
 public class ClientExternalSettings {
     public static boolean enabled=true,dev;
-    public static boolean isYzuiEnabled(){return enabled;}
+    public static boolean usesNewLayout(){return enabled;}
     public static boolean isDevModeEnabled(){return dev;}
 }
 """)
@@ -163,14 +167,12 @@ public class AccountManagementScreen extends net.minecraft.client.gui.screens.Sc
 }
 """)
 theme_path = C.replace(".", "/") + "/render/YzuiTheme.java"
-for method in ("text", "textMuted", "primary", "primaryContainer", "outline"):
+for method in ("text", "textMuted", "primary", "primaryContainer", "outline", "error"):
     STUBS[theme_path] = STUBS[theme_path].replace(f"int {method}(){{return -1;}}", f"int {method}(){{return palette().{method}();}}")
 STUBS[theme_path] = STUBS[theme_path].replace("public enum ButtonStyle", """
     public static int onPrimary(){return palette().onPrimary();}
-    public static boolean vanilla(){return false;}
-    public static boolean light(){return palette()==YzuiPalette.LIGHT;}
     public static int controlOutline(){return outline();}
-    public static void hudText(GuiGraphicsExtractor g,Font f,Component c,int x,int y,int color,float alpha){g.text(f,c,x,y,color,true);}
+    public static void hudLabel(GuiGraphicsExtractor g,Font f,Component c,int x,int y,int color,float alpha){g.text(f,c,x,y,color,false);}
     public enum ButtonStyle""").replace('int used=Math.min(w,f.width(c));', 'g.textColors.add(color); int used=Math.min(w,f.width(c));')
 graphics_path = "net/minecraft/client/gui/GuiGraphicsExtractor.java"
 STUBS[graphics_path] = STUBS[graphics_path].replace("public int scissors;", "public int scissors; public final List<Integer> fills=new ArrayList<>(),textColors=new ArrayList<>();")
@@ -204,8 +206,12 @@ public class PauseChecks {
             for(boolean account:new boolean[]{false,true}){
                 var layout=PauseMenuLayout.of(size[0],size[1],account);
                 var widgets=new ArrayList<PauseMenuLayout.Rect>(List.of(layout.resume(),layout.advancements(),layout.statistics(),layout.options(),layout.disconnect()));
-                if(account)widgets.add(layout.account());
-                check(!account||layout.account().y()==layout.options().y(),"账户必须与选项并排");
+                if(account)widgets.add(4,layout.account());
+                for(int i=1;i<widgets.size();i++) {
+                    var before=widgets.get(i-1); var after=widgets.get(i);
+                    check(after.x()==before.x()&&after.width()==before.width()&&after.height()==before.height(),"按钮未占满同宽列表行");
+                    check(after.y()==before.bottom()+YzuiListRow.GAP,"按钮顺序或列表接缝错误");
+                }
                 for(var r:widgets){
                     check(r.width()>0&&r.height()>=20,"控件必须可点击");
                     check(r.x()>=0&&r.y()>=0&&r.right()<=size[0]&&r.bottom()<=size[1],"按钮越出窗口 "+Arrays.toString(size));
@@ -230,18 +236,19 @@ public class PauseChecks {
         check(!screen.children.contains(originals.get(4))&&!screen.renderables.contains(originals.get(4))&&!screen.narratables.contains(originals.get(4)),"世界选项按钮未完全移除");
         originals.get(5).press();check(originals.get(5).getMessage().getString().equals("clicked"),"原版退出回调丢失");
         var account=(Button)screen.children.stream().filter(value->value instanceof Button button&&button.getMessage().getString().equals("screen.youzaiworldcore.account_management.button_open")).findFirst().orElseThrow();account.press();
-        check(account.getY()==originals.get(3).getY()&&account.getX()>originals.get(3).getX(),"账户按钮没有替换世界选项位置");
+        check(account.getY()>originals.get(3).getY()&&account.getY()<originals.get(5).getY(),"账户按钮应在设置与退出之间");
         check(client.screen instanceof top.csituka.youzaiworldcore.client.screen.AccountManagementScreen a&&a.parent==screen,"账户页面没有返回暂停菜单");
         var fresh=screen(320,240);menu=new YzuiPauseMenu(fresh,null);
         menu.moveFocus(new KeyEvent(81,false));check(fresh.focused.getMessage().getString().equals(KEYS[0]),"方向键未建立焦点");
         menu.moveFocus(new KeyEvent(81,false));check(fresh.focused.getMessage().getString().equals(KEYS[1]),"向下未进入进度");
-        menu.moveFocus(new KeyEvent(79,false));check(fresh.focused.getMessage().getString().equals(KEYS[2]),"向右未进入统计");
+        menu.moveFocus(new KeyEvent(81,false));check(fresh.focused.getMessage().getString().equals(KEYS[2]),"向下未进入统计");
         menu.render(new GuiGraphicsExtractor(),0,0);fresh.setFocused(null);
         String previous=menu.focusedKey();
         var resized=screen(854,480);var next=new YzuiPauseMenu(resized,previous);
         resized.setFocused(null);check(next.restoreFocus()&&resized.focused.getMessage().getString().equals(KEYS[2]),"窗口重建丢失焦点");
         var graphic=new GuiGraphicsExtractor();next.render(graphic,0,0);
         check(graphic.scissors==0&&graphic.boxes.stream().anyMatch(b->b.kind().equals("model")),"模型未裁剪或裁剪未恢复");
+        check(graphic.fills.isEmpty(),"暂停菜单内容另画了独立底板");
         client.player=null;next.render(new GuiGraphicsExtractor(),0,0);client.player=new net.minecraft.client.player.LocalPlayer();
         for(boolean paused:new boolean[]{true,false}){
             client.paused=paused;var rendered=new GuiGraphicsExtractor();next.render(rendered,0,0);
@@ -258,41 +265,46 @@ public class PauseChecks {
     static void contrast(){
         for(var palette:new YzuiPalette[]{YzuiPalette.LIGHT,YzuiPalette.DARK})for(var preset:YzuiVisualStyle.values()){
             YzuiTheme.colors=palette;YzuiTheme.style=preset;
-            for(var style:new YzuiTheme.ButtonStyle[]{YzuiTheme.ButtonStyle.FILLED,YzuiTheme.ButtonStyle.TONAL,YzuiTheme.ButtonStyle.DANGER})for(float hover:new float[]{0,1})for(boolean focused:new boolean[]{false,true}){
+            for(var style:PauseButtonStyle.Row.values())for(float hover:new float[]{0,1})for(boolean focused:new boolean[]{false,true}){
                 var button=new Button(Component.literal("label"),b->{});button.setFocused(focused);
-                PauseButtonStyle.set(button,MenuIcon.GAME,style);
-                var g=new GuiGraphicsExtractor();check(PauseButtonStyle.background(g,button,hover)&&PauseButtonStyle.label(g,button,hover),"按钮装饰未接管");
+                PauseButtonStyle.set(button,MdiIcon.GAME,style);
+                var g=new GuiGraphicsExtractor();check(PauseButtonStyle.background(g,button,hover)&&PauseButtonStyle.label(g,button),"按钮装饰未接管");
                 int fill=g.fills.getFirst(),text=g.textColors.getLast();
                 for(int world:new int[]{0,0xffffff}){
                     int surface=YzuiPalette.composite(fill,world,(fill>>>24)/255f);
                     check(YzuiPalette.contrast(text,surface)>=4.5,"按钮文字对比度不足 "+style+" "+preset+" "+focused);
                 }
                 ClientExternalSettings.enabled=false;
-                check(!PauseButtonStyle.background(g,button,hover)&&!PauseButtonStyle.label(g,button,hover),"YZUI 关闭后装饰仍生效");
+                check(!PauseButtonStyle.background(g,button,hover)&&!PauseButtonStyle.label(g,button),"YZUI 关闭后装饰仍生效");
                 ClientExternalSettings.enabled=true;
             }
         }
     }
-    static void icons(){
-        for(var icon:MenuIcon.values()){
-            var original=new GuiGraphicsExtractor();icon.render(original,0,0,-1);
-            var scaled=new GuiGraphicsExtractor();icon.render(scaled,23,31,12,-1);
-            check(original.boxes.size()==scaled.boxes.size(),"等比绘制改变图标几何");
-            for(int i=0;i<original.boxes.size();i++){
-                var source=original.boxes.get(i);var target=scaled.boxes.get(i);
-                check(Math.abs(target.x()-(23+source.x()*0.75))<0.001&&Math.abs(target.y()-(31+source.y()*0.75))<0.001,"图标坐标缩放不一致");
-                check(Math.abs(target.w()-source.w()*0.75)<0.001&&Math.abs(target.h()-source.h()*0.75)<0.001,"图标纵横缩放不一致");
-                check(target.x()>=23&&target.y()>=31&&target.x()+target.w()<=35&&target.y()+target.h()<=43,"图标越出正方形边界");
+    static void icons() throws Exception {
+        for(var field:MdiIcon.class.getFields()) {
+            if(field.getType()!=MdiIcon.class) continue;
+            var icon=(MdiIcon)field.get(null);
+            for(int w:new int[]{8,12,16,20,24,28,64}) for(int h:new int[]{8,12,16,18,20,28}) {
+                var g=new GuiGraphicsExtractor();icon.renderCentered(g,23,31,w,h,-1);
+                var box=g.boxes.getFirst();
+                check(box.kind().equals("mdi") && box.text().codePointAt(0)==MdiFont.codepoint("mdi-"+icon),"图标名称索引不一致");
+                check(box.x()>=25&&box.y()>=33&&box.x()+box.w()<=21+w&&box.y()+box.h()<=29+h,"图标边距不足");
+                check(box.w()==box.h()&&box.w()<=12&&box.x()+box.w()/2==23+w/2.0&&box.y()+box.h()/2==31+h/2.0,"图标未等比居中");
+                check(g.pose().stack.isEmpty()&&g.pose().m00()==1&&g.pose().m11()==1,"图标变换影响后续文字");
             }
-            check(scaled.pose().stack.isEmpty()&&scaled.pose().m00()==1&&scaled.pose().m11()==1,"图标变换影响后续文字");
         }
         var button=new Button(Component.literal("disconnect"),b->{});
-        PauseButtonStyle.set(button,MenuIcon.EXIT,YzuiTheme.ButtonStyle.DANGER);
-        var decorated=new GuiGraphicsExtractor();PauseButtonStyle.label(decorated,button,0);
-        var expected=new GuiGraphicsExtractor();MenuIcon.EXIT.render(expected,10,4,12,0);
-        check(decorated.boxes.subList(0,expected.boxes.size()).equals(expected.boxes),"退出按钮图标未采用门与箭头");
+        PauseButtonStyle.set(button,MdiIcon.EXIT,PauseButtonStyle.Row.EXIT);
+        var decorated=new GuiGraphicsExtractor();PauseButtonStyle.label(decorated,button);
+        var expected=new GuiGraphicsExtractor();MdiIcon.EXIT.render(expected,78,4,12,-1);
+        check(decorated.boxes.subList(0,expected.boxes.size()).equals(expected.boxes),"退出图标未与列表右侧对齐");
+        Minecraft.getInstance().draft=true;
+        var draft=new GuiGraphicsExtractor();PauseButtonStyle.label(draft,button);
+        check(draft.boxes.getFirst().x()+draft.boxes.getFirst().w()<=button.getX()+button.getWidth()-17,
+                "退出图标与未提交的举报草稿重叠");
+        Minecraft.getInstance().draft=false;
     }
-    public static void main(String[] args){geometry();behavior();contrast();icons();System.out.println("暂停屏幕回归通过："+assertions+" 项断言。");}
+    public static void main(String[] args) throws Exception {geometry();behavior();contrast();icons();System.out.println("暂停屏幕回归通过："+assertions+" 项断言。");}
 }
 """
 
@@ -305,7 +317,7 @@ def main():
     suffix = ".exe" if os.name == "nt" else ""
     production = ["screen/pause/PauseMenuLayout.java", "screen/pause/YzuiPauseMenu.java",
                   "screen/widget/PauseButtonStyle.java", "screen/widget/WidgetFocus.java",
-                  "render/YzuiMenuPanel.java", "render/MenuIcon.java", "render/RoundedRect.java",
+                  "render/YzuiListRow.java", "render/YzuiMenuPanel.java", "render/MdiIcon.java", "render/MdiFont.java", "render/RoundedRect.java",
                   "render/YzuiPalette.java", "config/YzuiVisualStyle.java"]
     with tempfile.TemporaryDirectory(prefix=".tmp-yzui-pause-", dir=ROOT) as directory:
         temporary = Path(directory)
@@ -319,7 +331,7 @@ def main():
         harness.write_text(HARNESS, encoding="utf-8")
         subprocess.run([str(binary / ("javac" + suffix)), "--release", "25", "-encoding", "UTF-8",
                         "-d", str(temporary), *sources, *[str(CLIENT / path) for path in production], str(harness), str(Path(__file__).resolve().parents[1] / "src/main/java/top/csituka/youzaiworldcore/util/LogValues.java")], check=True)
-        subprocess.run([str(binary / ("java" + suffix)), "-cp", str(temporary), "PauseChecks"], check=True)
+        subprocess.run([str(binary / ("java" + suffix)), "-cp", os.pathsep.join([str(temporary), str(ROOT / "src/client/resources")]), "PauseChecks"], check=True)
     names = {"screen.youzaiworldcore.pause." + key for key in ("profile", "singleplayer", "hint")}
     for path in (ROOT / "src/main/resources/assets/youzaiworldcore/lang").glob("*.json"):
         def unique(pairs):

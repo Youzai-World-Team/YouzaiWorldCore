@@ -103,9 +103,7 @@ public final class StartupEntrypointBridge {
     /** 标记启动失败，供 Fabric Loader 错误窗口显示前通知加载窗口。 */
     public static void markFailed(String failureMessage) {
         synchronized (LOCK) {
-            phase = "启动失败";
             stage = normalize(failureMessage, "启动失败，请查看日志以获取更多信息。");
-            progress = maximum;
             failed = true;
             downloadStatus = "";
         }
@@ -119,8 +117,10 @@ public final class StartupEntrypointBridge {
      * @param totalCount 该类入口点的总数
      */
     public static void beforeEntrypointType(String key, Class<?> type, int totalCount) {
+        // 模组初始化期间还会嵌套调用其他入口；这些回调不能覆盖外层启动计数。
+        if (!"main".equals(key) && !"client".equals(key)) return;
         synchronized (LOCK) {
-            activeEntrypointKey = normalize(key, "unknown");
+            activeEntrypointKey = key;
             activeEntrypointType = type == null ? "" : type.getSimpleName();
             activeEntrypointIndex = 0;
             activeEntrypointCount = Math.max(0, totalCount);
@@ -143,7 +143,7 @@ public final class StartupEntrypointBridge {
             String modName
     ) {
         synchronized (LOCK) {
-            activeEntrypointKey = normalize(key, activeEntrypointKey);
+            if (!activeEntrypointKey.equals(key)) return;
             activeEntrypointType = normalize(typeName, activeEntrypointType);
             activeEntrypointIndex = activeEntrypointCount > 0
                     ? Math.min(activeEntrypointCount, activeEntrypointIndex + 1)
@@ -172,7 +172,8 @@ public final class StartupEntrypointBridge {
      */
     public static Object[] snapshot() {
         synchronized (LOCK) {
-            return new Object[] {phase, stage, stageIndex, stageCount, progress, maximum, failed, downloadStatus};
+            return new Object[] {phase, stage, stageIndex, stageCount, progress, maximum, failed, downloadStatus,
+                    activeEntrypointKey, activeEntrypointIndex, activeEntrypointCount};
         }
     }
 

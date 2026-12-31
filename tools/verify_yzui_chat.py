@@ -63,27 +63,34 @@ def main():
     binary = java_bin(args.java_home)
     libs = args.classpath_file.read_text().splitlines() if args.classpath_file else classpath_from_ide()
     mixin_names = ['ChatComponentMixin','YzuiChatComponentMixin','YzuiChatScreenMixin','YzuiChatEditBoxMixin',
-        'YzuiCommandSuggestionsMixin','YzuiSuggestionListMixin','CommandSuggestionPlayerHeadsMixin',
+        'YzuiCommandSuggestionsMixin','YzuiSuggestionListMixin','CommandSuggestionPlayerHeadsMixin','SuggestionListPlayerHeadsMixin',
         'ChatMentionSuggestionsMixin','ChatHudAlertMixin','ChatDamageCloseMixin']
     server_names = ['chat.ChatArchivePlayerMixin','chat.SystemChatPacketMixin','chat.OutgoingChatMessageMixin','chat.PlayerChatMessageMixin',
                     'chat.ServerGamePacketListenerImplMixin']
     files = list((CLIENT/'client/chat').glob('*.java')) + list((MAIN/'chat').glob('*.java'))
     files += [CLIENT/('mixin/client/'+name+'.java') for name in mixin_names]
     files += [MAIN/('mixin/'+name.replace('.','/')+'.java') for name in server_names]
-    files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatHudSettings','ChatStyleSettings','ClientGlobalSettings','ClientDefaultSettingsWriter','YzHudComponent']]
+    files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatHudSettings','ChatStyleSettings','ClientGlobalSettings','ClientDefaultSettingsWriter','YzHudComponent','ClientExternalSettings','UiPreference']]
     files += [CLIENT/('client/'+name+'.java') for name in ['Client','hud/YzHudLayout','screen/YzHudSettingsScreen','screen/ChatHudSettingsScreen','accessor/YzuiChatHistoryView']]
     files += [CLIENT/'client/accessor/YzuiChatDraftAccess.java', MAIN/'network/ChatChannelPayload.java']
     files += list((MAIN/'chat/privacy').glob('*.java')) + list((MAIN/'mixin/chat/privacy').glob('*.java'))
     files += list((CLIENT/'mixin/client/chat/privacy').glob('*.java'))
     files += [MAIN/'network/ChatPrivacyPayload.java', MAIN/'config/ChatPrivacySettings.java']
-    files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatPrivacyClientSettings','TelemetryClientSettings']]
+    files += [CLIENT/('client/config/'+name+'.java') for name in ['ChatPrivacyClientSettings','TelemetryClientSettings','YzuiVisualStyle']]
     files += [MAIN/(name+'.java') for name in ['YouzaiworldCore','config/ChatArchiveSettings','config/GlobalSettings','config/DefaultSettingsWriter','command/ReloadCommand','network/ChatLocalRecordPayload','network/ModNetworking','network/ModPayloadTypes']]
+    files += [CLIENT/('client/'+name+'.java') for name in [
+        'animation/YzuiScroll','animation/YzuiMotion','animation/YzuiSpring','animation/GuiAnimationController','screen/YzuiSettingsPage',
+        'accessor/YzuiSuggestionDescriptionBounds','accessor/CommandSuggestionPlayerLookup','render/YzuiListRow',
+        'screen/widget/YzuiListButton','screen/widget/YzuiSearchBox','screen/widget/YzuiTabBar','screen/widget/YzuiStyleOverride',
+        'render/MdiIcon','render/MdiFont','render/YzuiTypography','screen/widget/TransparentButton','map/MapGroupIcons','map/MapCanvas',
+        'render/YzuiSlider','render/YzuiControls','render/YzuiRipple','map/MapRenderer','hud/ScoreboardSidebarRenderer',
+        'netmusic/MusicHudRenderer','guidebook/GuideBookHud','screen/widget/TransparentButton']]
     # 编译实际主题，避免测试替身掩盖参数签名错误。
-    files += [CLIENT/'client/render/YzuiTheme.java', ROOT/'src/verification/java/ChatHudChecks.java',ROOT/'src/verification/java/yzui/audit/ChatMixinChecks.java',ROOT/'src/verification/java/yzui/audit/YzuiMixinService.java']
+    files += [CLIENT/'client/render/YzuiScrollbar.java', CLIENT/'client/render/RoundedRect.java', CLIENT/'client/render/YzuiTheme.java', ROOT/'src/verification/java/ChatHudChecks.java',ROOT/'src/verification/java/yzui/audit/ChatMixinChecks.java',ROOT/'src/verification/java/yzui/audit/YzuiMixinService.java']
     with tempfile.TemporaryDirectory(prefix='yzwc-chat-check-') as temp:
         out = args.output or Path(temp)
         out.mkdir(parents=True,exist_ok=True)
-        cp = os.pathsep.join(map(str,[out,ROOT/'build/classes/java/main',ROOT/'build/classes/java/client',*libs]))
+        cp = os.pathsep.join(map(str,[out,ROOT/'src/client/resources',ROOT/'build/classes/java/main',ROOT/'build/classes/java/client',*libs]))
         subprocess.run([str(binary/'javac'),'--release','25','-proc:none','-encoding','UTF-8','-cp',cp,'-d',str(out),*map(str,files)],check=True)
         print(f'真实依赖隔离编译通过：{len(files)} 个源文件。',flush=True)
         subprocess.run([str(binary/'java'),'-XX:-UsePerfData','-cp',cp,'ChatHudChecks'],cwd=out,check=True)

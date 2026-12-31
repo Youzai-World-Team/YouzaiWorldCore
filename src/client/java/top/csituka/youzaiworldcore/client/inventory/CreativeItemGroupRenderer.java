@@ -2,12 +2,10 @@ package top.csituka.youzaiworldcore.client.inventory;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.config.InventoryItemGroupsConfig;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import java.util.List;
@@ -16,11 +14,8 @@ import java.util.List;
 @SuppressWarnings("null")
 public final class CreativeItemGroupRenderer {
 
-    // 原版按钮的九宫格边缘占三像素，内侧预留 5×5 的符号区域。
     private static final int BADGE_SIZE = 11;
     private static final int BADGE_OFFSET = 6;
-    private static final Identifier VANILLA_BUTTON = Identifier.withDefaultNamespace("widget/button");
-    private static final Identifier VANILLA_BUTTON_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/button_highlighted");
 
     private CreativeItemGroupRenderer() {
     }
@@ -66,26 +61,23 @@ public final class CreativeItemGroupRenderer {
         return entry.stack();
     }
 
-    /** 绘制组头边框和展开成员的底色；随 YZUI 开关使用主题色或原版灰色。 */
+    /** 绘制组头边框和展开成员的底色。 */
     public static void background(GuiGraphicsExtractor graphics, CreativeItemGroups.Entry entry,
                                   int x, int y) {
         if (entry == null || entry.group() == null) {
             return;
         }
-        int accent = ClientExternalSettings.isYzuiEnabled() ? YzuiTheme.primary() : 0xFF8B8B8B;
+        int accent = YzuiTheme.primary();
         float openness = entry.group().openness();
         int alpha = entry.header() ? 0x50 + Math.round(0x20 * (float) Math.sin(Math.PI * openness))
                 : Math.round(0x28 * openness);
-        graphics.fill(x, y, x + 16, y + 16, alpha << 24 | accent & 0xFFFFFF);
+        RoundedRect.fill(graphics, x, y, 16, 16, YzuiTheme.SLOT_RADIUS, alpha << 24 | accent & 0xFFFFFF);
         if (entry.header()) {
-            graphics.fill(x - 1, y - 1, x + 17, y, accent);
-            graphics.fill(x - 1, y + 16, x + 17, y + 17, accent);
-            graphics.fill(x - 1, y, x, y + 16, accent);
-            graphics.fill(x + 16, y, x + 17, y + 16, accent);
+            RoundedRect.stroke(graphics, x - 1, y - 1, 18, 18, YzuiTheme.SLOT_RADIUS + 1, 1f, accent);
         }
     }
 
-    /** 按 YZUI 开关绘制带悬停反馈的加减标记，竖笔画随展开比例旋转为横笔画。 */
+    /** 绘制带悬停反馈的加减标记，竖笔画随展开比例旋转为横笔画。 */
     public static void badge(GuiGraphicsExtractor graphics, CreativeItemGroups.Entry entry,
                              int x, int y, boolean hovered) {
         if (entry == null || !entry.header()) {
@@ -93,17 +85,9 @@ public final class CreativeItemGroupRenderer {
         }
         int badgeX = x + BADGE_OFFSET;
         int badgeY = y + BADGE_OFFSET;
-        int foreground;
-        if (ClientExternalSettings.isYzuiEnabled()) {
-            YzuiTheme.button(graphics, badgeX, badgeY, BADGE_SIZE, BADGE_SIZE,
-                    hovered ? 1.0F : 0.0F, false, true, 1.0F, YzuiTheme.ButtonStyle.TONAL);
-            foreground = YzuiTheme.buttonText(YzuiTheme.ButtonStyle.TONAL, true);
-        } else {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
-                    hovered ? VANILLA_BUTTON_HIGHLIGHTED : VANILLA_BUTTON,
-                    badgeX, badgeY, BADGE_SIZE, BADGE_SIZE);
-            foreground = 0xFFFFFFFF;
-        }
+        YzuiTheme.button(graphics, badgeX, badgeY, BADGE_SIZE, BADGE_SIZE,
+                hovered ? 1.0F : 0.0F, false, true, 1.0F, YzuiTheme.ButtonStyle.TONAL);
+        int foreground = YzuiTheme.buttonText(YzuiTheme.ButtonStyle.TONAL, true);
         int symbolX = badgeX + BADGE_SIZE / 2;
         int symbolY = badgeY + BADGE_SIZE / 2;
         graphics.fill(symbolX - 2, symbolY, symbolX + 3, symbolY + 1, foreground);

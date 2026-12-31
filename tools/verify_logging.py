@@ -71,6 +71,32 @@ def logging_jars():
     return result
 
 
+def client_core_sources(output):
+    """隔离客户端核心配置，避免在启动窗口检查中加载游戏和注册表。"""
+    package = Path('top/csituka/youzaiworldcore')
+    config = ROOT / 'src/client/java' / package / 'client/config'
+    sources = [config / (name + '.java') for name in
+               ['ClientGlobalSettings', 'ClientExternalSettings', 'UiPreference', 'GuiAnimationMode', 'YzuiThemeMode', 'YzuiVisualStyle']]
+    stubs = {
+        'client/config/ClientDefaultSettingsWriter.java': '''package top.csituka.youzaiworldcore.client.config;
+public final class ClientDefaultSettingsWriter {
+ public static void writeAllDefaults(){ClientGlobalSettings.runBatched(ClientExternalSettings::writeDefaults);}
+}''',
+        'client/animation/GuiAnimationController.java': '''package top.csituka.youzaiworldcore.client.animation;
+import top.csituka.youzaiworldcore.client.config.GuiAnimationMode;
+public final class GuiAnimationController {
+ public static void onModeChanged(GuiAnimationMode mode){}
+ public static GuiAnimationMode getMode(){return GuiAnimationMode.FULL;}
+}''',
+    }
+    for relative, text in stubs.items():
+        path = output / package / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        sources.append(path)
+    return sources
+
+
 def check_runtime(binary):
     with tempfile.TemporaryDirectory(prefix='yzwc-logging-') as directory:
         temp = Path(directory)
@@ -91,16 +117,6 @@ public final class ModPaths {
 public final class DefaultSettingsWriter {
  public static void writeAllDefaults(){GlobalSettings.runBatched(ServerExternalSettings::writeDefaults);}
 }''',
-            'client/config/ClientDefaultSettingsWriter.java': '''package top.csituka.youzaiworldcore.client.config;
-public final class ClientDefaultSettingsWriter {
- public static void writeAllDefaults(){ClientGlobalSettings.runBatched(ClientExternalSettings::writeDefaults);}
-}''',
-            'client/animation/GuiAnimationController.java': '''package top.csituka.youzaiworldcore.client.animation;
-import top.csituka.youzaiworldcore.client.config.GuiAnimationMode;
-public final class GuiAnimationController {
- public static void onModeChanged(GuiAnimationMode mode){}
- public static GuiAnimationMode getMode(){return GuiAnimationMode.FULL;}
-}''',
         }
         generated = [stub]
         for relative, text in additional_stubs.items():
@@ -113,13 +129,11 @@ public final class GuiAnimationController {
         classpath = os.pathsep.join(map(str, logging_jars()))
         source = ROOT / 'src/main/java/top/csituka/youzaiworldcore/util'
         configuration = ROOT / 'src/main/java/top/csituka/youzaiworldcore/config'
-        client_configuration = ROOT / 'src/client/java/top/csituka/youzaiworldcore/client/config'
         sources = generated + [source / 'DebugLogger.java', source / 'LogOutput.java', source / 'LogValues.java', ROOT / 'src/verification/java/top/csituka/youzaiworldcore/util/LoggingRuntimeChecks.java',
                                ROOT / 'src/verification/java/top/csituka/youzaiworldcore/util/LoggingConfigChecks.java']
         sources += [configuration / (name + '.java') for name in
                     ['GlobalSettings', 'ServerExternalSettings', 'JsonFileStore', 'ConfigSection', 'ConfigCrash']]
-        sources += [client_configuration / (name + '.java') for name in
-                    ['ClientGlobalSettings', 'ClientExternalSettings', 'GuiAnimationMode', 'YzuiThemeMode', 'YzuiVisualStyle']]
+        sources += client_core_sources(temp / 'src')
         subprocess.run([str(binary / 'javac'), '-J-XX:-UsePerfData', '--release', '25', '-proc:none', '-encoding', 'UTF-8',
                         '-cp', classpath, '-d', str(output), *map(str, sources)], check=True)
         command = [str(binary / 'java'), '-XX:-UsePerfData', '-Dyzwc.test.gamedir=' + str(temp),

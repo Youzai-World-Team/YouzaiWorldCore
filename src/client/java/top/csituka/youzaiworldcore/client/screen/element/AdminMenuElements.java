@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.AdminMenuSession;
 import top.csituka.youzaiworldcore.client.screen.MenuScreen;
@@ -18,39 +18,39 @@ import top.csituka.youzaiworldcore.network.AdminMenuRequestPayload.Action;
 
 /** 通过当前服务端授予的操作范围生成管理首页与分类页。 */
 public final class AdminMenuElements implements MenuElementGroup {
-    private record Tool(Action action, String name, MenuIcon icon) {
+    private record Tool(Action action, String name, MdiIcon icon) {
     }
 
     private enum Section {
         @SuppressWarnings("null")
-        MAIL("mail", MenuIcon.MAIL, List.of(
-                new Tool(Action.MAIL_COMPOSE, "mail_compose", MenuIcon.EDIT),
-                new Tool(Action.MAIL_SENT, "mail_sent", MenuIcon.MAIL))),
+        MAIL("mail", MdiIcon.MAIL, List.of(
+                new Tool(Action.MAIL_COMPOSE, "mail_compose", MdiIcon.EDIT),
+                new Tool(Action.MAIL_SENT, "mail_sent", MdiIcon.MAIL))),
         @SuppressWarnings("null")
-        PLAYERS_WORLDS("players_worlds", MenuIcon.WORLD, List.of(
-                new Tool(Action.WORLD_POOLS, "world_pools", MenuIcon.PORTAL),
-                new Tool(Action.TELEPORT_ANCHORS, "teleport_anchors", MenuIcon.PIN),
-                new Tool(Action.AFK_PLAYERS, "afk_players", MenuIcon.ACCOUNT),
-                new Tool(Action.LOGIN_COOLDOWN, "login_cooldown", MenuIcon.ADMIN),
-                new Tool(Action.PERMISSIONS, "permissions", MenuIcon.ADMIN))),
+        PLAYERS_WORLDS("players_worlds", MdiIcon.WORLD, List.of(
+                new Tool(Action.WORLD_POOLS, "world_pools", MdiIcon.PORTAL),
+                new Tool(Action.TELEPORT_ANCHORS, "teleport_anchors", MdiIcon.PIN),
+                new Tool(Action.AFK_PLAYERS, "afk_players", MdiIcon.ACCOUNT),
+                new Tool(Action.LOGIN_COOLDOWN, "login_cooldown", MdiIcon.ADMIN),
+                new Tool(Action.PERMISSIONS, "permissions", MdiIcon.ADMIN))),
         @SuppressWarnings("null")
-        SERVER("server", MenuIcon.SETTINGS, List.of(
-                new Tool(Action.EVENTS, "events", MenuIcon.EVENTS),
-                new Tool(Action.BACKUPS, "backups", MenuIcon.BOOK),
-                new Tool(Action.RELOAD, "reload", MenuIcon.SETTINGS)));
+        SERVER("server", MdiIcon.SETTINGS, List.of(
+                new Tool(Action.EVENTS, "events", MdiIcon.EVENTS),
+                new Tool(Action.BACKUPS, "backups", MdiIcon.BOOK),
+                new Tool(Action.RELOAD, "reload", MdiIcon.SETTINGS)));
 
         private final String name;
-        private final MenuIcon icon;
+        private final MdiIcon icon;
         private final List<Tool> tools;
 
-        Section(String name, MenuIcon icon, List<Tool> tools) {
+        Section(String name, MdiIcon icon, List<Tool> tools) {
             this.name = name;
             this.icon = icon;
             this.tools = tools;
         }
     }
 
-    private record Entry(String name, MenuIcon icon, Runnable activate) {
+    private record Entry(String name, MdiIcon icon, Runnable activate) {
     }
 
     private final AdminMenuSession session;

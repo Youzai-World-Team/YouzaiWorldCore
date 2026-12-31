@@ -1,10 +1,8 @@
 package top.csituka.youzaiworldcore.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,14 +13,18 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.client.animation.YzuiPageMotion;
+import top.csituka.youzaiworldcore.client.chat.ChatHudState;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
-import top.csituka.youzaiworldcore.client.resource.CustomFontResourcePack;
+import top.csituka.youzaiworldcore.client.render.YzuiPageWindow;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiTypography;
+import top.csituka.youzaiworldcore.client.screen.widget.CheckboxButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiStyleOverride;
 import top.csituka.youzaiworldcore.util.DebugLogger;
@@ -30,7 +32,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 /**
  * 首次启动欢迎导览。
  * <p>
- * 导览依次展示欢迎页、YZUI 选择、MCsans 字体选择和完成页。选择只保存在本屏幕内，
+ * 导览依次展示欢迎页、界面与字体选择和完成页。选择只保存在本屏幕内，
  * 最后点击“关闭”时才写入 {@code yzwc/client/global_settings.json} 的
  * {@code core_module} 分节并返回打开导览前的屏幕。
  * </p>
@@ -39,35 +41,38 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 public final class WelcomeGuideScreen extends Screen {
 
     private static final String MODULE = "WelcomeGuideScreen";
-    private static final int PANEL_MAX_WIDTH = 700;
-    private static final int PANEL_MAX_HEIGHT = 440;
+    private static final int PANEL_MAX_WIDTH = 480;
+    private static final int PANEL_MAX_HEIGHT = 240;
     private static final int PANEL_MARGIN = 12;
-    private static final int CARD_GAP = 10;
-    private static final int BUTTON_WIDTH = 110;
-    private static final int BUTTON_HEIGHT = 24;
-
-    private static int textColor() {
-        return YzuiTheme.text();
-    }
-
-    private static int mutedTextColor() {
-        return YzuiTheme.textMuted();
-    }
+    private static final int INSET = 12;
+    private static final int CARD_GAP = 8;
+    private static final int CARD_HEADER = 30;
+    private static final int CARD_BOTTOM = 8;
+    private static final int MIN_PREVIEW_HEIGHT = 32;
+    private static final int BUTTON_WIDTH = 96;
+    private static final int BUTTON_HEIGHT = 22;
+    private static final int FONT_ROW_HEIGHT = 24;
+    private static final int SUMMARY_HEIGHT = 46;
 
     private static int accentColor() {
         return YzuiTheme.primary();
     }
 
-    private static final FontDescription.Resource VANILLA_PREVIEW_FONT = new FontDescription.Resource(
-            Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "vanilla_preview"));
-    private static final FontDescription.Resource MCSANS_PREVIEW_FONT = new FontDescription.Resource(
-            Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "mcsans_preview"));
-
     private final Screen parentScreen;
-    private Page page = Page.WELCOME;
-    private boolean yzuiEnabled;
-    private boolean customFontEnabled;
+    private final YzuiPageMotion<Pane> motion = new YzuiPageMotion<>();
+    private Pane pane = new Pane(Page.WELCOME);
 
+    private record Pane(Page page, List<PreviewOptionWidget> cards) {
+        Pane(Page page) {
+            this(page, new ArrayList<>(2));
+        }
+    }
+
+    private boolean yzuiEnabled;
+    private boolean oppoSansEnabled;
+    private CheckboxButton fontToggle;
+
+    private YzuiPageWindow pageWindow;
     private int panelX;
     private int panelY;
     private int panelWidth;
@@ -83,9 +88,9 @@ public final class WelcomeGuideScreen extends Screen {
         super(Component.translatable("screen.youzaiworldcore.welcome_guide.title"));
         this.parentScreen = parentScreen;
         this.yzuiEnabled = ClientExternalSettings.isYzuiEnabled();
-        this.customFontEnabled = ClientExternalSettings.isCustomFontEnabled();
+        this.oppoSansEnabled = ClientExternalSettings.isOppoSansEnabled();
         DebugLogger.CLIENT.entering(MODULE, "constructor",
-                "yzui=" + yzuiEnabled + ", customFont=" + customFontEnabled);
+                "yzui=" + yzuiEnabled);
     }
 
     @Override
@@ -96,21 +101,32 @@ public final class WelcomeGuideScreen extends Screen {
 
     @Override
     protected void rebuildWidgets() {
-        clearWidgets();
+        motion.finish();
         calculateLayout();
+        showPane(new Pane(pane.page));
+    }
 
-        int navY = panelY + panelHeight - BUTTON_HEIGHT - 14;
-        switch (page) {
+    private int contentTop() {
+        return panelY + 24;
+    }
+
+    private int navY() {
+        return panelY + panelHeight - BUTTON_HEIGHT - 8;
+    }
+
+    private void showPane(Pane next) {
+        clearFocus();
+        clearWidgets();
+        pane = next;
+        int navY = navY();
+        switch (pane.page) {
             case WELCOME -> addCenteredButton(navY,
                     Component.translatable("screen.youzaiworldcore.welcome_guide.start"),
                     () -> changePage(Page.YZUI));
             case YZUI -> {
-                addChoiceCards(PreviewKind.VANILLA_UI, PreviewKind.YZUI, navY);
-                addNavigationButtons(navY, Page.WELCOME, Page.FONT);
-            }
-            case FONT -> {
-                addChoiceCards(PreviewKind.VANILLA_FONT, PreviewKind.MCSANS_FONT, navY);
-                addNavigationButtons(navY, Page.YZUI, Page.COMPLETE);
+                addChoiceCards();
+                addWidget(fontToggle);
+                addNavigationButtons(navY, Page.WELCOME, Page.COMPLETE);
             }
             case COMPLETE -> addCenteredButton(navY,
                     Component.translatable("screen.youzaiworldcore.welcome_guide.close"),
@@ -123,10 +139,16 @@ public final class WelcomeGuideScreen extends Screen {
         panelHeight = Math.max(1, Math.min(PANEL_MAX_HEIGHT, height - PANEL_MARGIN * 2));
         panelX = (width - panelWidth) / 2;
         panelY = (height - panelHeight) / 2;
-        pageTitleY = panelY + 42;
-        bodyY = pageTitleY + 18;
-        int availableBodyHeight = Math.max(10, panelHeight - 130);
-        bodyMaxLines = Math.max(1, Math.min(3, availableBodyHeight / 10));
+        pageWindow = YzuiPageWindow.around(panelX, panelWidth, width);
+        pageTitleY = contentTop() + 4;
+        bodyY = pageTitleY + 15;
+        fontToggle = new CheckboxButton(panelX + INSET, navY() - FONT_ROW_HEIGHT - 6,
+                panelWidth - INSET * 2, FONT_ROW_HEIGHT,
+                Component.translatable("screen.youzaiworldcore.settings.oppo_sans"), oppoSansEnabled,
+                () -> oppoSansEnabled = fontToggle.isChecked()).setWrapMessage(true);
+        // 为两种字体固定预留正文空间，切换时卡片、滑块和开关都留在原位。
+        int minCardHeight = CARD_HEADER + MIN_PREVIEW_HEIGHT + CARD_BOTTOM;
+        bodyMaxLines = Math.clamp((fontToggle.getY() - bodyY - minCardHeight - 10) / 10, 1, 2);
     }
 
     private void addCenteredButton(int y, Component message, Runnable action) {
@@ -140,95 +162,75 @@ public final class WelcomeGuideScreen extends Screen {
     private void addNavigationButtons(int y, Page previous, Page next) {
         int centerX = panelX + panelWidth / 2;
         TransparentButton backButton = new TransparentButton(
-                centerX - BUTTON_WIDTH - 5, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+                centerX - BUTTON_WIDTH - CARD_GAP / 2, y, BUTTON_WIDTH, BUTTON_HEIGHT,
                 Component.translatable("screen.youzaiworldcore.welcome_guide.back"),
                 () -> changePage(previous));
         backButton.setTextColor(0x000000);
         addRenderableWidget(backButton);
 
         TransparentButton nextButton = new TransparentButton(
-                centerX + 5, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+                centerX + CARD_GAP / 2, y, BUTTON_WIDTH, BUTTON_HEIGHT,
                 Component.translatable("screen.youzaiworldcore.welcome_guide.next"),
                 () -> changePage(next));
         nextButton.setTextColor(0x000000);
         addRenderableWidget(nextButton);
     }
 
-    private void addChoiceCards(PreviewKind leftKind, PreviewKind rightKind, int navY) {
-        Component body = pageBody();
-        int bodyLines = Math.min(bodyMaxLines, font.split(body, panelWidth - 48).size());
-        int cardsTop = bodyY + bodyLines * 10 + 9;
-        int cardsBottom = navY - 10;
-        int cardsHeight = Math.max(48, cardsBottom - cardsTop);
-        int cardsWidth = panelWidth - 40;
-
-        if (cardsWidth < 250 && cardsHeight >= 106) {
-            int cardHeight = (cardsHeight - CARD_GAP) / 2;
-            addPreviewCard(panelX + 20, cardsTop, cardsWidth, cardHeight, leftKind);
-            addPreviewCard(panelX + 20, cardsTop + cardHeight + CARD_GAP,
-                    cardsWidth, cardHeight, rightKind);
+    private void addChoiceCards() {
+        // 中途折返沿用离场卡片，预览滑块也从原位置返回。
+        if (!pane.cards.isEmpty()) {
+            pane.cards.forEach(this::registerCard);
             return;
         }
-
-        int cardWidth = (cardsWidth - CARD_GAP) / 2;
-        addPreviewCard(panelX + 20, cardsTop, cardWidth, cardsHeight, leftKind);
-        addPreviewCard(panelX + 20 + cardWidth + CARD_GAP, cardsTop,
-                cardWidth, cardsHeight, rightKind);
+        int cardsTop = bodyY + bodyMaxLines * 10 + 6;
+        int cardsHeight = Math.max(1, fontToggle.getY() - 4 - cardsTop);
+        int cardWidth = (fontToggle.getWidth() - CARD_GAP) / 2;
+        addPreviewCard(panelX + INSET, cardsTop, cardWidth, cardsHeight, false);
+        addPreviewCard(panelX + INSET + cardWidth + CARD_GAP, cardsTop,
+                cardWidth, cardsHeight, true);
     }
 
-    private void addPreviewCard(int x, int y, int cardWidth, int cardHeight, PreviewKind kind) {
-        BooleanSupplier selected = switch (kind) {
-            case VANILLA_UI -> () -> !yzuiEnabled;
-            case YZUI -> () -> yzuiEnabled;
-            case VANILLA_FONT -> () -> !customFontEnabled;
-            case MCSANS_FONT -> () -> customFontEnabled;
-        };
-        Runnable action = switch (kind) {
-            case VANILLA_UI -> () -> selectYzui(false);
-            case YZUI -> () -> selectYzui(true);
-            case VANILLA_FONT -> () -> selectCustomFont(false);
-            case MCSANS_FONT -> () -> selectCustomFont(true);
-        };
-        Button previewButton = null;
-        PreviewSlider previewSlider = null;
-        if (kind == PreviewKind.VANILLA_UI || kind == PreviewKind.YZUI) {
-            boolean useYzuiStyle = kind == PreviewKind.YZUI;
-            int innerX = x + 8;
-            int innerWidth = Math.max(1, cardWidth - 16);
-            int labelCount = Math.min(2, font.split(kind.label(), innerWidth).size());
-            int previewTop = y + 12 + labelCount * 10;
-            int previewBottom = y + cardHeight - 9;
-            int previewHeight = Math.max(1, previewBottom - previewTop);
-            int controlsX = innerX + Math.min(10, Math.max(2, innerWidth / 12));
-            int controlsWidth = Math.max(1, innerWidth - (controlsX - innerX) * 2);
-            int controlsGap = previewHeight >= 46 ? 8 : 3;
-            int controlsHeight = Math.max(1, Math.min(20, (previewHeight - controlsGap - 8) / 2));
-            int controlsTotalHeight = controlsHeight * 2 + controlsGap;
-            int controlsY = previewTop + Math.max(1, (previewHeight - controlsTotalHeight) / 2);
+    private void addPreviewCard(int x, int y, int cardWidth, int cardHeight, boolean useYzuiStyle) {
+        Component label = Component.translatable("screen.youzaiworldcore.welcome_guide." + (useYzuiStyle ? "yzui" : "vanilla_ui"));
+        Runnable action = () -> selectYzui(useYzuiStyle);
+        int innerX = x + 8;
+        int innerWidth = Math.max(1, cardWidth - 16);
+        int previewTop = y + CARD_HEADER;
+        int previewHeight = cardHeight - CARD_HEADER - CARD_BOTTOM;
+        int controlsX = innerX + Math.min(10, Math.max(2, innerWidth / 12));
+        int controlsWidth = Math.max(1, innerWidth - (controlsX - innerX) * 2);
+        int controlsGap = previewHeight >= 46 ? 8 : 3;
+        int controlsHeight = Math.max(1, Math.min(20, (previewHeight - controlsGap - 8) / 2));
+        int controlsTotalHeight = controlsHeight * 2 + controlsGap;
+        int controlsY = previewTop + Math.max(1, (previewHeight - controlsTotalHeight) / 2);
 
-            previewButton = Button.builder(
-                    Component.translatable("screen.youzaiworldcore.welcome_guide.preview_button"),
-                    button -> action.run())
-                    .bounds(controlsX, controlsY, controlsWidth, controlsHeight)
-                    .build();
-            previewSlider = new PreviewSlider(
-                    controlsX, controlsY + controlsHeight + controlsGap,
-                    controlsWidth, controlsHeight, action);
+        Button previewButton = Button.builder(
+                Component.translatable("screen.youzaiworldcore.welcome_guide.preview_button"),
+                button -> action.run())
+                .bounds(controlsX, controlsY, controlsWidth, controlsHeight)
+                .build();
+        PreviewSlider previewSlider = new PreviewSlider(
+                controlsX, controlsY + controlsHeight + controlsGap,
+                controlsWidth, controlsHeight, action);
 
-            int styleOverride = useYzuiStyle
-                    ? YzuiStyleOverride.STYLE_YZUI
-                    : YzuiStyleOverride.STYLE_VANILLA;
-            YzuiStyleOverride.set(previewButton, styleOverride);
-            YzuiStyleOverride.set(previewSlider, styleOverride);
-
-            // 子控件参与输入和无障碍朗读，由预览卡负责按正确层级渲染。
-            addWidget(previewButton);
-            addWidget(previewSlider);
+        if (!useYzuiStyle) {
+            YzuiStyleOverride.set(previewButton, YzuiStyleOverride.STYLE_VANILLA_PREVIEW);
+            YzuiStyleOverride.set(previewSlider, YzuiStyleOverride.STYLE_VANILLA_PREVIEW);
         }
 
-        addRenderableWidget(new PreviewOptionWidget(
-                x, y, cardWidth, cardHeight, kind.label(), selected, action, kind,
-                previewButton, previewSlider));
+        var card = new PreviewOptionWidget(x, y, cardWidth, cardHeight, label, useYzuiStyle, action,
+                previewButton, previewSlider);
+        pane.cards.add(card);
+        registerCard(card);
+    }
+
+    private void registerCard(PreviewOptionWidget card) {
+        // 子控件先接收输入。卡片和子控件都由正文绘制，底部导航仍由原版屏幕独立绘制。
+        if (card.hasPreview()) {
+            addWidget(card.previewButton);
+            addWidget(card.previewSlider);
+        }
+        addWidget(card);
     }
 
     private void selectYzui(boolean enabled) {
@@ -236,91 +238,100 @@ public final class WelcomeGuideScreen extends Screen {
         yzuiEnabled = enabled;
     }
 
-    private void selectCustomFont(boolean enabled) {
-        DebugLogger.CLIENT.stateChange(MODULE, "guide_selection", "custom_font_enabled", customFontEnabled, enabled);
-        customFontEnabled = enabled;
-    }
-
     private void changePage(Page target) {
-        DebugLogger.CLIENT.stateChange(MODULE, "guide", "page", page, target);
-        page = target;
-        rebuildWidgets();
+        Pane previous = pane;
+        DebugLogger.CLIENT.stateChange(MODULE, "guide", "page", previous.page, target);
+        long now = System.nanoTime();
+        Pane leaving = motion.sample(now);
+        showPane(leaving != null && leaving.page == target ? leaving : new Pane(target));
+        motion.start(previous.page.index, target.index, pageWindow.travel(), navY() - contentTop(), previous, now);
     }
 
     private void finishGuide() {
         DebugLogger.CLIENT.entering(MODULE, "finishGuide",
-                "yzui=" + yzuiEnabled + ", customFont=" + customFontEnabled);
-        ClientExternalSettings.completeWelcomeGuide(yzuiEnabled, customFontEnabled);
+                "yzui=" + yzuiEnabled);
+        boolean fontChanged = oppoSansEnabled != ClientExternalSettings.isOppoSansEnabled();
+        ClientExternalSettings.completeWelcomeGuide(yzuiEnabled, oppoSansEnabled);
+        if (fontChanged) ChatHudState.refresh();
         Minecraft client = Minecraft.getInstance();
         client.gui.setScreen(parentScreen);
-        CustomFontResourcePack.setEnabled(customFontEnabled);
         DebugLogger.CLIENT.exiting(MODULE, "finishGuide");
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        YzuiTheme.card(graphics, panelX, panelY, panelWidth, panelHeight);
+        YzuiTypography.previewFont(oppoSansEnabled, () -> drawGuide(graphics, mouseX, mouseY, partialTick));
+    }
 
-        drawCentered(graphics, title, panelY + 14, textColor());
+    private void drawGuide(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        drawCentered(graphics, title, panelY + 8, YzuiTheme.text());
         Component progress = Component.translatable(
-                "screen.youzaiworldcore.welcome_guide.progress", page.index, Page.values().length);
+                "screen.youzaiworldcore.welcome_guide.progress", pane.page.index, Page.values().length);
         graphics.text(font, progress,
-                panelX + panelWidth - 14 - font.width(progress), panelY + 15,
-                mutedTextColor(), false);
+                panelX + panelWidth - INSET - font.width(progress), panelY + 8,
+                YzuiTheme.textMuted(), false);
 
-        if (page == Page.WELCOME) {
-            drawWelcomeContent(graphics);
+        Pane leaving = motion.sample(System.nanoTime());
+        if (leaving == null) {
+            drawPane(graphics, pane, false, mouseX, mouseY, partialTick);
         } else {
-            drawCentered(graphics, page.title(), pageTitleY, textColor());
-            drawCenteredWrapped(graphics, pageBody(), bodyY,
-                    panelWidth - 48, bodyMaxLines, mutedTextColor());
-            if (page == Page.COMPLETE) {
-                drawCompleteContent(graphics);
+            pageWindow.clip(graphics, contentTop(), navY());
+            try {
+                pageWindow.draw(graphics, () -> {
+                    drawPane(graphics, leaving, true, -1, -1, partialTick);
+                    drawPane(graphics, pane, false, -1, -1, partialTick);
+                });
+            } finally {
+                graphics.disableScissor();
             }
         }
-
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void drawWelcomeContent(GuiGraphicsExtractor graphics) {
-        Component body = pageBody();
-        int maxWidth = panelWidth - 48;
-        int bodyLines = Math.min(bodyMaxLines, font.split(body, maxWidth).size());
-        int textGroupHeight = font.lineHeight + 10 + bodyLines * 10;
-        int contentTop = panelY + 35;
-        int contentBottom = panelY + panelHeight - BUTTON_HEIGHT - 24;
-        int titleY = contentTop + Math.max(0,
-                (contentBottom - contentTop - textGroupHeight) / 2);
-
-        drawCentered(graphics, page.title(), titleY, textColor());
-        drawCenteredWrapped(graphics, body, titleY + font.lineHeight + 10,
-                maxWidth, bodyMaxLines, mutedTextColor());
+    private void drawPane(GuiGraphicsExtractor graphics, Pane content, boolean departing,
+            int mouseX, int mouseY, float partialTick) {
+        Page page = content.page;
+        int top = contentTop();
+        int textWidth = panelWidth - 2 * INSET;
+        if (page != Page.YZUI) {
+            int bodyLines = Math.min(3, font.split(page.body(), textWidth).size());
+            int textHeight = 16 + bodyLines * 10;
+            int groupHeight = textHeight + (page == Page.COMPLETE ? 10 + SUMMARY_HEIGHT : 0);
+            int titleY = top + Math.max(0, (navY() - top - groupHeight) / 2);
+            motion.draw(graphics, departing, 0, () -> {
+                drawCentered(graphics, page.title(), titleY, YzuiTheme.text());
+                drawCenteredWrapped(graphics, page.body(), titleY + 16, textWidth, 3, YzuiTheme.textMuted());
+            });
+            if (page == Page.COMPLETE) {
+                int summaryY = titleY + textHeight + 10;
+                motion.draw(graphics, departing, summaryY - top, () -> drawCompleteContent(graphics, summaryY));
+            }
+            return;
+        }
+        motion.draw(graphics, departing, pageTitleY - top, () -> drawCentered(graphics, page.title(), pageTitleY, YzuiTheme.text()));
+        motion.draw(graphics, departing, bodyY - top, () -> drawCenteredWrapped(graphics, page.body(), bodyY,
+                textWidth, bodyMaxLines, YzuiTheme.textMuted()));
+        for (PreviewOptionWidget card : content.cards)
+            motion.draw(graphics, departing, card.getY() - top,
+                    () -> card.extractRenderState(graphics, mouseX, mouseY, partialTick));
+        motion.draw(graphics, departing, fontToggle.getY() - top,
+                () -> fontToggle.extractRenderState(graphics, mouseX, mouseY, partialTick));
     }
 
-    private void drawCompleteContent(GuiGraphicsExtractor graphics) {
-        int summaryWidth = Math.min(360, panelWidth - 48);
-        int summaryX = panelX + (panelWidth - summaryWidth) / 2;
-        int summaryY = bodyY + 38;
-        RoundedRect.fill(graphics, summaryX, summaryY, summaryWidth, 62, 6, YzuiTheme.surfaceHigh());
-
-        Component yzuiSummary = Component.translatable(
-                "screen.youzaiworldcore.welcome_guide.summary_yzui",
-                settingState(yzuiEnabled));
-        Component fontSummary = Component.translatable(
-                "screen.youzaiworldcore.welcome_guide.summary_font",
-                settingState(customFontEnabled));
-        graphics.text(font, yzuiSummary, summaryX + 12, summaryY + 15, textColor(), false);
-        graphics.text(font, fontSummary, summaryX + 12, summaryY + 38, textColor(), false);
+    private void drawCompleteContent(GuiGraphicsExtractor graphics, int y) {
+        int summaryWidth = Math.min(240, panelWidth - 2 * INSET);
+        int x = panelX + (panelWidth - summaryWidth) / 2;
+        RoundedRect.fill(graphics, x, y, summaryWidth, SUMMARY_HEIGHT, 6, YzuiTheme.surfaceHigh());
+        graphics.text(font, Component.translatable("screen.youzaiworldcore.welcome_guide.summary_yzui",
+                settingState(yzuiEnabled)), x + INSET, y + 10, YzuiTheme.text(), false);
+        graphics.text(font, Component.translatable("screen.youzaiworldcore.welcome_guide.summary_font",
+                settingState(oppoSansEnabled)), x + INSET, y + 27, YzuiTheme.text(), false);
     }
 
     private Component settingState(boolean enabled) {
         String suffix = enabled ? "enabled" : "disabled";
         return Component.translatable("screen.youzaiworldcore.welcome_guide." + suffix)
                 .withStyle(style -> style.withColor(enabled ? YzuiTheme.success() : YzuiTheme.textMuted()));
-    }
-
-    private Component pageBody() {
-        return Component.translatable(page.bodyKey);
     }
 
     private void drawCentered(GuiGraphicsExtractor graphics, Component text, int y, int color) {
@@ -339,69 +350,37 @@ public final class WelcomeGuideScreen extends Screen {
 
     private void renderPreviewCard(GuiGraphicsExtractor graphics, PreviewOptionWidget widget,
             int mouseX, int mouseY, float partialTick) {
-        boolean selected = widget.selected.getAsBoolean();
-        boolean childHighlighted = widget.previewButton != null
-                && (widget.previewButton.isHoveredOrFocused()
-                        || widget.previewSlider.isHoveredOrFocused());
-        boolean highlighted = widget.isHoveredOrFocused() || childHighlighted;
+        boolean selected = widget.yzui == yzuiEnabled;
+        boolean highlighted = widget.isHoveredOrFocused() || widget.previewButton.isHoveredOrFocused()
+                || widget.previewSlider.isHoveredOrFocused();
         int border = selected || highlighted ? accentColor() : YzuiTheme.outlineVariant();
         int fill = selected ? YzuiTheme.primaryContainer() : YzuiTheme.surfaceLow();
         RoundedRect.fillWithBorder(graphics, widget.getX(), widget.getY(),
                 widget.getWidth(), widget.getHeight(), 7, 6, border, fill);
+        YzuiRipple.draw(graphics, widget, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(),
+                7, 7, YzuiTheme.text(), widget.getAlpha());
 
         int innerX = widget.getX() + 8;
         int innerWidth = widget.getWidth() - 16;
         List<FormattedCharSequence> labelLines = font.split(widget.getMessage(), innerWidth);
         int labelCount = Math.min(2, labelLines.size());
-        int labelColor = selected ? YzuiTheme.onPrimaryContainer() : textColor();
+        int labelColor = selected ? YzuiTheme.onPrimaryContainer() : YzuiTheme.text();
+        int labelHeight = widget.hasPreview() ? CARD_HEADER : widget.getHeight();
+        int labelTop = widget.getY() + (labelHeight - labelCount * 10) / 2;
         for (int i = 0; i < labelCount; i++) {
             FormattedCharSequence line = labelLines.get(i);
             graphics.text(font, line,
                     widget.getX() + (widget.getWidth() - font.width(line)) / 2,
-                    widget.getY() + 8 + i * 10, labelColor, false);
+                    labelTop + i * 10, labelColor, false);
         }
 
-        int previewTop = widget.getY() + 12 + labelCount * 10;
-        int previewBottom = widget.getY() + widget.getHeight() - 9;
-        if (previewBottom - previewTop < 24) {
-            return;
-        }
+        if (!widget.hasPreview()) return;
+        int previewTop = widget.getY() + CARD_HEADER;
+        int previewBottom = widget.getBottom() - CARD_BOTTOM;
 
-        switch (widget.kind) {
-            case VANILLA_UI, YZUI -> drawUiPreview(graphics, innerX, previewTop, innerWidth,
-                    previewBottom - previewTop, widget, mouseX, mouseY, partialTick);
-            case VANILLA_FONT -> drawFontPreview(graphics, innerX, previewTop, innerWidth,
-                    previewBottom - previewTop, VANILLA_PREVIEW_FONT);
-            case MCSANS_FONT -> drawFontPreview(graphics, innerX, previewTop, innerWidth,
-                    previewBottom - previewTop, MCSANS_PREVIEW_FONT);
-        }
-    }
-
-    private void drawUiPreview(GuiGraphicsExtractor graphics, int x, int y, int w, int h,
-            PreviewOptionWidget widget, int mouseX, int mouseY, float partialTick) {
-        // 两侧使用相同的预览容器，仅由真实按钮和滑块呈现原版/YZUI差异。
-        RoundedRect.fill(graphics, x, y, w, h, 5, YzuiTheme.surfaceHigh());
+        RoundedRect.fill(graphics, innerX, previewTop, innerWidth, previewBottom - previewTop, 5, YzuiTheme.surfaceHigh());
         widget.previewButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
         widget.previewSlider.extractRenderState(graphics, mouseX, mouseY, partialTick);
-    }
-
-    private void drawFontPreview(GuiGraphicsExtractor graphics, int x, int y, int w, int h,
-            FontDescription.Resource previewFont) {
-        RoundedRect.fill(graphics, x, y, w, h, 5, YzuiTheme.surfaceHigh());
-        Component sample = Component.translatable("screen.youzaiworldcore.welcome_guide.font_sample")
-                .withStyle(style -> style.withFont(previewFont));
-        Component emojiSample = Component.translatable(
-                "screen.youzaiworldcore.welcome_guide.font_emoji_sample")
-                .withStyle(style -> style.withFont(previewFont));
-        int lineGap = 4;
-        int totalHeight = font.lineHeight * 2 + lineGap;
-        int firstLineY = y + Math.max(3, (h - totalHeight) / 2);
-        graphics.enableScissor(x + 3, y + 2, x + w - 3, y + h - 2);
-        graphics.text(font, sample, x + Math.max(5, (w - font.width(sample)) / 2),
-                firstLineY, YzuiTheme.text(), false);
-        graphics.text(font, emojiSample, x + Math.max(5, (w - font.width(emojiSample)) / 2),
-                firstLineY + font.lineHeight + lineGap, YzuiTheme.text(), false);
-        graphics.disableScissor();
     }
 
     @Override
@@ -410,10 +389,26 @@ public final class WelcomeGuideScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.y() >= contentTop() && event.y() < navY())
+            motion.finish();
+        Pane before = pane;
+        boolean handled = super.mouseClicked(event, doubleClick);
+        // 原版在按钮回调返回后才交付焦点，换页后不能再聚焦刚被移除的导航按钮。
+        if (pane != before) {
+            clearFocus();
+            setDragging(false);
+        }
+        return handled;
+    }
+
+    @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == InputConstants.KEY_ESCAPE) {
             return true;
         }
+        if (event.key() == InputConstants.KEY_TAB || !(getFocused() instanceof TransparentButton))
+            motion.finish();
         return super.keyPressed(event);
     }
 
@@ -430,8 +425,7 @@ public final class WelcomeGuideScreen extends Screen {
     private enum Page {
         WELCOME(1, "welcome_title", "welcome_body"),
         YZUI(2, "yzui_title", "yzui_body"),
-        FONT(3, "font_title", "font_body"),
-        COMPLETE(4, "complete_title", "complete_body");
+        COMPLETE(3, "complete_title", "complete_body");
 
         private final int index;
         private final String titleKey;
@@ -446,42 +440,31 @@ public final class WelcomeGuideScreen extends Screen {
         private Component title() {
             return Component.translatable(titleKey);
         }
-    }
 
-    private enum PreviewKind {
-        VANILLA_UI("vanilla_ui"),
-        YZUI("yzui"),
-        VANILLA_FONT("vanilla_font"),
-        MCSANS_FONT("mcsans_font");
-
-        private final String labelKey;
-
-        PreviewKind(String labelKey) {
-            this.labelKey = "screen.youzaiworldcore.welcome_guide." + labelKey;
-        }
-
-        private Component label() {
-            return Component.translatable(labelKey);
+        private Component body() {
+            return Component.translatable(bodyKey);
         }
     }
 
     private final class PreviewOptionWidget extends AbstractButton {
 
-        private final BooleanSupplier selected;
+        private final boolean yzui;
         private final Runnable onPress;
-        private final PreviewKind kind;
         private final Button previewButton;
         private final PreviewSlider previewSlider;
 
         private PreviewOptionWidget(int x, int y, int width, int height, Component message,
-                BooleanSupplier selected, Runnable onPress, PreviewKind kind,
+                boolean yzui, Runnable onPress,
                 Button previewButton, PreviewSlider previewSlider) {
             super(x, y, width, height, message);
-            this.selected = selected;
+            this.yzui = yzui;
             this.onPress = onPress;
-            this.kind = kind;
             this.previewButton = previewButton;
             this.previewSlider = previewSlider;
+        }
+
+        private boolean hasPreview() {
+            return getHeight() >= CARD_HEADER + MIN_PREVIEW_HEIGHT + CARD_BOTTOM;
         }
 
         @Override
@@ -501,7 +484,7 @@ public final class WelcomeGuideScreen extends Screen {
         }
     }
 
-    /** 使用原版滑块交互，并允许预览卡强制指定原版或 YZUI 渲染。 */
+    /** 共用滑块交互，原版示例卡单独保留原生滑块外观。 */
     private final class PreviewSlider extends AbstractSliderButton {
 
         private final Runnable onChange;

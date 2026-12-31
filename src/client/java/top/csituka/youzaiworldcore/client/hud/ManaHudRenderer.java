@@ -2,6 +2,7 @@ package top.csituka.youzaiworldcore.client.hud;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
@@ -19,9 +20,9 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 @SuppressWarnings("null")
 public final class ManaHudRenderer {
 
-    // 左下角回退布局尺寸；YZUI 布局复用状态栏的 85×5 尺寸。
-    private static final int LEGACY_BAR_WIDTH = 100;
-    private static final int LEGACY_BAR_HEIGHT = 4;
+    // 左下角布局与状态栏上方布局共用同一套魔力条绘制。
+    private static final int CORNER_BAR_WIDTH = 100;
+    private static final int CORNER_BAR_HEIGHT = 4;
     /** YZUI 状态条相邻两行的间距，与 HealthBarMixin 保持一致。 */
     private static final int YZUI_ROW_GAP = 12;
 
@@ -121,10 +122,10 @@ public final class ManaHudRenderer {
 
                 // 从上方滑入，避免显隐动画穿过下方的饱食度栏。
                 renderManaBar(graphics, foodX, manaY - slide,
-                        barWidth, HealthBarRenderer.BAR_HEIGHT, alpha, actualMana, true);
+                        barWidth, HealthBarRenderer.BAR_HEIGHT, alpha, actualMana);
             } else {
                 renderManaBar(graphics, 4, sh - 15 + slide,
-                        LEGACY_BAR_WIDTH, LEGACY_BAR_HEIGHT, alpha, actualMana, false);
+                        CORNER_BAR_WIDTH, CORNER_BAR_HEIGHT, alpha, actualMana);
             }
         }
         renderChargeBar(graphics, client, sw, sh, deltaMs);
@@ -138,7 +139,7 @@ public final class ManaHudRenderer {
     }
 
     private static boolean usesYzuiStatusLayout(Minecraft client) {
-        return ClientExternalSettings.isYzuiEnabled()
+        return ClientExternalSettings.usesNewLayout()
                 && client.player != null
                 && client.player.isAlive()
                 && !client.player.isCreative()
@@ -153,18 +154,19 @@ public final class ManaHudRenderer {
     }
 
     private static void renderManaBar(GuiGraphicsExtractor g, int x, int y,
-            int barWidth, int barHeight, int alpha, int mana, boolean yzuiStyle) {
+            int barWidth, int barHeight, int alpha, int mana) {
         long elapsed = System.currentTimeMillis() - ManaManager.getLastInsufficientManaTime();
         boolean flash = elapsed < 1500;
         boolean flashOn = flash && (!GuiAnimationController.isEnabled() || (elapsed / 200) % 2 == 0);
         float opacity = alpha / 255f;
 
-        fillManaBarLayer(g, x, y, 0, barWidth, barWidth, barHeight,
-                YzuiTheme.multiplyAlpha(YzuiTheme.hudSurface(), opacity), yzuiStyle, true);
-
         int actualW = (int) ((mana / 100.0f) * barWidth);
         int displayW = (int) ((displayMana / 100.0f) * barWidth);
         boolean hasLossTrail = displayW > actualW;
+        int filled = Math.max(actualW, displayW);
+        int rest = filled > 0 ? filled + 2 : 0;
+        fillManaBarLayer(g, x, y, rest, barWidth, barWidth, barHeight,
+                YzuiTheme.multiplyAlpha(YzuiTheme.hudSurface(), opacity));
 
         // 黄色消耗残影
         if (hasLossTrail) {
@@ -174,8 +176,7 @@ public final class ManaHudRenderer {
                 ya = (int) (alpha * Math.max(0.3f, 1.0f - ratio * 0.5f));
             }
             fillManaBarLayer(g, x, y, actualW, displayW, barWidth, barHeight,
-                    YzuiTheme.alpha(YzuiTheme.warning(), ya / 255f), yzuiStyle,
-                    displayW >= barWidth - 1);
+                    YzuiTheme.alpha(YzuiTheme.warning(), ya / 255f));
         }
 
         // 魔力使用主题的信息色，魔力不足保留红色反馈。
@@ -185,45 +186,29 @@ public final class ManaHudRenderer {
         else color = YzuiTheme.alpha(getManaColor(mana), opacity);
         if (actualW > 0) {
             fillManaBarLayer(g, x, y, 0, actualW, barWidth, barHeight,
-                    color, yzuiStyle, !hasLossTrail && actualW >= barWidth - 1);
+                    color);
         }
 
         var font = Minecraft.getInstance().font;
         int ty = y - 10;
         String t = mana + " / 100" + (flash ? " 魔力不足" : "");
-        int textX = yzuiStyle ? x + (barWidth - font.width(t)) / 2 : x;
+        int textX = Math.max(4, x + (barWidth - font.width(t)) / 2);
         YzuiTheme.hudLabel(g, font, t, textX, ty, flash ? YzuiTheme.error() : YzuiTheme.text(), opacity);
     }
 
     /**
-     * 绘制魔力条中的一个水平色层；YZUI 模式会裁掉外框四角各 1 像素。
+     * 绘制魔力条中的一个水平色层；与其他状态条使用相同的圆头。
      */
     private static void fillManaBarLayer(GuiGraphicsExtractor g, int x, int y,
             int startOffset, int endOffset, int barWidth, int barHeight,
-            int color, boolean yzuiStyle, boolean roundRight) {
+            int color) {
         int start = Math.max(0, Math.min(barWidth, startOffset));
         int end = Math.max(start, Math.min(barWidth, endOffset));
         if (end <= start) {
             return;
         }
 
-        if (!yzuiStyle || barWidth < 3 || barHeight < 3) {
-            g.fill(x + start, y, x + end, y + barHeight, color);
-            return;
-        }
-
-        boolean roundLeft = start == 0;
-        int bodyStart = start + (roundLeft ? 1 : 0);
-        int bodyEnd = end - (roundRight ? 1 : 0);
-        if (bodyEnd > bodyStart) {
-            g.fill(x + bodyStart, y, x + bodyEnd, y + barHeight, color);
-        }
-        if (roundLeft) {
-            g.fill(x, y + 1, x + 1, y + barHeight - 1, color);
-        }
-        if (roundRight) {
-            g.fill(x + end - 1, y + 1, x + end, y + barHeight - 1, color);
-        }
+        RoundedRect.fill(g, x + start, y, end - start, barHeight, barHeight, color);
     }
 
     // 蓄力条
@@ -249,9 +234,7 @@ public final class ManaHudRenderer {
         if (chargeDisplay <= 0.001f) return;
 
         int bx = (sw - CHG_W) / 2, by = sh / 2 + 15;
-        g.fill(bx, by, bx + CHG_W, by + CHG_H, YzuiTheme.hudSurface());
-        int fw = (int) (chargeDisplay * CHG_W);
-        if (fw > 0) g.fill(bx, by, bx + fw, by + CHG_H,
+        YzuiTheme.hudProgress(g, bx, by, CHG_W, CHG_H, chargeDisplay * CHG_W, YzuiTheme.hudSurface(),
                 YzuiTheme.mix(YzuiTheme.primary(), YzuiTheme.warning(), chargeDisplay));
     }
 

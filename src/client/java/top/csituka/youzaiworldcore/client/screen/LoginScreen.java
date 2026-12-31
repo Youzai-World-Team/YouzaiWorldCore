@@ -5,8 +5,9 @@ import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.util.DebugLogger;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.WidgetFocus;
+import top.csituka.youzaiworldcore.client.screen.widget.SecretEditBox;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,7 +23,6 @@ import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.network.AuthRequestPayload;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -31,18 +31,7 @@ import java.util.List;
  * 正式认证时不能关闭；显式创建的本地预览不发包，可通过 ESC 返回测试页。
  */
 @SuppressWarnings("null")
-public class LoginScreen extends Screen implements YzuiMenuScreen {
-    private static final int CARD_WIDTH = 400;
-    private static final int CARD_HEIGHT = 288;
-
-    private static final int CONTAINER_WIDTH = 280;
-    private static final int CONTAINER_HEIGHT = 200;
-    private static final int LABEL_WIDTH = 50;
-    private static final int FIELD_WIDTH = 180;
-    private static final int FIELD_HEIGHT = 20;
-    private static final int BUTTON_WIDTH = 90;
-    private static final int BUTTON_HEIGHT = 24;
-    private static final int ROW_SPACING = 28;
+public class LoginScreen extends AccountDialogScreen {
 
     private final String playerName;
     private final Screen previewParent;
@@ -54,9 +43,6 @@ public class LoginScreen extends Screen implements YzuiMenuScreen {
     private TransparentButton disconnectButton;
     private TransparentButton forgotPasswordButton;
 
-    private final List<AbstractWidget> allWidgets = new ArrayList<>();
-
-    private ConfirmationDialog currentDialog;
     private boolean processing = false;
 
     public LoginScreen(String playerName) {
@@ -79,45 +65,32 @@ public class LoginScreen extends Screen implements YzuiMenuScreen {
         super.init();
         String savedPassword = passwordField == null ? "" : passwordField.getValue();
 
-        int centerX = this.width / 2;
-        int containerTop = (this.height - CONTAINER_HEIGHT) / 2;
-        int leftColX = centerX - CONTAINER_WIDTH / 2 + 10;
-        int fieldX = leftColX + LABEL_WIDTH + 6;
-
+        dialog = YzuiDialog.fit(width, height, previewParent == null ? 132 : 154);
+        int fieldWidth = dialog.innerWidth();
         // 用户名输入框（只读，预填玩家名）
-        this.usernameField = new EditBox(this.font, fieldX, containerTop + 55, FIELD_WIDTH, FIELD_HEIGHT,
+        this.usernameField = new EditBox(this.font, 0, 0, fieldWidth, 26,
                 Component.translatable("screen.youzaiworldcore.login.label_username"));
         this.usernameField.setValue(this.playerName);
         this.usernameField.setEditable(false);
         this.usernameField.setCanLoseFocus(false);
         this.usernameField.setTextColor(YzuiTheme.textMuted());
 
-        this.passwordField = new EditBox(this.font, fieldX, containerTop + 55 + ROW_SPACING, FIELD_WIDTH, FIELD_HEIGHT,
+        this.passwordField = new SecretEditBox(this.font, 0, 0, fieldWidth, 26,
                 Component.translatable("screen.youzaiworldcore.login.label_password"));
         this.passwordField.setMaxLength(128);
         this.passwordField.setHint(Component.translatable("screen.youzaiworldcore.login.hint_password"));
 
-        int buttonY = containerTop + 55 + ROW_SPACING + 40;
-        int totalButtonWidth = BUTTON_WIDTH * 2 + 12;
-        int buttonStartX = centerX - totalButtonWidth / 2;
-
-        this.loginButton = new TransparentButton(
-                buttonStartX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
+        this.loginButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.login.button_login"),
                 this::onLoginClick);
-        this.loginButton.setTextColor(0xFFFFFF);
 
-        this.disconnectButton = new TransparentButton(
-                buttonStartX + BUTTON_WIDTH + 12, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
+        this.disconnectButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.login.button_disconnect"),
                 this::onDisconnectClick);
-        this.disconnectButton.setTextColor(0xFFFFFF);
 
-        this.forgotPasswordButton = new TransparentButton(
-                centerX - 60, buttonY + 31, 120, 20,
+        this.forgotPasswordButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.login.button_forgot_password"),
                 this::onForgotPasswordClick);
-        this.forgotPasswordButton.setTextColor(YzuiTheme.textMuted());
 
         this.allWidgets.clear();
         this.allWidgets.add(this.usernameField);
@@ -129,9 +102,7 @@ public class LoginScreen extends Screen implements YzuiMenuScreen {
         passwordField.setValue(savedPassword);
         arrangeForm();
         if (previewParent != null) {
-            int cardWidth = Math.min(CARD_WIDTH, width - 40);
-            previewCloseButton = new MenuCloseButton((width + cardWidth) / 2 - 40,
-                    (height - CARD_HEIGHT) / 2 + 14, this);
+            previewCloseButton = createCloseButton();
             allWidgets.add(previewCloseButton);
         }
         if (currentDialog != null)
@@ -141,28 +112,10 @@ public class LoginScreen extends Screen implements YzuiMenuScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        int cardWidth = Math.min(CARD_WIDTH, width - 40);
-        int x = (width - cardWidth) / 2, y = (height - CARD_HEIGHT) / 2;
-        YzuiMenuPanel.card(g, x, y, cardWidth, CARD_HEIGHT);
-        YzuiMenuPanel.header(g, font, title,
-                Component.translatable("screen.youzaiworldcore.login.subtitle"), x, y, cardWidth);
-
-        if (previewParent != null) {
-            YzuiTheme.label(g, font, Component.translatable("screen.youzaiworldcore.test.local_notice"),
-                    x + 24, y + CARD_HEIGHT - 18, cardWidth - 48, YzuiTheme.textMuted(), true);
-        }
-        for (AbstractWidget widget : allWidgets) {
-            if (widget instanceof EditBox input) {
-                YzuiTheme.label(g, font, input.getMessage(), input.getX(), input.getY() - 12,
-                        input.getWidth(), YzuiTheme.textMuted(), false);
-            }
-            widget.extractRenderState(g, mouseX, mouseY, partialTick);
-        }
-        if (currentDialog != null && currentDialog.isVisible()) {
-            currentDialog.render(g, width, height);
-            currentDialog.renderButtons(g, mouseX, mouseY, partialTick);
-        } else if (currentDialog != null)
-            currentDialog = null;
+        dialog.drawForm(g, font, title,
+                Component.translatable("screen.youzaiworldcore.login.subtitle"));
+        if (previewParent != null) drawPreviewNotice(g);
+        drawWidgets(g, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -369,22 +322,12 @@ public class LoginScreen extends Screen implements YzuiMenuScreen {
     }
 
     private void arrangeForm() {
-        int cardWidth = Math.min(CARD_WIDTH, width - 40);
-        int x = (width - cardWidth) / 2 + 24, y = (height - CARD_HEIGHT) / 2;
-        int w = cardWidth - 48;
-        usernameField.setRectangle(w, 24, x, y + 84);
-        passwordField.setRectangle(w, 24, x, y + 132);
-        loginButton.setRectangle((w - 12) / 2, 28, x, y + 188);
-        disconnectButton.setRectangle((w - 12) / 2, 28, x + (w + 12) / 2, y + 188);
-        forgotPasswordButton.setRectangle(w, 24, x, y + 228);
-        loginButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
+        int x = dialog.left(), y = dialog.bodyY(), w = dialog.innerWidth();
+        usernameField.setRectangle(w, 24, x, y + 40);
+        passwordField.setRectangle(w, 24, x, y + 82);
+        forgotPasswordButton.setRectangle(w / 2, 22, x + w / 2, y + 110);
         forgotPasswordButton.setStyle(YzuiTheme.ButtonStyle.TEXT);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (currentDialog != null && currentDialog.isVisible())
-            return currentDialog.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        placeAction(loginButton, 0, YzuiTheme.ButtonStyle.FILLED);
+        placeAction(disconnectButton, 1, YzuiTheme.ButtonStyle.TEXT);
     }
 }

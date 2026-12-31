@@ -36,6 +36,8 @@ def main():
             args.config or next((ROOT / 'run/mods').glob('mezz_config-*.jar'), None),
             args.config_gui or next((ROOT / 'run/mods').glob('mezz_config_gui-*.jar'), None),
             ROOT / 'minecraft_jar/26.3/26.3.jar']
+    if not jars[-1].is_file():
+        jars[-1] = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle')) / 'caches/fabric-loom/26.3/minecraft-client.jar'
     assert all(p and p.is_file() for p in jars), '缺少 JEI、MezzConfig、MezzConfig GUI 或 Minecraft 26.3 参考 JAR'
     classpath = os.pathsep.join(map(str, jars))
     config = json.loads((ROOT / 'src/client/resources/youzaiworldcore.client.mixins.json').read_text())
@@ -154,6 +156,25 @@ def geometry_checks(binary):
             public void disableScissor() { scissors--; }
             public void fill(int x,int y,int r,int b,int c) { if (fail) throw new IllegalStateException(); }
         }''',
+        package + '.MdiIcon': '''public enum MdiIcon {
+            CHEVRON_RIGHT, CHEVRON_LEFT, CHEVRON_UP, CHEVRON_DOWN, ARROW_RIGHT, PLUS;
+            static MdiIcon last;
+            void renderCentered(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int w,int h,int c) {
+                last=this;
+                if(w<=0 || h<=0) throw new AssertionError();
+            }
+        }''',
+        package + '.YzuiSearchField': '''public class YzuiSearchField {
+            public static void surface(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int w,int h,
+                    float hover,boolean focus,boolean enabled,float opacity){g.fill(x,y,x+w,y+h,1);}
+        }''',
+        package + '.YzuiScrollSprites': '''public class YzuiScrollSprites {
+            public void track(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int w,int h){}
+            public void handle(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int w,int h){}
+        }''',
+        package + '.YzuiScrollbar': '''public class YzuiScrollbar {
+            public static int handleColor(boolean track,boolean hover,boolean active,float opacity){return 4;}
+        }''',
         package + '.RoundedRect': '''public class RoundedRect {
             public static void fill(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int w,int h,int r,int c) { g.fill(x,y,x+w,y+h,c); }
         }''',
@@ -206,6 +227,8 @@ def geometry_checks(binary):
                     catch(IllegalStateException expected){check(g.scissors==0);}finally{YzuiJeiStyle.restoreExclusions(old);}
                     g.fail=false;
                     check(!YzuiJeiStyle.scalable(g,new Identifier("plugin","gui_background_v2"),0,0,8,8));
+                    check(YzuiJeiStyle.sprite(g,new Identifier("jei","icons/arrow_next_v2"),0,0,8,8));
+                    check(MdiIcon.last==MdiIcon.CHEVRON_RIGHT);
                     check(!YzuiJeiStyle.sprite(g,new Identifier("jei","recipe_arrow_filled"),0,0,8,8));
                     check(YzuiJeiStyle.configColor("COLOR_SWATCH_CHECKER_LIGHT")==null);
                     check(YzuiJeiStyle.configColor("KEY_MAPPING_CONFLICT_INFO_TEXT")==YzuiTheme.warning());

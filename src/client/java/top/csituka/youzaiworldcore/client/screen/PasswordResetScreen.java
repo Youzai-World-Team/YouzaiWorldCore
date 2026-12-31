@@ -1,16 +1,16 @@
 package top.csituka.youzaiworldcore.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.ClientNotice;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.WidgetFocus;
+import top.csituka.youzaiworldcore.client.screen.widget.SecretEditBox;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -20,29 +20,17 @@ import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.network.PasswordResetRequestPayload;
 import top.csituka.youzaiworldcore.network.PasswordResetStatePayload;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** 登录前通过已绑定邮箱重置当前游戏账户密码。 */
 @SuppressWarnings("null")
-public class PasswordResetScreen extends Screen implements YzuiMenuScreen {
-    private static final int CARD_WIDTH = 440;
-    private static final int CARD_HEIGHT = 336;
-    private static final int CONTAINER_WIDTH = 380;
-    private static final int CONTAINER_HEIGHT = 270;
-    private static final int LABEL_WIDTH = 65;
-    private static final int FIELD_WIDTH = 190;
-    private static final int FIELD_HEIGHT = 20;
-    private static final int SEND_BUTTON_WIDTH = 88;
-    private static final int BUTTON_WIDTH = 100;
-    private static final int BUTTON_HEIGHT = 24;
-    private static final int ROW_SPACING = 32;
+public class PasswordResetScreen extends AccountDialogScreen {
+
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final String playerName;
-    private final List<AbstractWidget> allWidgets = new ArrayList<>();
 
     private String sessionId = "";
     private EditBox emailField;
@@ -52,7 +40,6 @@ public class PasswordResetScreen extends Screen implements YzuiMenuScreen {
     private TransparentButton sendCodeButton;
     private TransparentButton resetButton;
     private TransparentButton backButton;
-    private ConfirmationDialog currentDialog;
 
     private long sessionExpiresAtMillis;
     private long resendAvailableAtMillis;
@@ -89,7 +76,8 @@ public class PasswordResetScreen extends Screen implements YzuiMenuScreen {
                     this.resendAvailableAtMillis = System.currentTimeMillis()
                             + payload.resendAfterSeconds() * 1000L;
                 }
-                showError(payload.message());
+                ClientNotice.RESET.show(payload.message());
+                focus(this.codeSent ? this.codeField : this.emailField);
             }
             case COMPLETED -> showCompleted();
             case EXPIRED -> showExpired(payload.message());
@@ -107,58 +95,43 @@ public class PasswordResetScreen extends Screen implements YzuiMenuScreen {
                 ? ""
                 : this.confirmPasswordField.getValue();
 
-        int centerX = this.width / 2;
-        int containerTop = (this.height - CONTAINER_HEIGHT) / 2;
-        int leftColX = centerX - CONTAINER_WIDTH / 2 + 10;
-        int fieldX = leftColX + LABEL_WIDTH + 8;
-        int emailY = containerTop + 65;
-        int codeY = emailY + ROW_SPACING;
-        int passwordY = codeY + ROW_SPACING;
-        int confirmY = passwordY + ROW_SPACING;
-
-        this.emailField = new EditBox(this.font, fieldX, emailY, FIELD_WIDTH, FIELD_HEIGHT,
+        dialog = YzuiDialog.fit(width, height, 218);
+        int fieldWidth = dialog.innerWidth();
+        this.emailField = new EditBox(this.font, 0, 0, fieldWidth, 26,
                 Component.translatable("screen.youzaiworldcore.register_email.label_email"));
         this.emailField.setMaxLength(254);
         this.emailField.setHint(Component.translatable("screen.youzaiworldcore.register_email.hint_email"));
         this.emailField.setValue(email);
 
-        this.codeField = new EditBox(this.font, fieldX, codeY, FIELD_WIDTH, FIELD_HEIGHT,
+        this.codeField = new EditBox(this.font, 0, 0, fieldWidth - 120, 26,
                 Component.translatable("screen.youzaiworldcore.register_email.label_code"));
         this.codeField.setMaxLength(6);
         this.codeField.setHint(Component.translatable("screen.youzaiworldcore.register_email.hint_code"));
         this.codeField.setValue(code);
 
-        this.passwordField = new EditBox(this.font, fieldX, passwordY, FIELD_WIDTH, FIELD_HEIGHT,
+        this.passwordField = new SecretEditBox(this.font, 0, 0, (fieldWidth - 12) / 2, 26,
                 Component.translatable("screen.youzaiworldcore.register.label_password"));
         this.passwordField.setMaxLength(128);
         this.passwordField.setHint(Component.translatable("screen.youzaiworldcore.register.hint_password"));
         this.passwordField.setValue(password);
 
-        this.confirmPasswordField = new EditBox(this.font, fieldX, confirmY, FIELD_WIDTH, FIELD_HEIGHT,
+        this.confirmPasswordField = new SecretEditBox(this.font, 0, 0, (fieldWidth - 12) / 2, 26,
                 Component.translatable("screen.youzaiworldcore.register.label_confirm_password"));
         this.confirmPasswordField.setMaxLength(128);
         this.confirmPasswordField.setHint(Component.translatable("screen.youzaiworldcore.register.hint_confirm"));
         this.confirmPasswordField.setValue(confirmation);
 
-        this.sendCodeButton = new TransparentButton(
-                fieldX + FIELD_WIDTH + 8, emailY - 2, SEND_BUTTON_WIDTH, BUTTON_HEIGHT,
+        this.sendCodeButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.register_email.button_send_code"),
                 this::onSendCodeClick);
-        this.sendCodeButton.setTextColor(0xFFFFFF);
 
-        int buttonY = containerTop + 207;
-        int buttonStartX = centerX - (BUTTON_WIDTH * 2 + 12) / 2;
-        this.resetButton = new TransparentButton(
-                buttonStartX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
+        this.resetButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.password_reset.button_reset"),
                 this::onResetClick);
-        this.resetButton.setTextColor(0xFFFFFF);
 
-        this.backButton = new TransparentButton(
-                buttonStartX + BUTTON_WIDTH + 12, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
+        this.backButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.password_reset.button_back"),
                 this::onBackClick);
-        this.backButton.setTextColor(0xFFFFFF);
 
         this.allWidgets.clear();
         this.allWidgets.add(this.emailField);
@@ -189,32 +162,18 @@ public class PasswordResetScreen extends Screen implements YzuiMenuScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        int cardWidth = Math.min(CARD_WIDTH, width - 40);
-        int x = (width - cardWidth) / 2, y = (height - CARD_HEIGHT) / 2;
-        YzuiMenuPanel.card(g, x, y, cardWidth, CARD_HEIGHT);
-        YzuiMenuPanel.header(g, font, title,
-                Component.translatable("screen.youzaiworldcore.password_reset.subtitle", playerName), x, y, cardWidth);
+        dialog.drawForm(g, font, title,
+                Component.translatable("screen.youzaiworldcore.password_reset.subtitle", playerName));
         updateButtonState();
-        if (codeSent)
-            YzuiTheme.label(g, font, Component.translatable("screen.youzaiworldcore.password_reset.session_remaining",
-                    formatDuration(remainingSessionSeconds())), x + 24, y + 65, cardWidth - 48,
-                    remainingSessionSeconds() <= 60 ? YzuiTheme.error() : YzuiTheme.textMuted(), false);
-        YzuiTheme.wrapped(g, font, Component.literal(statusMessage), x + 24, y + 227, cardWidth - 48, 2,
-                YzuiTheme.success());
-        YzuiTheme.wrapped(g, font, Component.translatable("screen.youzaiworldcore.password_reset.hint_line"),
-                x + 24, y + 304, cardWidth - 48, 2, YzuiTheme.textMuted());
-        for (AbstractWidget widget : allWidgets) {
-            if (widget instanceof EditBox input) {
-                YzuiTheme.label(g, font, input.getMessage(), input.getX(), input.getY() - 12,
-                        input.getWidth(), YzuiTheme.textMuted(), false);
-            }
-            widget.extractRenderState(g, mouseX, mouseY, partialTick);
+        if (codeSent) {
+            int seconds = remainingSessionSeconds();
+            drawVerification(g, dialog.bodyY() + 156, Component.translatable(
+                    "screen.youzaiworldcore.password_reset.session_remaining", formatDuration(seconds)),
+                    seconds, statusMessage);
         }
-        if (currentDialog != null && currentDialog.isVisible()) {
-            currentDialog.render(g, width, height);
-            currentDialog.renderButtons(g, mouseX, mouseY, partialTick);
-        } else if (currentDialog != null)
-            currentDialog = null;
+        YzuiTheme.wrapped(g, font, Component.translatable("screen.youzaiworldcore.password_reset.hint_line"),
+                dialog.left(), dialog.bodyY() + 196, dialog.innerWidth(), 2, YzuiTheme.textMuted());
+        drawWidgets(g, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -386,7 +345,7 @@ public class PasswordResetScreen extends Screen implements YzuiMenuScreen {
             ClientPlayNetworking.send(payload);
         } else {
             this.processing = false;
-            showError("当前连接不可用，请重新进入服务器");
+            ClientNotice.RESET.show(Component.translatable("screen.youzaiworldcore.account_management.no_connection"));
         }
     }
 
@@ -486,23 +445,13 @@ public class PasswordResetScreen extends Screen implements YzuiMenuScreen {
     }
 
     private void arrangeForm() {
-        int cardWidth = Math.min(CARD_WIDTH, width - 40);
-        int x = (width - cardWidth) / 2 + 24, y = (height - CARD_HEIGHT) / 2;
-        int w = cardWidth - 48;
-        emailField.setRectangle(w, 24, x, y + 90);
-        codeField.setRectangle(w - 120, 24, x, y + 140);
-        sendCodeButton.setRectangle(112, 24, x + w - 112, y + 140);
-        passwordField.setRectangle((w - 12) / 2, 24, x, y + 190);
-        confirmPasswordField.setRectangle((w - 12) / 2, 24, x + (w + 12) / 2, y + 190);
-        resetButton.setRectangle((w - 12) / 2, 28, x, y + 258);
-        backButton.setRectangle((w - 12) / 2, 28, x + (w + 12) / 2, y + 258);
-        resetButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (currentDialog != null && currentDialog.isVisible())
-            return currentDialog.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        int x = dialog.left(), y = dialog.bodyY(), w = dialog.innerWidth();
+        emailField.setRectangle(w, 24, x, y + 40);
+        codeField.setRectangle(w - 120, 24, x, y + 82);
+        sendCodeButton.setRectangle(112, 24, x + w - 112, y + 82);
+        passwordField.setRectangle((w - 12) / 2, 24, x, y + 124);
+        confirmPasswordField.setRectangle((w - 12) / 2, 24, x + (w + 12) / 2, y + 124);
+        placeAction(resetButton, 0, YzuiTheme.ButtonStyle.FILLED);
+        placeAction(backButton, 1, YzuiTheme.ButtonStyle.TEXT);
     }
 }

@@ -10,8 +10,8 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import top.csituka.youzaiworldcore.client.config.YzHudComponent;
 import top.csituka.youzaiworldcore.client.config.YzHudSettings;
-import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.itemborder.ItemBorderRenderer;
 
 /**
@@ -26,19 +26,8 @@ import top.csituka.youzaiworldcore.itemborder.ItemBorderRenderer;
 @SuppressWarnings("null")
 public final class InventoryHudRenderer {
 
-    private static final int BASE_SLOT_SIZE = 18;
-    private static final int BASE_SLOT_SPACING = 20;
-    private static final int BASE_ITEM_INSET = 1;
-    private static final int BASE_PADDING = 3;
-    private static final int BASE_PANEL_RADIUS = 6;
-    private static final int BASE_BOTTOM_OFFSET = 2;
-    private static final int BASE_LEFT_OFFSET = 2;
-
-    private static int slotEmptyColor() { return YzuiTheme.hudSlot(); }
-    private static int slotFilledColor() { return YzuiTheme.hudSlot(); }
-    private static int panelBg() { return YzuiTheme.hudSurface(); }
-    private static final int COLS = 9;
-    private static final int ROWS = 3;
+    private static final int COLS = YzHudLayout.COLUMNS;
+    private static final int ROWS = YzHudLayout.INVENTORY_ROWS;
     private static final int INVENTORY_START_SLOT = 9;
     private static final int TOTAL = COLS * ROWS;
 
@@ -101,22 +90,17 @@ public final class InventoryHudRenderer {
             lastTimesChanged = nowChanged;
         }
 
-        int slotSize = BASE_SLOT_SIZE;
-        int slotSpacing = BASE_SLOT_SPACING;
-        int itemInset = BASE_ITEM_INSET;
-        int padding = BASE_PADDING;
-
-        int gridW = (COLS - 1) * slotSpacing + slotSize;
-        int gridH = (ROWS - 1) * slotSpacing + slotSize;
-        int panelW = gridW + padding * 2;
-        int panelH = gridH + padding * 2;
-
-        int panelX = BASE_LEFT_OFFSET;
-        int panelY = guiHeight - panelH - BASE_BOTTOM_OFFSET;
+        int slotSize = YzHudLayout.CELL;
+        int slotSpacing = slotSize + YzHudLayout.GAP;
+        int itemInset = (slotSize - 16) / 2;
+        int padding = YzHudLayout.PADDING;
+        int panelW = YzHudLayout.componentWidth(YzHudComponent.INVENTORY);
+        int panelH = YzHudLayout.componentHeight(YzHudComponent.INVENTORY);
+        int panelX = YzHudLayout.defaultLeft(YzHudComponent.INVENTORY, graphics.guiWidth(), panelW);
+        int panelY = YzHudLayout.defaultTop(YzHudComponent.INVENTORY, guiHeight, panelH);
         Font font = client.font;
 
-        RoundedRect.fillOrSquare(graphics, panelX, panelY, panelW, panelH,
-                BASE_PANEL_RADIUS, YzHudLayout.applyOpacity(panelBg()));
+        YzuiTheme.hudCard(graphics, panelX, panelY, panelW, panelH, YzHudSettings.getOpacity());
 
         long nowMillis = System.currentTimeMillis();
 
@@ -127,9 +111,7 @@ public final class InventoryHudRenderer {
                 int slotY = panelY + padding + row * slotSpacing;
 
                 ItemStack stack = cached[ci];
-                int slotBg = stack.isEmpty() ? slotEmptyColor() : slotFilledColor();
-                graphics.fill(slotX, slotY, slotX + slotSize, slotY + slotSize,
-                        YzHudLayout.applyOpacity(slotBg));
+                YzuiTheme.hudCell(graphics, slotX, slotY, slotSize, YzHudSettings.getOpacity());
 
                 HudSlotAnimationState animation = slotAnimations[ci];
                 ItemStack outgoing = animation.outgoingStack(nowMillis);

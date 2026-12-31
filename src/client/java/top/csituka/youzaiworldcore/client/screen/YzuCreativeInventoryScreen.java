@@ -1,11 +1,15 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.util.LogValues;
 
 import net.minecraft.util.Prediction;
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiScrollbar;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.screen.widget.YzuiCloseButton;
 import top.csituka.youzaiworldcore.client.inventory.CreativeItemGroupRenderer;
 import top.csituka.youzaiworldcore.client.inventory.CreativeItemGroups;
@@ -13,6 +17,7 @@ import top.csituka.youzaiworldcore.client.inventory.CreativeItemGroups;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeInventoryListener;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -57,24 +62,26 @@ import top.csituka.youzaiworldcore.util.TrinketHelper;
  */
 @SuppressWarnings("null")
 public class YzuCreativeInventoryScreen extends Screen {
+    private final YzuiScrollbar scrollbar = new YzuiScrollbar(YzuiScrollbar.Size.LIST);
 
     private static final DebugLogger.ModuleLogger LOG = DebugLogger.CLIENT.module("YzuCreativeInventoryScreen");
 
     private static final int PW = 356, PH = 168;
-    private static final int CLOSE_SIZE = 22;
-    private static final int TY = 4, TW = 28, TH = 22, TG = 2, TR = 4;
-    // 搜索框与关闭按钮之间保留 6px，分类分页按钮仍使用原有区域。
-    private static final int SX = 250, SY = 6, SW = PW - SX - CLOSE_SIZE - 12, SH = 16;
-    private static final int GX = 10, GY = 34, SS = 16, SG = 2, COLS = 9, VROWS = 7;
-    private static final int SCROLL_X = 174, SCROLL_Y = 34, SCROLL_W = 4, SCROLL_H = 124; // 网格右侧滚动条
-    // 右侧面板：装备和副手（左上）+ 玩家模型（右上）/ 生存物品栏3×9（中）/ 快捷栏（底）
-    // 独立预览区与副手槽横向隔开，并与下方背包保留 8px 间距。
-    private static final int PM_X = 294, PM_Y = 30, PM_W = 50, PM_H = 48, PM_SCALE = 20;
-    private static final int ARM_X = 222, ARM_Y = 34; // 装备 2×2（slots 5-8）
-    private static final int OFF_X = 264, OFF_Y = 46; // 副手槽（slot 45）
-    private static final int INV_X = 184, INV_Y = 86, INV_ROWS = 3, INV_COLS = 9; // 生存物品栏 3×9（slots 9-35）
-    private static final int HB_X = 184, HB_Y = 140; // 1×9 快捷栏（底部对齐网格底 y=158）
-    private static final int MAX_VIS = 6;
+    // 外卡片半径 12：顶栏内缩 7、圆角 5，左右网格内缩 9、格子圆角 3。
+    private static final int SY = 7, SH = 20;
+    private static final int TOP_INSET = SY, TW = 26, TH = SH, TG = 2, MAX_VIS = 6;
+    private static final int TR = YzuiTheme.CARD_RADIUS - TOP_INSET;
+    private static final int SX = TOP_INSET * 2 + (MAX_VIS + 2) * (TW + TG) - TG;
+    private static final int CLOSE_X = PW - TOP_INSET - SH, SW = CLOSE_X - TOP_INSET - SX;
+    private static final int GX = 9, GY = 35, SS = 16, SG = 2, COLS = 9, VROWS = 7;
+    private static final int SCROLL_W = 4, SCROLL_X = (PW - SCROLL_W) / 2;
+    private static final int SCROLL_H = VROWS * (SS + SG) - SG;
+    // 装备、副手和玩家预览垂直居中，预览与下方背包保留 8px 间距。
+    private static final int PM_X = 297, PM_Y = 33, PM_W = 50, PM_H = 48, PM_SCALE = 20;
+    private static final int ARM_X = 223, ARM_Y = 40; // 装备 2×2（slots 5-8）
+    private static final int OFF_X = 269, OFF_Y = 49; // 副手槽（slot 45）
+    private static final int INV_X = 187, INV_Y = 89, INV_ROWS = 3, INV_COLS = 9; // 生存物品栏 3×9（slots 9-35）
+    private static final int HB_X = 187, HB_Y = 143; // 快捷栏与左侧网格底部对齐
 
     private static final String YZWC_SEARCH_HINT = "搜索物品...";
 
@@ -108,14 +115,14 @@ public class YzuCreativeInventoryScreen extends Screen {
     /** 组头按钮消费整次鼠标手势，防止松开时误触发背包拖拽或界外丢弃。 */
     private int groupClickButton = -1;
     private final List<Integer> vis = new ArrayList<>();
-    private float soff;
+    private final YzuiScroll gridScroll = new YzuiScroll();
     private float xm, ym;
     private int lp, tp;
     private int tabPage;
     /** 创造物品网格滚动条是否正在拖动。 */
     private boolean scrollBarDragging;
     /** 鼠标按下位置相对滚动条 thumb 顶部的偏移，避免拖动时 thumb 跳动。 */
-    private int scrollBarDragOffset;
+    private double scrollBarDragOffset;
     // 拖拽 / pending 状态
     private boolean isDragInProgress;
     private int dragButton;
@@ -156,7 +163,7 @@ public class YzuCreativeInventoryScreen extends Screen {
         populateAll();
         initSearch();
         closeButton = addRenderableWidget(new YzuiCloseButton(
-                lp + PW - CLOSE_SIZE - 6, tp + TY, CLOSE_SIZE, this::onClose));
+                lp + CLOSE_X, tp + SY, SH, TR, this::onClose));
 
         // 恢复上次搜索文本，或显示第一个分类
         if (!lastSearch.isEmpty()) {
@@ -205,7 +212,7 @@ public class YzuCreativeInventoryScreen extends Screen {
     }
 
     private void initSearch() {
-        searchBox = new EditBox(font, lp + SX, tp + SY, SW, SH, Component.translatable("gui.search"));
+        searchBox = new YzuiSearchBox(font, lp + SX, tp + SY, SW, SH, TR, Component.translatable("gui.search"));
         searchBox.setMaxLength(50);
         searchBox.setBordered(false);
         searchBox.setVisible(true);
@@ -217,6 +224,7 @@ public class YzuCreativeInventoryScreen extends Screen {
 
     private void rebuildTabs() {
         tabs.clear();
+        tabPage = 0;
         for (CreativeModeTab t : CreativeModeTabs.allTabs()) {
             if (t.getType() == CreativeModeTab.Type.CATEGORY)
                 tabs.add(t);
@@ -292,7 +300,7 @@ public class YzuCreativeInventoryScreen extends Screen {
                     vis.add(i);
             }
         }
-        soff = 0;
+        gridScroll.jump(0);
     }
 
     private void onSearch(String q) {
@@ -347,7 +355,7 @@ public class YzuCreativeInventoryScreen extends Screen {
                 vis.add(i);
             }
         }
-        soff = Math.clamp(soff, 0, getGridMaxScroll());
+        gridScroll.sample(getGridMaxScroll());
     }
 
     private void renderSlot(GuiGraphicsExtractor g, ItemStack st, int x, int y, int seed) {
@@ -364,6 +372,7 @@ public class YzuCreativeInventoryScreen extends Screen {
         }
         YzuiTheme.card(g, lp, tp, PW, PH);
         drawTabs(g, mx, my);
+        gridScroll.sample(getGridMaxScroll());
         drawGrid(g, mx, my);
         drawScroll(g, mx, my);
 
@@ -384,7 +393,7 @@ public class YzuCreativeInventoryScreen extends Screen {
         for (int r = 0; r < 2; r++)
             for (int c = 0; c < 2; c++) {
                 int sx = ax + c * (SS + SG), sy = ay + r * (SS + SG);
-                YzuiTheme.drawSlot(g, sx, sy, SS, SS, 0,
+                YzuiTheme.drawSlot(g, sx, sy, SS, SS, YzuiTheme.SLOT_RADIUS,
                         mx >= sx && mx < sx + SS && my >= sy && my < sy + SS);
                 int slotIdx = 5 + r * 2 + c;
                 ItemStack ast = slots.get(slotIdx).getItem();
@@ -396,12 +405,12 @@ public class YzuCreativeInventoryScreen extends Screen {
                     }
                 }
                 renderSlot(g, ast, sx, sy, 200 + slotIdx);
-                ItemBorderRenderer.renderBorder(g, sx, sy, ast);
+                ItemBorderRenderer.renderSlotBorder(g, sx, sy, ast, YzuiTheme.SLOT_RADIUS);
             }
 
         // 副手（slot 45）
         int ox = lp + OFF_X, oy = tp + OFF_Y;
-        YzuiTheme.drawSlot(g, ox, oy, SS, SS, 0,
+        YzuiTheme.drawSlot(g, ox, oy, SS, SS, YzuiTheme.SLOT_RADIUS,
                 mx >= ox && mx < ox + SS && my >= oy && my < oy + SS);
         ItemStack ost = slots.get(45).getItem();
         if (ost.isEmpty()) {
@@ -411,29 +420,29 @@ public class YzuCreativeInventoryScreen extends Screen {
             }
         }
         renderSlot(g, ost, ox, oy, 210);
-        ItemBorderRenderer.renderBorder(g, ox, oy, ost);
+        ItemBorderRenderer.renderSlotBorder(g, ox, oy, ost, YzuiTheme.SLOT_RADIUS);
 
         // 生存物品栏 3×9（slots 9-35）
         int invX = lp + INV_X, invY = tp + INV_Y;
         for (int r = 0; r < INV_ROWS; r++)
             for (int c = 0; c < INV_COLS; c++) {
                 int sx = invX + c * (SS + SG), sy = invY + r * (SS + SG);
-                YzuiTheme.drawSlot(g, sx, sy, SS, SS, 0,
+                YzuiTheme.drawSlot(g, sx, sy, SS, SS, YzuiTheme.SLOT_RADIUS,
                         mx >= sx && mx < sx + SS && my >= sy && my < sy + SS);
                 ItemStack ist = slots.get(9 + r * INV_COLS + c).getItem();
                 renderSlot(g, ist, sx, sy, 220 + r * INV_COLS + c);
-                ItemBorderRenderer.renderBorder(g, sx, sy, ist);
+                ItemBorderRenderer.renderSlotBorder(g, sx, sy, ist, YzuiTheme.SLOT_RADIUS);
             }
 
         // 快捷栏 1×9（slots 36-44）
         int hbx = lp + HB_X, hby = tp + HB_Y;
         for (int c = 0; c < 9; c++) {
             int sx = hbx + c * (SS + SG);
-            YzuiTheme.drawSlot(g, sx, hby, SS, SS, 0,
+            YzuiTheme.drawSlot(g, sx, hby, SS, SS, YzuiTheme.SLOT_RADIUS,
                     mx >= sx && mx < sx + SS && my >= hby && my < hby + SS);
             ItemStack hst = slots.get(36 + c).getItem();
             renderSlot(g, hst, sx, hby, c);
-            ItemBorderRenderer.renderBorder(g, sx, hby, hst);
+            ItemBorderRenderer.renderSlotBorder(g, sx, hby, hst, YzuiTheme.SLOT_RADIUS);
         }
 
         super.extractRenderState(g, mx, my, pt);
@@ -543,24 +552,22 @@ public class YzuCreativeInventoryScreen extends Screen {
             int baseY = getSlotScreenY(trinketSourceSlot);
             int indStartX = baseX + SS + SG;
             int indW = activeTrinketSlots.size() * (SS + SG) - SG;
-            fillR(g, indStartX - 2, baseY - 2, indW + 4, SS + 4, 4, YzuiTheme.surfaceLow());
+            RoundedRect.fill(g, indStartX - 2, baseY - 2, indW + 4, SS + 4,
+                    YzuiTheme.SLOT_RADIUS + 2, YzuiTheme.surfaceLow());
             for (int i = 0; i < activeTrinketSlots.size(); i++) {
                 int sx = indStartX + i * (SS + SG);
                 TrinketHelper.TrinketSlotInfo slotInfo = activeTrinketSlots.get(i);
                 // TrinketSlotInfo 是悬停时创建的快照；必须通过 access 读取实时内容，
                 // 否则放入/取出后会一直绘制旧物品，直到指示器关闭并重新查询。
                 ItemStack ti = TrinketHelper.getSlotStack(slotInfo);
+                RoundedRect.fill(g, sx, baseY, SS, SS, YzuiTheme.SLOT_RADIUS, YzuiTheme.surfaceHigh());
                 if (ti.isEmpty()) {
                     // 空槽：绘制 Trinkets 自定义占位图标
                     Identifier iconId = TrinketHelper.getSlotIcon(slotInfo);
                     if (iconId != null) {
-                        fillR(g, sx, baseY, SS, SS, 3, YzuiTheme.surfaceHigh());
                         g.blitSprite(RenderPipelines.GUI_TEXTURED, iconId, sx, baseY, SS, SS);
-                    } else {
-                        fillR(g, sx, baseY, SS, SS, 3, YzuiTheme.surfaceHigh());
                     }
                 } else {
-                    fillR(g, sx, baseY, SS, SS, 3, YzuiTheme.surfaceHigh());
                     g.fakeItem(ti, sx, baseY);
                 }
             }
@@ -737,85 +744,86 @@ public class YzuCreativeInventoryScreen extends Screen {
     }
 
     private int getHoveredGridIndex(int mx, int my) {
-        int sx = lp + GX, sy = tp + GY, rows = (vis.size() + COLS - 1) / COLS, maxS = Math.max(0, rows - VROWS),
-                sr = Math.min(Math.round(soff), maxS);
-        for (int r = 0; r < VROWS; r++)
-            for (int c = 0; c < COLS; c++) {
-                int idx = (sr + r) * COLS + c;
-                if (idx >= vis.size())
-                    break;
-                int gx = sx + c * (SS + SG), gy = sy + r * (SS + SG);
-                if (mx >= gx && mx < gx + SS && my >= gy && my < gy + SS)
-                    return idx;
-            }
-        return -1;
+        int step = SS + SG, x = mx - lp - GX, y = my - tp - GY;
+        if (x < 0 || x >= COLS * step || y < 0 || y >= VROWS * step - SG) return -1;
+        int localY = y + gridScroll.pixels(step);
+        if (x % step >= SS || localY % step >= SS) return -1;
+        int index = localY / step * COLS + x / step;
+        return index < vis.size() ? index : -1;
+    }
+
+    private final Object previousTabs = new Object(), nextTabs = new Object();
+
+    // 两端固定翻页键，中间各列的绘制和点击共用同一位置。
+    private int tabX(int column) {
+        return lp + TOP_INSET + column * (TW + TG);
     }
 
     private void drawTabs(GuiGraphicsExtractor g, int mx, int my) {
-        int mv = Math.min(MAX_VIS, tabs.size()), pc = Math.max(1, (tabs.size() + mv - 1) / mv);
-        if (tabPage >= pc)
-            tabPage = pc - 1;
-        int st = tabPage * mv, en = Math.min(st + mv, tabs.size());
-        int arrowY = tp + TY;
+        int st = tabPage * MAX_VIS, en = Math.min(st + MAX_VIS, tabs.size());
+        int arrowY = tp + SY;
 
         // 左翻页（始终显示）
-        int leftX = lp + 3;
+        int leftX = tabX(0);
         boolean canLeft = tabPage > 0;
         boolean lh = canLeft && mx >= leftX && mx < leftX + TW && my >= arrowY && my < arrowY + TH;
         drawTabArrowBackground(g, leftX, arrowY, lh, canLeft);
-        MenuIcon.CHEVRON_LEFT.renderCentered(g, leftX, arrowY, TW, TH,
+        YzuiRipple.draw(g, previousTabs, leftX, arrowY, TW, TH, TR, TR, YzuiTheme.text(), 1f);
+        MdiIcon.CHEVRON_LEFT.renderCentered(g, leftX, arrowY, TW, TH,
                 canLeft ? YzuiTheme.text() : YzuiTheme.outline());
 
-        int tx = leftX + TW + TG;
         for (int i = st; i < en; i++) {
+            int tx = tabX(i - st + 1);
             CreativeModeTab t = tabs.get(i);
             boolean sel = selTab != null && t == selTab;
             boolean h = mx >= tx && mx < tx + TW && my >= arrowY && my < arrowY + TH;
             if (YzuiTheme.light()) {
-                YzuiTheme.drawSlot(g, tx, arrowY, TW, TH, 0, h,
+                YzuiTheme.drawSlot(g, tx, arrowY, TW, TH, TR, h,
                         sel ? YzuiTheme.SlotStyle.ACCENT : YzuiTheme.SlotStyle.NORMAL);
             } else {
-                fillR(g, tx, arrowY, TW, TH, TR,
+                RoundedRect.fill(g, tx, arrowY, TW, TH, TR,
                         sel ? YzuiTheme.primaryContainer() : (h ? YzuiTheme.surfaceHigh() : YzuiTheme.surfaceLow()));
             }
+            YzuiRipple.draw(g, t, tx, arrowY, TW, TH, TR, TR, YzuiTheme.text(), 1f);
             ItemStack icon = t.getIconItem();
             if (!icon.isEmpty())
                 g.item(icon, tx + (TW - 16) / 2, arrowY + (TH - 16) / 2, 0);
             if (h)
                 g.setTooltipForNextFrame(font, t.getDisplayName(), mx, my);
-            tx += TW + TG;
         }
 
         // 右翻页（固定位置：最大 6 个 Tab 尾部之后）
-        int rightX = lp + 3 + TW + TG + MAX_VIS * (TW + TG);
-        boolean canRight = tabPage < pc - 1;
+        int rightX = tabX(MAX_VIS + 1);
+        boolean canRight = en < tabs.size();
         boolean rh = canRight && mx >= rightX && mx < rightX + TW && my >= arrowY && my < arrowY + TH;
         drawTabArrowBackground(g, rightX, arrowY, rh, canRight);
-        MenuIcon.CHEVRON_RIGHT.renderCentered(g, rightX, arrowY, TW, TH,
+        YzuiRipple.draw(g, nextTabs, rightX, arrowY, TW, TH, TR, TR, YzuiTheme.text(), 1f);
+        MdiIcon.CHEVRON_RIGHT.renderCentered(g, rightX, arrowY, TW, TH,
                 canRight ? YzuiTheme.text() : YzuiTheme.outline());
     }
 
     private static void drawTabArrowBackground(GuiGraphicsExtractor g, int x, int y, boolean hovered, boolean enabled) {
         if (YzuiTheme.light() && enabled) {
-            YzuiTheme.button(g, x, y, TW, TH, hovered ? 1f : 0f, false, true, 1f, YzuiTheme.ButtonStyle.TONAL);
+            YzuiTheme.button(g, x, y, TW, TH, TR, hovered ? 1f : 0f, false, true, 1f, YzuiTheme.ButtonStyle.TONAL);
             return;
         }
-        fillR(g, x, y, TW, TH, TR, hovered ? YzuiTheme.primaryContainer() : YzuiTheme.surfaceLow());
+        RoundedRect.fill(g, x, y, TW, TH, TR, hovered ? YzuiTheme.primaryContainer() : YzuiTheme.surfaceLow());
     }
 
     private void drawGrid(GuiGraphicsExtractor g, int mx, int my) {
         if (vis.isEmpty())
             return;
-        int sx = lp + GX, sy = tp + GY, rows = (vis.size() + COLS - 1) / COLS, maxS = Math.max(0, rows - VROWS),
-                sr = Math.min(Math.round(soff), maxS);
-        for (int r = 0; r < VROWS; r++)
+        int sx = lp + GX, sy = tp + GY, step = SS + SG;
+        int first = gridScroll.rowAt(0, step), hovered = getHoveredGridIndex(mx, my);
+        g.enableScissor(sx - 1, sy - 1, sx + COLS * step - SG + 1, sy + VROWS * step - SG + 1);
+        for (int r = first; r <= first + VROWS; r++)
             for (int c = 0; c < COLS; c++) {
-                int idx = (sr + r) * COLS + c;
+                int idx = r * COLS + c;
                 if (idx >= vis.size())
                     break;
-                int gx = sx + c * (SS + SG), gy = sy + r * (SS + SG);
-                boolean h = mx >= gx && mx < gx + SS && my >= gy && my < gy + SS;
-                YzuiTheme.drawSlot(g, gx, gy, SS, SS, 0, h);
+                int gx = sx + c * step, gy = sy + r * step - gridScroll.pixels(step);
+                boolean h = idx == hovered;
+                YzuiTheme.drawSlot(g, gx, gy, SS, SS, YzuiTheme.SLOT_RADIUS, h);
                 int vi = vis.get(idx);
                 CreativeItemGroups.Entry entry = getGroupEntry(vi);
                 if (!CreativeItemGroupRenderer.beginSlot(g, entry, gx, gy)) {
@@ -827,27 +835,29 @@ public class YzuCreativeInventoryScreen extends Screen {
                     if (!st.isEmpty()) {
                         g.item(st, gx, gy, vi);
                         g.itemDecorations(font, st, gx, gy, null);
-                        ItemBorderRenderer.renderBorder(g, gx, gy, st);
+                        ItemBorderRenderer.renderSlotBorder(g, gx, gy, st, YzuiTheme.SLOT_RADIUS);
                     }
+                    if (entry != null && entry.header())
+                        YzuiRipple.draw(g, entry.group(), gx, gy, SS, SS, YzuiTheme.SLOT_RADIUS, YzuiTheme.SLOT_RADIUS,
+                                YzuiTheme.text(), 1f);
                     CreativeItemGroupRenderer.badge(g, entry, gx, gy, h);
                 } finally {
                     CreativeItemGroupRenderer.endSlot(g);
                 }
             }
+        g.disableScissor();
     }
 
     private void drawScroll(GuiGraphicsExtractor g, int mx, int my) {
-        int rows = (vis.size() + COLS - 1) / COLS, maxS = Math.max(0, rows - VROWS);
-        int bx = lp + SCROLL_X, by = tp + SCROLL_Y;
-        g.fill(bx, by, bx + SCROLL_W, by + SCROLL_H, YzuiTheme.surfaceHigh());
-        if (maxS <= 0)
-            return; // 无可滚动时不绘制 thumb
-        int thumbH = Math.max(6, (int) ((float) VROWS / rows * SCROLL_H));
-        int trackH = SCROLL_H - thumbH;
-        int thumbY = by + (int) ((float) Math.round(soff) / maxS * trackH);
-        boolean hov = scrollBarDragging
-                || (mx >= bx - 4 && mx < bx + SCROLL_W + 4 && my >= by && my < by + SCROLL_H);
-        g.fill(bx, thumbY, bx + SCROLL_W, thumbY + thumbH, hov ? YzuiTheme.primary() : YzuiTheme.outline());
+        if (getGridMaxScroll() == 0)
+            return;
+        int bx = lp + SCROLL_X;
+        scrollbar.draw(g, lp, bx + SCROLL_W * 0.5f, tp + GY, SCROLL_H, gridScrollGeometry(),
+                mx, my, SCROLL_W + 8, scrollBarDragging, 1f);
+    }
+
+    private YzuiScrollbar.Geometry gridScrollGeometry() {
+        return scrollbar.geometry(tp + GY, SCROLL_H, VROWS, VROWS + getGridMaxScroll(), gridScroll.position());
     }
 
     /** 返回当前创造物品网格允许的最大滚动行数。 */
@@ -864,29 +874,22 @@ public class YzuCreativeInventoryScreen extends Screen {
         }
 
         int bx = lp + SCROLL_X;
-        int by = tp + SCROLL_Y;
+        int by = tp + GY;
         if (mouseX < bx - 4 || mouseX >= bx + SCROLL_W + 4
                 || mouseY < by || mouseY >= by + SCROLL_H) {
             return false;
         }
 
-        int rows = (vis.size() + COLS - 1) / COLS;
-        int thumbH = Math.max(6, (int) ((float) VROWS / rows * SCROLL_H));
-        int trackH = SCROLL_H - thumbH;
-        int thumbY = by + (int) ((float) Math.round(soff) / maxS * trackH);
-        if (mouseY < thumbY || mouseY >= thumbY + thumbH) {
-            // 点击轨道时把 thumb 中心对准鼠标位置，再进入拖动状态。
-            int targetThumbY = (int) Math.round(mouseY - thumbH / 2.0);
-            int minThumbY = by;
-            int maxThumbY = by + trackH;
-            targetThumbY = Math.max(minThumbY, Math.min(maxThumbY, targetThumbY));
-            soff = (float) (targetThumbY - by) / trackH * maxS;
-            scrollBarDragOffset = thumbH / 2;
+        var geo = gridScrollGeometry();
+        if (mouseY < geo.top() || mouseY >= geo.top() + geo.handle()) {
+            scrollBarDragOffset = geo.handle() / 2;
+            gridScroll.jump(geo.fractionAt(mouseY, scrollBarDragOffset) * maxS);
         } else {
-            scrollBarDragOffset = (int) Math.round(mouseY - thumbY);
+            gridScroll.jump(gridScroll.position());
+            scrollBarDragOffset = mouseY - geo.top();
         }
         scrollBarDragging = true;
-        DebugLogger.CLIENT.debug("YzuCreativeInventoryScreen", "开始拖动创造物品滚动条，scroll={}/{}", LogValues.decimal(soff, 2), maxS);
+        DebugLogger.CLIENT.debug("YzuCreativeInventoryScreen", "开始拖动创造物品滚动条，scroll={}/{}", LogValues.decimal(gridScroll.position(), 2), maxS);
         return true;
     }
 
@@ -896,19 +899,7 @@ public class YzuCreativeInventoryScreen extends Screen {
         if (maxS <= 0) {
             return;
         }
-        int rows = (vis.size() + COLS - 1) / COLS;
-        int thumbH = Math.max(6, (int) ((float) VROWS / rows * SCROLL_H));
-        int trackH = SCROLL_H - thumbH;
-        if (trackH <= 0) {
-            soff = 0;
-            return;
-        }
-        int by = tp + SCROLL_Y;
-        int thumbY = (int) Math.round(mouseY - scrollBarDragOffset);
-        int minThumbY = by;
-        int maxThumbY = by + trackH;
-        thumbY = Math.max(minThumbY, Math.min(maxThumbY, thumbY));
-        soff = (float) (thumbY - by) / trackH * maxS;
+        gridScroll.jump(gridScrollGeometry().fractionAt(mouseY, scrollBarDragOffset) * maxS);
     }
 
     private void pickupItem(ItemStack stack, int count) {
@@ -1254,31 +1245,35 @@ public class YzuCreativeInventoryScreen extends Screen {
         if (searchBox != null && searchBox.isFocused())
             searchBox.setFocused(false);
 
-        int mv = Math.min(MAX_VIS, tabs.size()), pc = Math.max(1, (tabs.size() + mv - 1) / mv);
-        int st = Math.min(tabPage * mv, tabs.size());
-        int arrowY = tp + TY;
+        int st = tabPage * MAX_VIS, en = Math.min(st + MAX_VIS, tabs.size());
+        int arrowY = tp + SY;
 
-        int leftX = lp + 3;
+        int leftX = tabX(0);
         if (ev.x() >= leftX && ev.x() < leftX + TW && ev.y() >= arrowY && ev.y() < arrowY + TH) {
-            if (ContainerMouseButtons.of(ev) == 0 && tabPage > 0)
+            if (ContainerMouseButtons.of(ev) == 0 && tabPage > 0) {
+                YzuiRipple.press(previousTabs, ev.x() - leftX, ev.y() - arrowY, TW, TH);
                 tabPage--;
+            }
             return true;
         }
 
-        int tx = leftX + TW + TG;
-        for (int i = st; i < Math.min(st + mv, tabs.size()); i++) {
+        for (int i = st; i < en; i++) {
+            int tx = tabX(i - st + 1);
             if (ev.x() >= tx && ev.x() < tx + TW && ev.y() >= arrowY && ev.y() < arrowY + TH) {
-                if (ContainerMouseButtons.of(ev) == 0)
+                if (ContainerMouseButtons.of(ev) == 0) {
+                    YzuiRipple.press(tabs.get(i), ev.x() - tx, ev.y() - arrowY, TW, TH);
                     selectCategory(tabs.get(i));
+                }
                 return true;
             }
-            tx += TW + TG;
         }
 
-        int rightX = lp + 3 + TW + TG + MAX_VIS * (TW + TG);
+        int rightX = tabX(MAX_VIS + 1);
         if (ev.x() >= rightX && ev.x() < rightX + TW && ev.y() >= arrowY && ev.y() < arrowY + TH) {
-            if (ContainerMouseButtons.of(ev) == 0 && tabPage < pc - 1)
+            if (ContainerMouseButtons.of(ev) == 0 && en < tabs.size()) {
+                YzuiRipple.press(nextTabs, ev.x() - rightX, ev.y() - arrowY, TW, TH);
                 tabPage++;
+            }
             return true;
         }
 
@@ -1370,6 +1365,9 @@ public class YzuCreativeInventoryScreen extends Screen {
             CreativeItemGroups.Entry entry = getGroupEntry(vi);
             if (entry != null && !entry.canTake()) {
                 if (entry.header() && (ContainerMouseButtons.of(ev) == 0 || ContainerMouseButtons.of(ev) == 1)) {
+                    int gx = lp + GX + hov % COLS * (SS + SG);
+                    int gy = tp + GY + hov / COLS * (SS + SG) - gridScroll.pixels(SS + SG);
+                    YzuiRipple.press(entry.group(), ev.x() - gx, ev.y() - gy, SS, SS);
                     toggleGroup(vi);
                 }
                 groupClickButton = ContainerMouseButtons.of(ev);
@@ -1467,7 +1465,7 @@ public class YzuCreativeInventoryScreen extends Screen {
         if (scrollBarDragging && ContainerMouseButtons.of(ev) == 0) {
             scrollBarDragging = false;
             scrollBarDragOffset = 0;
-            DebugLogger.CLIENT.debug("YzuCreativeInventoryScreen", "结束拖动创造物品滚动条，scroll={}/{}", LogValues.decimal(soff, 2), getGridMaxScroll());
+            DebugLogger.CLIENT.debug("YzuCreativeInventoryScreen", "结束拖动创造物品滚动条，scroll={}/{}", LogValues.decimal(gridScroll.position(), 2), getGridMaxScroll());
             return true;
         }
 
@@ -1581,7 +1579,7 @@ public class YzuCreativeInventoryScreen extends Screen {
         int maxS = Math.max(0, rows - VROWS);
         if (maxS <= 0)
             return false;
-        soff = Math.max(0, Math.min(maxS, soff + (float) -sy * 0.5f));
+        gridScroll.by(-sy * 0.5, maxS);
         return true;
     }
 
@@ -1703,40 +1701,5 @@ public class YzuCreativeInventoryScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    /**
-     * 绘制圆角矩形。
-     * <p>
-     * 每次 {@code g.fill} 都会往 GuiRenderState 里塞一个 ColoredRectangleRenderState
-     * （并复制一份 Matrix3x2f），所以圆角必须按<b>整行扫描线</b>输出，不能逐像素填。
-     * <ul>
-     * <li>{@code r <= 3}：圆角判定 {@code i²+j² < r²} 对所有角像素恒成立
-     * （{@code 2(r-1)² < r²}），结果与实心矩形完全一致 → 只发 1 个 fill；</li>
-     * <li>其余：中间整块 1 个 + 上下各 {@code r} 行、每行 1 个，共 {@code 1 + 2r} 个。</li>
-     * </ul>
-     * 输出像素与逐像素版本完全相同：16×16 槽位从 39 个 fill 降到 1 个，
-     * 168×356 面板（r=6）从 135 个降到 13 个。
-     */
-    private static void fillR(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int c) {
-        if (w <= 0 || h <= 0)
-            return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 3) {
-            // 圆角不裁掉任何像素，等价于实心矩形
-            g.fill(x, y, x + w, y + h, c);
-            return;
-        }
-        // 中间整块（含左右两条直边）
-        g.fill(x, y + r, x + w, y + h - r, c);
-        // 上下圆角区：每行一条扫描线，行内水平跨度由圆角判定给出
-        for (int j = 0; j < r; j++) {
-            int n = 0;
-            while (n < r && n * n + j * j < r * r)
-                n++;
-            int x0 = x + r - n, x1 = x + w - r + n;
-            g.fill(x0, y + r - j - 1, x1, y + r - j, c);
-            g.fill(x0, y + h - r + j, x1, y + h - r + j + 1, c);
-        }
     }
 }

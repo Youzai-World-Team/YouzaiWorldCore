@@ -1,20 +1,20 @@
 package top.csituka.youzaiworldcore.client.screen.map;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 import top.csituka.youzaiworldcore.client.map.MapClient;
 import top.csituka.youzaiworldcore.client.map.MapTexts;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
+import top.csituka.youzaiworldcore.client.screen.widget.CheckboxButton;
 import top.csituka.youzaiworldcore.network.MapSessionPayload;
 import top.csituka.youzaiworldcore.network.MapActionPayload;
 import top.csituka.youzaiworldcore.network.MapSocialPayload;
@@ -59,23 +59,33 @@ final class MapPlayersPanel extends MapOverlayPanel {
     private final Map<String, TransparentButton> rowWidgets = new LinkedHashMap<>();
     private final List<TransparentButton> mutations = new ArrayList<>();
     private final List<Row> rows = new ArrayList<>();
-    private MapSocialPayload state;
+    /** 子页和列表共用请求、冷却与提示，切换页面不再发起一次查询。 */
+    private static final class Sharing {
+        MapSocialPayload state;
+        Pending pending;
+        boolean refreshRequested, sharingPending, noticeFailure;
+        int ticks, lastSendTick = -5;
+        Component notice = Component.empty();
+        long noticeUntil;
+    }
+
+    private final Sharing sharing;
+    private final MapSocialPayload.Action picker;
+    private final boolean choosingMode;
     private Tab tab = Tab.VISIBLE;
-    private MapSocialPayload.Action picker;
-    private Pending pending;
-    private boolean choosingMode, compact, dirty, refreshRequested, focusSearch, sharingPending;
-    private String query = "", pickerQuery = "";
-    private int page, pages = 1, count, capacity, listTop, listBottom, rowHeight, footer, searchY, ticks,
-            lastSendTick = -5;
-    private Component notice = Component.empty();
-    private long noticeUntil;
-    private boolean noticeFailure;
+    private boolean compact, dirty, focusSearch;
+    private String query = "";
+    private int page, pages = 1, count, capacity, listTop, listBottom, rowHeight, footer, searchY;
     private EditBox search;
-    private TransparentButton scope, sharingSwitch, previous, next;
+    private TransparentButton scope, previous, next;
+    private CheckboxButton sharingSwitch;
 
     MapPlayersPanel(YzWorldMapScreen owner) {
-        super(owner, "players_title");
-        state = MapClient.social();
+        super(owner, "players_title", MdiIcon.PLAYERS, WIDE);
+        sharing = new Sharing();
+        picker = null;
+        choosingMode = false;
+        sharing.state = MapClient.social();
         fetch();
         DebugLogger.CLIENT.debug("MapPlayers", "打开玩家位置共享管理面板");
     }
@@ -90,23 +100,32 @@ final class MapPlayersPanel extends MapOverlayPanel {
 
     // 服务端限制两次操作至少间隔 4 tick；按钮短暂冷却，已点击的操作立即发出，不依赖面板继续打开。
     private boolean editable() {
-        return available() && state != null && pending == null && !sharingPending && ticks - lastSendTick >= 5;
+        return available() && sharing.state != null && sharing.pending == null && !sharing.sharingPending && sharing.ticks - sharing.lastSendTick >= 5;
     }
 
     private void fetch() {
         if (!available())
             return;
         MapClient.social(MapSocialPayload.Action.FETCH, SELF, false);
-        lastSendTick = ticks;
-        refreshRequested = false;
+        sharing.lastSendTick = sharing.ticks;
+        sharing.refreshRequested = false;
     }
+
+    private MapPlayersPanel(MapPlayersPanel parent, MapSocialPayload.Action action) {
+        super(parent.owner, "players_title", MdiIcon.PLAYERS, action == null ? WIDE : 320);
+        sharing = parent.sharing;
+        picker = action;
+        choosingMode = action == null;
+        focusSearch = action != null;
+    }
+
+    @Override void onReturned() { refreshRows(); }
 
     @SuppressWarnings("null")
     @Override
     protected void init() {
         boolean restoreSearchFocus = search != null && getFocused() == search;
         super.init();
-        panelWidth = Math.min(width - 16, Math.max(280, Math.min(440, width / 2)));
         compact = panelHeight < 340;
         rowWidgets.clear();
         rows.clear();
@@ -117,11 +136,6 @@ final class MapPlayersPanel extends MapOverlayPanel {
         sharingSwitch = null;
         previous = null;
         next = null;
-        button(panelX + panelWidth - 32, panelY + 7, 22, Component.literal("×"), this::onClose);
-        if (picker != null || choosingMode)
-            button(panelX + panelWidth - 58, panelY + 7, 22, MapTexts.text("players_back"), this::back)
-                .setLineIcon(MenuIcon.CHEVRON_LEFT)
-                    .setTooltip(Tooltip.create(MapTexts.text("players_back")));
         footer = panelY + panelHeight - 32;
         if (choosingMode) {
             buildModes();
@@ -131,15 +145,13 @@ final class MapPlayersPanel extends MapOverlayPanel {
         int y = panelY + (compact ? 36 : 48);
         if (picker == null) {
             int half = (panelWidth - 30) / 2;
-            sharingSwitch = button(panelX + 12, y, half, sharingLabel(), this::toggleSharing);
-            sharingSwitch.setTextLeftAligned(true);
+            sharingSwitch = addRenderableWidget(new CheckboxButton(panelX + 12, y, half, 22, sharingLabel(),
+                    sharing.state != null && sharing.state.positionShared(), this::toggleSharing).setControlled(true));
             sharingSwitch.setTooltip(Tooltip.create(MapTexts.text("position_sharing_hint")));
-            scope = button(panelX + 18 + half, y, half, scopeLabel(), () -> {
-                choosingMode = true;
-                init();
-            });
+            scope = button(panelX + 18 + half, y, half, scopeLabel(),
+                    () -> openChild(new MapPlayersPanel(this, null)));
             scope.setTextLeftAligned(true);
-            scope.setTrailingLineIcon(MenuIcon.CHEVRON_RIGHT);
+            scope.setTrailingIcon(MdiIcon.CHEVRON_RIGHT);
             scope.setTooltip(Tooltip.create(MapTexts.text("players_scope")));
             y += 28;
             int cell = (panelWidth - 36) / 4;
@@ -156,7 +168,7 @@ final class MapPlayersPanel extends MapOverlayPanel {
                             protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my,
                                     float delta) {
                                 var style = value == tab ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL;
-                                YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(),
+                                YzuiRipple.button(g, this, getX(), getY(), getWidth(), getHeight(),
                                         isMouseOver(mx, my) ? 1 : 0, isFocused(), true, 1, style);
                                 int color = YzuiTheme.buttonText(style, true);
                                 YzuiTheme.label(g, font, MapTexts.text(value.label), getX() + 3, getY() + 5,
@@ -176,11 +188,8 @@ final class MapPlayersPanel extends MapOverlayPanel {
         // 切换分页时仅刷新列表，因此保留统一的添加入口并动态更新其行为。
         int actionWidth = picker == null ? 74 : 0;
         search = field(panelX + 12, y, panelWidth - 24 - (actionWidth == 0 ? 0 : actionWidth + 6), "players_search",
-                picker == null ? query : pickerQuery, 64, value -> {
-                    if (picker == null)
-                        query = value;
-                    else
-                        pickerQuery = value;
+                query, 64, value -> {
+                    query = value;
                     page = 0;
                     dirty = true;
                 });
@@ -194,13 +203,7 @@ final class MapPlayersPanel extends MapOverlayPanel {
                             case BLOCKED -> MapSocialPayload.Action.BLOCK;
                             case INCOMING -> null;
                         };
-                        if (selected != null) {
-                            picker = selected;
-                            pickerQuery = "";
-                            page = 0;
-                            init();
-                            focusSearch = true;
-                        }
+                        if (selected != null) openChild(new MapPlayersPanel(this, selected));
                     });
             rowWidgets.put("add", add);
         }
@@ -209,11 +212,11 @@ final class MapPlayersPanel extends MapOverlayPanel {
         previous = button(panelX + 12, footer, 24, MapTexts.text("previous"), () -> {
             page--;
             refreshRows();
-        }).setLineIcon(MenuIcon.CHEVRON_LEFT);
+        }).setIcon(MdiIcon.CHEVRON_LEFT);
         next = button(panelX + panelWidth - 36, footer, 24, MapTexts.text("next"), () -> {
             page++;
             refreshRows();
-        }).setLineIcon(MenuIcon.CHEVRON_RIGHT);
+        }).setIcon(MdiIcon.CHEVRON_RIGHT);
         previous.setTooltip(Tooltip.create(MapTexts.text("previous")));
         next.setTooltip(Tooltip.create(MapTexts.text("next")));
         refreshRows();
@@ -224,7 +227,7 @@ final class MapPlayersPanel extends MapOverlayPanel {
     private Component sectionHint() {
         return MapTexts.text(picker != null ? "players_pick_hint" : switch (tab) {
             case VISIBLE -> "players_visible_hint";
-            case ALLOWED -> state != null && state.blacklist() ? "players_all_hint" : "players_allowed_hint";
+            case ALLOWED -> sharing.state != null && sharing.state.blacklist() ? "players_all_hint" : "players_allowed_hint";
             case INCOMING -> "players_incoming_hint";
             case BLOCKED -> "players_blocked_hint";
         });
@@ -232,8 +235,8 @@ final class MapPlayersPanel extends MapOverlayPanel {
 
     private Component sharingLabel() {
         return MapTexts.text("setting_value", MapTexts.text("position_sharing"),
-                MapTexts.text(sharingPending ? "players_pending"
-                        : state == null ? "players_loading" : state.positionShared() ? "on" : "off"));
+                MapTexts.text(sharing.sharingPending ? "players_pending"
+                        : sharing.state == null ? "players_loading" : sharing.state.positionShared() ? "on" : "off"));
     }
 
     private void toggleSharing() {
@@ -242,20 +245,20 @@ final class MapPlayersPanel extends MapOverlayPanel {
         var player = Minecraft.getInstance().player;
         if (player == null)
             return;
-        boolean show = !state.positionShared();
-        sharingPending = MapClient.send(
+        boolean show = !sharing.state.positionShared();
+        sharing.sharingPending = MapClient.send(
                 show ? MapActionPayload.Action.SHOW_POSITION : MapActionPayload.Action.HIDE_POSITION,
                 MapClient.newPoint(MapClient.dimension(), player.getBlockX(), player.getBlockY(), player.getBlockZ()),
                 (success, key) -> {
-                    sharingPending = false;
-                    state = MapClient.social();
+                    sharing.sharingPending = false;
+                    sharing.state = MapClient.social();
                     if (!success)
-                        refreshRequested = true;
+                        sharing.refreshRequested = true;
                     showNotice(success ? "players_saved" : key, !success);
                     refreshEnabled();
                 });
-        if (sharingPending) {
-            lastSendTick = ticks;
+        if (sharing.sharingPending) {
+            sharing.lastSendTick = sharing.ticks;
             showNotice("players_pending", false);
         } else
             showNotice("players_denied", true);
@@ -265,7 +268,7 @@ final class MapPlayersPanel extends MapOverlayPanel {
 
     private Component scopeLabel() {
         String key = !available() ? "players_unavailable"
-                : state == null ? "players_loading" : state.blacklist() ? "players_scope_all" : "players_scope_list";
+                : sharing.state == null ? "players_loading" : sharing.state.blacklist() ? "players_scope_all" : "players_scope_list";
         return MapTexts.text(key);
     }
 
@@ -279,21 +282,13 @@ final class MapPlayersPanel extends MapOverlayPanel {
             option.setTextLeftAligned(true);
             option.setTextInsets(12, 12);
             option.setHeight(28);
-            if (state != null && state.blacklist() == blacklist)
+            if (sharing.state != null && sharing.state.blacklist() == blacklist)
                 option.setStyle(YzuiTheme.ButtonStyle.FILLED);
             option.setTooltip(Tooltip.create(MapTexts.text(key + "_hint")));
             mutations.add(option);
             y += compact ? 66 : 82;
         }
-        button(panelX + 12, footer, panelWidth - 24, MapTexts.text("players_back"), this::back);
-    }
-
-    private void back() {
-        picker = null;
-        choosingMode = false;
-        focusSearch = false;
-        page = 0;
-        init();
+        button(panelX + 12, footer, panelWidth - 24, MapTexts.text("players_back"), this::goBack);
     }
 
     private String name(UUID id) {
@@ -314,9 +309,9 @@ final class MapPlayersPanel extends MapOverlayPanel {
     private List<UUID> ids(Tab value, Map<UUID, MapClient.Radar> locations) {
         return switch (value) {
             case VISIBLE -> List.copyOf(locations.keySet());
-            case ALLOWED -> state == null ? List.of() : state.allowed();
-            case INCOMING -> state == null ? List.of() : state.incoming();
-            case BLOCKED -> state == null ? List.of() : state.blocked();
+            case ALLOWED -> sharing.state == null ? List.of() : sharing.state.allowed();
+            case INCOMING -> sharing.state == null ? List.of() : sharing.state.incoming();
+            case BLOCKED -> sharing.state == null ? List.of() : sharing.state.blocked();
         };
     }
 
@@ -374,8 +369,8 @@ final class MapPlayersPanel extends MapOverlayPanel {
                     UUID id = info.getProfile().id();
                     if (client.player != null && id.equals(client.player.getUUID()))
                         continue;
-                    if (state != null && (picker == MapSocialPayload.Action.ALLOW && state.allowed().contains(id)
-                            || picker == MapSocialPayload.Action.BLOCK && state.blocked().contains(id)))
+                    if (sharing.state != null && (picker == MapSocialPayload.Action.ALLOW && sharing.state.allowed().contains(id)
+                            || picker == MapSocialPayload.Action.BLOCK && sharing.state.blocked().contains(id)))
                         continue;
                     if (picker == MapSocialPayload.Action.REQUEST && locations.containsKey(id))
                         continue;
@@ -383,7 +378,7 @@ final class MapPlayersPanel extends MapOverlayPanel {
                 }
         } else
             entries.addAll(ids(tab, locations));
-        String filter = (picker == null ? query : pickerQuery).strip().toLowerCase(Locale.ROOT);
+        String filter = query.strip().toLowerCase(Locale.ROOT);
         entries.removeIf(id -> !name(id).toLowerCase(Locale.ROOT).contains(filter) && !id.toString().contains(filter));
         entries.sort(Comparator.comparing((UUID id) -> !online(id))
                 .thenComparing(this::name, String.CASE_INSENSITIVE_ORDER).thenComparing(UUID::toString));
@@ -416,19 +411,19 @@ final class MapPlayersPanel extends MapOverlayPanel {
         }) {
             @Override
             protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                YzuiTheme.button(g, getX(), getY(), getWidth(), getHeight(), isMouseOver(mx, my) ? 1 : 0, isFocused(),
+                YzuiRipple.button(g, this, getX(), getY(), getWidth(), getHeight(), isMouseOver(mx, my) ? 1 : 0, isFocused(),
                         active, 1, YzuiTheme.ButtonStyle.TEXT);
                 var connection = Minecraft.getInstance().getConnection();
                 @SuppressWarnings("null")
                 var info = connection == null ? null : connection.getPlayerInfo(id);
                 int x = getX() + 6, cy = getY() + 5;
-                RoundedRect.fillRound(g, x, cy, 18, 18, 4, YzuiTheme.secondaryContainer());
+                RoundedRect.fill(g, x, cy, 18, 18, 4, YzuiTheme.secondaryContainer());
                 if (info != null) {
                     var texture = info.getSkin().body().texturePath();
                     g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 1, cy + 1, 8, 8, 16, 16, 8, 8, 64, 64);
                     g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 1, cy + 1, 40, 8, 16, 16, 8, 8, 64, 64);
                 } else
-                    YzuiTheme.label(g, font, Component.literal("?"), x, cy + 5, 18, YzuiTheme.textMuted(), true);
+                    MdiIcon.ACCOUNT.renderCentered(g, x, cy, 18, 18, YzuiTheme.textMuted());
                 String statusKey = info == null ? "players_offline" : "players_online";
                 @SuppressWarnings("null")
                 int statusWidth = Math.min(54, font.width(MapTexts.text(statusKey)) + 8);
@@ -515,9 +510,9 @@ final class MapPlayersPanel extends MapOverlayPanel {
     private void submit(MapSocialPayload.Action action, UUID id, boolean blacklist) {
         if (!editable())
             return;
-        pending = new Pending(action, System.currentTimeMillis());
+        sharing.pending = new Pending(action, System.currentTimeMillis());
         MapClient.social(action, id, blacklist);
-        lastSendTick = ticks;
+        sharing.lastSendTick = sharing.ticks;
         showNotice("players_pending", false);
         refreshEnabled();
         DebugLogger.CLIENT.debug("MapPlayers", "提交位置共享操作：{} / {}", action, id);
@@ -526,17 +521,16 @@ final class MapPlayersPanel extends MapOverlayPanel {
     @SuppressWarnings("null")
     private void refreshEnabled() {
         mutations.forEach(control -> control.active = editable());
-        if (choosingMode && state != null && mutations.size() == 2)
+        if (choosingMode && sharing.state != null && mutations.size() == 2)
             for (int i = 0; i < 2; i++)
                 mutations.get(i).setStyle(
-                        state.blacklist() == (i == 1) ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL);
+                        sharing.state.blacklist() == (i == 1) ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL);
         if (scope != null)
             scope.active = editable();
         if (sharingSwitch != null) {
             sharingSwitch.active = editable() && ClientPlayNetworking.canSend(MapActionPayload.ID);
             sharingSwitch.setMessage(sharingLabel());
-            sharingSwitch.setStyle(state != null && state.positionShared() ? YzuiTheme.ButtonStyle.FILLED
-                    : YzuiTheme.ButtonStyle.TONAL);
+            sharingSwitch.setChecked(sharing.state != null && sharing.state.positionShared());
         }
         var add = rowWidgets.get("add");
         if (add != null)
@@ -544,51 +538,46 @@ final class MapPlayersPanel extends MapOverlayPanel {
     }
 
     private void showNotice(String key, boolean failure) {
-        notice = MapTexts.text(key);
-        noticeFailure = failure;
-        noticeUntil = System.currentTimeMillis() + 6000;
+        sharing.notice = MapTexts.text(key);
+        sharing.noticeFailure = failure;
+        sharing.noticeUntil = System.currentTimeMillis() + 6000;
         dirty = true;
     }
 
     @Override
     public void tick() {
-        ticks++;
+        sharing.ticks++;
         var latest = MapClient.social();
-        if (latest != state) {
-            state = latest;
-            if (pending != null && state != null
-                    && List.of("saved", "request_sent", "denied", "limit").contains(state.result())) {
-                var action = pending.action();
-                boolean success = state.result().equals("saved") || state.result().equals("request_sent");
-                pending = null;
-                if (success && (picker != null || choosingMode)) {
-                    picker = null;
-                    choosingMode = false;
-                    page = 0;
-                    init();
-                }
+        if (latest != sharing.state) {
+            sharing.state = latest;
+            if (sharing.pending != null && sharing.state != null
+                    && List.of("saved", "request_sent", "denied", "limit").contains(sharing.state.result())) {
+                var action = sharing.pending.action();
+                boolean success = sharing.state.result().equals("saved") || sharing.state.result().equals("request_sent");
+                sharing.pending = null;
                 showNotice(
                         success ? action == MapSocialPayload.Action.REQUEST ? "players_request_sent" : "players_saved"
-                                : state.result().equals("limit") ? "players_limit" : "players_denied",
+                                : sharing.state.result().equals("limit") ? "players_limit" : "players_denied",
                         !success);
+                if (success && hasParent()) { goBack(); return; }
             } else
                 refreshRows();
         }
-        if (pending != null) {
-            if (System.currentTimeMillis() - pending.started() > 8000 || !available()) {
-                pending = null;
-                refreshRequested = true;
+        if (sharing.pending != null) {
+            if (System.currentTimeMillis() - sharing.pending.started() > 8000 || !available()) {
+                sharing.pending = null;
+                sharing.refreshRequested = true;
                 showNotice("players_timeout", true);
             }
-        } else if (!sharingPending && (state == null || refreshRequested) && ticks - lastSendTick >= 40) {
+        } else if (!sharing.sharingPending && (sharing.state == null || sharing.refreshRequested) && sharing.ticks - sharing.lastSendTick >= 40) {
             // 规则修改和收到申请均由服务端主动推送；只在初次加载或超时后补取，避免轮询占用操作限流。
             fetch();
         }
-        if (pending == null && !notice.getString().isEmpty() && System.currentTimeMillis() >= noticeUntil) {
-            notice = Component.empty();
+        if (sharing.pending == null && !sharing.notice.getString().isEmpty() && System.currentTimeMillis() >= sharing.noticeUntil) {
+            sharing.notice = Component.empty();
             dirty = true;
         }
-        if (dirty || ticks % 20 == 0)
+        if (dirty || sharing.ticks % 20 == 0)
             refreshRows();
         if (focusSearch && search != null) {
             setFocused(search);
@@ -620,28 +609,28 @@ final class MapPlayersPanel extends MapOverlayPanel {
             if (!compact)
                 label(g, sectionHint(), panelX + 12, searchY + 28, panelWidth - 24);
             for (var row : rows) {
-                RoundedRect.fill(g, panelX + 12, row.y(), panelWidth - 24, rowHeight - 4, 6, YzuiTheme.surfaceLow());
+                RoundedRect.fill(g, panelX + 12, row.y(), panelWidth - 24, rowHeight - 4, 6, YzuiTheme.surfaceHigh());
                 if (!compact && row.location() != null)
                     YzuiTheme.label(g, font, locationText(row.location()), panelX + 20, row.y() + 27, panelWidth - 40,
                             YzuiTheme.textMuted(), false);
             }
             if (count == 0 || !available()) {
                 String key = !available() ? "players_unavailable"
-                        : state == null ? "players_loading"
-                                : !(picker == null ? query : pickerQuery).isBlank() || picker != null
+                        : sharing.state == null ? "players_loading"
+                                : !query.isBlank() || picker != null
                                         ? "players_no_match"
                                         : "players_empty_" + tab.name().toLowerCase(Locale.ROOT);
                 YzuiTheme.wrapped(g, font, MapTexts.text(key), panelX + 20, listTop + 10, panelWidth - 40, 3,
                         YzuiTheme.textMuted());
             }
-            var status = notice.getString().isEmpty() ? MapTexts.text("page", page + 1, pages) : notice;
-            int color = notice.getString().isEmpty() ? YzuiTheme.textMuted()
-                    : noticeFailure ? YzuiTheme.error() : YzuiTheme.primary();
+            var status = sharing.notice.getString().isEmpty() ? MapTexts.text("page", page + 1, pages) : sharing.notice;
+            int color = sharing.notice.getString().isEmpty() ? YzuiTheme.textMuted()
+                    : sharing.noticeFailure ? YzuiTheme.error() : YzuiTheme.primary();
             YzuiTheme.label(g, font, status, panelX + 42, footer + 7, panelWidth - 84, color, true);
         }
-        if (choosingMode && !notice.getString().isEmpty())
-            YzuiTheme.label(g, font, notice, panelX + 12, footer - 12, panelWidth - 24,
-                    noticeFailure ? YzuiTheme.error() : YzuiTheme.primary(), false);
+        if (choosingMode && !sharing.notice.getString().isEmpty())
+            YzuiTheme.label(g, font, sharing.notice, panelX + 12, footer - 12, panelWidth - 24,
+                    sharing.noticeFailure ? YzuiTheme.error() : YzuiTheme.primary(), false);
     }
 
     @Override
@@ -653,14 +642,5 @@ final class MapPlayersPanel extends MapOverlayPanel {
             refreshRows();
         }
         return true;
-    }
-
-    @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_ESCAPE && (picker != null || choosingMode)) {
-            back();
-            return true;
-        }
-        return super.keyPressed(event);
     }
 }

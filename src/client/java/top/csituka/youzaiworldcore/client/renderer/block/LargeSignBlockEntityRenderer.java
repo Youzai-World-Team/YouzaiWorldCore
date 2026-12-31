@@ -21,7 +21,6 @@ import net.minecraft.world.phys.Vec3;
 
 import top.csituka.youzaiworldcore.block.LargeSignBlock;
 import top.csituka.youzaiworldcore.block.entity.LargeSignBlockEntity;
-import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.renderer.sign.FlashingSignAnimation;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -32,10 +31,9 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * 因此本渲染器每个字牌每帧只提交一次文本绘制，开销极低。
  * <p>
  * <b>排版规则</b>：文字根据当前字体烘焙后的实际内容边界等比缩放，放进牌面正中的
- * 14×14 像素框内（方块面为 16×16 像素，四周各留 1 像素边距）；切换原版字体、
- * MCsans 或包含表情符号的字形时，宽高都不会超过该上限。
+ * 14×14 像素框内（方块面为 16×16 像素，四周各留 1 像素边距）。
  * <b>颜色与发光</b>：不发光时用染色的 40% 暗色并吃方块光照；发光时使用染色原色
- * 和满亮度。原版字体沿用告示牌的近距离描边，MCsans 则关闭不兼容的八方向描边。
+ * 和满亮度。沿用原版告示牌的描边规则。
  *
  * @see LargeSignBlockEntity
  */
@@ -101,14 +99,8 @@ public class LargeSignBlockEntityRenderer
         state.glowing = entity.isGlowing();
         if (state.glowing) {
             int bright = color.getTextColor();
-            boolean customFont = ClientExternalSettings.isCustomFontEnabled();
-            boolean outline = !customFont
-                    && (bright != DyeColor.BLACK.getTextColor() || isOutlineVisible(entity, cameraPos));
-            // MCsans 的 12 像素位图字形不兼容原版八方向描边，会出现字形重叠。
-            // 黑色发光字失去浅色描边后改用原版描边色作为正文，避免完全看不清。
-            state.textColor = customFont && bright == DyeColor.BLACK.getTextColor()
-                    ? GLOWING_BLACK_TEXT_COLOR
-                    : bright;
+            boolean outline = bright != DyeColor.BLACK.getTextColor() || isOutlineVisible(entity, cameraPos);
+            state.textColor = bright;
             state.outlineColor = outline ? darkColor : 0;
             state.textLightCoords = LightCoordsUtil.FULL_BRIGHT;
         } else {
@@ -145,7 +137,7 @@ public class LargeSignBlockEntityRenderer
             textLeft = textBounds.left();
             textTop = textBounds.top();
         }
-        // 空格在 MCsans 中比普通半角字符窄。字号计算时用同一文本中的可见半角字符
+        // 空格可能比普通半角字符窄。字号计算时用同一文本中的可见半角字符
         // 替代空格占位，使 "a " 与 "aa" 使用相同的宽度约束；实际绘制仍保留空格。
         float sizingWidth = Math.max(textWidth, font.width(expandSpacesForSizing(rawText)));
         float fit = Math.min(TEXT_BOX_SIZE / sizingWidth, TEXT_BOX_SIZE / textHeight);

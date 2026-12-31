@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.mixin.client;
 
+import top.csituka.youzaiworldcore.client.render.LoadingProgress;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LoadingOverlay;
@@ -29,11 +30,13 @@ public class LoadingOverlayMixin {
     @Shadow
     private long fadeOutStart;
     @Unique
+    private final LoadingProgress youzaiworldcore$progress = new LoadingProgress();
+    @Unique
     private boolean youzaiworldcore$logged;
 
     @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"), require = 2)
     private void youzaiworldcore$background(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int color) {
-        if (!ClientExternalSettings.isYzuiEnabled()) {
+        if (!ClientExternalSettings.usesNewLayout()) {
             g.fill(x1, y1, x2, y2, color);
             return;
         }
@@ -44,7 +47,7 @@ public class LoadingOverlayMixin {
     @SuppressWarnings("null")
     @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;setVector4fFromARGB32(Lorg/joml/Vector4f;I)Lorg/joml/Vector4f;"))
     private Vector4f youzaiworldcore$clearColor(Vector4f vector, int color) {
-        if (!ClientExternalSettings.isYzuiEnabled())
+        if (!ClientExternalSettings.usesNewLayout())
             return ARGB.setVector4fFromARGB32(vector, color);
         return ARGB.setVector4fFromARGB32(vector, YzuiTheme.palette().background());
     }
@@ -54,7 +57,7 @@ public class LoadingOverlayMixin {
     private void youzaiworldcore$loadingContent(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier logo,
             int x, int y, float u, float v, int width, int height, int sourceWidth, int sourceHeight,
             int textureWidth, int textureHeight, int color) {
-        if (!ClientExternalSettings.isYzuiEnabled()) {
+        if (!ClientExternalSettings.usesNewLayout()) {
             g.blit(pipeline, logo, x, y, u, v, width, height, sourceWidth, sourceHeight, textureWidth,
                     textureHeight, color);
             return;
@@ -63,8 +66,8 @@ public class LoadingOverlayMixin {
             youzaiworldcore$logged = true;
             DebugLogger.CLIENT.debug("YzuiLoading", "资源加载界面已就绪");
         }
-        // 完成后明确显示 100%，不让平滑进度在淡出时停留于 99%。
-        YzuiLoadingRenderer.render(g, logo, fadeOutStart >= 0 ? 1f : currentProgress, (color >>> 24) / 255f);
+        float progress = youzaiworldcore$progress.resources(currentProgress, fadeOutStart >= 0);
+        YzuiLoadingRenderer.render(g, youzaiworldcore$progress, progress, (color >>> 24) / 255f);
     }
 
     @SuppressWarnings("null")
@@ -72,7 +75,7 @@ public class LoadingOverlayMixin {
     private void youzaiworldcore$skipSecondLogo(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier logo,
             int x, int y, float u, float v, int width, int height, int sourceWidth, int sourceHeight,
             int textureWidth, int textureHeight, int color) {
-        if (!ClientExternalSettings.isYzuiEnabled()) {
+        if (!ClientExternalSettings.usesNewLayout()) {
             g.blit(pipeline, logo, x, y, u, v, width, height, sourceWidth, sourceHeight, textureWidth,
                     textureHeight, color);
             return;
@@ -83,7 +86,7 @@ public class LoadingOverlayMixin {
     @Inject(method = "extractProgressBar", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$replaceProgress(GuiGraphicsExtractor g, int left, int top, int right, int bottom,
             float alpha, CallbackInfo ci) {
-        if (!ClientExternalSettings.isYzuiEnabled())
+        if (!ClientExternalSettings.usesNewLayout())
             return;
         // 仅取消旧进度条绘制；外层 extractRenderState 与 tick 均继续执行。
         ci.cancel();

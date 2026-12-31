@@ -1,228 +1,132 @@
 package top.csituka.youzaiworldcore.client.pickup.display;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import org.jspecify.annotations.NonNull;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
+import top.csituka.youzaiworldcore.client.animation.YzuiSpring;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 /**
- * 拾取通知显示条目的抽象基类。
- * <p>
- * 每个条目代表一条拾取通知，包含图标、文字描述和数量。
- * 支持 tick 倒计时、移出动画、淡出效果。
- * </p>
+ * 右下角的物品、经验与声音字幕共用一行布局和进退动画。
+ * 每行只绘制一块底板，图标和文字跟随整行移动与淡入淡出。
  *
- * @param <T> 条目携带的数据类型（ItemStack 或 Component）
+ * @param <T> 图标需要的条目数据，没有额外数据时使用 Void
  */
 @SuppressWarnings("null")
 public abstract class DisplayEntry<T> {
 
-    /** 每行高度（像素） */
+    /** 含上下行间距的行高。 */
     public static final int ELEMENT_HEIGHT = 18;
 
-    /** 文字与图标之间的间距 */
-    protected static final int TEXT_ICON_MARGIN = 4;
+    protected static final int ICON_SIZE = 12;
+    private static final int CARD_HEIGHT = 16;
+    private static final int ICON_LEFT = 4;
+    private static final int TEXT_LEFT = ICON_LEFT + ICON_SIZE + 2;
+    private static final int PADDING_RIGHT = 6;
+    private static final int EXIT_TICKS = 4;
 
     protected final T data;
-
     protected int displayAmount;
-
     protected Component displayComponent;
-
-    /** 剩余 tick 数 */
     protected int remainingTicks;
+    private final int maxDisplayTime;
 
-    /** 总显示时间（tick） */
-    protected final int maxDisplayTime;
+    private boolean movingOut;
+    private int exitTicks;
+    private long started = System.nanoTime();
+    private float from, visibility;
 
-    /** 移出动画持续时间（tick） */
-    protected int moveOutDuration;
-
-    protected boolean isMovingOut;
-
-    /** 当前移动进度 [0.0, 1.0] */
-    protected float moveOutProgress;
-
-    /** 淡入动画剩余 tick */
-    protected int fadeInTime;
-
-    /** 淡入动画总时长（tick） */
-    protected static final int FADE_IN_DURATION = 5;
-
-    /** 弹出动画剩余 tick（用于拾取瞬间的弹入效果） */
-    protected int popTime;
-
-    /**
-     * 构造一个新的显示条目。
-     *
-     * @param data        条目数据
-     * @param amount      数量
-     * @param displayTime 显示时间（tick）
-     */
+    /** 子类在设置条目数据后构造带样式的正文。 */
     protected DisplayEntry(T data, int amount, int displayTime) {
         this.data = data;
         this.displayAmount = amount;
         this.remainingTicks = displayTime;
         this.maxDisplayTime = displayTime;
-        this.moveOutDuration = Math.min(displayTime, 10); // 移出动画约 0.5s（20tick/s × 10tick）
-        this.isMovingOut = false;
-        this.moveOutProgress = 0.0f;
-        this.fadeInTime = FADE_IN_DURATION;
-        this.popTime = 0;
-        // displayComponent 由子类构造器在设置完字段后自行调用 buildDisplayComponent()
     }
 
-    /**
-     * 获取条目数据的键，用于合并相同条目。
-     */
+    /** 获取用于合并同类条目的键。 */
     public abstract Object getKey();
 
-    protected abstract Component getEntryName();
-
-    /**
-     * 将另一个条目合并到当前条目中。
-     *
-     * @param other 要被合并的条目
-     */
+    /** 合并同类条目并刷新显示时间。 */
     public abstract void mergeWith(DisplayEntry<?> other);
 
-    /**
-     * 渲染条目图标（由子类实现具体渲染方式）。
-     *
-     * @param graphics   GUI 渲染上下文
-     * @param x          图标 X 坐标
-     * @param y          图标 Y 坐标
-     * @param alpha      透明度 [0, 255]
-     */
+    /** 在预留的图标区域内绘制，透明度范围为 0 到 255。 */
     protected abstract void renderSprite(GuiGraphicsExtractor graphics, int x, int y, int alpha);
 
-    protected Component buildDisplayComponent() {
-        MutableComponent text = Component.literal("")
-                .append(getEntryName().copy().withStyle(getNameStyle()))
-                .append(Component.literal(" ×" + displayAmount).withStyle(ChatFormatting.WHITE));
-        return text;
-    }
-
-    /**
-     * 获取名称样式（基于稀有度）。
-     */
-    @NonNull
-    protected ChatFormatting getNameStyle() {
-        return ChatFormatting.WHITE;
-    }
-
+    /** 按游戏刻管理显示时长，动画由渲染帧单独采样。 */
     public void tick() {
-        if (remainingTicks > 0) {
-            remainingTicks--;
-        }
-        if (fadeInTime > 0) {
-            fadeInTime--;
-        }
-        if (popTime > 0) {
-            popTime--;
-        }
-        if (isMovingOut) {
-            moveOutProgress += 1.0f / moveOutDuration;
-            if (moveOutProgress >= 1.0f) {
-                moveOutProgress = 1.0f;
-            }
-        }
+        if (remainingTicks > 0) remainingTicks--;
+        if (movingOut) exitTicks++;
     }
 
+    /** 动画关闭时直接移除到期条目。 */
     public boolean shouldDiscard() {
-        return remainingTicks <= 0 && (!GuiAnimationController.isEnabled() || moveOutProgress >= 1.0f);
+        return remainingTicks <= 0 && (!GuiAnimationController.isEnabled() || exitTicks >= EXIT_TICKS);
     }
 
+    /** 从当前亮度开始退场，重复调用不会重启动画。 */
     public void startMovingOut() {
-        if (!isMovingOut) {
-            isMovingOut = true;
-            moveOutProgress = 0.0f;
-        }
+        setMovingOut(true);
     }
 
-    /**
-     * 刷新显示时间（合并相同条目时调用），延长显示时间但不会重播淡入动画。
-     */
+    /** 连续拾取或重复声音只续时，退场中再次触发时从当前亮度恢复。 */
     protected void refreshDisplay(int newRemainingTicks) {
-        if (newRemainingTicks > this.remainingTicks) {
-            this.remainingTicks = newRemainingTicks;
-        }
-        this.isMovingOut = false;
-        this.moveOutProgress = 0.0f;
+        remainingTicks = Math.max(remainingTicks, newRemainingTicks);
+        setMovingOut(false);
     }
 
+    private void setMovingOut(boolean next) {
+        if (movingOut == next) return;
+        movingOut = next;
+        exitTicks = 0;
+        from = visibility;
+        started = System.nanoTime();
+    }
+
+    /** 条目是否正在退出。 */
     public boolean isMovingOut() {
-        return isMovingOut;
+        return movingOut;
     }
 
-    /**
-     * 获取相对剩余时间比例 [0.0, 1.0]。
-     */
+    /** 获取剩余显示时间的比例。 */
     public float getRelativeRemainingTime() {
         if (maxDisplayTime <= 0) return 1.0f;
         return Math.max(0.0f, (float) remainingTicks / maxDisplayTime);
     }
 
-    /**
-     * 获取淡出透明度 [0.0, 1.0]。
-     * <ul>
-     *   <li>淡入阶段：从 0 渐变为 1（{@value #FADE_IN_DURATION} tick）</li>
-     *   <li>正常显示：保持 1.0</li>
-     *   <li>移出阶段：从 1 渐变为 0（仅淡出一次，无重复）</li>
-     * </ul>
-     */
+    /** 采样本帧透明度，同时更新对应的滑动位置。 */
     public float getFadeAlpha() {
-        if (!GuiAnimationController.isEnabled()) return 1f;
-        // 淡入阶段
-        if (fadeInTime > 0) {
-            return (float) (FADE_IN_DURATION - fadeInTime) / FADE_IN_DURATION;
+        if (!GuiAnimationController.isEnabled()) return visibility = movingOut ? 0 : 1;
+        double elapsed = (System.nanoTime() - started) / 1e9;
+        if (movingOut) {
+            float t = Math.clamp((float) (elapsed * 20 / EXIT_TICKS), 0f, 1f);
+            visibility = from * (1 - t * t * (3 - 2 * t));
+        } else {
+            visibility = from + (1 - from) * YzuiSpring.DEFAULT_EFFECTS.progress(elapsed);
         }
-        // 移出阶段（包含滑动 + 淡出，仅执行一次）
-        if (isMovingOut) {
-            return Math.max(0f, 1.0f - moveOutProgress);
-        }
-        return 1.0f;
+        return visibility;
     }
 
-    /**
-     * 获取移出偏移量（像素）。
-     * 使用 ease-in 曲线（由慢到快），让滑出动画更自然。
-     */
+    /** 使用与本帧透明度相同的进度，向右滑动最多 12 个界面单位。 */
     public int getMoveOffset() {
-        if (!isMovingOut || !GuiAnimationController.isEnabled()) return 0;
-        // ease-in: moveOutProgress²，开始时缓慢，后面加速
-        float eased = moveOutProgress * moveOutProgress;
-        return (int) (eased * (YzuiTheme.frosted() ? 30 : 8));
+        return Math.round(12 * (1 - visibility));
     }
 
-    /**
-     * 渲染此条目。
-     *
-     * @param graphics GUI 渲染上下文
-     * @param x        渲染 X 坐标
-     * @param y        渲染 Y 坐标
-     * @param alpha    透明度 [0, 255]
-     */
-    public void render(GuiGraphicsExtractor graphics, int x, int y, int alpha) {
-        YzuiTheme.hudCard(graphics, x, y, getWidth(), ELEMENT_HEIGHT - 1, alpha / 255f);
-        // 图标自身负责缩放，避免重复偏移导致图标跳动。
-        renderSprite(graphics, x + 1, y + 1, alpha);
-
-        // 名称和数量沿用原有坐标，并保留稀有度色相。
-        int textX = x + 18 + TEXT_ICON_MARGIN;
-        int textY = y + (ELEMENT_HEIGHT - Minecraft.getInstance().font.lineHeight) / 2;
-        YzuiTheme.hudLabel(graphics, Minecraft.getInstance().font, displayComponent.getVisualOrderText(),
-                textX, textY, YzuiTheme.text(), alpha / 255f);
+    /** 绘制单层圆角底板、居中的图标和保留原始色相的正文。 */
+    public final void render(GuiGraphicsExtractor graphics, int x, int y, int alpha) {
+        var font = Minecraft.getInstance().font;
+        float opacity = alpha / 255f;
+        int top = y + (ELEMENT_HEIGHT - CARD_HEIGHT) / 2;
+        YzuiTheme.hudTextCard(graphics, x, top, getWidth(), CARD_HEIGHT, opacity);
+        renderSprite(graphics, x + ICON_LEFT, top + (CARD_HEIGHT - ICON_SIZE) / 2, alpha);
+        YzuiTheme.hudText(graphics, font, displayComponent.getVisualOrderText(), x + TEXT_LEFT,
+                top + (CARD_HEIGHT - font.lineHeight + 1) / 2, YzuiTheme.text(), opacity);
     }
 
-    public int getWidth() {
-        Minecraft client = Minecraft.getInstance();
-        int textWidth = client.font.width(displayComponent);
-        return 18 + TEXT_ICON_MARGIN + textWidth + 4; // 图标(18) + 间距 + 文字 + 边距
+    /** 与正文起点共用同一组边距，确保右对齐后仍有足够留白。 */
+    public final int getWidth() {
+        return TEXT_LEFT + Minecraft.getInstance().font.width(displayComponent) + PADDING_RIGHT;
     }
 
     @Override
@@ -231,6 +135,7 @@ public abstract class DisplayEntry<T> {
     @Override
     public abstract int hashCode();
 
+    /** 物品数量和经验值使用相同的缩写规则。 */
     public String getAmountText() {
         if (displayAmount >= 1_000_000_000) {
             return String.format("%.1fB", displayAmount / 1_000_000_000.0);

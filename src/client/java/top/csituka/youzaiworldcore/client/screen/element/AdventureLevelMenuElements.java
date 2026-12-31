@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.screen.element;
 
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 
@@ -26,7 +27,6 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
     private static final int HEADER_HEIGHT = 68;
     private static final int GRID_TOP = 112;
     private static final int ROW_PITCH = 42;
-    private static final int CELL_HEIGHT = 36;
     private static final int MAX_POINTS = 20;
 
     private static final AttrDef[] ATTRS = {
@@ -70,12 +70,15 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
             AttrDef attr = ATTRS[i];
             int cellX = startX + (i % 3) * (cellWidth + 8);
             int cellY = gridY + (i / 3) * ROW_PITCH;
-            PlusButton minus = new PlusButton(cellX + cellWidth - 54, cellY + 7, 22, 22,
-                    "-", () -> preview(screen, attr, true));
+            String step = attr.format.formatted(attr.stepPercent);
+            var minus = new TransparentButton(cellX + cellWidth - 54, cellY + 7, 22, 22,
+                    Component.translatable("screen.youzaiworldcore.upgrade.downgrade_preview", attr.shortName, step),
+                    () -> preview(screen, attr, true)).setIcon(MdiIcon.MINUS);
             minus.setExternalAlpha(alpha);
             buttons.add(minus);
-            PlusButton plus = new PlusButton(cellX + cellWidth - 28, cellY + 7, 22, 22,
-                    "+", () -> preview(screen, attr, false));
+            var plus = new TransparentButton(cellX + cellWidth - 28, cellY + 7, 22, 22,
+                    Component.translatable("screen.youzaiworldcore.upgrade.preview", attr.shortName, step),
+                    () -> preview(screen, attr, false)).setIcon(MdiIcon.PLUS);
             plus.setExternalAlpha(alpha);
             buttons.add(plus);
         }
@@ -124,12 +127,14 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
         int top = contentTop(screenWidth, screenHeight);
         int normal = YzuiTheme.alpha(YzuiTheme.text(), alpha);
         int muted = YzuiTheme.alpha(YzuiTheme.textMuted(), alpha);
+        int accent = YzuiTheme.alpha(YzuiTheme.pageAccent(), alpha);
+        int positive = YzuiTheme.alpha(YzuiTheme.success(), alpha);
         guiGraphics.pose().pushMatrix();
         String levelText = "Lv." + level;
         float levelScale = Math.min(2f, 104f / Math.max(1, font.width(levelText)));
         guiGraphics.pose().translate(x + 16, top + (HEADER_HEIGHT - font.lineHeight * levelScale) / 2);
         guiGraphics.pose().scale(levelScale, levelScale);
-        guiGraphics.text(font, levelText, 0, 0, YzuiTheme.alpha(YzuiTheme.primary(), alpha), false);
+        guiGraphics.text(font, levelText, 0, 0, accent, false);
         guiGraphics.pose().popMatrix();
         int barX = x + 132, barWidth = w - 150;
         YzuiTheme.label(guiGraphics, font, Component.translatable(
@@ -137,14 +142,14 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
         RoundedRect.fill(guiGraphics,
                 barX, top + 31, barWidth, 6, 3, YzuiTheme.multiplyAlpha(YzuiTheme.surfaceHigh(), alpha));
         RoundedRect.fill(guiGraphics,
-                barX, top + 31, Math.round(barWidth * progress), 6, 3, YzuiTheme.alpha(YzuiTheme.primary(), alpha));
+                barX, top + 31, Math.round(barWidth * progress), 6, 3, accent);
         YzuiTheme.label(guiGraphics, font, Component.literal(
                 currentExp + " / " + neededExp + "  ·  " + (int) (progress * 100) + "%"),
                 barX, top + 47, barWidth, normal, false);
         long points = ClientAttributeData.getSkillPointsAvailable();
         YzuiTheme.label(guiGraphics, font, Component.translatable(
                 "youzaiworldcore.message.gui.skill_points_available", points),
-                x, top + 78, w, YzuiTheme.alpha(YzuiTheme.primary(), alpha), true);
+                x, top + 78, w, accent, true);
         if (!AttributeUpgradeRequests.status().getString().isBlank()) {
             YzuiTheme.label(guiGraphics, font, AttributeUpgradeRequests.status(), x, top + 94, w, muted, true);
         } else {
@@ -162,7 +167,7 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
             YzuiTheme.label(guiGraphics, font,
                     Component.literal(attr.format.formatted(value * attr.stepPercent)),
                     cellX + 8, cellY + 21, cellWidth - 64,
-                    value > 0 ? YzuiTheme.alpha(YzuiTheme.success(), alpha) : muted, false);
+                    value > 0 ? positive : muted, false);
         }
         YzuiTheme.label(guiGraphics, font, Component.translatable(
                 "youzaiworldcore.message.gui.exp_from_activities"), x, top + 244, w, muted, true);
@@ -195,26 +200,7 @@ public class AdventureLevelMenuElements implements MenuElementGroup {
                 }, null));
     }
 
-    private static class PlusButton extends TransparentButton {
-        public PlusButton(int x, int y, int width, int height, String label, Runnable onPress) {
-            super(x, y, width, height, Component.literal(label), onPress);
-            this.setStyle(YzuiTheme.ButtonStyle.TONAL);
-        }
-    }
-
     private static int contentTop(int width, int height) {
         return new MenuLayout(width, height).centeredTop(CONTENT_HEIGHT);
-    }
-
-    @Override
-    public void renderCustomBackground(GuiGraphicsExtractor g, int width, int height, float alpha, float xOffset) {
-        int w = new MenuLayout(width, height).contentWidth(560), x = (width - w) / 2 + (int) xOffset,
-                y = contentTop(width, height);
-        YzuiTheme.card(g, x, y, w, HEADER_HEIGHT, alpha);
-        int cellWidth = (w - 16) / 3;
-        for (int i = 0; i < ATTRS.length; i++) {
-            YzuiTheme.card(g, x + (i % 3) * (cellWidth + 8), y + GRID_TOP + (i / 3) * ROW_PITCH,
-                    cellWidth, CELL_HEIGHT, alpha);
-        }
     }
 }

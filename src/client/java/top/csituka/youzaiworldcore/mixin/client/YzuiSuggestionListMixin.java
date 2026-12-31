@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.csituka.youzaiworldcore.client.chat.CommandBranchHelp;
 import top.csituka.youzaiworldcore.client.accessor.YzuiSuggestionDescriptionBounds;
 import top.csituka.youzaiworldcore.client.chat.YzuiChatRenderer;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import java.util.List;
@@ -51,22 +52,19 @@ public abstract class YzuiSuggestionListMixin implements YzuiSuggestionDescripti
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void youzaiworldcore$listCard(GuiGraphicsExtractor g, int mx, int my, CallbackInfo ci) {
         if (!youzaiworldcore$enabled()) return;
-        YzuiTheme.card(g, rect.getX() - 4, rect.getY() - 4, rect.getWidth() + 8, rect.getHeight() + 8);
+        var dock = YzuiChatRenderer.layout().dock(rect.getHeight());
+        int bottom = dock.descriptionHeight() >= 12 ? dock.descriptionY() + dock.descriptionHeight()
+                : rect.getY() + rect.getHeight() + 4;
+        RoundedRect.fill(g, rect.getX() - 4, rect.getY() - 4, rect.getWidth() + 8,
+                bottom - rect.getY() + 4, 9, YzuiTheme.palette().surface());
     }
 
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
-    private void youzaiworldcore$row(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color,
+    private void youzaiworldcore$vanillaFills(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color,
             Operation<Void> original) {
-        if (!youzaiworldcore$enabled()) {
+        // 省去上下滚动标记和矩形行底。分组行在原版更新鼠标选中后随文字绘制。
+        if (!youzaiworldcore$enabled())
             original.call(g, x0, y0, x1, y1, color);
-            return;
-        }
-        if (y1 - y0 == 12) {
-            // 原版会在该行稍后更新鼠标选中，因此高亮在文字调用处绘制。
-            return;
-        } else {
-            original.call(g, x0, y0, x1, y1, YzuiTheme.outline());
-        }
     }
 
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;II)V"))
@@ -84,13 +82,13 @@ public abstract class YzuiSuggestionListMixin implements YzuiSuggestionDescripti
         Font font = Minecraft.getInstance().font;
         Component description = CommandBranchHelp.tooltip(suggestionList.get(current));
         int height = dock.descriptionHeight();
-        YzuiTheme.card(g, dock.x() - 4, dock.descriptionY(), dock.width() + 8, height);
-        int y = dock.descriptionY() + 5;
+        int y = dock.descriptionY() + (height >= 18 ? 5 : 1);
+        RoundedRect.pill(g, dock.x() + 4, dock.descriptionY() - 2, dock.width() - 8, 1, YzuiTheme.outlineVariant());
         g.enableScissor(dock.x(), y, dock.x() + dock.width(), dock.descriptionY() + height - 3);
         try {
             if (height >= 28) {
                 g.text(font, Component.translatable("chat.youzaiworldcore.description"), dock.x() + 4, y,
-                        YzuiTheme.textMuted(), false);
+                        YzuiTheme.primary(), false);
                 y += 12;
             }
             for (var line : font.split(description, Math.max(4, dock.width() - 8))) {

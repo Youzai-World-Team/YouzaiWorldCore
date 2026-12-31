@@ -1,7 +1,6 @@
 package top.csituka.youzaiworldcore.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,57 +18,40 @@ import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
-import java.util.EnumMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import top.csituka.youzaiworldcore.client.chat.YzuiChatRenderer;
+import top.csituka.youzaiworldcore.client.guidebook.GuideBookHud;
+import top.csituka.youzaiworldcore.client.map.MapRenderer;
+import top.csituka.youzaiworldcore.client.render.YzuiSlider;
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiStyleOverride;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiTabBar;
 
-/** Full-screen YZHUD preview over the current game view. Enter commits; Escape restores the snapshot. */
+/** YZHUD 布局编辑器：顶部调节所选组件，画布等比预览，保存前可取消全部修改。 */
 @SuppressWarnings("null")
 public final class YzHudSettingsScreen extends Screen {
 
     private static final String MODULE = "YzHudSettingsScreen";
-    private static final int PAGE_MARGIN = 12;
-    private static final int CONTROL_WIDTH = 240;
-    private static final int CONTROL_HEIGHT = 20;
-    private static final int SELECTOR_TOP = 80;
-    private static final int SELECTOR_WIDTH = 300;
-    private static final int SELECTOR_GAP = 4;
-    private static final int BUTTON_WIDTH = 96;
-    private static final int BUTTON_HEIGHT = 22;
-    private static final int BUTTON_GAP = 8;
-    private static final int CANVAS_TOP = 82;
-
-    private static int footprintBorder() { return YzuiTheme.outlineVariant(); }
-    private static int selectedBorder() { return YzuiTheme.primary(); }
-    private static int lockedBorder() { return YzuiTheme.outlineVariant(); }
-    private static int lockedHintColor() { return YzuiTheme.pageTextMuted(); }
-    private static int panelColor() { return YzuiTheme.surface(); }
-    private static int slotColor() { return YzuiTheme.slot(); }
-
-    /** 锁定组件的占位预览相对当前透明度的额外衰减系数。 */
-    private static final float LOCKED_PREVIEW_ALPHA = 0.35F;
-    /** 锁定组件的选择按钮透明度，比选中态更暗以示不可操作。 */
-    private static final float LOCKED_BUTTON_ALPHA = 0.22F;
-
+    private static final int GAP = 4;
+    private static final int ACTION_HEIGHT = 22;
     private final Screen parentScreen;
     private final YzHudSettings.Snapshot originalSettings;
-    private final EnumMap<YzHudComponent, TransparentButton> componentButtons =
-            new EnumMap<>(YzHudComponent.class);
-
+    private YzuiTabBar tabs;
+    private List<YzHudComponent> editable;
+    private TransparentButton toggle;
+    private final List<Adjustment> sliders = new ArrayList<>();
+    private int toolbarX, toolbarWidth, toolbarBottom, footerY;
+    private int viewportLeft, viewportTop, viewportWidth, viewportHeight;
+    private int hudViewportWidth, hudViewportHeight;
     private float previewScale;
-    private int viewportLeft;
-    private int viewportTop;
-    private int viewportWidth;
-    private int viewportHeight;
-    private int hudViewportWidth;
-    private int hudViewportHeight;
-
     private YzHudComponent selectedComponent = YzHudComponent.INVENTORY;
-    /** 记分板是否因回退到原版样式而锁定位置。 */
     private boolean scoreboardLocked;
     private boolean dragging;
-    private double dragOffsetX;
-    private double dragOffsetY;
+    private double dragOffsetX, dragOffsetY;
 
-    /** @param parentScreen 返回时恢复的 Mod 配置页 */
+    /** 进入时只保存一次快照，调整窗口尺寸不会覆盖取消时的恢复点。 */
     public YzHudSettingsScreen(Screen parentScreen) {
         super(Component.translatable("screen.youzaiworldcore.yzhud.title"));
         this.parentScreen = parentScreen;
@@ -78,244 +60,174 @@ public final class YzHudSettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        super.init();
-        rebuildWidgets();
-    }
-
-    @Override
-    protected void rebuildWidgets() {
-        clearWidgets();
-        componentButtons.clear();
+        dragging = false;
+        sliders.clear();
         scoreboardLocked = !ScoreboardSidebarRenderer.isYzuiStyleEnabled();
-        if (isLocked(selectedComponent)) {
-            selectedComponent = YzHudComponent.INVENTORY;
+        editable = Arrays.stream(YzHudComponent.values()).filter(c -> !isLocked(c)).toList();
+        if (isLocked(selectedComponent)) selectedComponent = editable.getFirst();
+        toolbarWidth = Math.max(1, Math.min(590, width - 2 * GAP));
+        toolbarX = (width - toolbarWidth) / 2;
+        int inset = toolbarX + 8;
+        int inner = Math.max(1, toolbarWidth - 16);
+        tabs = addRenderableWidget(new YzuiTabBar(inset, GAP, inner, getTitle(), editable.stream()
+                .map(c -> (Component) Component.translatable("screen.youzaiworldcore.yzhud.component." + c.configPrefix()))
+                .toList(), editable.indexOf(selectedComponent), i -> selectComponent(editable.get(i))));
+        int padding = YzuiSlider.SIDE_PADDING;
+        int columnGap = Math.clamp(inner / 25, 10, 22);
+        int controlY = tabs.getBottom() + GAP + YzuiSlider.HEADER_HEIGHT;
+        int controlHeight = height < 270 ? 18 : YzuiSlider.TRACK_AREA_HEIGHT;
+        for (Setting setting : Setting.values()) {
+            int i = setting.ordinal();
+            int start = inset + i * (inner + columnGap) / 3;
+            int end = inset + (i + 1) * (inner + columnGap) / 3 - columnGap;
+            Adjustment slider = new Adjustment(start + padding, controlY, Math.max(1, end - start - 2 * padding),
+                    controlHeight, setting);
+            YzuiStyleOverride.set(slider, YzuiStyleOverride.STYLE_SETTINGS_SLIDER);
+            sliders.add(addRenderableWidget(slider));
         }
+        toolbarBottom = controlY + controlHeight + GAP;
+        int buttonY = height - ACTION_HEIGHT - 2 * GAP;
+        footerY = buttonY - font.lineHeight - 2 * GAP;
+        int action = Math.max(1, Math.min(72, (inner - 3 * GAP) * 2 / 9));
+        int toggleWidth = Math.max(1, Math.min(128, inner - 3 * (action + GAP)));
+        toggle = addRenderableWidget(new TransparentButton(inset, buttonY, toggleWidth, ACTION_HEIGHT,
+                enabledMessage(), () -> {
+                    YzHudSettings.setEnabledPreview(selectedComponent, !YzHudSettings.isEnabled(selectedComponent));
+                    refreshControls();
+                }));
+        int right = inset + inner;
+        addRenderableWidget(new TransparentButton(right - 3 * action - 2 * GAP, buttonY, action, ACTION_HEIGHT,
+                Component.translatable("screen.youzaiworldcore.yzhud.reset"), this::resetSettings)
+                .setStyle(YzuiTheme.ButtonStyle.TEXT));
+        addRenderableWidget(new TransparentButton(right - 2 * action - GAP, buttonY, action, ACTION_HEIGHT,
+                Component.translatable("gui.cancel"), this::onClose).setStyle(YzuiTheme.ButtonStyle.TEXT));
+        addRenderableWidget(new TransparentButton(right - action, buttonY, action, ACTION_HEIGHT,
+                Component.translatable("screen.youzaiworldcore.yzhud.save"), this::saveAndClose)
+                .setStyle(YzuiTheme.ButtonStyle.FILLED));
+        refreshControls();
         calculateCanvas();
-
-        int controlWidth = Math.max(1, Math.min(CONTROL_WIDTH, width - PAGE_MARGIN * 2));
-        int controlX = (width - controlWidth) / 2;
-        addRenderableWidget(new OpacitySlider(
-                controlX, 4, controlWidth, CONTROL_HEIGHT, YzHudSettings.getOpacity()));
-        addRenderableWidget(new ComponentScaleSlider(controlX, 28, controlWidth, CONTROL_HEIGHT,
-                selectedComponent, YzHudSettings.getConfiguredScale(selectedComponent)));
-        addRenderableWidget(new ComponentOpacitySlider(controlX, 52, controlWidth,
-                CONTROL_HEIGHT, selectedComponent, YzHudSettings.getComponentOpacity(selectedComponent)));
-
-        int selectorWidth = Math.max(1, Math.min(SELECTOR_WIDTH, width - PAGE_MARGIN * 2));
-        YzHudComponent[] components = YzHudComponent.values();
-        int selectorGapWidth = SELECTOR_GAP * Math.max(0, components.length - 1);
-        int selectorButtonWidth = Math.max(1,
-                (selectorWidth - selectorGapWidth) / components.length);
-        int selectorActualWidth = selectorButtonWidth * components.length + selectorGapWidth;
-        int selectorX = (width - selectorActualWidth) / 2;
-        for (YzHudComponent component : components) {
-            int componentX = selectorX
-                    + component.ordinal() * (selectorButtonWidth + SELECTOR_GAP);
-            TransparentButton button = new TransparentButton(
-                    componentX, SELECTOR_TOP, selectorButtonWidth, CONTROL_HEIGHT,
-                    Component.translatable("screen.youzaiworldcore.yzhud.component."
-                            + component.configPrefix()),
-                    () -> selectComponent(component));
-            componentButtons.put(component, button);
-            addRenderableWidget(button);
-        }
-        updateComponentButtons();
-
-        int actionWidth = Math.min(BUTTON_WIDTH, Math.max(24, (width - PAGE_MARGIN * 2 - BUTTON_GAP * 2) / 3));
-        int buttonsWidth = actionWidth * 3 + BUTTON_GAP * 2;
-        int buttonX = (width - buttonsWidth) / 2;
-        int buttonY = Math.max(CANVAS_TOP + 4, height - BUTTON_HEIGHT - 10);
-        addRenderableWidget(new TransparentButton(
-                buttonX, buttonY, actionWidth, BUTTON_HEIGHT,
-                Component.translatable("screen.youzaiworldcore.yzhud.reset"),
-                this::resetSettings));
-        addRenderableWidget(new TransparentButton(
-                buttonX + actionWidth + BUTTON_GAP, buttonY, actionWidth, BUTTON_HEIGHT,
-                Component.translatable("gui.cancel"), this::onClose));
-        addRenderableWidget(new TransparentButton(
-                buttonX + (actionWidth + BUTTON_GAP) * 2, buttonY, actionWidth, BUTTON_HEIGHT,
-                Component.translatable("screen.youzaiworldcore.yzhud.save"), this::saveAndClose));
-        addRenderableWidget(new TransparentButton(buttonX, buttonY - BUTTON_HEIGHT - 4,
-                BUTTON_WIDTH, BUTTON_HEIGHT, enabledMessage(),
-                () -> { YzHudSettings.setEnabledPreview(selectedComponent,
-                        !YzHudSettings.isEnabled(selectedComponent)); rebuildWidgets(); }));
     }
 
     private void calculateCanvas() {
-        hudViewportWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-        hudViewportHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-        viewportLeft = viewportTop = 0;
-        viewportWidth = Math.max(1, width);
-        viewportHeight = Math.max(1, height);
-        previewScale = Math.min(width / (float) Math.max(1, hudViewportWidth),
-                height / (float) Math.max(1, hudViewportHeight));
+        var window = Minecraft.getInstance().getWindow();
+        hudViewportWidth = Math.max(1, window.getGuiScaledWidth());
+        hudViewportHeight = Math.max(1, window.getGuiScaledHeight());
+        int available = Math.max(1, footerY - toolbarBottom - 4 * GAP);
+        previewScale = Math.min(Math.max(1, width - 4 * GAP) / (float) hudViewportWidth,
+                available / (float) hudViewportHeight);
+        viewportWidth = Math.max(1, Math.round(hudViewportWidth * previewScale));
+        viewportHeight = Math.max(1, Math.round(hudViewportHeight * previewScale));
+        viewportLeft = (width - viewportWidth) / 2;
+        viewportTop = (toolbarBottom + footerY - viewportHeight) / 2;
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics,
-            int mouseX, int mouseY, float partialTick) {
-        drawHudPreview(graphics);
-        drawComponentOutlines(graphics);
-
-        YzuiTheme.label(graphics, font, Component.translatable("screen.youzaiworldcore.options.hud.save_hint"),
-                PAGE_MARGIN, Math.max(0, height - BUTTON_HEIGHT * 3 - 14), width - PAGE_MARGIN * 2,
-                YzuiTheme.pageTextMuted(), true);
-
-        if (scoreboardLocked) {
-            Component hint = Component.translatable(
-                    "screen.youzaiworldcore.yzhud.scoreboard_locked");
-            graphics.text(font, hint, (width - font.width(hint)) / 2,
-                    Math.max(0, height - BUTTON_HEIGHT * 3 - 30), lockedHintColor(), false);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        // 世界保持可见，工具栏和页脚不占用可拖拽区域。
+        g.fill(0, 0, width, height, YzuiTheme.multiplyAlpha(YzuiTheme.scrim(), .65f));
+        YzuiTheme.card(g, toolbarX, GAP, toolbarWidth, toolbarBottom - GAP);
+        YzuiTheme.card(g, toolbarX, footerY, toolbarWidth, height - GAP - footerY);
+        Component hint = Component.translatable(scoreboardLocked ? "screen.youzaiworldcore.yzhud.scoreboard_locked"
+                : "screen.youzaiworldcore.options.hud.save_hint");
+        YzuiTheme.label(g, font, hint, toolbarX + 8, footerY + GAP, toolbarWidth - 16, YzuiTheme.textMuted(), false);
+        RoundedRect.panel(g, viewportLeft - 3, viewportTop - 3, viewportWidth + 6, viewportHeight + 6, 8, 8, 0,
+                YzuiTheme.alpha(YzuiTheme.surface(), .24f));
+        YzuiTheme.border(g, viewportLeft - 3, viewportTop - 3, viewportWidth + 6, viewportHeight + 6, 8,
+                YzuiTheme.outlineVariant());
+        g.enableScissor(viewportLeft, viewportTop, viewportLeft + viewportWidth, viewportTop + viewportHeight);
+        try {
+            YzHudComponent hovered = componentAt(mouseX, mouseY);
+            for (var component : YzHudComponent.values()) {
+                if (component != selectedComponent) drawComponent(g, component, hovered == component);
+            }
+            drawComponent(g, selectedComponent, true);
+        } finally {
+            g.disableScissor();
         }
-
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
 
-    private void drawHudPreview(GuiGraphicsExtractor graphics) {
-        float opacity = YzHudSettings.getOpacity();
-
-        for (YzHudComponent component : YzHudComponent.values()) {
-            float componentOpacity = isLocked(component) ? opacity * LOCKED_PREVIEW_ALPHA : YzHudSettings.getOpacity(component);
-            if (!YzHudSettings.isEnabled(component)) componentOpacity *= 0.2F;
-            int panelColor = YzHudLayout.applyOpacity(panelColor(), componentOpacity);
-            int slotColor = YzHudLayout.applyOpacity(slotColor(), componentOpacity);
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(
-                    componentPreviewX(component), componentPreviewY(component));
-            graphics.pose().scale(previewScale * YzHudSettings.getScale(component), previewScale * YzHudSettings.getScale(component));
+    private void drawComponent(GuiGraphicsExtractor g, YzHudComponent component, boolean highlighted) {
+        int x = componentPreviewX(component), y = componentPreviewY(component);
+        int w = componentPreviewWidth(component), h = componentPreviewHeight(component);
+        float scale = previewScale * YzHudLayout.componentScale(component);
+        float opacity = YzHudSettings.getOpacity(component);
+        if (isLocked(component)) opacity *= .35f;
+        if (!YzHudSettings.isEnabled(component)) opacity *= .2f;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        try {
             switch (component) {
-                case INVENTORY -> drawInventoryPreview(graphics, panelColor, slotColor);
-                case ARMOR -> drawArmorPreview(graphics, panelColor, slotColor);
-                case EFFECTS -> drawEffectsPreview(graphics, panelColor, slotColor);
-                case SCOREBOARD -> drawScoreboardPreview(graphics, panelColor, slotColor,
-                        componentHudWidth(component), componentHudHeight(component));
-                case MINIMAP -> drawMinimapPreview(graphics, panelColor, slotColor);
-                case MUSIC -> MusicHudRenderer.preview(graphics, font, componentOpacity);
-                case GUIDE_BOOK -> top.csituka.youzaiworldcore.client.guidebook.GuideBookHud.preview(graphics, font, componentOpacity);
-                case CHAT -> top.csituka.youzaiworldcore.client.chat.YzuiChatRenderer.preview(graphics, font, componentOpacity);
+                case INVENTORY, ARMOR, EFFECTS -> drawRows(g, component, opacity);
+                case SCOREBOARD -> ScoreboardSidebarRenderer.preview(g, font, opacity);
+                case MINIMAP -> MapRenderer.preview(g, opacity);
+                case MUSIC -> MusicHudRenderer.preview(g, font, opacity);
+                case GUIDE_BOOK -> GuideBookHud.preview(g, font, opacity);
+                case CHAT -> YzuiChatRenderer.preview(g, font, opacity);
             }
-            graphics.pose().popMatrix();
+        } finally {
+            g.pose().popMatrix();
+        }
+        boolean selected = component == selectedComponent;
+        int ink = selected || highlighted ? YzuiTheme.primary() : YzuiTheme.outlineVariant();
+        float radius = Math.min(Math.min(w, h) / 2f, 10 * scale);
+        RoundedRect.panel(g, x, y, w, h, radius, radius, selected ? 1.5f : 1,
+                YzuiTheme.alpha(ink, selected ? 1f : highlighted ? .8f : .5f));
+        if (selected && dragging) {
+            int guide = YzuiTheme.alpha(ink, .65f);
+            RoundedRect.pill(g, viewportLeft, y, viewportWidth, 1, guide);
+            RoundedRect.pill(g, x, viewportTop, 1, viewportHeight, guide);
         }
     }
 
-    private static void drawMinimapPreview(GuiGraphicsExtractor graphics, int panelColor, int slotColor) {
-        int size = top.csituka.youzaiworldcore.client.map.MapRenderer.layoutSize();
-        int radius = switch (top.csituka.youzaiworldcore.client.config.MapSettings.shape()) {
-            case CIRCLE -> size / 2; case SQUARE -> 0; case ROUNDED -> 10;
-        };
-        RoundedRect.fill(graphics, 0, 0,
-                top.csituka.youzaiworldcore.client.map.MapRenderer.cardWidth(),
-                top.csituka.youzaiworldcore.client.map.MapRenderer.cardHeight(), 8, panelColor);
-        RoundedRect.fill(graphics, 4, 4, size, size, radius, slotColor);
-        YzuiTheme.border(graphics, 3, 3, size + 2, size + 2, radius == 0 ? 0 : radius + 1,
-                YzHudLayout.applyOpacity(YzuiTheme.primary()));
-        graphics.fill(size / 2 + 2, size / 2 - 2, size / 2 + 6, size / 2 + 10,
-                YzHudLayout.applyOpacity(YzuiTheme.primary()));
-    }
-
-    private static void drawInventoryPreview(
-            GuiGraphicsExtractor graphics, int panelColor, int slotColor) {
-        RoundedRect.fillOrSquare(graphics, 0, 0, 184, 64, 6, panelColor);
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                int slotX = 3 + col * 20;
-                int slotY = 3 + row * 20;
-                graphics.fill(slotX, slotY, slotX + 18, slotY + 18, slotColor);
-            }
-        }
-    }
-
-    private static void drawArmorPreview(
-            GuiGraphicsExtractor graphics, int panelColor, int slotColor) {
-        RoundedRect.fillOrSquare(graphics, 0, 0, 50, 244, 6, panelColor);
-        for (int i = 0; i < 12; i++) {
-            graphics.fill(3, 3 + i * 20, 21, 21 + i * 20, slotColor);
-            graphics.fill(25, 9 + i * 20, 43, 15 + i * 20, slotColor);
-        }
-    }
-
-    private static void drawEffectsPreview(
-            GuiGraphicsExtractor graphics, int panelColor, int slotColor) {
-        RoundedRect.fillOrSquare(graphics, 0, 0, 132, 264, 6, panelColor);
-        for (int row = 0; row < 13; row++) {
-            int rowY = 3 + row * 20;
-            graphics.fill(3, rowY, 129, rowY + 18, slotColor);
-            graphics.fill(6, rowY + 1, 22, rowY + 17, panelColor);
-        }
-    }
-
-    private static void drawScoreboardPreview(
-            GuiGraphicsExtractor graphics, int panelColor, int slotColor,
-            int panelWidth, int panelHeight) {
-        RoundedRect.fillOrSquare(graphics, 0, 0, panelWidth, panelHeight, 6, panelColor);
-        RoundedRect.fillOrSquare(graphics, 2, 2, Math.max(1, panelWidth - 4), 12, 4, slotColor);
-        graphics.fill(6, 18, Math.max(7, panelWidth - 6), 19, slotColor);
-
-        for (int row = 0; row < Math.min(15, Math.max(0, (panelHeight - 22) / 13)); row++) {
-            int rowY = 22 + row * 13;
-            RoundedRect.fillOrSquare(graphics, 6, rowY, Math.max(1, panelWidth - 12), 12, 3, slotColor);
-            graphics.fill(10, rowY + 5, Math.max(11, panelWidth - 54), rowY + 7, panelColor);
-        }
-    }
-
-    private void drawComponentOutlines(GuiGraphicsExtractor graphics) {
-        for (YzHudComponent component : YzHudComponent.values()) {
-            int color;
-            if (isLocked(component)) {
-                color = lockedBorder();
-            } else if (component == selectedComponent) {
-                color = selectedBorder();
+    private static void drawRows(GuiGraphicsExtractor g, YzHudComponent component, float opacity) {
+        int w = YzHudLayout.componentWidth(component), h = YzHudLayout.componentHeight(component);
+        YzuiTheme.hudCard(g, 0, 0, w, h, opacity);
+        int padding = YzHudLayout.PADDING;
+        int cell = YzHudLayout.CELL;
+        int rowHeight = component == YzHudComponent.EFFECTS ? YzHudLayout.EFFECT_HEIGHT : cell;
+        int ink = YzuiTheme.alpha(YzuiTheme.textMuted(), .35f * opacity);
+        for (int y = padding; y + rowHeight <= h - padding; y += rowHeight + YzHudLayout.GAP) {
+            if (component == YzHudComponent.EFFECTS) {
+                YzuiTheme.hudListRow(g, padding, y, w - padding * 2, rowHeight,
+                        y == padding, y + rowHeight == h - padding, opacity);
+                RoundedRect.pill(g, padding + 5, y + (rowHeight - 12) / 2f, 12, 12, ink);
+                RoundedRect.pill(g, padding + rowHeight + YzHudLayout.TEXT_GAP, y + 6, 56, 3, ink);
+                RoundedRect.pill(g, padding + rowHeight + YzHudLayout.TEXT_GAP, y + 15, 28, 2, ink);
+            } else if (component == YzHudComponent.ARMOR) {
+                YzuiTheme.hudCell(g, padding, y, cell, opacity);
+                RoundedRect.pill(g, padding + cell + YzHudLayout.TEXT_GAP, y + cell / 2 - 2, 18, 4, ink);
             } else {
-                color = footprintBorder();
+                for (int j = 0; j < YzHudLayout.COLUMNS; j++)
+                    YzuiTheme.hudCell(g, padding + j * (cell + YzHudLayout.GAP), y, cell, opacity);
             }
-            graphics.outline(
-                    componentPreviewX(component), componentPreviewY(component),
-                    componentPreviewWidth(component), componentPreviewHeight(component),
-                    color);
         }
     }
 
     private int componentPreviewX(YzHudComponent component) {
-        return viewportLeft + Math.round(
-                YzHudLayout.componentLeft(component, hudViewportWidth, scaledHudWidth(component)) * previewScale);
+        return viewportLeft + Math.round(YzHudLayout.componentLeft(component, hudViewportWidth) * previewScale);
     }
 
     private int componentPreviewY(YzHudComponent component) {
-        return viewportTop + Math.round(
-                YzHudLayout.componentTop(component, hudViewportHeight, scaledHudHeight(component)) * previewScale);
-    }
-
-    private int componentHudWidth(YzHudComponent component) {
-        return YzHudLayout.componentWidth(component);
-    }
-
-    private int componentHudHeight(YzHudComponent component) {
-        return YzHudLayout.componentHeight(component);
-    }
-
-    private int scaledHudWidth(YzHudComponent component) {
-        return Math.max(1, Math.round(componentHudWidth(component) * YzHudSettings.getScale(component)));
-    }
-
-    private int scaledHudHeight(YzHudComponent component) {
-        return Math.max(1, Math.round(componentHudHeight(component) * YzHudSettings.getScale(component)));
+        return viewportTop + Math.round(YzHudLayout.componentTop(component, hudViewportHeight) * previewScale);
     }
 
     private int componentPreviewWidth(YzHudComponent component) {
-        return Math.max(1, Math.round(
-                scaledHudWidth(component) * previewScale));
+        return Math.max(1, Math.round(YzHudLayout.scaledWidth(component) * previewScale));
     }
 
     private int componentPreviewHeight(YzHudComponent component) {
-        return Math.max(1, Math.round(
-                scaledHudHeight(component) * previewScale));
+        return Math.max(1, Math.round(YzHudLayout.scaledHeight(component) * previewScale));
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isActuallyClick) {
         if (super.mouseClicked(event, isActuallyClick)) return true;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         YzHudComponent component = componentAt(event.x(), event.y());
         if (component != null) {
+            setFocused(null);
             selectComponent(component);
             dragging = true;
             dragOffsetX = event.x() - componentPreviewX(component);
@@ -327,7 +239,7 @@ public final class YzHudSettingsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (!dragging) {
+        if (!dragging || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return super.mouseDragged(event, dragX, dragY);
         }
 
@@ -336,9 +248,9 @@ public final class YzHudSettingsScreen extends Screen {
         YzHudSettings.setPositionPreview(
                 selectedComponent,
                 YzHudLayout.positionXFromLeft(selectedComponent, hudViewportWidth,
-                        scaledHudWidth(selectedComponent), targetLeft),
+                        YzHudLayout.scaledWidth(selectedComponent), targetLeft),
                 YzHudLayout.positionYFromTop(selectedComponent, hudViewportHeight,
-                        scaledHudHeight(selectedComponent), targetTop));
+                        YzHudLayout.scaledHeight(selectedComponent), targetTop));
         if (YzHudSettings.isScaleLocked(selectedComponent)) {
             YzHudSettings.setLockedPositionPreview(selectedComponent, targetLeft, targetTop);
         }
@@ -347,7 +259,7 @@ public final class YzHudSettingsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (dragging) {
+        if (dragging && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = false;
             return true;
         }
@@ -387,31 +299,19 @@ public final class YzHudSettingsScreen extends Screen {
             return;
         }
         selectedComponent = component;
-        updateComponentButtons();
-        rebuildWidgets();
+        tabs.setSelected(editable.indexOf(component));
+        refreshControls();
     }
 
-    private void updateComponentButtons() {
-        for (YzHudComponent component : YzHudComponent.values()) {
-            TransparentButton button = componentButtons.get(component);
-            if (button == null) {
-                continue;
-            }
-            if (isLocked(component)) {
-                button.active = false;
-                button.setExternalAlpha(LOCKED_BUTTON_ALPHA);
-                continue;
-            }
-            boolean selected = component == selectedComponent;
-            button.active = !selected;
-            button.setExternalAlpha(1.0F);
-            button.setStyle(selected ? YzuiTheme.ButtonStyle.FILLED : YzuiTheme.ButtonStyle.TONAL);
-        }
+    private void refreshControls() {
+        toggle.setMessage(enabledMessage());
+        toggle.setStyle(YzHudSettings.isEnabled(selectedComponent) ? YzuiTheme.ButtonStyle.TONAL : YzuiTheme.ButtonStyle.TEXT);
+        sliders.forEach(Adjustment::sync);
     }
 
     private void resetSettings() {
         YzHudSettings.resetPreview();
-        rebuildWidgets();
+        refreshControls();
         DebugLogger.CLIENT.debug(MODULE, "YZHUD 预览设置已恢复默认值");
     }
 
@@ -434,9 +334,13 @@ public final class YzHudSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) { saveAndClose(); return true; }
         if (event.key() == InputConstants.KEY_ESCAPE) { onClose(); return true; }
-        return super.keyPressed(event);
+        if (super.keyPressed(event)) return true;
+        if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) {
+            saveAndClose();
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -444,36 +348,47 @@ public final class YzHudSettingsScreen extends Screen {
         return false;
     }
 
-    /** 使用原版滑块交互并实时更新 YZHUD 透明度。 */
-    private static final class OpacitySlider extends AbstractSliderButton {
+    private enum Setting { GLOBAL, SCALE, OPACITY }
 
-        private OpacitySlider(int x, int y, int width, int height, double value) {
-            super(x, y, width, height, Component.empty(), value);
+    /** 仅用户操作写入预览；切页同步读数时不会触发组件的像素锁定。 */
+    private final class Adjustment extends AbstractSliderButton {
+        private final Setting setting;
+
+        private Adjustment(int x, int y, int w, int h, Setting setting) {
+            super(x, y, w, h, Component.empty(), 0);
+            this.setting = setting;
+        }
+
+        private void sync() {
+            value = switch (setting) {
+                case GLOBAL -> YzHudSettings.getGlobalOpacity();
+                case SCALE -> {
+                    double scale = YzHudSettings.isScaleLocked(selectedComponent)
+                            ? YzHudSettings.getConfiguredScale(selectedComponent) : YzHudLayout.componentScale(selectedComponent);
+                    yield Math.clamp((scale - .25) / 3.75, 0, 1);
+                }
+                case OPACITY -> YzHudSettings.getComponentOpacity(selectedComponent);
+            };
             updateMessage();
         }
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.translatable("screen.youzaiworldcore.yzhud.opacity",
-                    Math.round(value * 100.0D)));
+            setMessage(switch (setting) {
+                case GLOBAL -> Component.translatable("screen.youzaiworldcore.yzhud.opacity", Math.round(value * 100));
+                case SCALE -> Component.translatable("screen.youzaiworldcore.yzhud.scale",
+                        String.format(java.util.Locale.ROOT, "%.2f", .25 + value * 3.75));
+                case OPACITY -> Component.translatable("screen.youzaiworldcore.yzhud.component_opacity", Math.round(value * 100));
+            });
         }
 
         @Override
         protected void applyValue() {
-            YzHudSettings.setOpacityPreview(value);
+            switch (setting) {
+                case GLOBAL -> YzHudSettings.setOpacityPreview(value);
+                case SCALE -> YzHudSettings.setScalePreview(selectedComponent, .25 + value * 3.75);
+                case OPACITY -> YzHudSettings.setComponentOpacityPreview(selectedComponent, value);
+            }
         }
-    }
-
-    private static final class ComponentScaleSlider extends AbstractSliderButton {
-        private final YzHudComponent component;
-        ComponentScaleSlider(int x, int y, int w, int h, YzHudComponent c, double value) { super(x, y, w, h, Component.empty(), (value - .25) / 3.75); component = c; updateMessage(); }
-        protected void updateMessage() { setMessage(Component.translatable("screen.youzaiworldcore.yzhud.scale", String.format(java.util.Locale.ROOT, "%.2f", .25 + value * 3.75))); }
-        protected void applyValue() { YzHudSettings.setScalePreview(component, .25 + value * 3.75); }
-    }
-    private static final class ComponentOpacitySlider extends AbstractSliderButton {
-        private final YzHudComponent component;
-        ComponentOpacitySlider(int x, int y, int w, int h, YzHudComponent c, double value) { super(x, y, w, h, Component.empty(), value); component = c; updateMessage(); }
-        protected void updateMessage() { setMessage(Component.translatable("screen.youzaiworldcore.yzhud.component_opacity", Math.round(value * 100))); }
-        protected void applyValue() { YzHudSettings.setComponentOpacityPreview(component, value); }
     }
 }

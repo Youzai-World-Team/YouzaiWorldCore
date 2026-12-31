@@ -1,5 +1,10 @@
 package top.csituka.youzaiworldcore.client.startup;
 
+import top.csituka.youzaiworldcore.client.render.MdiFont;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.config.ClientGlobalSettings;
+import top.csituka.youzaiworldcore.config.JsonFileStore;
+import top.csituka.youzaiworldcore.config.ModPaths;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import javax.imageio.ImageIO;
@@ -12,7 +17,10 @@ import javax.swing.JButton;
 import javax.swing.JTextArea;
 import javax.swing.JScrollPane;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import net.fabricmc.loader.api.FabricLoader;
 import top.csituka.youzaiworldcore.config.ModPaths;
 import top.csituka.youzaiworldcore.update.required.RequiredModsSettings;
@@ -26,7 +34,6 @@ import javax.swing.Timer;
 import javax.swing.WindowConstants;
 import java.awt.AlphaComposite;
 import java.awt.AWTError;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -44,8 +51,11 @@ import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.awt.Image;
+import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -59,7 +69,7 @@ import top.csituka.youzaiworldcore.startup.StartupLoadingStatus;
  * Minecraft 主窗口显示前使用的轻量启动窗口。
  * <p>
  * 窗口默认使用浅绿色圆角无边框样式，左上角显示悠哉世界标志，
- * 左下角显示 8-bit 加载动画、当前初始化阶段与总体进度条；启动失败时切换为红色提示样式，
+ * 左下角显示几何加载动画、当前初始化阶段与模组进度条。启动失败时切换为红色提示样式，
  * 并在中部显示自动换行、可滚动的错误详情。右上角提供最小化与关闭按钮。
  * 窗口使用独立任务栏入口，方便玩家在启动期间点击恢复或切回窗口。
  * Linux 使用不透明窗口与原生圆角裁剪，避免逐像素透明窗口更新元素时闪烁。
@@ -71,6 +81,9 @@ public final class StartupSplashWindow {
     private static final int WINDOW_WIDTH = 520;
     private static final int WINDOW_HEIGHT = 300;
     private static final int CORNER_ARC = 32;
+    private static final int CONTROL_INSET = 8;
+    // Swing 的圆角参数是直径。让关闭按钮右上角与窗口外角同心。
+    private static final int CONTROL_ARC = CORNER_ARC - 2 * CONTROL_INSET;
     private static final int LOGO_WIDTH = 320;
     private static final int LOGO_LEFT_MARGIN = 24;
     private static final int LOADING_LEFT_MARGIN = 34;
@@ -163,9 +176,38 @@ public final class StartupSplashWindow {
         DebugLogger.CLIENT.exiting("StartupSplash", "show");
     }
 
-    /**
-     * 异步关闭并释放启动窗口，允许从 Minecraft 渲染线程安全调用。
-     */
+    /** 在游戏窗口创建前提交最后一帧，避免快速启动时最后一次定时刷新晚于窗口切换。 */
+    public static void finishModLoading() {
+        if (progressBar == null || CLOSE_REQUESTED.get() || exitOnClose) return;
+        try {
+            if (EventQueue.isDispatchThread()) {
+                paintCompletionOnEventThread();
+                return;
+            }
+            var paint = new FutureTask<>(StartupSplashWindow::paintCompletionOnEventThread, null);
+            EventQueue.invokeLater(paint);
+            // 正常绘制完成即放行。桌面事件线程卡住时也不能阻止游戏窗口创建。
+            paint.get(250, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (TimeoutException e) {
+            DebugLogger.CLIENT.debug("StartupSplash", "启动窗口末帧绘制超时，继续创建游戏窗口");
+        } catch (ExecutionException | RuntimeException | AWTError | LinkageError e) {
+            DebugLogger.CLIENT.exception("StartupSplash", "绘制启动窗口末帧", e);
+        }
+    }
+
+    private static void paintCompletionOnEventThread() {
+        JProgressBar bar = progressBar;
+        if (bar == null || CLOSE_REQUESTED.get() || exitOnClose || failureStyleApplied) return;
+        refreshStatusOnEventThread();
+        if (failureStyleApplied) return;
+        // 未能安装 Fabric 入口追踪时，图形后端开始初始化同样标志着模组入口已经结束。
+        bar.setValue(bar.getMaximum());
+        bar.paintImmediately(0, 0, bar.getWidth(), bar.getHeight());
+    }
+
+    /** 异步关闭并释放启动窗口，允许从 Minecraft 渲染线程安全调用。 */
     public static void close() {
         DebugLogger.CLIENT.entering("StartupSplash", "close");
         CLOSE_REQUESTED.set(true);
@@ -228,13 +270,14 @@ public final class StartupSplashWindow {
                     splash.setSize(620, 380);
                     splash.setLocationRelativeTo(null);
                     splash.setContentPane(new JPanel(new BorderLayout()));
+                    installWindowDrag(splash, splash.getContentPane());
                     window = splash;
                 }
                 splash.setTitle(failed ? "YouzaiWorldCore 启动失败" : "YouzaiWorldCore 模组更新已准备完毕");
                 exitOnClose = true;
                 exitCode = failed ? 1 : 0;
                 if (loadingIndicator != null) loadingIndicator.stopAnimation();
-                if (progressBar != null) progressBar.setValue(100);
+                if (!failed && progressBar != null) progressBar.setValue(progressBar.getMaximum());
                 JPanel result = new JPanel(new BorderLayout(12, 12));
                 result.setOpaque(false);
                 result.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
@@ -264,6 +307,7 @@ public final class StartupSplashWindow {
                 splash.getContentPane().add(result, BorderLayout.CENTER);
                 splash.getRootPane().setDefaultButton(closeButton);
                 splash.setSize(620, failed ? 460 : 380);
+                if (splash.getShape() != null) applyNativeRoundedShape(splash);
                 installWindowControls(splash);
                 splash.setVisible(true);
                 splash.revalidate(); splash.repaint();
@@ -336,17 +380,13 @@ public final class StartupSplashWindow {
             configureFixedWidthLabel(currentDownloadLabel, STATUS_TEXT_WIDTH);
             currentDownloadLabel.setVisible(false);
 
-            JProgressBar currentProgressBar = new JProgressBar(0, 100);
-            currentProgressBar.setValue(0);
-            currentProgressBar.setStringPainted(false);
-            currentProgressBar.setBorderPainted(false);
-            currentProgressBar.setOpaque(true);
+            JProgressBar currentProgressBar = new StartupProgressBar();
             currentProgressBar.setForeground(TEXT_COLOR);
             currentProgressBar.setBackground(new Color(0xB9D8C2));
             currentProgressBar.setAlignmentX(Component.LEFT_ALIGNMENT);
-            currentProgressBar.setPreferredSize(new Dimension(STATUS_TEXT_WIDTH, 6));
-            currentProgressBar.setMinimumSize(new Dimension(180, 6));
-            currentProgressBar.setMaximumSize(new Dimension(STATUS_TEXT_WIDTH, 6));
+            currentProgressBar.setPreferredSize(new Dimension(STATUS_TEXT_WIDTH, 12));
+            currentProgressBar.setMinimumSize(new Dimension(180, 12));
+            currentProgressBar.setMaximumSize(new Dimension(STATUS_TEXT_WIDTH, 12));
 
             JPanel statusText = new JPanel();
             statusText.setOpaque(false);
@@ -396,6 +436,8 @@ public final class StartupSplashWindow {
             content.add(currentErrorPanel, BorderLayout.CENTER);
 
             splash.setContentPane(content);
+            // 带提示的标签会自己接收鼠标事件，需与底板共享拖动处理。
+            installWindowDrag(splash, content, currentLoadingLabel);
             splash.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
             splash.setLocationRelativeTo(null);
             if (!antialiasedCorners) {
@@ -505,6 +547,14 @@ public final class StartupSplashWindow {
     }
 
     private static Font createLoadingFont() {
+        // 启动窗口先于客户端初始化，只读已有配置，避免提前加载游戏注册表。
+        JsonFileStore store = new JsonFileStore(ModPaths.clientSettingsFile());
+        store.setDefaultsWriter(() -> store.section(ClientGlobalSettings.CORE_MODULE)
+                .set(ClientExternalSettings.OPPO_SANS_KEY, ClientExternalSettings.DEFAULT_OPPO_SANS));
+        store.load();
+        if (!store.section(ClientGlobalSettings.CORE_MODULE).getBoolean(
+                ClientExternalSettings.OPPO_SANS_KEY, ClientExternalSettings.DEFAULT_OPPO_SANS))
+            return createFallbackLoadingFont();
         try (InputStream stream = StartupSplashWindow.class.getResourceAsStream(LOADING_FONT_RESOURCE)) {
             if (stream == null) {
                 DebugLogger.CLIENT.warn("StartupSplash", "启动窗口字体资源未找到：" + LOADING_FONT_RESOURCE);
@@ -584,8 +634,8 @@ public final class StartupSplashWindow {
             splash.setShape(new RoundRectangle2D.Double(
                     0,
                     0,
-                    WINDOW_WIDTH,
-                    WINDOW_HEIGHT,
+                    splash.getWidth(),
+                    splash.getHeight(),
                     CORNER_ARC,
                     CORNER_ARC
             ));
@@ -745,11 +795,11 @@ public final class StartupSplashWindow {
                 currentLoadingLabel.getFontMetrics(currentLoadingLabel.getFont()),
                 textWidth
         ));
-        int percent = Math.round(snapshot.overallRatio() * 100.0F);
-        if (snapshot.phase().equals("检查必需模组") || snapshot.phase().equals("下载模组更新") || snapshot.phase().equals("替换模组文件")) {
-            currentPhaseLabel.setText(snapshot.phase() + "  " + percent + "%");
-        }
-        currentProgressBar.setValue(Math.max(0, Math.min(100, percent)));
+        // 下载重试、嵌套入口切换时沿用已到达的位置，阶段文字仍显示当前任务。
+        int value = Math.round(snapshot.overallRatio() * currentProgressBar.getMaximum());
+        currentProgressBar.setValue(Math.max(currentProgressBar.getValue(), value));
+        // 即使进度暂时不变，波纹仍由现有的状态定时器推进。
+        currentProgressBar.repaint();
     }
 
     /** 检测 Fabric Loader 已经显示的错误窗口，作为字节码回调之外的兜底。 */
@@ -804,7 +854,6 @@ public final class StartupSplashWindow {
         currentLoadingLabel.setText(FAILURE_MESSAGE);
         currentProgressBar.setForeground(FAILURE_TEXT_COLOR);
         currentProgressBar.setBackground(FAILURE_BAR_BACKGROUND_COLOR);
-        currentProgressBar.setValue(100);
         // 失败后状态不再变化，停止每 16 毫秒的刷新，错误详情由滚动区域静态展示。
         Timer refreshTimer = statusRefreshTimer;
         if (refreshTimer != null) {
@@ -814,6 +863,36 @@ public final class StartupSplashWindow {
     }
 
     // ===== 窗口按钮与失败详情 =====
+
+    /** 只在非交互区域开始拖动，按钮和滚动文本仍由 Swing 处理。 */
+    private static void installWindowDrag(Component target, Component... handles) {
+        var drag = new MouseAdapter() {
+            private Point offset;
+
+            @Override
+            public void mousePressed(MouseEvent event) {
+                if (event.getButton() == MouseEvent.BUTTON1) {
+                    offset = new Point(event.getXOnScreen() - target.getX(), event.getYOnScreen() - target.getY());
+                }
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent event) {
+                if (offset != null && (event.getModifiersEx() & MouseEvent.BUTTON1_DOWN_MASK) != 0) {
+                    target.setLocation(event.getXOnScreen() - offset.x, event.getYOnScreen() - offset.y);
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                if (event.getButton() == MouseEvent.BUTTON1) offset = null;
+            }
+        };
+        for (Component handle : handles) {
+            handle.addMouseListener(drag);
+            handle.addMouseMotionListener(drag);
+        }
+    }
 
     /** 在无边框窗口右上角安装最小化与关闭按钮。 */
     private static void installWindowControls(JFrame splash) {
@@ -830,7 +909,7 @@ public final class StartupSplashWindow {
         controls.setOpaque(false);
         controls.setLayout(new BoxLayout(controls, BoxLayout.X_AXIS));
         controls.add(minimize);
-        controls.add(Box.createHorizontalStrut(2));
+        controls.add(Box.createHorizontalStrut(4));
         controls.add(close);
         controls.setSize(controls.getPreferredSize());
         windowControls = controls;
@@ -843,7 +922,8 @@ public final class StartupSplashWindow {
         JPanel controls = windowControls;
         if (controls == null) return;
         Dimension size = controls.getPreferredSize();
-        controls.setBounds(Math.max(0, windowWidth - size.width - 12), 8, size.width, size.height);
+        controls.setBounds(Math.max(0, windowWidth - size.width - CONTROL_INSET), CONTROL_INSET,
+                size.width, size.height);
     }
 
     /** 关闭按钮在终态退出游戏；失败且没有其他窗口时也直接退出，加载阶段只关闭启动窗口。 */
@@ -888,19 +968,32 @@ public final class StartupSplashWindow {
         }
     }
 
-    /** 无边框窗口自绘的标题栏按钮，用线段绘制图标以免依赖字体字形。 */
+    /** 启动前直接加载同一份 MDI 文件，不触发游戏字体或资源管理器初始化。 */
     @SuppressWarnings("serial")
     private static final class WindowControlButton extends JButton {
+        private static final Font ICON_FONT = loadIcons();
         private final boolean close;
+        private final String glyph;
+
+        private static Font loadIcons() {
+            try (var input = MdiFont.class.getResourceAsStream(MdiFont.RESOURCE)) {
+                if (input == null) throw new IOException("找不到 MDI 字体");
+                return Font.createFont(Font.TRUETYPE_FONT, input);
+            } catch (FontFormatException | IOException error) {
+                throw new IllegalStateException("无法加载启动窗口图标", error);
+            }
+        }
 
         private WindowControlButton(boolean close) {
             this.close = close;
+            glyph = Character.toString(MdiFont.codepoint(close ? "close" : "minus"));
             Dimension size = new Dimension(30, 24);
             setPreferredSize(size);
             setMinimumSize(size);
             setMaximumSize(size);
             setBorderPainted(false);
             setContentAreaFilled(false);
+            setRolloverEnabled(true);
             setFocusPainted(false);
             setFocusable(false);
             setOpaque(false);
@@ -917,19 +1010,14 @@ public final class StartupSplashWindow {
                 boolean active = getModel().isRollover() || getModel().isPressed();
                 if (active) {
                     painter.setColor(close ? new Color(0xE3B4B4) : new Color(0xBFD6C7));
-                    painter.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                    painter.fillRoundRect(0, 0, getWidth(), getHeight(), CONTROL_ARC, CONTROL_ARC);
                 }
                 painter.setColor(close && active ? FAILURE_TEXT_COLOR : TEXT_COLOR);
-                painter.setStroke(new BasicStroke(1.6F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                int centerX = getWidth() / 2;
-                int centerY = getHeight() / 2;
-                int arm = 5;
-                if (close) {
-                    painter.drawLine(centerX - arm, centerY - arm, centerX + arm, centerY + arm);
-                    painter.drawLine(centerX - arm, centerY + arm, centerX + arm, centerY - arm);
-                } else {
-                    painter.drawLine(centerX - arm, centerY, centerX + arm, centerY);
-                }
+                painter.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                float size = MdiFont.sizeFor(getWidth(), getHeight());
+                if (size <= 0) return;
+                painter.setFont(ICON_FONT.deriveFont(size));
+                painter.drawString(glyph, (getWidth() - size) / 2, getHeight() / 2f + size * 3 / 8);
             } finally {
                 painter.dispose();
             }

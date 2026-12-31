@@ -17,8 +17,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.accessor.ConnectScreenCancelAccess;
-import top.csituka.youzaiworldcore.client.render.LoadingCircleRenderer;
+import top.csituka.youzaiworldcore.client.render.YzuiLoadingIndicator;
 
 /**
  * 将没有进度条的通用加载提示（准备资源、保存世界等）统一改为左下角状态组件。
@@ -29,23 +30,16 @@ import top.csituka.youzaiworldcore.client.render.LoadingCircleRenderer;
 @Mixin(Screen.class)
 public class ScreenMixinForLoadingStatus {
 
-    @Unique
-    private static final int youzaiworldcore$LOADING_MARGIN = 16;
-    @Unique
-    private static final int youzaiworldcore$TEXT_GAP = 12;
-
     @Shadow
     @Final
     protected Component title;
-
-    @Unique
-    private LoadingCircleRenderer youzaiworldcore$loadingCircleRenderer;
 
     /** 将连接界面的 ESC 输入转发到原版取消连接逻辑，并消费该按键。 */
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$cancelConnectionOnEscape(KeyEvent keyEvent,
             CallbackInfoReturnable<Boolean> cir) {
-        if (!keyEvent.isEscape() || !((Object) this instanceof ConnectScreenCancelAccess access)) {
+        if (!keyEvent.isEscape() || !((Object) this instanceof ConnectScreenCancelAccess access)
+                || !ClientExternalSettings.usesNewLayout()) {
             return;
         }
 
@@ -53,27 +47,20 @@ public class ScreenMixinForLoadingStatus {
         cir.setReturnValue(true);
     }
 
-    /** 在保存世界或准备资源的通用提示屏上绘制左下角加载圈与文字。 */
+    /** 在保存世界或准备资源的通用提示屏上绘制左下角几何加载指示器与文字。 */
     @SuppressWarnings("null")
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void youzaiworldcore$drawLoadingStatus(GuiGraphicsExtractor graphics,
             int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
         if (!((Object) this instanceof GenericMessageScreen)
-                || !youzaiworldcore$isLoadingMessage()) {
+                || !ClientExternalSettings.usesNewLayout() || !youzaiworldcore$isLoadingMessage()) {
             return;
         }
 
-        if (this.youzaiworldcore$loadingCircleRenderer == null) {
-            this.youzaiworldcore$loadingCircleRenderer = new LoadingCircleRenderer();
-        }
+        int centerY = YzuiLoadingIndicator.draw(graphics);
 
-        int centerX = youzaiworldcore$LOADING_MARGIN + LoadingCircleRenderer.VISUAL_RADIUS;
-        int centerY = graphics.guiHeight() - youzaiworldcore$LOADING_MARGIN
-                - LoadingCircleRenderer.VISUAL_RADIUS;
-        this.youzaiworldcore$loadingCircleRenderer.render(graphics, centerX, centerY, 1.0f);
-
-        int textX = centerX + LoadingCircleRenderer.VISUAL_RADIUS + youzaiworldcore$TEXT_GAP;
+        int textX = YzuiLoadingIndicator.TEXT_X;
         int textY = centerY - Minecraft.getInstance().font.lineHeight / 2;
         graphics.text(Minecraft.getInstance().font, this.title, textX, textY,
                 ARGB.white(255), true);

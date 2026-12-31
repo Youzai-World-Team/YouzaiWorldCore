@@ -12,18 +12,45 @@ public final class YzHudLayout {
     /** HUD 与屏幕边缘的最小间距。 */
     public static final int SCREEN_MARGIN = 2;
 
+    /** 卡片边距、格子与行高均使用缩放前的 GUI 单位，编辑器和实际绘制共用。 */
+    public static final int PADDING = 6;
+    public static final int CELL = 20;
+    public static final int GAP = 2;
+    public static final int COLUMNS = 9;
+    public static final int INVENTORY_ROWS = 3;
+    public static final int ARMOR_ROWS = 12;
+    public static final int EFFECT_ROWS = 13;
+    public static final int EFFECT_HEIGHT = 23;
+    public static final int TEXT_GAP = 6;
+    static final int ARMOR_TEXT_WIDTH = 26;
+    private static final int PANEL_GAP = 4;
+    static final int HOTBAR_CELL = 18;
+    static final int HOTBAR_WIDTH = grid(COLUMNS, HOTBAR_CELL);
+    static final int OFFHAND_SIZE = 22;
+    static final int OFFHAND_GAP = 3;
+    // 两排状态条中最高的盔甲数值底色距屏幕底边 62 + 10 + 1。
+    private static final int STATUS_HEIGHT = 73;
+
     private static final Geometry INVENTORY = new Geometry(
-            184, 64, 2, 2, HorizontalAnchor.LEFT, VerticalAnchor.BOTTOM);
+            grid(COLUMNS, CELL), grid(INVENTORY_ROWS, CELL), SCREEN_MARGIN, SCREEN_MARGIN,
+            HorizontalAnchor.LEFT, VerticalAnchor.GRID_BOTTOM);
     private static final Geometry ARMOR = new Geometry(
-            50, 244, 2, 70, HorizontalAnchor.LEFT, VerticalAnchor.BOTTOM);
+            grid(1, CELL) + TEXT_GAP + ARMOR_TEXT_WIDTH, grid(ARMOR_ROWS, CELL),
+            SCREEN_MARGIN, SCREEN_MARGIN + PANEL_GAP, HorizontalAnchor.LEFT, VerticalAnchor.ABOVE_INVENTORY);
     private static final Geometry EFFECTS = new Geometry(
-            132, 264, 54, 70, HorizontalAnchor.LEFT, VerticalAnchor.BOTTOM);
+            INVENTORY.width - ARMOR.width - PANEL_GAP, grid(EFFECT_ROWS, EFFECT_HEIGHT),
+            SCREEN_MARGIN + PANEL_GAP, ARMOR.verticalOffset, HorizontalAnchor.AFTER_ARMOR, VerticalAnchor.ABOVE_INVENTORY);
     private static final Geometry SCOREBOARD = new Geometry(
             180, 221, 4, 0, HorizontalAnchor.RIGHT, VerticalAnchor.CENTER);
-
-    // 音乐 HUD 为无底板文字，直接紧贴屏幕左上角。
     private static final Geometry MUSIC = new Geometry(
-            196, 48, 0, 0, HorizontalAnchor.LEFT, VerticalAnchor.TOP);
+            204, 58, SCREEN_MARGIN, SCREEN_MARGIN, HorizontalAnchor.LEFT, VerticalAnchor.TOP);
+
+    private static final Geometry GUIDE_BOOK = new Geometry(
+            240, 88, 72, 80, HorizontalAnchor.LEFT_CLAMPED, VerticalAnchor.TOP);
+
+    private static int grid(int count, int size) {
+        return 2 * PADDING + count * size + (count - 1) * GAP;
+    }
 
     private YzHudLayout() {
     }
@@ -36,9 +63,30 @@ public final class YzHudLayout {
         return geometry(component).width();
     }
 
+    /** 实际绘制和预览共用的缩放，手动锁定的尺寸优先。 */
     public static float componentScale(YzHudComponent component) {
-        return YzHudSettings.getScale(component);
+        float scale = YzHudSettings.getScale(component);
+        if (YzHudSettings.isScaleLocked(component)) return scale;
+        return switch (component) {
+            case INVENTORY, ARMOR, EFFECTS -> scale * gridPlacement().scale();
+            default -> scale;
+        };
     }
+
+    // 在热键栏左侧或状态条上方放置三块面板，选择能保留较大字号的方案。
+    private static GridPlacement gridPlacement() {
+        var window = net.minecraft.client.Minecraft.getInstance().getWindow();
+        int available = window.getGuiScaledHeight() - 2 * SCREEN_MARGIN - PANEL_GAP;
+        int height = INVENTORY.height + EFFECTS.height;
+        int leftSpace = (window.getGuiScaledWidth() - HOTBAR_WIDTH) / 2
+                - OFFHAND_SIZE - OFFHAND_GAP - PANEL_GAP - SCREEN_MARGIN;
+        float beside = Math.min(1f, Math.min((float) leftSpace / INVENTORY.width, (float) available / height));
+        int lift = STATUS_HEIGHT + PANEL_GAP - SCREEN_MARGIN;
+        float above = Math.min(1f, (float) Math.max(1, available - lift) / height);
+        return beside >= above ? new GridPlacement(beside, 0) : new GridPlacement(above, lift);
+    }
+
+    private record GridPlacement(float scale, int lift) { }
 
     public static int scaledWidth(YzHudComponent component) {
         return Math.max(1, Math.round(componentWidth(component) * componentScale(component)));
@@ -106,8 +154,7 @@ public final class YzHudLayout {
 
     /** @return 相对指定组件默认位置的水平平移量 */
     public static int translationX(YzHudComponent component, int guiWidth) {
-        Geometry geometry = geometry(component);
-        return translationX(component, guiWidth, geometry.width());
+        return translationX(component, guiWidth, scaledWidth(component));
     }
 
     /** @return 指定实际宽度下相对组件默认位置的水平平移量 */
@@ -124,8 +171,7 @@ public final class YzHudLayout {
 
     /** @return 相对指定组件默认位置的垂直平移量 */
     public static int translationY(YzHudComponent component, int guiHeight) {
-        Geometry geometry = geometry(component);
-        return translationY(component, guiHeight, geometry.height());
+        return translationY(component, guiHeight, scaledHeight(component));
     }
 
     /** @return 指定实际高度下相对组件默认位置的垂直平移量 */
@@ -208,6 +254,7 @@ public final class YzHudLayout {
             Geometry geometry, int guiWidth, int componentWidth) {
         return switch (geometry.horizontalAnchor()) {
             case LEFT -> geometry.horizontalOffset();
+            case AFTER_ARMOR -> geometry.horizontalOffset() + Math.round(ARMOR.width * gridPlacement().scale());
             case LEFT_CLAMPED -> Math.min(geometry.horizontalOffset(),
                     Math.max(SCREEN_MARGIN, guiWidth - componentWidth - SCREEN_MARGIN));
             case RIGHT -> guiWidth - geometry.horizontalOffset() - componentWidth;
@@ -222,7 +269,13 @@ public final class YzHudLayout {
             Geometry geometry, int guiHeight, int componentHeight) {
         return switch (geometry.verticalAnchor()) {
             case TOP -> geometry.verticalOffset();
-            case BOTTOM -> guiHeight - geometry.verticalOffset() - componentHeight;
+            case BOTTOM -> guiHeight - componentHeight - geometry.verticalOffset();
+            case GRID_BOTTOM, ABOVE_INVENTORY -> {
+                GridPlacement grid = gridPlacement();
+                int below = geometry.verticalAnchor() == VerticalAnchor.ABOVE_INVENTORY
+                        ? Math.round(INVENTORY.height * grid.scale()) : 0;
+                yield guiHeight - grid.lift() - componentHeight - geometry.verticalOffset() - below;
+            }
             case CENTER -> (guiHeight - componentHeight) / 2 + geometry.verticalOffset();
         };
     }
@@ -234,7 +287,7 @@ public final class YzHudLayout {
             case EFFECTS -> EFFECTS;
             case SCOREBOARD -> SCOREBOARD;
             case MUSIC -> MUSIC;
-            case GUIDE_BOOK -> new Geometry(230, 78, 58, 80, HorizontalAnchor.LEFT_CLAMPED, VerticalAnchor.TOP);
+            case GUIDE_BOOK -> GUIDE_BOOK;
             case CHAT -> new Geometry(chatDimension(true), chatDimension(false), 8, 60, HorizontalAnchor.LEFT, VerticalAnchor.BOTTOM);
             case MINIMAP -> new Geometry(
                     top.csituka.youzaiworldcore.client.map.MapRenderer.cardWidth(),
@@ -256,12 +309,15 @@ public final class YzHudLayout {
     private enum HorizontalAnchor {
         LEFT,
         LEFT_CLAMPED,
+        AFTER_ARMOR,
         RIGHT
     }
 
     private enum VerticalAnchor {
         TOP,
         BOTTOM,
+        GRID_BOTTOM,
+        ABOVE_INVENTORY,
         CENTER
     }
 

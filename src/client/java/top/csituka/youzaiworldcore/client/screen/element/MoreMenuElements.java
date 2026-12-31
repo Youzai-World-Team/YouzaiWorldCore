@@ -6,7 +6,7 @@ import java.util.List;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.resources.language.I18n;
-import top.csituka.youzaiworldcore.client.render.MenuIcon;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.screen.MenuScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuNavigationButton;
@@ -17,8 +17,8 @@ public final class MoreMenuElements implements MenuElementGroup {
     private static final String[] ENTRIES = {
             "website", "tutorial_center", "events", "questionnaire_application_and_survey", "report"
     };
-    private static final MenuIcon[] ICONS = {
-            MenuIcon.WEBSITE, MenuIcon.BOOK, MenuIcon.EVENTS, MenuIcon.SURVEY, MenuIcon.REPORT
+    private static final MdiIcon[] ICONS = {
+            MdiIcon.WEBSITE, MdiIcon.BOOK, MdiIcon.EVENTS, MdiIcon.SURVEY, MdiIcon.REPORT
     };
 
     @Override
@@ -61,7 +61,7 @@ public final class MoreMenuElements implements MenuElementGroup {
         if (showManagement) {
             var bounds = grid.tile(ENTRIES.length);
             var button = new MenuNavigationButton(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
-                    "management", MenuIcon.ADMIN, () -> screen.requestAdminAction(Action.OPEN));
+                    "management", MdiIcon.ADMIN, () -> screen.requestAdminAction(Action.OPEN));
             button.setExternalAlpha(alpha);
             buttons.add(button);
         }

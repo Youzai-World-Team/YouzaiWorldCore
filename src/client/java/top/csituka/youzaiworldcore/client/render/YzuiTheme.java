@@ -1,24 +1,30 @@
 package top.csituka.youzaiworldcore.client.render;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.config.YzuiThemeMode;
 import top.csituka.youzaiworldcore.client.config.YzuiVisualStyle;
+import top.csituka.youzaiworldcore.client.screen.ChatHudSettingsScreen;
+import top.csituka.youzaiworldcore.client.screen.MenuScreen;
+import top.csituka.youzaiworldcore.client.screen.WelcomeGuideScreen;
+import top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen;
+import top.csituka.youzaiworldcore.client.screen.YzuiSettingsPage;
 
 /**
  * YZUI 共用的 MD3 绘制与配色入口。每次绘制读取当前主题，切换无需重新登录或重载资源。
  * 仅提供客户端视觉，不参与网络、权限和物品操作。
  */
 public final class YzuiTheme {
-    private static final int LIGHT_SLOT_FILL = 0xFFCDDCD4;
-    private static final int LIGHT_SLOT_OUTLINE = 0xFF587166;
+    /** 页面卡片与标准物品格的圆角，供内嵌控件和分组轮廓对齐。 */
+    public static final int CARD_RADIUS = 12;
+    public static final int SLOT_RADIUS = 3;
+
     private static final int LIGHT_CONTROL_OUTLINE = 0xFF496258;
     private static final int LIGHT_DANGER_TEXT = 0xFF8D211B;
 
@@ -34,57 +40,43 @@ public final class YzuiTheme {
     private YzuiTheme() {
     }
 
-    /** 共用控件只在 YZUI 风格下替换皮肤；原版风格把控件交还原版绘制。 */
+    /** 是否接管原版页面、HUD 和兼容界面。模组页面直接使用当前主题。 */
     public static boolean enabled() {
-        return !vanilla();
+        return ClientExternalSettings.usesNewLayout();
     }
 
-    /** 关闭 YZUI 即进入原版风格：原版已有的页面交还原版，自有页面改用原版控件、配色与直角。 */
-    public static boolean vanilla() {
-        return !ClientExternalSettings.isYzuiEnabled();
+    /** 包括拥有独立布局的手册页面，只有 screen 包使用统一的缩放视口。 */
+    public static boolean isModScreen(Screen screen) {
+        return screen != null && screen.getClass().getName().startsWith("top.csituka.youzaiworldcore.client.");
     }
 
-    /** 原版风格下所有圆角归零，YZUI 风格保持传入值。 */
-    public static int corners(int radius) {
-        return vanilla() ? 0 : radius;
+    /** 只为当前页面的文字与物品计数应用主题，避免影响在该页背后绘制的原版 HUD。 */
+    public static boolean styleContent() {
+        return enabled() || isModScreen(YzuiViewport.renderingScreen());
     }
 
-    /** 无底板页面（设置、配置）的正文色：原版风格不铺面板，改用白字贴在暗化后的世界上。 */
-    public static int pageText() {
-        return vanilla() ? 0xFFFFFFFF : text();
+    /** 原版布局只替换按钮，保留原生的文字、输入框和页面布局。 */
+    public static boolean styleButtons() {
+        return ClientExternalSettings.isYzuiEnabled() || styleWidgets();
     }
 
-    public static int pageTextMuted() {
-        return vanilla() ? 0xFFC6C6C6 : textMuted();
+    /** 输入和布局发生在绘制之外。绘制弹窗下层时优先使用实际绘制的页面。 */
+    public static boolean styleWidgets() {
+        if (enabled())
+            return true;
+        Screen screen = YzuiViewport.renderingScreen();
+        if (screen == null) {
+            Minecraft client = Minecraft.getInstance();
+            if (client == null || client.gui == null)
+                return false;
+            screen = client.gui.screen();
+        }
+        return isModScreen(screen);
     }
 
-    /** 无底板页面的强调色/标题色：原版风格取亮色，深色主色压在暗化背景上会看不清。 */
+    /** 遮罩上的强调色根据实际背景透明度校正。 */
     public static int pageAccent() {
-        return vanilla() ? 0xFFA8E6CF : primary();
-    }
-
-    /** 无底板页面的警示色；语义色保留色相但提亮，保证在暗化背景上可读。 */
-    public static int pageWarning() {
-        return vanilla() ? 0xFFE4C46C : warning();
-    }
-
-    /** 开关轨道：无底板页面改亮色，深灰主色压在暗化背景上会看不见。 */
-    public static int switchTrack(boolean on, boolean barePage) {
-        if (vanilla() && barePage)
-            return on ? 0xFFA8E6CF : 0xFF9E9E9E;
-        return on ? primary() : outlineVariant();
-    }
-
-    /** 开关滑块：与轨道保持足够对比。 */
-    public static int switchThumb(boolean on, boolean barePage) {
-        if (vanilla() && barePage)
-            return on ? 0xFF12382C : 0xFFFFFFFF;
-        return on ? onPrimary() : textMuted();
-    }
-
-    /** 开关名称：无底板页面用页面正文色。 */
-    public static int switchText(boolean barePage) {
-        return barePage ? pageText() : text();
+        return settingsOverlay(YzuiViewport.renderingScreen()) ? surfaceText(primary()) : primary();
     }
 
     /** 保留有色文本的色相，并使其在当前提示卡片上具备足够对比度。 */
@@ -110,8 +102,6 @@ public final class YzuiTheme {
     }
 
     public static YzuiPalette palette() {
-        if (vanilla())
-            return YzuiPalette.VANILLA;
         return ClientExternalSettings.getYzuiTheme() == YzuiThemeMode.DARK
                 ? YzuiPalette.DARK
                 : YzuiPalette.LIGHT;
@@ -123,16 +113,34 @@ public final class YzuiTheme {
     }
 
     public static boolean frosted() {
-        return !vanilla() && ClientExternalSettings.getYzuiVisualStyle() == YzuiVisualStyle.FROSTED;
+        return ClientExternalSettings.getYzuiVisualStyle() == YzuiVisualStyle.FROSTED;
     }
 
     public static boolean minimal() {
         return ClientExternalSettings.getYzuiVisualStyle() == YzuiVisualStyle.MINIMAL;
     }
 
+    /** 使用通用逻辑视口和背景绘制流程的页面，手册自行处理布局。 */
     public static boolean isCustomScreen(Screen screen) {
         return screen != null && screen.getClass().getName()
                 .startsWith("top.csituka.youzaiworldcore.client.screen.");
+    }
+
+    /** 设置页、暂停菜单、统计、进度、引导与 Shift+F 菜单共享全屏主题遮罩。确认弹窗单独绘制卡片，HUD 布局编辑器需要直接预览世界。 */
+    public static boolean settingsOverlay(Screen screen) {
+        if (screen instanceof YzuiSettingsPage)
+            return !YzuiBackdrop.isPopup(screen);
+        if (screen instanceof PauseScreen pause)
+            return enabled() && pause.showsPauseMenu();
+        return screen instanceof MenuScreen
+                || screen instanceof YouzaiWorldCoreSettingsScreen
+                || screen instanceof ChatHudSettingsScreen
+                || screen instanceof WelcomeGuideScreen;
+    }
+
+    /** 让遮罩与文字的对比度计算使用相同的实际透明度。 */
+    static int settingsScrim() {
+        return alpha(palette().surface(), visualStyle().settingsOpacity());
     }
 
     public static int background() {
@@ -144,20 +152,15 @@ public final class YzuiTheme {
     }
 
     public static int surface() {
-        return layer(palette().surface(), visualStyle().surfaceOpacity());
+        return alpha(palette().surface(), visualStyle().surfaceOpacity());
     }
 
     public static int surfaceLow() {
-        return layer(palette().surfaceLow(), visualStyle().layerOpacity());
+        return alpha(palette().surfaceLow(), visualStyle().layerOpacity());
     }
 
     public static int surfaceHigh() {
-        return layer(palette().surfaceHigh(), visualStyle().layerOpacity());
-    }
-
-    /** 原版面板是不透明的实心灰底，YZUI 风格才按预设叠透明度。 */
-    private static int layer(int color, float opacity) {
-        return alpha(color, vanilla() ? 1f : opacity);
+        return alpha(palette().surfaceHigh(), visualStyle().layerOpacity());
     }
 
     public static int primary() {
@@ -181,7 +184,8 @@ public final class YzuiTheme {
     }
 
     public static int text() {
-        return menuContext() ? surfaceText(palette().text()) : palette().text();
+        int color = palette().text();
+        return menuContext() || settingsOverlay(YzuiViewport.renderingScreen()) ? surfaceText(color) : color;
     }
 
     public static int textMuted() {
@@ -222,7 +226,7 @@ public final class YzuiTheme {
     }
 
     public static int slot() {
-        return layer(palette().surfaceHigh(), visualStyle().layerOpacity());
+        return alpha(palette().surfaceHigh(), visualStyle().layerOpacity());
     }
 
     public static int slotHover() {
@@ -234,20 +238,15 @@ public final class YzuiTheme {
         drawSlot(g, x, y, w, h, radius, hovered, SlotStyle.NORMAL);
     }
 
-    /** 浅色物品格以一像素描边和实色填充分开，避免场景透过面板后吞没边界。 */
+    /** 普通格和特殊输出格都只改变圆角底色，悬停时不叠加描边。 */
     public static void drawSlot(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius,
             boolean hovered, SlotStyle style) {
+        int r = Math.clamp(radius, SLOT_RADIUS, 5);
         boolean accent = style != SlotStyle.NORMAL;
-        if (light()) {
-            int fill = accent ? primaryContainer() : LIGHT_SLOT_FILL;
-            if (hovered)
-                fill = mix(fill, primary(), 0.20f);
-            RoundedRect.fillWithBorder(g, x, y, w, h, 0, 0,
-                    hovered || accent ? primary() : LIGHT_SLOT_OUTLINE, fill);
-            return;
-        }
-        int fill = hovered && style != SlotStyle.RESULT ? slotHover() : accent ? primaryContainer() : slot();
-        RoundedRect.fill(g, x, y, w, h, radius, fill);
+        int fill = accent ? primaryContainer() : mix(palette().surfaceHigh(), text(), light() ? 0.045f : 0.025f);
+        if (hovered)
+            fill = mix(fill, primary(), 0.14f);
+        RoundedRect.fill(g, x, y, w, h, r, alpha(fill, frosted() ? 0.76f : 0.92f));
     }
 
     public static int selection() {
@@ -255,44 +254,45 @@ public final class YzuiTheme {
     }
 
     public static int scrim() {
-        // 原版风格不铺页面底板，正文直接压在世界上，遮罩要比 YZUI 更重才够对比度。
-        if (vanilla())
-            return 0x90101010;
         return frosted() ? 0x280B1912 : 0x480B1912;
     }
 
+    private static float pageOpacity() {
+        if (settingsOverlay(YzuiViewport.renderingScreen()))
+            return visualStyle().settingsOpacity();
+        return menuContext() ? YzuiMenuPanel.opacity() : visualStyle().surfaceOpacity();
+    }
+
     private static int surfaceText(int color) {
-        return palette().translucentText(color,
-                menuContext() ? YzuiMenuPanel.opacity() : visualStyle().surfaceOpacity());
+        return palette().translucentText(color, pageOpacity());
     }
 
     /** 仅菜单绘制期间减轻控件底色，标题页、设置与物品栏继续使用原有样式。 */
     private static boolean menuContext() {
         return YzuiViewport.renderingScreen() instanceof top.csituka.youzaiworldcore.client.screen.YzuiMenuScreen menu
-                && menu.usesMenuOverlay();
+                && menu.usesMenuOverlay() && !YzuiBackdrop.isPopup(YzuiViewport.renderingScreen());
     }
 
     /** 卡片上最不利的世界底色，供带独立颜色样式的文字统一校正。 */
     private static int textBackground() {
         int behind = YzuiPalette.luminance(palette().surface()) < 0.18 ? 0xFFFFFF : 0;
-        return YzuiPalette.composite(palette().surface(), behind,
-                menuContext() ? YzuiMenuPanel.opacity() : visualStyle().surfaceOpacity());
+        return YzuiPalette.composite(palette().surface(), behind, pageOpacity());
     }
 
     public static int hudSurface() {
-        return vanilla() ? 0x80000000 : alpha(palette().surface(), visualStyle().hudPanelOpacity());
+        return alpha(palette().surface(), visualStyle().hudPanelOpacity());
     }
 
     public static int hudSlot() {
-        return vanilla() ? 0x60000000 : alpha(palette().surfaceHigh(), visualStyle().hudSlotOpacity());
+        return alpha(palette().surfaceHigh(), visualStyle().hudSlotOpacity());
     }
 
     public static int hudSelected() {
-        return vanilla() ? 0x60FFFFFF : alpha(primaryContainer(), visualStyle().hudSelectionOpacity());
+        return alpha(primaryContainer(), visualStyle().hudSelectionOpacity());
     }
 
     public static int hudRow() {
-        return vanilla() ? 0x60000000 : alpha(palette().surfaceLow(), visualStyle().hudSlotOpacity());
+        return alpha(palette().surfaceLow(), visualStyle().hudSlotOpacity());
     }
 
     /** 兼容旧按钮的显式文字色；中性色与状态色仍随主题即时变化。 */
@@ -321,18 +321,16 @@ public final class YzuiTheme {
             return;
         if (screen instanceof top.csituka.youzaiworldcore.client.screen.YzHudSettingsScreen)
             return;
-        // 原版风格下配置页不再铺整页卡片，内容直接浮在暗化后的世界上。
-        if (vanilla() && screen instanceof top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen)
+        if (settingsOverlay(screen))
             return;
         if (screen.getClass().getPackageName().equals("top.csituka.youzaiworldcore.client.screen.map"))
             return;
         String name = screen.getClass().getSimpleName();
-        if (name.equals("MenuScreen") || name.equals("YouzaiWorldCoreTestScreen"))
+        if (name.equals("YouzaiWorldCoreTestScreen"))
             return;
-        if (name.startsWith("Yzu") || name.startsWith("Mail") || name.equals("YzuiAppearanceScreen")
+        if (name.startsWith("Yzu") || name.startsWith("Mail")
                 || name.equals("FlyBeaconScreen") || name.equals("DecompositionTableScreen")
-                || name.equals("WelcomeGuideScreen") || name.equals("TitleManagementScreen")
-                || name.equals("CosmeticPreviewScreen") || name.equals("CosmeticSettingsScreen")
+                || name.equals("CosmeticSettingsScreen")
                 || name.equals("ConfigImportSuccessScreen") || name.equals("LoginScreen")
                 || name.equals("RegisterScreen") || name.equals("RegistrationEmailScreen")
                 || name.equals("PasswordResetScreen") || name.equals("AccountManagementScreen")
@@ -372,7 +370,7 @@ public final class YzuiTheme {
         YzuiBackdrop.render(g, Minecraft.getInstance().gui.screen(), 0f);
     }
 
-    /** 圆角卡片；低特效不提交阴影绘制。 */
+    /** 页面表面通过色阶区分层次，所有预设共用无投影轮廓。 */
     public static void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         card(g, x, y, w, h, 1f);
     }
@@ -380,25 +378,40 @@ public final class YzuiTheme {
     public static void card(GuiGraphicsExtractor g, int x, int y, int w, int h, float opacity) {
         if (w <= 0 || h <= 0)
             return;
-        int radius = corners(Math.min(12, Math.min(w, h) / 2));
-        if (vanilla()) {
-            // 原版面板：不透明灰底 + 1 像素黑框，与 AbstractContainerScreen 一致。
-            g.fill(x, y, x + w, y + h, multiplyAlpha(surface(), opacity));
-            g.outline(x, y, w, h, multiplyAlpha(palette().outline(), opacity));
-            return;
-        }
-        if (!minimal()) {
-            RoundedRect.fill(g, x, y + 2, w, h, radius, alpha(0xFF000000, 0.125f * opacity));
-        }
+        int radius = Math.min(CARD_RADIUS, Math.min(w, h) / 2);
         RoundedRect.fill(g, x, y, w, h, radius, multiplyAlpha(surface(), opacity));
-        border(g, x, y, w, h, radius, alpha(outlineVariant(), 0.45f * opacity));
     }
 
     /** 通知等 HUD 卡片采用更通透的底板，不在世界画面上叠加模糊。 */
     public static void hudCard(GuiGraphicsExtractor g, int x, int y, int w, int h, float opacity) {
-        int radius = corners(Math.min(8, Math.min(w, h) / 2));
+        int radius = Math.min(10, Math.min(w, h) / 2);
         RoundedRect.fill(g, x, y, w, h, radius, multiplyAlpha(hudSurface(), opacity));
-        border(g, x, y, w, h, radius, alpha(outlineVariant(), 0.25f * opacity));
+    }
+
+    /** 多行歌词、记分板等没有逐行文字底色的面板与 hudText 的对比度计算保持一致。 */
+    public static void hudTextCard(GuiGraphicsExtractor g, int x, int y, int w, int h, float opacity) {
+        int surface = alpha(palette().surface(), visualStyle().hudLabelOpacity());
+        RoundedRect.fill(g, x, y, w, h, Math.min(10, Math.min(w, h) / 2), multiplyAlpha(surface, opacity));
+    }
+
+    /** 进度和剩余轨道之间留两像素，短段收缩圆角；保留各状态自己的动态配色。 */
+    public static void hudProgress(GuiGraphicsExtractor g, int x, int y, int w, int h, float progress,
+            int track, int fill) {
+        float end = Math.clamp(progress, 0f, (float) w);
+        float rest = end > 0 ? end + 2 : end;
+        if (rest < w) RoundedRect.pill(g, x + rest, y, w - rest, h, track);
+        if (end > 0) RoundedRect.pill(g, x, y, end, h, fill);
+    }
+
+    /** 游戏 HUD 与布局编辑器共用的物品格。 */
+    public static void hudCell(GuiGraphicsExtractor g, int x, int y, int size, float opacity) {
+        RoundedRect.fill(g, x, y, size, size, 5, multiplyAlpha(hudSlot(), opacity));
+    }
+
+    /** 连续的状态、记分板与奖励行只在组的外端使用大圆角。 */
+    public static void hudListRow(GuiGraphicsExtractor g, int x, int y, int w, int h,
+            boolean first, boolean last, float opacity) {
+        RoundedRect.panel(g, x, y, w, h, first ? 7 : 2, last ? 7 : 2, 0, multiplyAlpha(hudRow(), opacity));
     }
 
     /** 为状态数值提供紧凑底色，保留文字原坐标与相邻状态行的间距。 */
@@ -406,9 +419,8 @@ public final class YzuiTheme {
             int textX, int textY, float opacity) {
         if (opacity <= 0f || textWidth <= 0)
             return;
-        RoundedRect.fill(g, textX - 3, textY - 1, textWidth + 6, font.lineHeight + 1, corners(3),
-                vanilla() ? alpha(0xFF000000, 0.42f * opacity)
-                        : alpha(palette().surface(), visualStyle().hudLabelOpacity() * opacity));
+        RoundedRect.fill(g, textX - 3, textY - 1, textWidth + 6, font.lineHeight + 1, (font.lineHeight + 1) / 2,
+                alpha(palette().surface(), visualStyle().hudLabelOpacity() * opacity));
     }
 
     /** 绘制带主题底色的 HUD 数值；透明度同时作用于文字和底色。 */
@@ -430,7 +442,7 @@ public final class YzuiTheme {
         hudText(g, font, text, textX, textY, color, opacity);
     }
 
-    /** 只绘制文字及贴合字形的轻微对比色阴影，不额外叠加矩形底色。 */
+    /** 只绘制文字，HUD 数值、歌词和计分板可共用已有底色。 */
     @SuppressWarnings("null")
     public static void hudText(GuiGraphicsExtractor g, Font font, String text,
             int textX, int textY, int color, float opacity) {
@@ -442,54 +454,24 @@ public final class YzuiTheme {
             int textX, int textY, int color, float opacity) {
         if (opacity <= 0f)
             return;
-        // 保留原有主题文字与稀有度色相；透景后通过字形阴影辅助阅读，不再提高底衬不透明度。
-        var readable = readableText(text, color, palette().surface());
-        FormattedCharSequence shaded = sink -> readable.accept((index, style, codepoint) -> {
-            @SuppressWarnings("null")
-            int foreground = style.getColor() == null ? color : style.getColor().getValue();
-            int shadow = YzuiPalette.luminance(foreground) < 0.18 ? 0xFFFFFFFF : 0xFF000000;
-            return sink.accept(index, style.withShadowColor(alpha(shadow, 0.70f)), codepoint);
-        });
-        g.text(font, shaded, textX, textY, multiplyAlpha(color, opacity), true);
+        int world = light() ? 0 : 0xFFFFFF;
+        int background = YzuiPalette.composite(palette().surface(), world, visualStyle().hudLabelOpacity());
+        color = (color & 0xFF000000) | (YzuiPalette.readable(color, background) & 0xFFFFFF);
+        var readable = readableText(text, color, background);
+        g.text(font, readable, textX, textY, multiplyAlpha(color, opacity), false);
     }
 
-    /** 圆角描边只绘制边缘，不反复覆盖半透明卡片内部；圆角外沿与填充轮廓逐像素对齐。 */
+    /** 细描边与填充共用轮廓，高倍 GUI 缩放下避免边框过重。 */
     public static void border(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
-        borderAt(g, x, y, w, h, corners(radius), color);
+        RoundedRect.stroke(g, x, y, w, h, radius, 0.6f, color);
     }
 
-    /** 与 border 相同但始终保留圆角：地图视口等图形不随界面风格去圆角。 */
+    /** 地图轮廓始终保留圆角。 */
     public static void borderRound(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
-        borderAt(g, x, y, w, h, radius, color);
-    }
-
-    private static void borderAt(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
-        if (w < 2 || h < 2)
-            return;
-        int r = Math.clamp(radius, 0, Math.min(w, h) / 2);
-        if (r == 0) {
-            g.outline(x, y, w, h, color);
-            return;
-        }
-        g.fill(x + r, y, x + w - r, y + 1, color);
-        g.fill(x + r, y + h - 1, x + w - r, y + h, color);
-        g.fill(x, y + r, x + 1, y + h - r, color);
-        g.fill(x + w - 1, y + r, x + w, y + h - r, color);
-        for (int row = 0; row < r; row++) {
-            // 与 RoundedRect.fill 共用跨度表：描边落在填充的最外侧像素上，左右两侧不留缝。
-            int inset = r - RoundedRect.cornerSpan(r, r - 1 - row);
-            int nextInset = row == r - 1 ? 0 : row == 0 ? r : r - RoundedRect.cornerSpan(r, r - 2 - row);
-            int thickness = Math.max(1, nextInset - inset);
-            g.fill(x + inset, y + row, x + inset + thickness, y + row + 1, color);
-            g.fill(x + w - inset - thickness, y + row, x + w - inset, y + row + 1, color);
-            g.fill(x + inset, y + h - row - 1, x + inset + thickness, y + h - row, color);
-            g.fill(x + w - inset - thickness, y + h - row - 1, x + w - inset, y + h - row, color);
-        }
+        RoundedRect.stroke(g, x, y, w, h, radius, 1f, color);
     }
 
     public static int buttonText(ButtonStyle style, boolean enabled) {
-        if (vanilla())
-            return enabled ? 0xFFFFFFFF : 0xFFA0A0A0;
         if (!enabled)
             return textMuted();
         return switch (style) {
@@ -503,49 +485,34 @@ public final class YzuiTheme {
     /** MD3 按钮：色调/填充/文字/危险四类，保留键盘焦点和禁用状态反馈。 */
     public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h,
             float hover, boolean focused, boolean enabled, float opacity, ButtonStyle style) {
-        if (vanilla()) {
-            // 原版按钮纹理自带九宫格缩放，自定义控件画出与 AbstractButton 一致的外观。
-            Identifier sprite = Identifier.withDefaultNamespace(!enabled ? "widget/button_disabled"
-                    : hover > 0.02f || focused ? "widget/button_highlighted" : "widget/button");
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h, opacity);
-            return;
-        }
+        button(g, x, y, w, h, h / 2, hover, focused, enabled, opacity, style);
+    }
+
+    /** 嵌入按钮组时沿用同一套状态色，圆角由外层布局指定。 */
+    public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius,
+            float hover, boolean focused, boolean enabled, float opacity, ButtonStyle style) {
         int base = switch (style) {
             case FILLED -> primary();
             case TONAL -> primaryContainer();
             case DANGER -> errorContainer();
             case TEXT -> surface();
         };
-        if (!enabled)
-            base = surfaceHigh();
-        boolean light = light();
-        int foreground = buttonText(style, enabled);
         float state = enabled ? Math.clamp(hover, 0f, 1f) : 0f;
-        int color = mix(base, foreground, state * (light ? 0.14f : 0.08f));
-        int radius = Math.min(12, h / 2);
-        if (style != ButtonStyle.TEXT || hover > 0f || focused) {
-            float a = style == ButtonStyle.TEXT ? state * 0.14f + (focused ? 0.08f : 0f)
-                    : style == ButtonStyle.FILLED ? 1f : menuContext() ? 0.38f : visualStyle().controlOpacity();
-            RoundedRect.fill(g, x, y, w, h, radius, alpha(color, opacity * a));
+        float highlight = enabled && focused ? 0.12f : state * 0.08f;
+        int foreground = buttonText(style, enabled);
+        if (style == ButtonStyle.TEXT) {
+            if (highlight > 0)
+                RoundedRect.fill(g, x, y, w, h, radius, alpha(foreground, opacity * highlight));
+        } else {
+            int fill = enabled ? mix(base, foreground, highlight) : mix(palette().surface(), text(), 0.12f);
+            float coverage = style == ButtonStyle.FILLED ? 1f : visualStyle().controlOpacity();
+            RoundedRect.fill(g, x, y, w, h, radius, alpha(fill, opacity * coverage));
         }
-        if (light && enabled && (style == ButtonStyle.TONAL || style == ButtonStyle.DANGER)) {
-            int line = style == ButtonStyle.DANGER ? foreground : primary();
-            border(g, x, y, w, h, radius,
-                    multiplyAlpha(focused ? line : mix(LIGHT_CONTROL_OUTLINE, line, state), opacity));
-            if (focused && w > 4 && h > 4)
-                border(g, x + 1, y + 1, w - 2, h - 2, radius - 1, multiplyAlpha(line, opacity));
-            return;
+        if (focused && enabled) {
+            int focus = style == ButtonStyle.FILLED ? onPrimary()
+                    : style == ButtonStyle.DANGER ? foreground : primary();
+            RoundedRect.stroke(g, x + 1, y + 1, w - 2, h - 2, radius - 1, 1f, alpha(focus, opacity));
         }
-        if (light && focused && enabled && style == ButtonStyle.FILLED) {
-            border(g, x + 1, y + 1, w - 2, h - 2, radius - 1, multiplyAlpha(onPrimary(), opacity));
-            return;
-        }
-        if (state > 0f && enabled && !focused) {
-            border(g, x, y, w, h, radius, alpha(style == ButtonStyle.FILLED ? onPrimary() : primary(),
-                    opacity * state * 0.32f));
-        }
-        if (focused && enabled)
-            border(g, x, y, w, h, radius, alpha(primary(), opacity));
     }
 
     /** 圆角输入容器，通过轻微状态层和描边反馈悬停/焦点，不绘制底部横线。 */
@@ -556,25 +523,14 @@ public final class YzuiTheme {
 
     public static void field(GuiGraphicsExtractor g, int x, int y, int w, int h,
             float hover, boolean focused, boolean enabled, float opacity) {
-        if (vanilla()) {
-            // 原版输入框：纯黑底 + 1 像素描边，聚焦时描边变亮。
-            g.fill(x, y, x + w, y + h, multiplyAlpha(0xFF000000, opacity));
-            g.outline(x, y, w, h, multiplyAlpha(enabled && focused ? 0xFFFFFFFF : 0xFFA0A0A0, opacity));
-            return;
-        }
         float state = enabled ? Math.clamp(hover, 0f, 1f) : 0f;
-        int radius = menuContext() ? 8 : 5;
-        float layerOpacity = menuContext() ? 0.24f : visualStyle().layerOpacity();
-        RoundedRect.fill(g, x, y, w, h, radius,
-                multiplyAlpha(mix(alpha(palette().surfaceHigh(), layerOpacity), alpha(primaryContainer(), layerOpacity),
-                        state * 0.20f), opacity));
-        if (enabled && light()) {
-            int line = focused ? primary() : mix(LIGHT_CONTROL_OUTLINE, primary(), state * 0.65f);
-            border(g, x, y, w, h, radius, multiplyAlpha(line, opacity));
-            return;
-        }
-        int line = enabled && focused ? primary() : mix(outlineVariant(), primary(), state * 0.5f);
-        border(g, x, y, w, h, radius, alpha(line, opacity * (focused && enabled ? 0.9f : 0.28f + state * 0.22f)));
+        int radius = Math.min(6, h / 3);
+        int fill = mix(palette().surfaceLow(), primary(), state * 0.05f);
+        RoundedRect.fill(g, x, y, w, h, radius, alpha(fill, opacity * (enabled ? 0.9f : 0.5f)));
+        boolean active = enabled && focused;
+        int line = active ? primary() : mix(outline(), text(), state * 0.45f);
+        RoundedRect.stroke(g, x, y, w, h, radius, active ? 1f : 0.55f,
+                alpha(line, opacity * (active ? 1f : enabled ? 0.8f : 0.32f)));
     }
 
     /** 按行显示描述文字，超过可用行数时保留省略提示。 */

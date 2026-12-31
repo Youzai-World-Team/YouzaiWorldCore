@@ -22,7 +22,7 @@ SETTINGS_PREFIX = "screen.youzaiworldcore.cosmetic_settings."
 
 def check_resources_and_api():
     required = {PREFIX + key for key in (
-        "title", "local_notice", "front", "back", "hide_cloak", "show_cloak", "reload", "folder", "rotate",
+        "title", "local_notice", "skin", "cloak", "front", "back", "hide_cloak", "show_cloak", "reload", "folder", "rotate",
         "invalid", "skin_missing", "cloak_missing", "skin_conflict", "skin_wide", "skin_slim", "cloak_loaded")}
     settings_required = {SETTINGS_PREFIX + key for key in (
         "title", "saved", "draft", "skin", "cloak", "change", "apply", "retry", "folder", "reload", "loading",
@@ -43,6 +43,8 @@ def check_resources_and_api():
     version = dict(line.split("=", 1) for line in (ROOT / "gradle.properties").read_text().splitlines()
                    if "=" in line and not line.startswith("#"))["minecraft_version"]
     jar = ROOT / "minecraft_jar" / version / (version + ".jar")
+    if not jar.is_file():
+        jar = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / f"caches/fabric-loom/{version}/minecraft-client.jar"
     with zipfile.ZipFile(jar) as archive:
         def load(name):
             return ClassFile(archive.read(name + ".class"))
@@ -82,6 +84,8 @@ def check_resources_and_api():
 
 
 def adapt_stubs():
+    # 预览不加载主菜单；音乐分组的替身依赖完整菜单接口。
+    STUBS.pop((C + ".netmusic.MusicMenuElements").replace(".", "/") + ".java", None)
     language = json.loads((ROOT / "src/main/resources/assets/youzaiworldcore/lang/en_us.json").read_text())
     labels = {key: value for key, value in language.items() if key.startswith((PREFIX, SETTINGS_PREFIX))}
     labels.update({"gui.back": "Back", "screen.youzaiworldcore.account_management.button_close": "Close"})
@@ -99,6 +103,7 @@ public record Component(String value,String key) {
     }
     public String getString(){return value;}
     public Component copy(){return this;}
+    public Component withColor(int color){return this;}
     public Component append(String other){return new Component(value+other,key);}
     public Component append(Component other){return append(other.getString());}
 }
@@ -144,6 +149,47 @@ public class Quaternionf {public float x,z;public Quaternionf rotateX(float a){x
 """)
     stub("org.joml.Vector3f", "public record Vector3f(float x,float y,float z) {}")
     stub("net.minecraft.client.sounds.SoundManager", "public class SoundManager {}")
+    stub("net.minecraft.client.input.KeyEvent", "public record KeyEvent(int key, boolean hasShiftDown) { public boolean isEscape(){return key==41;} }")
+    # 此处验证纹理、模型和操作回调；实际搜索、列表布局和返回箭头由 verify_yzui_settings.py 验证。
+    stub(C + ".screen.options.SettingsList", """
+import java.util.List;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.network.chat.Component;
+public class SettingsList {
+    record Row(List<AbstractWidget> widgets) {
+        static Row controls(Component label,Component detail,AbstractWidget... widgets){return new Row(List.of(widgets));}
+        void addSearchTerms(String terms){}
+    }
+    public static List<AbstractWidget> actions;
+    private int width;
+    SettingsList(int width){this.width=width;}
+    void setRows(List<Row> rows,String query){actions=rows.stream().flatMap(row->row.widgets().stream()).toList();}
+    int getRowWidth(){return width;} int getRowLeft(){return 12;}
+    double scrollAmount(){return 0;} void setScrollAmount(double scroll){}
+    void updateSizeAndPosition(int w,int h,int x,int y){}
+}
+""")
+    stub(C + ".screen.options.SettingsFrame", """
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+class SettingsFrame {
+    final int bodyX=12,bodyY=50,bodyWidth,bodyHeight;
+    final SettingsList content;
+    final Search search=new Search();
+    static class Search {String getValue(){return "";} void setValue(String value){}}
+    SettingsFrame(Screen screen,List<SettingsList.Row> rows,List<AbstractWidget> footer,
+            Consumer<AbstractWidget> add,String query,double scroll,boolean searchable){
+        bodyWidth=screen.width-24; bodyHeight=screen.height-100;
+        content=new SettingsList(bodyWidth);content.setRows(rows,query);
+        for(int i=0;i<footer.size();i++){
+            var button=footer.get(i); button.setPosition(12+i*128,screen.height-34); add.accept(button);
+        }
+    }
+    void render(net.minecraft.client.gui.GuiGraphicsExtractor g){}
+}
+""")
     stub("net.minecraft.client.gui.narration.NarratedElementType", "public enum NarratedElementType {TITLE,USAGE}")
     stub("net.minecraft.client.gui.narration.NarrationElementOutput", """
 public interface NarrationElementOutput {
@@ -247,8 +293,6 @@ public class Screen {
     public final Connection connection""")
     theme = C.replace(".", "/") + "/render/YzuiTheme.java"
     STUBS[theme] = STUBS[theme].replace("public static void card(GuiGraphicsExtractor g,int x,int y,int w,int h,float a)", """
-    public static boolean vanilla(){return false;}
-    public static int surfaceLow(){return 0xFF808080;}
     public static int surface(){return -1;}
     public static void card(GuiGraphicsExtractor g,int x,int y,int w,int h){card(g,x,y,w,h,1f);}
     public static void card(GuiGraphicsExtractor g,int x,int y,int w,int h,float a)""")
@@ -423,6 +467,8 @@ import top.csituka.youzaiworldcore.client.cosmetic.*;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.cosmetic.CosmeticSnapshotHasher;
 import top.csituka.youzaiworldcore.client.screen.*;
+import top.csituka.youzaiworldcore.client.screen.options.CosmeticPreviewScreen;
+import top.csituka.youzaiworldcore.client.screen.options.SettingsList;
 import top.csituka.youzaiworldcore.client.screen.widget.*;
 import top.csituka.youzaiworldcore.network.*;
 
@@ -487,9 +533,13 @@ public class CosmeticPreviewChecks {
         check(modern.getPixel(0,0)==0,"现代自定义 PNG 保留原有透明区域");modern.close();
     }
     static AbstractWidget button(Screen screen,String suffix) {
-        return screen.registered.stream().filter(w->w.getMessage().key().equals("screen.youzaiworldcore.cosmetic_preview."+suffix)).findFirst().orElseThrow();
+        return java.util.stream.Stream.concat(screen.registered.stream(),SettingsList.actions.stream())
+                .filter(w->w.getMessage().key().equals("screen.youzaiworldcore.cosmetic_preview."+suffix)).findFirst().orElseThrow();
     }
     static void click(Screen screen,AbstractWidget widget) {
+        if(screen instanceof CosmeticPreviewScreen && SettingsList.actions.contains(widget)) {
+            check(widget.mouseClicked(new MouseButtonEvent(1,1,1),true),"预览行操作可用");return;
+        }
         check(screen.mouseClicked(new MouseButtonEvent(widget.getX()+1,widget.getY()+1,1),true),"按钮必须可点击");
     }
     static GuiGraphicsExtractor render(Screen screen) {
@@ -501,7 +551,7 @@ public class CosmeticPreviewChecks {
         client.player=null;client.level=null;client.connection=null;
         Screen parent=new Screen(Component.literal("settings"));var page=new CosmeticPreviewScreen(parent);
         client.gui.setScreen(page);
-        check(page.registered.size()==8,"模型、关闭和六个操作入口");
+        check(page.settingsParent()==parent && SettingsList.actions.size()==3,"保留设置父页与三个预览操作");
         check(!page.isPauseScreen(),"预览不改变暂停语义");
         var first=render(page);var state=first.entities.getFirst().state();
         check(state.skin.model()==PlayerModelType.SLIM&&state.skin.cape()!=null,"无世界和无连接仍可预览");
@@ -517,7 +567,7 @@ public class CosmeticPreviewChecks {
         click(page,button(page,"hide_cloak"));check(render(page).entities.getFirst().state().skin.cape()==null,"临时隐藏披风");
         check(client.textures.live.size()==2,"隐藏披风不删除文件或纹理");
         click(page,button(page,"show_cloak"));
-        var model=(CosmeticPreviewWidget)page.registered.getFirst();
+        var model=(CosmeticPreviewWidget)page.registered.stream().filter(CosmeticPreviewWidget.class::isInstance).findFirst().orElseThrow();
         model.mouseDragged(new MouseButtonEvent(model.getX()+1,model.getY()+1,1),8,50);
         check(render(page).entities.getFirst().state().bodyRot==200,"拖动旋转");
         model.keyPressed(new KeyEvent(80,false));check(render(page).entities.getFirst().state().bodyRot==185,"方向键旋转");
@@ -528,7 +578,7 @@ public class CosmeticPreviewChecks {
         int registered=client.textures.registers;
         for(int[] size:new int[][]{{320,240},{480,270},{640,360},{854,480},{1920,1080}}) {
             page.init(size[0],size[1]);var g=render(page);
-            check(page.registered.getFirst()==model&&g.entities.getFirst().state().bodyRot==185,"重排保留模型与方向");
+            check(page.registered.contains(model)&&g.entities.getFirst().state().bodyRot==185,"重排保留模型与方向");
             check(client.textures.registers==registered,"重排不重复读取或注册 PNG");
             for(var widget:page.registered)check(widget.getX()>=0&&widget.getY()>=0&&widget.getRight()<=size[0]
                     &&widget.getBottom()<=size[1]&&widget.getWidth()>0&&widget.getHeight()>0,"控件应位于窗口内");
@@ -552,7 +602,7 @@ public class CosmeticPreviewChecks {
         Files.delete(directory.resolve("cloak.png"));click(page,button(page,"reload"));
         check(!button(page,"hide_cloak").active&&render(page).entities.getFirst().state().skin.cape()==null,"删除披风后刷新禁用切换");
         click(page,button(page,"folder"));check(com.mojang.blaze3d.Blaze3D.opened.equals(directory),"目录按钮指向实际外观目录");
-        click(page,page.registered.stream().filter(w->w instanceof MenuCloseButton).findFirst().orElseThrow());
+        page.onClose();
         check(client.gui.screen()==parent&&client.textures.live.isEmpty(),"关闭回到父页面并释放纹理");
         client.player=new net.minecraft.client.player.LocalPlayer();client.level=new Minecraft.Level();
         page=new CosmeticPreviewScreen(parent);client.gui.setScreen(page);page.keyPressed(new KeyEvent(41,false));
@@ -611,6 +661,9 @@ public class CosmeticPreviewChecks {
         check(client.gui.screen()==page&&!setting(page,"apply").active,"等待服务器确认，避免重复申请");
         CosmeticClientManager.onUploadResult(new CosmeticUploadResultPayload(upload.snapshotHash(),false,0));
         check(client.gui.screen()==page&&setting(page,"apply").active,"失败保留草稿并允许重试");
+        page.tick();page.tick();
+        check(client.gui.submissions==1&&client.gui.notices.values().iterator().next().endsWith(Component.translatable("screen.youzaiworldcore.cosmetic_settings.upload_error").getString()),
+                "装扮保存失败必须且只能提交一次系统通知");
         click(page,setting(page,"apply"));
         CosmeticClientManager.onData(new CosmeticDataPayload(owner,upload.snapshotHash(),
                 upload.skinWide(),upload.skinSlim(),upload.cloak()));
@@ -711,11 +764,12 @@ def main():
     java = str(binary / ("java" + suffix)) if binary else "java"
     check_resources_and_api()
     adapt_stubs()
+    fixtures.add_notices(STUBS)
     production = [CLIENT / name for name in (
         "cosmetic/CosmeticSkinImages.java", "cosmetic/CosmeticPreviewTextures.java", "cosmetic/CosmeticTexture.java",
         "cosmetic/CosmeticDraft.java", "cosmetic/CosmeticClientManager.java", "screen/CosmeticSettingsScreen.java", "chat/ChatStyleMode.java",
-        "screen/CosmeticPreviewScreen.java", "screen/widget/CosmeticPreviewWidget.java", "screen/YzuiMenuScreen.java",
-        "screen/widget/TransparentButton.java", "screen/widget/MenuCloseButton.java", "render/MenuIcon.java",
+        "screen/options/CosmeticPreviewScreen.java", "screen/YzuiSettingsPage.java", "screen/widget/CosmeticPreviewWidget.java", "screen/YzuiMenuScreen.java",
+        "screen/widget/TransparentButton.java", "screen/widget/MenuCloseButton.java", "render/MdiIcon.java", "render/MdiFont.java",
         "render/YzuiPalette.java", "render/RoundedRect.java", "animation/YzuiHover.java", "animation/YzuiMotion.java",
         "config/YzuiVisualStyle.java")]
     production.extend(ROOT / "src/main/java/top/csituka/youzaiworldcore/cosmetic" / name
@@ -731,7 +785,7 @@ def main():
         subprocess.run([javac, "--release", "25", "-encoding", "UTF-8", "-d", str(temporary),
                         *sources, *map(str, production), str(Path(__file__).resolve().parents[1] / "src/main/java/top/csituka/youzaiworldcore/util/LogValues.java")], cwd=ROOT, check=True)
         subprocess.run([java, "-Djava.awt.headless=true", "-Dpreview.data=" + str(temporary / "data"),
-                        "-cp", str(temporary), "CosmeticPreviewChecks"], cwd=ROOT, check=True)
+                        "-cp", os.pathsep.join([str(temporary), str(ROOT / "src/client/resources")]), "CosmeticPreviewChecks"], cwd=ROOT, check=True)
     print("原版渲染与平台打开使用替身；未启动游戏或构建模组。")
 
 

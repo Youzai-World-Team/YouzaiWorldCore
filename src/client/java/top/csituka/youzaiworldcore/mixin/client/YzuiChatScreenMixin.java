@@ -2,6 +2,7 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -24,6 +25,7 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import top.csituka.youzaiworldcore.client.chat.ChatHudController;
+import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 
 /** 沿用原版 ChatScreen，布局与皮肤随 YZUI 总开关回退。 */
 @Mixin(ChatScreen.class)
@@ -54,7 +56,7 @@ public abstract class YzuiChatScreenMixin extends Screen
         input.setRectangle(l.textWidth() + 8, 22, l.textX() - 4, l.fieldY());
         input.setTextColor(YzuiTheme.text());
         input.setTextColorUneditable(YzuiTheme.textMuted());
-        input.setTextShadow(true);
+        input.setTextShadow(false);
         youzaiworldcore$controller = new ChatHudController((ChatScreen) (Object) this, input, commandSuggestions, font);
         for (var widget : youzaiworldcore$controller.widgets())
             addRenderableWidget(widget);
@@ -70,13 +72,14 @@ public abstract class YzuiChatScreenMixin extends Screen
 
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
     private void youzaiworldcore$sidePanel(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color,
-            Operation<Void> original) {
+            Operation<Void> original, @Local(argsOnly = true, ordinal = 0) int mouseX,
+            @Local(argsOnly = true, ordinal = 1) int mouseY) {
         if (!YzuiTheme.enabled()) {
             original.call(g, x0, y0, x1, y1, color);
             return;
         }
         if (youzaiworldcore$controller != null)
-            youzaiworldcore$controller.background(g);
+            youzaiworldcore$controller.background(g, mouseX, mouseY);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
@@ -91,13 +94,6 @@ public abstract class YzuiChatScreenMixin extends Screen
         return youzaiworldcore$controller == null || youzaiworldcore$controller.inputFocused()
                 ? original.call(suggestions, event)
                 : false;
-    }
-
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/CommandSuggestions;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"))
-    private void youzaiworldcore$visibleCompletion(CommandSuggestions suggestions, GuiGraphicsExtractor g, int mx,
-            int my, Operation<Void> original) {
-        if (youzaiworldcore$controller == null || youzaiworldcore$controller.inputFocused())
-            original.call(suggestions, g, mx, my);
     }
 
     @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/CommandSuggestions;mouseScrolled(D)Z"))
@@ -122,7 +118,7 @@ public abstract class YzuiChatScreenMixin extends Screen
 
     @Inject(method = "resize", at = @At("HEAD"))
     private void youzaiworldcore$resizeDraft(int w, int h, CallbackInfo ci) {
-        if (YzuiTheme.enabled() && input != null)
+        if (YzuiTheme.enabled() && input != null && !youzaiworldcore$submitted)
             top.csituka.youzaiworldcore.client.chat.ChatHudState.draft(input.getValue());
     }
 
@@ -130,8 +126,9 @@ public abstract class YzuiChatScreenMixin extends Screen
     public void youzaiworldcore$closeForDamage() {
         if (input == null)
             return;
-        top.csituka.youzaiworldcore.client.chat.ChatHudState.draft(input.getValue());
-        Minecraft.getInstance().gui.setScreen(null);
+        if (!youzaiworldcore$submitted)
+            top.csituka.youzaiworldcore.client.chat.ChatHudState.draft(input.getValue());
+        GuiAnimationController.setScreenImmediately(Minecraft.getInstance().gui, null);
     }
 
     @WrapOperation(method = "handleChatInput", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;sendChat(Ljava/lang/String;)V"))

@@ -6,13 +6,13 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.map.MapTexts;
@@ -24,35 +24,31 @@ import java.util.List;
 import org.jspecify.annotations.NonNull;
 
 /** 地图内覆盖面板的控件容器；不创建 Screen，也不替换地图画布。 */
-abstract class MapOverlayPanel extends AbstractContainerEventHandler implements Renderable, NarratableEntry {
-    protected final YzWorldMapScreen owner;
+public abstract class MapOverlayPanel extends MapPanel {
+    private final MdiIcon icon;
     protected final Font font = Minecraft.getInstance().font;
     protected final Component title;
     protected Component error = Component.empty();
-    protected int width, height, panelX, panelY, panelWidth, panelHeight;
+    protected int panelX, panelY, panelWidth, panelHeight;
     private final List<AbstractWidget> widgets = new ArrayList<>();
+    private final YzuiRipple.Rebuild ripples = new YzuiRipple.Rebuild();
 
-    MapOverlayPanel(YzWorldMapScreen owner, String title) {
-        this.owner = owner;
+    protected MapOverlayPanel(YzWorldMapScreen owner, String title, MdiIcon icon, int preferredWidth) {
+        super(owner, preferredWidth);
         this.title = MapTexts.text(title);
+        this.icon = icon;
     }
 
-    final void layout(int width, int height) {
-        this.width = width;
-        this.height = height;
-        init();
-    }
-
-    protected void init() {
+    @Override protected void init() {
         clearWidgets();
-        panelX = 8;
-        panelY = 8;
-        panelWidth = Math.min(width - 16, Math.max(180, width / 2));
-        panelHeight = height - 16;
+        panelX = getRectangle().left(); panelWidth = getRectangle().width(); panelHeight = getRectangle().height();
+        addRenderableWidget(sheetCloseButton());
+        if (hasParent()) addRenderableWidget(sheetBackButton());
     }
 
     protected void clearWidgets() {
         clearFocus();
+        ripples.capture(widgets);
         widgets.clear();
     }
 
@@ -61,6 +57,7 @@ abstract class MapOverlayPanel extends AbstractContainerEventHandler implements 
     }
 
     protected <T extends AbstractWidget> T addRenderableWidget(T widget) {
+        ripples.restore(widget);
         widgets.add(widget);
         return widget;
     }
@@ -79,7 +76,9 @@ abstract class MapOverlayPanel extends AbstractContainerEventHandler implements 
     protected EditBox field(int x, int y, int width, String key, @NonNull String value, int limit,
             java.util.function.Consumer<String> changed) {
         @SuppressWarnings("null")
-        var box = new EditBox(font, x, y, Math.max(24, width), 20, MapTexts.text(key));
+        EditBox box = key.equals("search") || key.endsWith("_search")
+                ? new YzuiSearchBox(font, x, y, Math.max(24, width), 20, MapTexts.text(key))
+                : new EditBox(font, x, y, Math.max(24, width), 20, MapTexts.text(key));
         box.setMaxLength(limit);
         box.setValue(value);
         box.setResponder(changed);
@@ -93,41 +92,20 @@ abstract class MapOverlayPanel extends AbstractContainerEventHandler implements 
     protected void content(GuiGraphicsExtractor g, int mx, int my, float delta) {
     }
 
-    protected int titleWidth() {
-        return panelWidth - 44;
-    }
+    protected int extraHeaderActions() { return hasParent() ? 1 : 0; }
 
     protected void renderError(GuiGraphicsExtractor g) {
         label(g, error, panelX + 12, panelY + panelHeight - 48, panelWidth - 24);
     }
 
-    public void tick() {
-    }
-
     public void onClose() {
-        owner.closeOverlay(this);
+        goBack();
     }
 
     @SuppressWarnings("null")
     @Override
     public List<? extends GuiEventListener> children() {
         return List.copyOf(widgets);
-    }
-
-    @SuppressWarnings("null")
-    @Override
-    public ScreenRectangle getRectangle() {
-        return new ScreenRectangle(panelX, panelY, panelWidth, panelHeight);
-    }
-
-    @Override
-    public boolean isMouseOver(double x, double y) {
-        return x >= panelX && x < panelX + panelWidth && y >= panelY && y < panelY + panelHeight;
-    }
-
-    boolean covers(AbstractWidget w) {
-        return w.getX() < panelX + panelWidth && w.getX() + w.getWidth() > panelX && w.getY() < panelY + panelHeight
-                && w.getY() + w.getHeight() > panelY;
     }
 
     @SuppressWarnings("null")
@@ -146,9 +124,9 @@ abstract class MapOverlayPanel extends AbstractContainerEventHandler implements 
 
     @Override
     public void extractRenderState(@SuppressWarnings("null") GuiGraphicsExtractor g, int mx, int my, float delta) {
+        ripples.finish();
         g.nextStratum();
-        YzuiTheme.card(g, panelX, panelY, panelWidth, panelHeight);
-        label(g, title, panelX + 12, panelY + 14, titleWidth());
+        sheetHeader(g, icon, title, extraHeaderActions(), false);
         content(g, mx, my, delta);
         if (!error.getString().isEmpty())
             renderError(g);

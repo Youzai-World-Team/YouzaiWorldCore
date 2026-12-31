@@ -14,7 +14,6 @@ import top.csituka.youzaiworldcore.client.chat.ChatStyleMode;
 import top.csituka.youzaiworldcore.client.config.ChatStyleSettings;
 import top.csituka.youzaiworldcore.client.screen.MenuScreen;
 import top.csituka.youzaiworldcore.client.screen.YouzaiWorldCoreSettingsScreen;
-import top.csituka.youzaiworldcore.client.screen.YzuiAppearanceScreen;
 import top.csituka.youzaiworldcore.client.screen.widget.CheckboxButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.highlightitem.Configurator;
@@ -111,7 +110,7 @@ public class SettingsMenuElements implements MenuElementGroup {
                         () -> client.gui.setScreen(new YouzaiWorldCoreSettingsScreen(screen))),
                 new TransparentButton(right, bottom, columnWidth, rowHeight,
                         Component.translatable("screen.youzaiworldcore.appearance.title"),
-                        () -> client.gui.setScreen(new YzuiAppearanceScreen(screen))),
+                        () -> client.gui.setScreen(YouzaiWorldCoreSettingsScreen.appearance(screen))),
                 new TransparentButton(left, bottom + rowHeight + gap, columnWidth * 2 + gap, rowHeight,
                         Component.translatable("controls.keybinds.title"),
                         () -> client.gui.setScreen(new KeyBindsScreen(screen, client.options))));

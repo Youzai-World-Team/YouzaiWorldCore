@@ -1,6 +1,9 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiScrollbar;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,13 +26,15 @@ import java.util.List;
  */
 @SuppressWarnings("null")
 public class MailSentScreen extends MailBaseScreen {
+    private final MailUi actions = new MailUi();
+    private final YzuiScrollbar scrollbar = new YzuiScrollbar(YzuiScrollbar.Size.LIST);
 
     private static final String MODULE = "MailSentScreen";
     private boolean compact() { return pageRect.width() < 700; }
     private int rowHeight() { return compact() ? 62 : 46; }
     private int actionX() { return compact() ? tableRect.right() - 98 : tableRect.x() + tableRect.width() * 80 / 100; }
 
-    private int scrollOffset;
+    private final YzuiScroll listScroll = new YzuiScroll();
     private MailUi.Rect pageRect = new MailUi.Rect(0, 0, 0, 0);
     private MailUi.Rect tableRect = new MailUi.Rect(0, 0, 0, 0);
     private MailUi.Rect refreshRect = new MailUi.Rect(0, 0, 0, 0);
@@ -62,7 +67,7 @@ public class MailSentScreen extends MailBaseScreen {
     private void renderHeader(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int titleX = pageRect.x() + 34;
         int titleY = pageRect.y() + (compact() ? 16 : 34);
-        graphics.text(font, "➤", titleX, titleY + 3, MailUi.textPrimary(), false);
+        MdiIcon.SEND.render(graphics, titleX, titleY, 14, MailUi.textPrimary());
         graphics.pose().pushMatrix();
         graphics.pose().scale(1.45f, 1.45f);
         graphics.text(font, "已发送邮件", (int) ((titleX + 28) / 1.45f), (int) (titleY / 1.45f),
@@ -73,11 +78,11 @@ public class MailSentScreen extends MailBaseScreen {
         closeRect = new MailUi.Rect(pageRect.right() - (compact() ? 58 : 80), buttonY, 46, 22);
         backRect = new MailUi.Rect(closeRect.x() - 54, buttonY, 46, 22);
         refreshRect = new MailUi.Rect(backRect.x() - 56, buttonY, 48, 22);
-        MailUi.button(graphics, font, refreshRect, "刷新", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+        actions.button(graphics, font, refreshRect, "刷新", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                 refreshRect.contains(mouseX, mouseY), true);
-        MailUi.button(graphics, font, backRect, "返回", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+        actions.button(graphics, font, backRect, "返回", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                 backRect.contains(mouseX, mouseY), true);
-        MailUi.button(graphics, font, closeRect, "关闭", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+        actions.button(graphics, font, closeRect, "关闭", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                 closeRect.contains(mouseX, mouseY), true);
     }
 
@@ -109,11 +114,13 @@ public class MailSentScreen extends MailBaseScreen {
         }
 
         int visibleRows = visibleRows();
-        scrollOffset = Math.min(scrollOffset, Math.max(0, entries.size() - visibleRows));
-        int end = Math.min(entries.size(), scrollOffset + visibleRows);
+        listScroll.sample(entries.size() - visibleRows);
+        int scrollOffset = listScroll.rowAt(0, rowHeight());
+        int end = Math.min(entries.size(), scrollOffset + visibleRows + 1);
+        graphics.enableScissor(tableRect.x(), tableRect.y() + 30, tableRect.right(), tableRect.y() + 30 + visibleRows * rowHeight());
         for (int i = scrollOffset; i < end; i++) {
             MailStreamCodecs.MailSummary summary = entries.get(i);
-            int rowY = tableRect.y() + 30 + (i - scrollOffset) * rowHeight();
+            int rowY = tableRect.y() + 30 + i * rowHeight() - listScroll.pixels(rowHeight());
             MailUi.Rect rowRect = new MailUi.Rect(tableRect.x(), rowY, tableRect.width(), rowHeight());
             boolean hovered = rowRect.contains(mouseX, mouseY);
             int background = hovered ? MailUi.rowHovered()
@@ -126,8 +133,8 @@ public class MailSentScreen extends MailBaseScreen {
                 graphics.text(font, MailUi.ellipsize(font, info, tableRect.width() - 28), subjectX, rowY + 40, MailUi.textSecondary(), false);
                 if (isExpired(summary)) graphics.text(font, "已过期", actionX, rowY + 18, MailUi.red(), false);
                 else {
-                    MailUi.button(graphics, font, editRect(rowY, actionX), "编辑", YzuiTheme.secondaryContainer(), MailUi.yellow(), editRect(rowY, actionX).contains(mouseX, mouseY), true);
-                    MailUi.button(graphics, font, recallRect(rowY, actionX), "撤回", YzuiTheme.errorContainer(), YzuiTheme.error(), recallRect(rowY, actionX).contains(mouseX, mouseY), true);
+                    actions.button(graphics, font, editRect(rowY, actionX), "编辑", YzuiTheme.secondaryContainer(), MailUi.yellow(), editRect(rowY, actionX).contains(mouseX, mouseY), true);
+                    actions.button(graphics, font, recallRect(rowY, actionX), "撤回", YzuiTheme.errorContainer(), YzuiTheme.error(), recallRect(rowY, actionX).contains(mouseX, mouseY), true);
                 }
                 continue;
             }
@@ -156,21 +163,17 @@ public class MailSentScreen extends MailBaseScreen {
             } else {
                 MailUi.Rect edit = editRect(rowY, actionX);
                 MailUi.Rect recall = recallRect(rowY, actionX);
-                MailUi.button(graphics, font, edit, "编辑", YzuiTheme.secondaryContainer(), MailUi.yellow(),
+                actions.button(graphics, font, edit, "编辑", YzuiTheme.secondaryContainer(), MailUi.yellow(),
                         edit.contains(mouseX, mouseY), true);
-                MailUi.button(graphics, font, recall, "撤回", YzuiTheme.errorContainer(), YzuiTheme.error(),
+                actions.button(graphics, font, recall, "撤回", YzuiTheme.errorContainer(), YzuiTheme.error(),
                         recall.contains(mouseX, mouseY), true);
             }
         }
 
+        graphics.disableScissor();
         if (entries.size() > visibleRows) {
-            int trackY = tableRect.y() + 34;
-            int trackHeight = tableRect.height() - 40;
-            int thumbHeight = Math.max(18, trackHeight * visibleRows / entries.size());
-            int maxOffset = entries.size() - visibleRows;
-            int thumbY = trackY + (trackHeight - thumbHeight) * scrollOffset / Math.max(1, maxOffset);
-            graphics.fill(tableRect.right() - 4, trackY, tableRect.right() - 2, trackY + trackHeight, YzuiTheme.surfaceHigh());
-            graphics.fill(tableRect.right() - 4, thumbY, tableRect.right() - 2, thumbY + thumbHeight, YzuiTheme.surfaceHigh());
+            scrollbar.draw(graphics, tableRect.x(), tableRect.right() - 3, tableRect.y() + 32, tableRect.height() - 36,
+                    visibleRows, entries.size(), listScroll.position(), mouseX, mouseY, 1f);
         }
 
         if (!compact()) graphics.text(font, "已领取奖励附件的邮件不可编辑；已过期的邮件不再提供编辑与撤回",
@@ -182,37 +185,40 @@ public class MailSentScreen extends MailBaseScreen {
         if (isExiting()) return true;
         double mouseX = viewport.toDesignX(event.x());
         double mouseY = viewport.toDesignY(event.y());
-        if (refreshRect.contains(mouseX, mouseY)) {
+        if (actions.press(refreshRect, mouseX, mouseY)) {
             ClientPlayNetworking.send(new MailSentListRequestPayload());
             MailToast.show("正在刷新已发送邮件...", true);
             DebugLogger.CLIENT.debug(MODULE, "已请求刷新已发送邮件");
             return true;
         }
-        if (backRect.contains(mouseX, mouseY)) {
+        if (actions.press(backRect, mouseX, mouseY)) {
             onClose();
             return true;
         }
-        if (closeRect.contains(mouseX, mouseY)) {
+        if (actions.press(closeRect, mouseX, mouseY)) {
             closeToGame();
             return true;
         }
 
         List<MailStreamCodecs.MailSummary> entries = sortedEntries();
+        if (!tableRect.contains(mouseX, mouseY) || mouseY < tableRect.y() + 30
+                || mouseY >= tableRect.y() + 30 + visibleRows() * rowHeight()) return false;
         int actionX = actionX();
         int visibleRows = visibleRows();
-        int end = Math.min(entries.size(), scrollOffset + visibleRows);
+        int scrollOffset = listScroll.rowAt(0, rowHeight());
+        int end = Math.min(entries.size(), scrollOffset + visibleRows + 1);
         for (int i = scrollOffset; i < end; i++) {
             MailStreamCodecs.MailSummary summary = entries.get(i);
             if (isExpired(summary)) {
                 continue;
             }
-            int rowY = tableRect.y() + 30 + (i - scrollOffset) * rowHeight();
-            if (editRect(rowY, actionX).contains(mouseX, mouseY)) {
+            int rowY = tableRect.y() + 30 + i * rowHeight() - listScroll.pixels(rowHeight());
+            if (actions.press(editRect(rowY, actionX), mouseX, mouseY)) {
                 MailNavigationRequests.edit(this, summary.mailId());
                 DebugLogger.CLIENT.debug(MODULE, "已请求编辑邮件: mailId={}", summary.mailId());
                 return true;
             }
-            if (recallRect(rowY, actionX).contains(mouseX, mouseY)) {
+            if (actions.press(recallRect(rowY, actionX), mouseX, mouseY)) {
                 ClientPlayNetworking.send(new MailRecallPayload(summary.mailId()));
                 MailClientState.currentSentList.removeIf(entry -> entry.mailId().equals(summary.mailId()));
                 DebugLogger.CLIENT.debug(MODULE, "已请求撤回邮件: mailId={}", summary.mailId());
@@ -232,7 +238,7 @@ public class MailSentScreen extends MailBaseScreen {
         }
         int visibleRows = visibleRows();
         int maxOffset = Math.max(0, sortedEntries().size() - visibleRows);
-        scrollOffset = scrollY > 0 ? Math.max(0, scrollOffset - 1) : Math.min(maxOffset, scrollOffset + 1);
+        listScroll.rows(scrollY, maxOffset);
         return true;
     }
 

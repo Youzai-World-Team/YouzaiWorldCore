@@ -3,12 +3,35 @@
 from pathlib import Path
 import argparse
 import os
+import re
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "src/client/java/top/csituka/youzaiworldcore/client"
+
+
+def theme_methods():
+    # 执行实际的开关、绘制层和遮罩判断，隔离无关的 GPU 绘制入口。
+    source = (CLIENT / "render/YzuiTheme.java").read_text(encoding="utf-8")
+    result = []
+    for name in ("enabled", "isModScreen", "styleContent", "styleButtons", "styleWidgets", "palette", "isCustomScreen",
+                 "settingsOverlay", "settingsScrim", "visualStyle", "frosted", "scrim", "alpha", "multiplyAlpha"):
+        method = re.search(r"^    (?:public )?static \w+ " + name + r"\(.*?^    \}", source, re.M | re.S)
+        assert method, f"未找到 YzuiTheme.{name}"
+        result.append(method.group().replace("    static int settingsScrim()", "    public static int settingsScrim()"))
+    return "\n".join(result)
+
+
 STUBS = {
+    "net/minecraft/client/gui/screens/PauseScreen.java": """
+package net.minecraft.client.gui.screens;
+public class PauseScreen extends Screen {
+    private final boolean full;
+    public PauseScreen(boolean full) { this.full = full; }
+    public boolean showsPauseMenu() { return full; }
+}
+""",
     "org/jspecify/annotations/Nullable.java": """
 package org.jspecify.annotations;
 @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
@@ -91,6 +114,7 @@ public class GuiGraphicsExtractor {
     public void fill(int x, int y, int right, int bottom, int color) {
         fills++;
         lastFill = color;
+        if (x != 0 || y != 0 || right != guiWidth() || bottom != guiHeight()) throw new AssertionError("遮罩应覆盖整个视口");
         if ((color >>> 24) >= 255) throw new AssertionError("背景不得使用纯色覆盖");
     }
     public static final class Pose {
@@ -137,6 +161,12 @@ public class LocalPlayer {
     "top/csituka/youzaiworldcore/client/config/ClientExternalSettings.java": """
 package top.csituka.youzaiworldcore.client.config;
 public class ClientExternalSettings {
+    public static YzuiThemeMode theme = YzuiThemeMode.LIGHT;
+    public static YzuiThemeMode getYzuiTheme() { return theme; }
+    public static boolean enabled = true;
+    public static boolean vanillaLayout;
+    public static boolean usesNewLayout() { return enabled && !vanillaLayout; }
+    public static boolean isYzuiEnabled() { return enabled; }
     public static GuiAnimationMode mode = GuiAnimationMode.BASIC;
     public static YzuiVisualStyle style = YzuiVisualStyle.STANDARD;
     public static GuiAnimationMode getGuiAnimationMode() { return mode; }
@@ -147,17 +177,13 @@ public class ClientExternalSettings {
 package top.csituka.youzaiworldcore.client.render;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.achievement.StatsScreen;
+import net.minecraft.client.Minecraft;
 import top.csituka.youzaiworldcore.client.config.*;
+import top.csituka.youzaiworldcore.client.screen.*;
 public class YzuiTheme {
-    public static boolean isCustomScreen(Screen s) {
-        return s != null && s.getClass().getName().startsWith("top.csituka.youzaiworldcore.client.screen.");
-    }
-    public static YzuiVisualStyle visualStyle() { return ClientExternalSettings.style; }
-    public static boolean frosted() { return visualStyle() == YzuiVisualStyle.FROSTED; }
-    public static int scrim() { return 0x480B1912; }
-    public static int multiplyAlpha(int color, float opacity) {
-        return Math.round((color >>> 24) * opacity) << 24 | color & 0xFFFFFF;
-    }
+""" + theme_methods() + """
     public static void screenCard(GuiGraphicsExtractor g, Screen s) {}
     public static void backdrop(GuiGraphicsExtractor g) {
         YzuiBackdrop.render(g, net.minecraft.client.Minecraft.getInstance().gui.screen(), 0f);
@@ -176,11 +202,44 @@ package top.csituka.youzaiworldcore.client.screen;
 public class {name} extends net.minecraft.client.gui.screens.Screen{popup} {{}}
 """
 
-STUBS["top/csituka/youzaiworldcore/client/screen/MixedPage.java"] = """
+STUBS["net/minecraft/client/gui/screens/achievement/StatsScreen.java"] = """
+package net.minecraft.client.gui.screens.achievement;
+public class StatsScreen extends net.minecraft.client.gui.screens.Screen {}
+"""
+STUBS["top/csituka/youzaiworldcore/client/screen/YzuiStatsScreen.java"] = """
 package top.csituka.youzaiworldcore.client.screen;
-public class MixedPage extends net.minecraft.client.gui.screens.Screen implements YzuiPopupScreen {
+public class YzuiStatsScreen extends net.minecraft.client.gui.screens.achievement.StatsScreen implements YzuiSettingsPage {
+    public net.minecraft.client.gui.screens.Screen settingsParent() { return null; }
+}
+"""
+STUBS["top/csituka/youzaiworldcore/client/screen/YzuiAdvancementsScreen.java"] = """
+package top.csituka.youzaiworldcore.client.screen;
+public class YzuiAdvancementsScreen extends net.minecraft.client.gui.screens.Screen implements YzuiSettingsPage {
+    public net.minecraft.client.gui.screens.Screen settingsParent() { return null; }
+}
+"""
+
+for name in ("YzuiGameRulesScreen", "YzuiMapSettingsScreen", "YouzaiWorldCoreSettingsScreen", "WelcomeGuideScreen",
+             "ChatHudSettingsScreen"):
+    STUBS[f"top/csituka/youzaiworldcore/client/screen/{name}.java"] = f"""
+package top.csituka.youzaiworldcore.client.screen;
+public class {name} extends net.minecraft.client.gui.screens.Screen {{}}
+"""
+STUBS["top/csituka/youzaiworldcore/client/screen/MenuScreen.java"] = """
+package top.csituka.youzaiworldcore.client.screen;
+public class MenuScreen extends MenuPage {}
+"""
+STUBS["top/csituka/youzaiworldcore/client/guidebook/GuideBookScreen.java"] = """
+package top.csituka.youzaiworldcore.client.guidebook;
+public class GuideBookScreen extends net.minecraft.client.gui.screens.Screen {}
+"""
+STUBS["top/csituka/youzaiworldcore/client/screen/YzuiOptionsScreen.java"] = """
+package top.csituka.youzaiworldcore.client.screen;
+public class YzuiOptionsScreen extends net.minecraft.client.gui.screens.Screen implements YzuiPopupScreen, YzuiSettingsPage {
     private final boolean popup;
-    public MixedPage(boolean popup) { this.popup = popup; }
+    public net.minecraft.client.gui.screens.Screen parent;
+    @Override public net.minecraft.client.gui.screens.Screen settingsParent() { return parent; }
+    public YzuiOptionsScreen(boolean popup) { this.popup = popup; }
     @Override public boolean isPopup() { return popup; }
 }
 """
@@ -341,13 +400,196 @@ public final class YzuiTransitionCheck {
         finishExit();
         GuiAnimationController.setScreenImmediately(gui, null);
     }
+    private static void checkSubpages() throws Exception {
+        var client = Minecraft.getInstance();
+        var gui = client.gui;
+        ClientExternalSettings.enabled = true;
+        var pause = new net.minecraft.client.gui.screens.PauseScreen(true);
+        var root = new YzuiOptionsScreen(false);
+        root.parent = pause;
+        var child = new YzuiOptionsScreen(false);
+        child.parent = root;
+        for (var style : YzuiVisualStyle.values()) {
+            ClientExternalSettings.style = style;
+            for (var mode : GuiAnimationMode.values()) {
+                ClientExternalSettings.mode = mode;
+                boolean animated = style != YzuiVisualStyle.MINIMAL && mode != GuiAnimationMode.OFF;
+                for (var target : new Screen[]{new YzuiStatsScreen(), new YzuiAdvancementsScreen(), root, child}) {
+                    Screen parent = target == child ? root : pause;
+                    GuiAnimationController.setScreenImmediately(gui, parent);
+                    age(null, "enterStartedAt", 10000);
+                    for (boolean returning : new boolean[]{false, true}) {
+                        Screen from = returning ? target : parent, to = returning ? parent : target;
+                        int before = to.inits;
+                        GuiAnimationController.sampleFrame(from);
+                        gui.setScreen(to);
+                        if (!animated) {
+                            require(gui.screen() == to && !GuiAnimationController.isExiting(from)
+                                    && GuiAnimationController.frame(to).equals(YzuiMotion.Frame.IDENTITY), "静态模式直接换页");
+                            continue;
+                        }
+                        require(gui.screen() == from && GuiAnimationController.isExiting(from) && to.inits == before,
+                                "交接前不初始化目标页：" + mode);
+                        long exit = YzuiMotion.switchExitDuration(style), total = YzuiMotion.switchDuration(style);
+                        require(exit * 5 == total * 2 && total == (style == YzuiVisualStyle.FROSTED ? 260 : 200),
+                                "沿用 Shift+F 的 40% 和 60% 两阶段");
+                        age(null, "exitStartedAt", exit / 2);
+                        var out = GuiAnimationController.sampleFrame(from);
+                        require(out.opacity() > 0 && out.opacity() < 1 && out.scale() == 1 && out.offsetY() == 0
+                                && (returning ? out.offsetX() > 0 : out.offsetX() < 0), "旧页只横向淡出");
+                        require(GuiAnimationController.getScreenOpacity() == 1, "旧页退出时遮罩保持稳定");
+                        age(null, "exitStartedAt", exit);
+                        GuiAnimationController.tick();
+                        require(gui.screen() == to && to.inits == before + 1, "完全淡出后只初始化一次目标页");
+                        age(null, "enterStartedAt", (total - exit) / 3);
+                        var in = GuiAnimationController.sampleFrame(to);
+                        require(in.opacity() > 0 && in.opacity() < 1 && in.scale() == 1 && in.offsetY() == 0
+                                && (returning ? in.offsetX() < 0 : in.offsetX() > 0), "新页从另一侧淡入");
+                        require(GuiAnimationController.getScreenOpacity() == 1 && GuiAnimationController.inputFrame(to) == in
+                                && Math.abs(in.toLocalX(in.toScreenX(93, to.width), to.width) - 93) < 0.001,
+                                "遮罩不闪烁，命中使用最后绘制的水平位移");
+                        age(null, "enterStartedAt", total - exit);
+                        require(GuiAnimationController.sampleFrame(to).equals(YzuiMotion.Frame.IDENTITY), "结束时回到原布局");
+                    }
+                }
+            }
+        }
+        ClientExternalSettings.style = YzuiVisualStyle.STANDARD;
+        ClientExternalSettings.mode = GuiAnimationMode.BASIC;
+        GuiAnimationController.setScreenImmediately(gui, pause);
+        gui.setScreen(root);
+        finishExit();
+        age(null, "enterStartedAt", 38);
+        var frame = GuiAnimationController.sampleFrame(root);
+        gui.setScreen(pause);
+        age(null, "exitStartedAt", -1000);
+        require(GuiAnimationController.sampleFrame(root).equals(frame), "快速返回从当前亮度和横向位置继续");
+        finishExit();
+        GuiAnimationController.setScreenImmediately(gui, null);
+    }
+    private static void checkThemeScope() {
+        var gui = Minecraft.getInstance().gui;
+        var menu = new MenuScreen();
+        var stats = new YzuiStatsScreen();
+        var advancements = new YzuiAdvancementsScreen();
+        require(!YzuiTheme.settingsOverlay(new net.minecraft.client.gui.screens.achievement.StatsScreen()),
+                "原版统计页沿用原有背景");
+        var vanilla = new Screen();
+        var book = new top.csituka.youzaiworldcore.client.guidebook.GuideBookScreen();
+        ClientExternalSettings.enabled = false;
+        var pause = new net.minecraft.client.gui.screens.PauseScreen(true);
+        require(!YzuiTheme.settingsOverlay(pause), "关闭 YZUI 时保留原版暂停背景");
+        require(!YzuiTheme.styleWidgets() && !YzuiTheme.styleContent(), "无页面时不接管原版 HUD");
+        require(YzuiTheme.isModScreen(book) && !YzuiTheme.isCustomScreen(book), "手册保留独立视口和主题");
+        gui.setScreen(menu);
+        require(YzuiTheme.styleWidgets() && !YzuiTheme.styleContent(), "模组页输入沿用主题，不改变背后的原版 HUD");
+        YzuiViewport.beginRendering(menu);
+        require(YzuiTheme.styleWidgets() && YzuiTheme.styleContent(), "菜单文字与控件保留样式");
+        Screen previous = YzuiViewport.beginRendering(vanilla);
+        require(!YzuiTheme.styleWidgets() && !YzuiTheme.styleContent(), "弹窗下的原版父页保留原有绘制");
+        YzuiViewport.beginRendering(previous);
+        require(YzuiTheme.styleContent(), "还原弹窗绘制层");
+        YzuiViewport.endRendering();
+        for (var theme : YzuiThemeMode.values()) {
+            ClientExternalSettings.theme = theme;
+            var palette = theme == YzuiThemeMode.LIGHT ? YzuiPalette.LIGHT : YzuiPalette.DARK;
+            require(YzuiTheme.palette() == palette, "关闭后保留所选主题");
+            for (var style : YzuiVisualStyle.values()) {
+                ClientExternalSettings.style = style;
+                var g = new GuiGraphicsExtractor();
+                YzuiBackdrop.render(g, menu, 0);
+                require(g.fills == 1 && g.lastFill == YzuiTheme.alpha(palette.surface(), style.settingsOpacity())
+                        && g.blurs == (style == YzuiVisualStyle.FROSTED ? 1 : 0), "菜单只使用一层主题遮罩");
+                ClientExternalSettings.enabled = true;
+                var pauseGraphics = new GuiGraphicsExtractor();
+                YzuiBackdrop.render(pauseGraphics, pause, 0);
+                require(pauseGraphics.fills == 1 && pauseGraphics.lastFill == g.lastFill && pauseGraphics.blurs == g.blurs,
+                        "暂停菜单与设置页共用单层遮罩和磨砂预设");
+                require(!YzuiTheme.settingsOverlay(new net.minecraft.client.gui.screens.PauseScreen(false)), "保留后台暂停提示");
+                ClientExternalSettings.enabled = false;
+                var statsGraphics = new GuiGraphicsExtractor();
+                YzuiBackdrop.render(statsGraphics, stats, 0);
+                require(statsGraphics.fills == 1 && statsGraphics.lastFill == g.lastFill && statsGraphics.blurs == g.blurs,
+                        "统计页与设置页共用单层遮罩和磨砂预设");
+                var progressGraphics = new GuiGraphicsExtractor();
+                YzuiBackdrop.render(progressGraphics, advancements, 0);
+                require(progressGraphics.fills == 1 && progressGraphics.lastFill == g.lastFill && progressGraphics.blurs == g.blurs,
+                        "进度页与统计页共用单层遮罩和磨砂预设");
+            }
+        }
+        gui.setScreen(vanilla);
+        require(!YzuiTheme.styleWidgets() && !YzuiTheme.styleButtons(), "离开模组页面后恢复原版控件");
+        ClientExternalSettings.enabled = true;
+        ClientExternalSettings.vanillaLayout = true;
+        require(!YzuiTheme.enabled() && YzuiTheme.styleButtons() && !YzuiTheme.styleWidgets()
+                && !YzuiTheme.styleContent() && !GuiAnimationController.animates(vanilla), "原版布局只替换按钮");
+        ClientExternalSettings.vanillaLayout = false;
+        ClientExternalSettings.enabled = false;
+        YzuiViewport.beginRendering(book);
+        require(YzuiTheme.styleWidgets() && YzuiTheme.styleContent(), "独立布局采用模组主题");
+        YzuiViewport.endRendering();
+        gui.setScreen(null);
+        ClientExternalSettings.enabled = true;
+        ClientExternalSettings.theme = YzuiThemeMode.LIGHT;
+        ClientExternalSettings.style = YzuiVisualStyle.STANDARD;
+        require(YzuiTheme.styleWidgets() && YzuiTheme.styleContent(), "重新开启后恢复全局重绘");
+    }
     public static void main(String[] args) throws Exception {
+        checkThemeScope();
+        checkSubpages();
         var client = Minecraft.getInstance();
         var gui = client.gui;
         for (var mode : GuiAnimationMode.values()) {
             ClientExternalSettings.mode = mode;
-            require(!GuiAnimationController.animates(new net.minecraft.client.gui.screens.ChatScreen()),
-                    "聊天 HUD 与输入不参与独立页面变换：" + mode);
+            var chat = new net.minecraft.client.gui.screens.ChatScreen();
+            GuiAnimationController.setScreenImmediately(gui, chat);
+            boolean animated = mode != GuiAnimationMode.OFF;
+            require(GuiAnimationController.animates(chat) == animated, "聊天遵循动画开关：" + mode);
+            if (animated) age(null, "enterStartedAt", 50);
+            var entering = GuiAnimationController.sampleFrame(chat);
+            require(entering.scale() == 1f && entering.offsetY() == 0
+                    && (animated ? entering.opacity() > 0 && entering.opacity() < 1 : entering.opacity() == 1),
+                    "聊天淡入保持文字采集与输入法坐标：" + mode);
+            gui.setScreen(null);
+            require(GuiAnimationController.isExiting(chat) == animated, "关闭时锁定退出中的聊天输入：" + mode);
+            if (animated) {
+                age(null, "exitStartedAt", 75);
+                var leaving = GuiAnimationController.sampleFrame(chat);
+                require(leaving.opacity() > 0 && leaving.opacity() < entering.opacity() && leaving.scale() == 1f
+                        && leaving.offsetY() == 0, "聊天从上一显示帧淡出，不移动命中区域");
+                finishExit();
+                GuiAnimationController.setScreenImmediately(gui, chat);
+                gui.setScreen(null);
+                Screen forced = new Screen();
+                gui.setScreen(forced);
+                finishExit();
+                require(gui.screen() == forced && !GuiAnimationController.isExiting(chat), "外部页面打断聊天退出后不再被旧目标覆盖");
+                GuiAnimationController.setScreenImmediately(gui, chat);
+                gui.setScreen(null);
+                GuiAnimationController.setScreenImmediately(gui, null);
+                require(!GuiAnimationController.isExiting(chat), "受伤打断聊天立即返回游戏");
+            }
+            require(gui.screen() == null, "聊天关闭后返回游戏：" + mode);
+            var source = new RootPage();
+            var next = new Screen();
+            GuiAnimationController.setScreenImmediately(gui, source);
+            GuiAnimationController.sampleFrame(source);
+            gui.setScreen(next);
+            ClientExternalSettings.enabled = false;
+            require(!GuiAnimationController.animates(chat), "关闭 YZUI 后聊天遵循原版行为");
+            GuiAnimationController.onModeChanged(GuiAnimationController.getMode());
+            require(gui.screen() == next && !GuiAnimationController.isExiting(source)
+                    && GuiAnimationController.isDisabled(), "热关闭立即完成等待的切页：" + mode);
+            gui.setScreen(source);
+            require(gui.screen() == source && GuiAnimationController.inputFrame(source).equals(YzuiMotion.Frame.IDENTITY)
+                    && GuiAnimationController.sampleFrame(source).equals(YzuiMotion.Frame.IDENTITY), "关闭后直接打开模组页：" + mode);
+            gui.setScreen(next);
+            require(gui.screen() == next && !GuiAnimationController.animates(next), "关闭后直接返回原版页：" + mode);
+            ClientExternalSettings.enabled = true;
+            GuiAnimationController.onModeChanged(GuiAnimationController.getMode());
+            require(GuiAnimationController.getMode() == mode && GuiAnimationController.frame(next).equals(YzuiMotion.Frame.IDENTITY),
+                    "重新启用沿用动画偏好且不重播当前页：" + mode);
+            GuiAnimationController.setScreenImmediately(gui, null);
         }
         ClientExternalSettings.mode = GuiAnimationMode.BASIC;
         Screen title = new Screen();
@@ -433,14 +675,19 @@ public final class YzuiTransitionCheck {
 
         // 设置页面和确认框共用同一屏幕类，必须按实例内容判断是否为弹窗。
         ClientExternalSettings.style = YzuiVisualStyle.STANDARD;
-        var options = new MixedPage(false);
-        var confirmation = new MixedPage(true);
-        var secondConfirmation = new MixedPage(true);
-        var nextOptions = new MixedPage(false);
+        var options = new YzuiOptionsScreen(false);
+        var confirmation = new YzuiOptionsScreen(true);
+        var secondConfirmation = new YzuiOptionsScreen(true);
+        var nextOptions = new YzuiOptionsScreen(false);
         gui.setScreen(options);
         gui.setScreen(confirmation);
         require(gui.screen() == confirmation && YzuiBackdrop.parent(confirmation) == options,
                 "普通设置页面能打开同类确认框并保留父页面");
+        var behind = new GuiGraphicsExtractor();
+        options.onRender = () -> require(behind.fills == 1 && behind.lastFill == YzuiTheme.settingsScrim(),
+                "弹窗后面的设置内容绘制前须恢复整屏主题遮罩");
+        YzuiBackdrop.render(behind, confirmation, 0);
+        require(behind.fills == 2 && behind.trace.size() == 1, "父设置页与弹窗各画一次遮罩");
         gui.setScreen(secondConfirmation);
         require(YzuiBackdrop.parent(secondConfirmation) == confirmation, "同类确认框嵌套按实例保留父层");
         gui.setScreen(nextOptions);
@@ -455,11 +702,36 @@ public final class YzuiTransitionCheck {
         finishExit();
 
         ClientExternalSettings.mode = GuiAnimationMode.OFF;
+        for (boolean world : new boolean[]{false, true}) {
+            client.level = world ? new Object() : null;
+            for (var style : YzuiVisualStyle.values()) {
+                ClientExternalSettings.style = style;
+                gui.setScreen(options);
+                graphics = new GuiGraphicsExtractor();
+                YzuiBackdrop.render(graphics, options, 0);
+                require(graphics.fills == 1 && graphics.lastFill == YzuiTheme.settingsScrim()
+                        && graphics.panoramas == (world ? 0 : 1) && graphics.blurs == (style == YzuiVisualStyle.FROSTED ? 1 : 0),
+                        "设置页在世界或全景图上只绘制一次主题遮罩，仅磨砂模式模糊");
+                gui.setScreen(null);
+            }
+        }
+        client.level = null;
+        ClientExternalSettings.style = YzuiVisualStyle.STANDARD;
         gui.setScreen(root);
         gui.setScreen(child);
         require(gui.screen() == child && YzuiBackdrop.parent(child) == null, "关闭动画仍区分普通页面背景");
         gui.setScreen(dialog);
         require(gui.screen() == dialog && YzuiBackdrop.parent(dialog) == child, "关闭动画仍保留弹窗父页面");
+        class Form extends DialogPage {
+            public boolean replacesPopup(YzuiPopupScreen previous) { return previous instanceof Form; }
+        }
+        var login = new Form();
+        var reset = new Form();
+        gui.setScreen(login);
+        gui.setScreen(reset);
+        require(YzuiBackdrop.parent(reset) == dialog && YzuiBackdrop.parent(login) == null, "找回密码替换原登录表单");
+        gui.setScreen(login);
+        require(YzuiBackdrop.parent(login) == dialog && YzuiBackdrop.parent(reset) == null, "返回登录不保留上一步输入");
         gui.setScreen(root);
         require(gui.screen() == root && YzuiBackdrop.parent(root) == null, "关闭动画时离开弹窗也清除旧背景");
         gui.setScreen(null);
@@ -612,7 +884,7 @@ def main():
         "animation/GuiAnimationController.java", "animation/YzuiMotion.java", "animation/YzuiPopupAnimation.java",
         "animation/YzuiHover.java", "render/YzuiBackdrop.java", "render/YzuiLayerHistory.java",
         "render/YzuiViewport.java", "render/YzuiLayout.java", "screen/YzuiPopupScreen.java", "screen/YzuiMenuScreen.java",
-        "config/GuiAnimationMode.java", "config/YzuiVisualStyle.java")]
+        "screen/YzuiSettingsPage.java", "render/YzuiPalette.java", "config/YzuiThemeMode.java", "config/GuiAnimationMode.java", "config/YzuiVisualStyle.java")]
     with tempfile.TemporaryDirectory(prefix=".tmp-yzui-transition-", dir=ROOT) as directory:
         temporary = Path(directory).resolve()
         assert temporary.is_relative_to(ROOT.resolve())

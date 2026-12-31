@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.csituka.youzaiworldcore.client.render.YzuiSophisticatedStyle;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 
 /** 只统一色块边缘；颜色预览、透明棋盘和颜色 setter 继续由模组负责。 */
 @Pseudo
@@ -24,6 +25,7 @@ public abstract class SophisticatedColorButtonYzuiMixin {
         // 原色块填充是直角，边缘也用直角，避免色块露出圆角底板。
         g.fill(x, y, x + width, y + height,
                 hovered || w.youzaiworldcore$focused() ? YzuiTheme.primary() : YzuiTheme.outline());
+        YzuiRipple.draw(g, this, x, y, width, height, 0, 0, YzuiTheme.text(), 1f);
         ci.cancel();
     }
 }

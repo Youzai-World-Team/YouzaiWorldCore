@@ -1,21 +1,17 @@
 package top.csituka.youzaiworldcore.client.pickup.display;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
-import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
 import top.csituka.youzaiworldcore.client.hud.CachedItemRenderer;
 
 /**
  * 物品拾取通知的显示条目。
  * <p>
  * 显示物品图标、名称（按稀有度着色）和数量。
- * 支持同类物品合并以及拾取瞬间的弹出动画。
+ * 同类物品合并时更新数量并延长显示时间。
  * 图标复用 YZHUD 物品栏的物品模型渲染器，完整保留资源包模型、
  * 方块物品、附魔光效与透明度淡出。
  * </p>
@@ -23,12 +19,7 @@ import top.csituka.youzaiworldcore.client.hud.CachedItemRenderer;
 @SuppressWarnings("null")
 public final class ItemDisplayEntry extends DisplayEntry<ItemStack> {
 
-    /** 弹出动画初始 tick 数 */
-    private static final int POP_TIME = 5;
-
-    private static final int ICON_SIZE = 16;
-
-    private static final int TEXT_ICON_MARGIN = 2;
+    private static final float MODEL_SCALE = ICON_SIZE / 16f;
 
     /** 与 YZHUD 物品栏一致的缓存物品模型渲染器。 */
     private final CachedItemRenderer itemRenderer = new CachedItemRenderer();
@@ -44,7 +35,6 @@ public final class ItemDisplayEntry extends DisplayEntry<ItemStack> {
      */
     public ItemDisplayEntry(ItemStack stack, int amount, int displayTime) {
         super(stack, amount, displayTime);
-        this.popTime = POP_TIME;
         this.rarityFormat = getRarityFormat(stack);
         this.displayComponent = buildDisplayComponent();
     }
@@ -52,18 +42,6 @@ public final class ItemDisplayEntry extends DisplayEntry<ItemStack> {
     @Override
     public Object getKey() {
         return this;
-    }
-
-    @Override
-    @NonNull
-    protected Component getEntryName() {
-        return data.getHoverName();
-    }
-
-    @Override
-    @NonNull
-    protected ChatFormatting getNameStyle() {
-        return rarityFormat;
     }
 
     @Override
@@ -75,10 +53,9 @@ public final class ItemDisplayEntry extends DisplayEntry<ItemStack> {
         }
     }
 
-    @Override
-    protected Component buildDisplayComponent() {
+    private Component buildDisplayComponent() {
         MutableComponent text = Component.literal("")
-                .append(getEntryName().copy().withStyle(getNameStyle()));
+                .append(data.getHoverName().copy().withStyle(rarityFormat));
 
         if (displayAmount > 1) {
             text.append(Component.literal(" \u00d7" + getAmountText()).withStyle(ChatFormatting.WHITE));
@@ -89,18 +66,15 @@ public final class ItemDisplayEntry extends DisplayEntry<ItemStack> {
     @Override
     protected void renderSprite(GuiGraphicsExtractor graphics, int x, int y, int alpha) {
         if (data.isEmpty()) return;
-        float opacity = Math.clamp(alpha / 255.0F, 0.0F, 1.0F);
-
-        if (GuiAnimationController.isEnabled() && popTime > 0) {
-            float popScale = 1.0f + popTime / (float) POP_TIME * (YzuiTheme.frosted() ? 0.3f : 0.08f);
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(x + ICON_SIZE / 2.0f, y + ICON_SIZE / 2.0f);
-            graphics.pose().scale(popScale, popScale);
-            graphics.pose().translate(-ICON_SIZE / 2.0f, -ICON_SIZE / 2.0f);
-            itemRenderer.render(graphics, data, 0, 0, opacity);
-            graphics.pose().popMatrix();
-        } else {
-            itemRenderer.render(graphics, data, x, y, opacity);
+        // 原版物品模型以 16×16 提交，只缩放模型，避免图标影响正文和相邻行。
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        try {
+            pose.translate(x, y);
+            pose.scale(MODEL_SCALE, MODEL_SCALE);
+            itemRenderer.render(graphics, data, 0, 0, alpha / 255f);
+        } finally {
+            pose.popMatrix();
         }
     }
 
@@ -111,13 +85,6 @@ public final class ItemDisplayEntry extends DisplayEntry<ItemStack> {
             case RARE -> ChatFormatting.AQUA;
             case EPIC -> ChatFormatting.LIGHT_PURPLE;
         };
-    }
-
-    @Override
-    public int getWidth() {
-        Minecraft client = Minecraft.getInstance();
-        int textWidth = client.font.width(displayComponent);
-        return ICON_SIZE + TEXT_ICON_MARGIN + textWidth + 6;
     }
 
     @Override

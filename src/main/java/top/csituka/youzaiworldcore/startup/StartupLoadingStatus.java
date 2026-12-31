@@ -12,6 +12,15 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  */
 public final class StartupLoadingStatus {
 
+    public static final String CHECK = "检查必需模组";
+    public static final String DOWNLOAD = "下载模组更新";
+    public static final String REPLACE = "替换模组文件";
+    public static final String COMMON = "公共注册";
+    public static final String CLIENT = "客户端初始化";
+    /** 独立窗口只计量模组加载，检查之后的进度由公共入口和客户端入口均分。 */
+    private static final float CHECK_END = 0.10f;
+    private static final float COMMON_END = 0.55f;
+
     private static final Object LOCK = new Object();
     private static volatile Class<?> sharedBridgeClass;
 
@@ -142,9 +151,7 @@ public final class StartupLoadingStatus {
             return;
         }
         synchronized (LOCK) {
-            phase = "启动失败";
             stage = normalize(failureMessage, "启动失败，请查看日志以获取更多信息。");
-            progress = maximum;
             failed = true;
             downloadStatus = "";
         }
@@ -157,7 +164,9 @@ public final class StartupLoadingStatus {
         if (values != null && values.length >= 6) {
             return new Snapshot((String) values[0], (String) values[1],
                     (int) values[2], (int) values[3], (int) values[4], (int) values[5],
-                    values.length >= 7 && (boolean) values[6], values.length >= 8 ? (String) values[7] : "");
+                    values.length >= 7 && (boolean) values[6], values.length >= 8 ? (String) values[7] : "",
+                    values.length >= 11 ? (String) values[8] : "", values.length >= 11 ? (int) values[9] : 0,
+                    values.length >= 11 ? (int) values[10] : 0);
         }
         synchronized (LOCK) {
             return new Snapshot(phase, stage, stageIndex, stageCount, progress, maximum, failed, downloadStatus);
@@ -206,8 +215,16 @@ public final class StartupLoadingStatus {
             int progress,
             int maximum,
             boolean failed,
-            String downloadStatus
+            String downloadStatus,
+            String entrypointKey,
+            int entrypointIndex,
+            int entrypointCount
     ) {
+        public Snapshot(String phase, String stage, int stageIndex, int stageCount, int progress, int maximum,
+                boolean failed, String downloadStatus) {
+            this(phase, stage, stageIndex, stageCount, progress, maximum, failed, downloadStatus, "", 0, 0);
+        }
+
         public Snapshot(String phase, String stage, int stageIndex, int stageCount, int progress, int maximum, boolean failed) {
             this(phase, stage, stageIndex, stageCount, progress, maximum, failed, "");
         }
@@ -219,8 +236,8 @@ public final class StartupLoadingStatus {
             return Math.max(0.0F, Math.min(1.0F, progress / (float) maximum));
         }
 
-        /** 阶段组整体进度（0.0 ~ 1.0）。 */
-        public float overallRatio() {
+        /** 同一组内按已完成项目数和当前项目的细分进度计量。 */
+        public float phaseRatio() {
             if (stageCount <= 0) {
                 return progressRatio();
             }
@@ -228,5 +245,30 @@ public final class StartupLoadingStatus {
             return Math.max(0.0F, Math.min(1.0F,
                     (completed + progressRatio()) / stageCount));
         }
+
+        /** 正常启动在客户端入口结束时填满。需要重启时改为计量下载和替换进度。 */
+        public float overallRatio() {
+            float part = phaseRatio();
+            return switch (phase) {
+                case CHECK -> part * CHECK_END;
+                case DOWNLOAD -> CHECK_END + part * 0.80f;
+                case REPLACE -> 0.90f + part * 0.10f;
+                case COMMON -> commonProgress(nested(part));
+                case CLIENT -> clientProgress(nested(part));
+                default -> switch (entrypointKey) {
+                    case "main" -> commonProgress(part);
+                    case "client" -> clientProgress(part);
+                    default -> 0f;
+                };
+            };
+        }
+
+        // 本模组的注册步骤只占当前一个入口的份额；未安装入口追踪时直接按本模组步骤计量。
+        private float nested(float part) {
+            return entrypointCount > 0 && entrypointIndex > 0 ? (entrypointIndex - 1 + part) / entrypointCount : part;
+        }
+
+        private static float commonProgress(float part) { return CHECK_END + (COMMON_END - CHECK_END) * part; }
+        private static float clientProgress(float part) { return COMMON_END + (1 - COMMON_END) * part; }
     }
 }

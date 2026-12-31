@@ -1,8 +1,17 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
-import top.csituka.youzaiworldcore.client.animation.YzuiHover;
+import top.csituka.youzaiworldcore.client.render.YzuiScrollbar;
+import top.csituka.youzaiworldcore.client.render.YzuiControls;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiSearchBox;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 import top.csituka.youzaiworldcore.client.animation.YzuiPopupAnimation;
 
 import net.minecraft.client.gui.Font;
@@ -29,6 +38,8 @@ import java.util.function.Consumer;
  */
 @SuppressWarnings("null")
 final class MailPlayerPicker {
+    private final MailUi actions = new MailUi();
+    private final YzuiScrollbar scrollbar = new YzuiScrollbar(YzuiScrollbar.Size.LIST);
 
     private static final String MODULE = "MailPlayerPicker";
 
@@ -37,14 +48,12 @@ final class MailPlayerPicker {
     private static final int ROW_HEIGHT = 17;
 
     private final YzuiPopupAnimation animation = new YzuiPopupAnimation();
-    private final YzuiHover searchHover = new YzuiHover();
-    private String query = "";
-    private int scrollOffset;
+    private YzuiSearchBox search;
+    private final YzuiScroll listScroll = new YzuiScroll();
     private final Set<String> selected = new LinkedHashSet<>();
     private Consumer<List<String>> onConfirm;
 
     private MailUi.Rect panelRect = new MailUi.Rect(0, 0, 0, 0);
-    private MailUi.Rect searchRect = new MailUi.Rect(0, 0, 0, 0);
     private MailUi.Rect listRect = new MailUi.Rect(0, 0, 0, 0);
     private MailUi.Rect invertRect = new MailUi.Rect(0, 0, 0, 0);
     private MailUi.Rect clearRect = new MailUi.Rect(0, 0, 0, 0);
@@ -65,8 +74,13 @@ final class MailPlayerPicker {
      */
     void open(Collection<String> preselected, Consumer<List<String>> onConfirm) {
         animation.show(MailViewport.DESIGN_WIDTH, MailViewport.DESIGN_HEIGHT);
-        this.query = "";
-        this.scrollOffset = 0;
+        Component hint = Component.literal("搜索玩家代号…");
+        search = new YzuiSearchBox(Minecraft.getInstance().font, 0, 0, PANEL_WIDTH - 24, 20, hint);
+        search.setHint(hint);
+        search.setMaxLength(128);
+        search.setResponder(value -> listScroll.jump(0));
+        search.setFocused(true);
+        this.listScroll.jump(0);
         this.onConfirm = onConfirm;
         this.selected.clear();
         if (preselected != null) {
@@ -106,7 +120,7 @@ final class MailPlayerPicker {
                              int designWidth, int designHeight) {
         panelRect = new MailUi.Rect((designWidth - PANEL_WIDTH) / 2, (designHeight - PANEL_HEIGHT) / 2,
                 PANEL_WIDTH, PANEL_HEIGHT);
-        YzuiTheme.card(graphics, panelRect.x(), panelRect.y(), panelRect.width(), panelRect.height());
+        YzuiDialog.surface(graphics, panelRect.x(), panelRect.y(), panelRect.width(), panelRect.height());
 
         int x = panelRect.x() + 12;
         graphics.text(font, "选取玩家", x, panelRect.y() + 11, MailUi.textPrimary(), false);
@@ -115,29 +129,16 @@ final class MailPlayerPicker {
                 MailUi.textSecondary(), false);
 
         // ===== 搜索框 =====
-        searchRect = new MailUi.Rect(x, panelRect.y() + 28, panelRect.width() - 24, 18);
-        YzuiTheme.field(graphics, searchRect.x(), searchRect.y(), searchRect.width(), searchRect.height(),
-                searchHover.sample(searchRect.contains(mouseX, mouseY)), acceptsInput(), true, 1f);
-        graphics.text(font, "🔍", searchRect.x() + 5, searchRect.y() + 5, MailUi.textMuted(), false);
-        String shown = query.isEmpty() ? "搜索玩家代号..." : query;
-        int queryColor = query.isEmpty() ? MailUi.textMuted() : YzuiTheme.text();
-        graphics.text(font, MailUi.ellipsize(font, shown, searchRect.width() - 34), searchRect.x() + 18,
-                searchRect.y() + 5, queryColor, false);
-        // 光标闪烁：约 1.3Hz，始终显示以指示输入焦点
-        if (System.currentTimeMillis() / 400 % 2 == 0) {
-            int cursorX = searchRect.x() + 18
-                    + (query.isEmpty() ? 0 : Math.min(font.width(query), searchRect.width() - 34));
-            graphics.fill(cursorX + 1, searchRect.y() + 4, cursorX + 2, searchRect.y() + 14, YzuiTheme.primary());
-        }
+        search.setRectangle(panelRect.width() - 24, 20, x, panelRect.y() + 28);
+        search.extractRenderState(graphics, mouseX, mouseY, 0);
 
-        // ===== 名单列表 =====
-        listRect = new MailUi.Rect(x, searchRect.bottom() + 8, panelRect.width() - 24, 140);
+        listRect = new MailUi.Rect(x, search.getBottom() + 8, panelRect.width() - 24, 140);
         MailUi.roundedRect(graphics, listRect.x(), listRect.y(), listRect.width(), listRect.height(), 4,
                 YzuiTheme.surfaceLow());
 
         List<String> filtered = filteredNames();
         int visibleRows = Math.max(1, listRect.height() / ROW_HEIGHT);
-        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, filtered.size() - visibleRows)));
+        listScroll.sample(filtered.size() - visibleRows);
 
         if (MailClientState.registeredPlayers.isEmpty()) {
             MailUi.centeredText(graphics, font, net.minecraft.network.chat.Component.literal("正在加载玩家名单..."),
@@ -146,35 +147,34 @@ final class MailPlayerPicker {
             MailUi.centeredText(graphics, font, net.minecraft.network.chat.Component.literal("没有匹配的玩家代号"),
                     listRect, MailUi.textMuted());
         } else {
-            int end = Math.min(filtered.size(), scrollOffset + visibleRows);
+            int scrollOffset = listScroll.rowAt(0, ROW_HEIGHT);
+            int end = Math.min(filtered.size(), scrollOffset + visibleRows + 1);
+            graphics.enableScissor(listRect.x(), listRect.y(), listRect.right(), listRect.y() + visibleRows * ROW_HEIGHT);
             for (int i = scrollOffset; i < end; i++) {
                 String name = filtered.get(i);
-                int rowY = listRect.y() + (i - scrollOffset) * ROW_HEIGHT;
+                int rowY = listRect.y() + i * ROW_HEIGHT - listScroll.pixels(ROW_HEIGHT);
                 MailUi.Rect rowRect = new MailUi.Rect(listRect.x(), rowY, listRect.width(), ROW_HEIGHT);
                 boolean hovered = rowRect.contains(mouseX, mouseY);
                 if (hovered) {
                     graphics.fill(rowRect.x(), rowRect.y(), rowRect.right(), rowRect.bottom(), YzuiTheme.surfaceHigh());
                 }
+                actions.rowWave(graphics, name, rowRect);
                 boolean checked = selected.contains(name);
                 int boxX = rowRect.x() + 8;
                 int boxY = rowRect.y() + 4;
                 graphics.fill(boxX, boxY, boxX + 10, boxY + 10, checked ? YzuiTheme.primary() : YzuiTheme.outline());
                 graphics.fill(boxX + 1, boxY + 1, boxX + 9, boxY + 9, checked ? YzuiTheme.primary() : YzuiTheme.surface());
                 if (checked) {
-                    graphics.text(font, "✓", boxX + 1, boxY - 1, YzuiTheme.onPrimary(), false);
+                    YzuiControls.check(graphics, boxX + 5, boxY + 5, 7, YzuiTheme.onPrimary());
                 }
                 graphics.text(font, MailUi.ellipsize(font, name, rowRect.width() - 36), rowRect.x() + 24,
                         rowRect.y() + 5, checked ? MailUi.textPrimary() : YzuiTheme.textMuted(), false);
             }
 
+            graphics.disableScissor();
             if (filtered.size() > visibleRows) {
-                int trackHeight = listRect.height() - 6;
-                int trackY = listRect.y() + 3;
-                int thumbHeight = Math.max(16, trackHeight * visibleRows / filtered.size());
-                int maxOffset = filtered.size() - visibleRows;
-                int thumbY = trackY + (trackHeight - thumbHeight) * scrollOffset / Math.max(1, maxOffset);
-                graphics.fill(listRect.right() - 5, trackY, listRect.right() - 3, trackY + trackHeight, YzuiTheme.surfaceHigh());
-                graphics.fill(listRect.right() - 5, thumbY, listRect.right() - 3, thumbY + thumbHeight, YzuiTheme.outline());
+                scrollbar.draw(graphics, listRect.x(), listRect.right() - 4, listRect.y(), listRect.height(),
+                        visibleRows, filtered.size(), listScroll.position(), mouseX, mouseY, 1f);
             }
         }
 
@@ -184,27 +184,28 @@ final class MailPlayerPicker {
         clearRect = new MailUi.Rect(invertRect.right() + 8, buttonY, 50, 22);
         confirmRect = new MailUi.Rect(panelRect.right() - 62, buttonY, 50, 22);
         cancelRect = new MailUi.Rect(confirmRect.x() - 58, buttonY, 50, 22);
-        MailUi.button(graphics, font, invertRect, "反选", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+        actions.button(graphics, font, invertRect, "反选", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                 invertRect.contains(mouseX, mouseY), !filtered.isEmpty());
-        MailUi.button(graphics, font, clearRect, "清空", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+        actions.button(graphics, font, clearRect, "清空", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                 clearRect.contains(mouseX, mouseY), !selected.isEmpty());
-        MailUi.button(graphics, font, cancelRect, "取消", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+        actions.button(graphics, font, cancelRect, "取消", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                 cancelRect.contains(mouseX, mouseY), true);
-        MailUi.button(graphics, font, confirmRect, "确定", YzuiTheme.primary(), YzuiTheme.onPrimary(),
+        actions.button(graphics, font, confirmRect, "确定", YzuiTheme.primary(), YzuiTheme.onPrimary(),
                 confirmRect.contains(mouseX, mouseY), true);
     }
 
     // ===== 输入 =====
 
     /** 处理点击；弹窗打开时始终吞掉事件（模态）。 */
-    boolean mouseClicked(double mouseX, double mouseY) {
+    boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (!isOpen()) {
             return false;
         }
         if (!acceptsInput()) return true;
-        mouseX = animation.toLocalX(mouseX);
-        mouseY = animation.toLocalY(mouseY);
-        if (confirmRect.contains(mouseX, mouseY)) {
+        double mouseX = animation.toLocalX(event.x()), mouseY = animation.toLocalY(event.y());
+        if (search.mouseClicked(new MouseButtonEvent(mouseX, mouseY, event.buttonInfo()), doubleClick)) return true;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return true;
+        if (actions.press(confirmRect, mouseX, mouseY)) {
             List<String> result = new ArrayList<>(selected);
             Consumer<List<String>> callback = onConfirm;
             close();
@@ -214,15 +215,15 @@ final class MailPlayerPicker {
             DebugLogger.CLIENT.debug(MODULE, "确认选取玩家: {} 人", result.size());
             return true;
         }
-        if (cancelRect.contains(mouseX, mouseY)) {
+        if (actions.press(cancelRect, mouseX, mouseY)) {
             close();
             return true;
         }
-        if (clearRect.contains(mouseX, mouseY)) {
+        if (actions.press(clearRect, mouseX, mouseY)) {
             selected.clear();
             return true;
         }
-        if (invertRect.contains(mouseX, mouseY)) {
+        if (actions.press(invertRect, mouseX, mouseY)) {
             List<String> filtered = filteredNames();
             for (String name : filtered) {
                 if (!selected.remove(name)) {
@@ -233,9 +234,11 @@ final class MailPlayerPicker {
         }
         if (listRect.contains(mouseX, mouseY)) {
             List<String> filtered = filteredNames();
-            int index = scrollOffset + (int) ((mouseY - listRect.y()) / ROW_HEIGHT);
-            if (index >= 0 && index < filtered.size()) {
+            int index = listScroll.rowAt(mouseY - listRect.y(), ROW_HEIGHT);
+            if (mouseY - listRect.y() < Math.max(1, listRect.height() / ROW_HEIGHT) * ROW_HEIGHT && index >= 0 && index < filtered.size()) {
                 String name = filtered.get(index);
+                int rowY = listRect.y() + index * ROW_HEIGHT - listScroll.pixels(ROW_HEIGHT);
+                actions.press(name, new MailUi.Rect(listRect.x(), rowY, listRect.width(), ROW_HEIGHT), mouseX, mouseY);
                 if (!selected.remove(name)) {
                     selected.add(name);
                 }
@@ -259,18 +262,19 @@ final class MailPlayerPicker {
         if (listRect.contains(mouseX, mouseY)) {
             int visibleRows = Math.max(1, listRect.height() / ROW_HEIGHT);
             int maxOffset = Math.max(0, filteredNames().size() - visibleRows);
-            scrollOffset = delta > 0 ? Math.max(0, scrollOffset - 1) : Math.min(maxOffset, scrollOffset + 1);
+            listScroll.rows(delta, maxOffset);
         }
         return true;
     }
 
-    /** 处理按键：ESC 关闭、回车确认；其余按键交由调用方转发给搜索输入框。 */
-    boolean keyPressed(int key) {
+    /** 搜索框优先处理编辑和清空，再由弹窗接收退出及确认。 */
+    boolean keyPressed(KeyEvent event) {
         if (!isOpen()) {
             return false;
         }
         if (!acceptsInput()) return true;
-        switch (key) {
+        if (search.keyPressed(event)) return true;
+        switch (event.key()) {
             case InputConstants.KEY_ESCAPE -> close();
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
                 List<String> result = new ArrayList<>(selected);
@@ -280,39 +284,27 @@ final class MailPlayerPicker {
                     callback.accept(result);
                 }
             }
-            default -> {
-                return false;
-            }
+            default -> { }
         }
         return true;
     }
 
-    /**
-     * 更新搜索词。
-     * <p>文本编辑交给发布页的键盘与字符事件，本弹窗负责过滤与展示。</p>
-     */
-    void setQuery(String value) {
-        String next = value == null ? "" : value;
-        if (!next.equals(query)) {
-            query = next;
-            scrollOffset = 0;
-        }
-    }
-
-    String getQuery() {
-        return query;
+    boolean charTyped(CharacterEvent event) {
+        if (acceptsInput()) search.charTyped(event);
+        return true;
     }
 
     /** 按搜索词过滤后的玩家代号列表。 */
     private List<String> filteredNames() {
         List<String> all = MailClientState.registeredPlayers;
+        String query = search.getValue();
         if (query.isBlank()) {
             return all;
         }
-        String lower = query.toLowerCase();
+        String lower = query.toLowerCase(java.util.Locale.ROOT);
         List<String> result = new ArrayList<>();
         for (String name : all) {
-            if (name.toLowerCase().contains(lower)) {
+            if (name.toLowerCase(java.util.Locale.ROOT).contains(lower)) {
                 result.add(name);
             }
         }

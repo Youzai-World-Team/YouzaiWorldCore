@@ -1,6 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen.title;
 
 import top.csituka.youzaiworldcore.client.render.YzuiBrandLogo;
+import top.csituka.youzaiworldcore.client.render.YzuiListRow;
 
 /** 标题页统一布局；坐标为 GUI 像素，绘制、按钮与滚动命中共用同一份结果。 */
 public record TitleMenuLayout(Rect logo, Rect subtitle, Rect navigation, Rect news,
@@ -28,16 +29,12 @@ public record TitleMenuLayout(Rect logo, Rect subtitle, Rect navigation, Rect ne
         Rect logo = new Rect(startX, startY, logoWidth, YzuiBrandLogo.heightForWidth(logoWidth));
         Rect subtitle = new Rect(startX, logo.bottom() + 7, total, 10);
         int rows = developer ? 4 : 3;
-        int buttonGap = compact ? 6 : 10;
-        int buttonHeight = Math.min(compact ? 28 : 32,
-                (cardHeight - padding * 2 - 30 - (rows - 1) * buttonGap) / rows);
-        int buttonY = navigation.bottom() - padding - rows * buttonHeight - (rows - 1) * buttonGap;
-        int buttonX = startX + padding;
-        int buttonWidth = navWidth - padding * 2;
-        Rect join = new Rect(buttonX, buttonY, buttonWidth, buttonHeight);
-        Rect options = new Rect(buttonX, join.bottom() + buttonGap, buttonWidth, buttonHeight);
-        Rect quit = new Rect(buttonX, options.bottom() + buttonGap, buttonWidth, buttonHeight);
-        Rect test = new Rect(buttonX, quit.bottom() + buttonGap, buttonWidth, developer ? buttonHeight : 0);
+        int buttonGap = YzuiListRow.GAP;
+        int buttonHeight = Math.min(YzuiListRow.MIN_HEIGHT, (cardHeight - (rows - 1) * buttonGap) / rows);
+        Rect join = new Rect(startX, navigation.y(), navWidth, buttonHeight);
+        Rect options = new Rect(startX, join.bottom() + buttonGap, navWidth, buttonHeight);
+        Rect quit = new Rect(startX, options.bottom() + buttonGap, navWidth, buttonHeight);
+        Rect test = new Rect(startX, quit.bottom() + buttonGap, navWidth, developer ? buttonHeight : 0);
         return new TitleMenuLayout(logo, subtitle, navigation, news, join, options, quit, test, padding);
     }
 

@@ -54,6 +54,7 @@ final class UnifiedSettingsPage {
             "options.accessibility", "options.online", "options.worldOptions.button", "options.mouse_settings", "options.font");
 
     private final YzuiOptionsScreen host;
+    /** 独立模组设置只加载 Core 分页，不实例化原版视频等选项页面。 */
     private final OptionsScreen home;
     private final Minecraft minecraft = Minecraft.getInstance();
     private final List<Page> pages = new ArrayList<>();
@@ -80,10 +81,6 @@ final class UnifiedSettingsPage {
     }
 
     SettingsList.Row anchorRow(String anchor) { return anchors.get(anchor); }
-    String anchorKey(SettingsList.Row row) {
-        return anchors.entrySet().stream().filter(entry -> entry.getValue() == row)
-                .map(Map.Entry::getKey).findFirst().orElse(null);
-    }
     VideoSettingsScreen video() { return video; }
 
     void added() { fresh = true; }
@@ -96,28 +93,34 @@ final class UnifiedSettingsPage {
         screen.added();
     }
 
+    private void addMinecraftPages() {
+        // Sodium 与附属模组自己管理视频控件及应用流程，不创建另一套原版视频模型。
+        if (!SettingsCompatibility.sodiumAvailable()) {
+            video = new VideoSettingsScreen(host, minecraft, minecraft.options);
+            add(video);
+        }
+        add(new SoundOptionsScreen(host, minecraft.options));
+        add(new ControlsScreen(host, minecraft.options));
+        add(new MouseSettingsScreen(host, minecraft.options));
+        add(new SkinCustomizationScreen(host, minecraft.options));
+        FontOptionsScreen fonts = new FontOptionsScreen(host, minecraft.options);
+        add(fonts, Component.translatable("options.language"));
+        add(new ChatOptionsScreen(host, minecraft.options));
+        add(new AccessibilityOptionsScreen(host, minecraft.options));
+        if (host.inWorld() && minecraft.level != null) add(new WorldOptionsScreen(host, minecraft.level));
+        if (!top.csituka.youzaiworldcore.client.config.TelemetryClientSettings.hideButton()) {
+            telemetry = new TelemetryInfoScreen(host, minecraft.options);
+            add(telemetry);
+        }
+    }
+
     private void initialize() {
         if (fresh) {
             pages.clear();
             video = null;
-            // Sodium 与附属模组自己管理视频控件及应用流程，不创建另一套原版视频模型。
-            if (!SettingsCompatibility.sodiumAvailable()) {
-                video = new VideoSettingsScreen(host, minecraft, minecraft.options);
-                add(video);
-            }
-            add(new SoundOptionsScreen(host, minecraft.options));
-            add(new ControlsScreen(host, minecraft.options));
-            add(new MouseSettingsScreen(host, minecraft.options));
-            add(new SkinCustomizationScreen(host, minecraft.options));
-            FontOptionsScreen fonts = new FontOptionsScreen(host, minecraft.options);
-            add(fonts, Component.translatable("options.language"));
-            add(new ChatOptionsScreen(host, minecraft.options));
-            add(new AccessibilityOptionsScreen(host, minecraft.options));
-            if (host.inWorld() && minecraft.level != null) add(new WorldOptionsScreen(host, minecraft.level));
-            if (!top.csituka.youzaiworldcore.client.config.TelemetryClientSettings.hideButton()) {
-                telemetry = new TelemetryInfoScreen(host, minecraft.options);
-                add(telemetry);
-            }
+            telemetry = null;
+            if (home != null)
+                addMinecraftPages();
             for (CoreSettingsSection section : CoreSettingsSection.values()) {
                 YouzaiWorldCoreSettingsScreen core = new YouzaiWorldCoreSettingsScreen(host);
                 core.configureEmbedded(0, 0, Math.max(100, host.width - 80), Math.max(40, host.height), section.id());
@@ -152,6 +155,19 @@ final class UnifiedSettingsPage {
         captured.clear();
         bindings.clear();
         values.clear();
+        if (home != null)
+            appendMinecraftRows(rows, footer);
+        for (Page page : pages) {
+            if (page.screen instanceof YouzaiWorldCoreSettingsScreen core) {
+                heading(rows, anchor(core), page.title);
+                appendCoreOptions(rows, core);
+            }
+        }
+        for (Page page : pages) captured.put(page.screen, SettingsWidgets.flatten(page.screen));
+        displayed = rows.stream().flatMap(row -> row.widgets.stream()).toList();
+    }
+
+    private void appendMinecraftRows(List<SettingsList.Row> rows, List<AbstractWidget> footer) {
         Map<OptionInstance<?>, SettingsList.Row> primary = new IdentityHashMap<>();
         List<AbstractWidget> resources = new ArrayList<>();
         AbstractWidget language = null;
@@ -194,21 +210,6 @@ final class UnifiedSettingsPage {
         SettingsCompatibility.addModRows(host, rows);
         rows.add(SettingsList.Row.controls(YzuiOptionsScreen.text("compatibility"), YzuiOptionsScreen.text("compatibility.description"),
                 button(YzuiOptionsScreen.text("open"), () -> YzuiSettingsRouter.openCompatibility(host))));
-        boolean firstCoreSection = true;
-        for (Page page : pages) {
-            if (!(page.screen instanceof YouzaiWorldCoreSettingsScreen core)) continue;
-            SettingsList.Row section = heading(rows, anchor(core), page.title);
-            if (firstCoreSection) {
-                section.navigationGroup = Component.literal("YouzaiWorldCore");
-                firstCoreSection = false;
-            }
-            appendCoreOptions(rows, core);
-        }
-        // 空的通用分类已移除，Minecraft 分组标题跟随首个实际分类。
-        rows.stream().filter(row -> row.navigation).findFirst()
-                .ifPresent(row -> row.navigationGroup = Component.literal("Minecraft"));
-        for (Page page : pages) captured.put(page.screen, SettingsWidgets.flatten(page.screen));
-        displayed = rows.stream().flatMap(row -> row.widgets.stream()).toList();
     }
 
     private void appendCoreOptions(List<SettingsList.Row> rows, YouzaiWorldCoreSettingsScreen core) {
@@ -218,7 +219,6 @@ final class UnifiedSettingsPage {
             return;
         }
         for (var option : core.embeddedOptions()) {
-            if (option.control() != null && SettingsWidgets.key(option.control().getMessage(), "screen.youzaiworldcore.appearance.title")) continue;
             Component description = option.control() != null && SettingsWidgets.key(option.control().getMessage(), "screen.youzaiworldcore.settings.yzhud_customize")
                     ? YzuiOptionsScreen.text("hud.save_hint") : option.description();
             rows.add(option.control() == null ? SettingsList.Row.text(option.label(), option.description())
@@ -267,12 +267,11 @@ final class UnifiedSettingsPage {
                 || option == minecraft.options.narrator() || option == minecraft.options.narratorHotkey();
     }
 
-    private SettingsList.Row heading(List<SettingsList.Row> rows, String anchor, Component title) {
+    private void heading(List<SettingsList.Row> rows, String anchor, Component title) {
         SettingsList.Row row = SettingsList.Row.heading(title);
         row.sectionId = anchor;
         anchors.put(anchor, row);
         rows.add(row);
-        return row;
     }
 
     private static boolean isTitle(Screen screen, AbstractWidget widget) {
@@ -338,7 +337,7 @@ final class UnifiedSettingsPage {
         for (Page page : pages) if (page.screen instanceof HasDifficultyReaction reaction) reaction.onDifficultyChanged();
     }
 
-    void permissionsChanged() { refreshWorld = true; }
+    void permissionsChanged() { refreshWorld = home != null; }
 
     void narratorChanged(boolean active, NarrationTrigger trigger) { for (Page page : pages) page.screen.updateNarratorStatus(active, trigger); }
 }

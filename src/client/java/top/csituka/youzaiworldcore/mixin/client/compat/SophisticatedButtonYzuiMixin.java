@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.csituka.youzaiworldcore.client.render.YzuiSophisticatedStyle;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiRipple;
 
 /** 保留前景图标及 ToggleButton 状态，只替换底板并更新模组自己的悬停标志。 */
 @Pseudo
@@ -24,7 +25,7 @@ public abstract class SophisticatedButtonYzuiMixin {
         int x = w.youzaiworldcore$x(), y = w.youzaiworldcore$y();
         int width = w.youzaiworldcore$width(), height = w.youzaiworldcore$height();
         hovered = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-        YzuiTheme.button(g, x, y, width, height, hovered ? 1f : 0f, w.youzaiworldcore$focused(),
+        YzuiRipple.button(g, this, x, y, width, height, hovered ? 1f : 0f, w.youzaiworldcore$focused(),
                 true, 1f, YzuiTheme.ButtonStyle.TONAL);
         ci.cancel();
     }

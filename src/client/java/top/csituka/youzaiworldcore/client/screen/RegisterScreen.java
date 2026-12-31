@@ -5,8 +5,9 @@ import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.screen.widget.MenuCloseButton;
 import top.csituka.youzaiworldcore.util.DebugLogger;
-import top.csituka.youzaiworldcore.client.render.YzuiMenuPanel;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.WidgetFocus;
+import top.csituka.youzaiworldcore.client.screen.widget.SecretEditBox;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,7 +23,6 @@ import top.csituka.youzaiworldcore.client.screen.widget.ConfirmationDialog;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.network.AuthRequestPayload;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -31,18 +31,7 @@ import java.util.List;
  * 正式认证时不能关闭；显式创建的本地预览不发包，可通过 ESC 返回测试页。
  */
 @SuppressWarnings("null")
-public class RegisterScreen extends Screen implements YzuiMenuScreen {
-    private static final int CARD_WIDTH = 420;
-    private static final int CARD_HEIGHT = 336;
-
-    private static final int CONTAINER_WIDTH = 280;
-    private static final int CONTAINER_HEIGHT = 250;
-    private static final int LABEL_WIDTH = 50;
-    private static final int FIELD_WIDTH = 180;
-    private static final int FIELD_HEIGHT = 20;
-    private static final int BUTTON_WIDTH = 90;
-    private static final int BUTTON_HEIGHT = 24;
-    private static final int ROW_SPACING = 28;
+public class RegisterScreen extends AccountDialogScreen {
 
     private final String playerName;
     private final Screen previewParent;
@@ -54,9 +43,6 @@ public class RegisterScreen extends Screen implements YzuiMenuScreen {
     private TransparentButton registerButton;
     private TransparentButton disconnectButton;
 
-    private final List<AbstractWidget> allWidgets = new ArrayList<>();
-
-    private ConfirmationDialog currentDialog;
     private boolean processing = false;
 
     public RegisterScreen(String playerName) {
@@ -80,45 +66,33 @@ public class RegisterScreen extends Screen implements YzuiMenuScreen {
         String savedPassword = passwordField == null ? "" : passwordField.getValue();
         String savedConfirmation = confirmPasswordField == null ? "" : confirmPasswordField.getValue();
 
-        int centerX = this.width / 2;
-        int containerTop = (this.height - CONTAINER_HEIGHT) / 2;
-        int leftColX = centerX - CONTAINER_WIDTH / 2 + 10;
-        int fieldX = leftColX + LABEL_WIDTH + 6;
-
+        dialog = YzuiDialog.fit(width, height, previewParent == null ? 202 : 224);
+        int fieldWidth = dialog.innerWidth();
         // 用户名输入框（只读，预填玩家名）
-        this.usernameField = new EditBox(this.font, fieldX, containerTop + 55, FIELD_WIDTH, FIELD_HEIGHT,
+        this.usernameField = new EditBox(this.font, 0, 0, fieldWidth, 26,
                 Component.translatable("screen.youzaiworldcore.register.label_username"));
         this.usernameField.setValue(this.playerName);
         this.usernameField.setEditable(false);
         this.usernameField.setCanLoseFocus(false);
         this.usernameField.setTextColor(YzuiTheme.textMuted());
 
-        this.passwordField = new EditBox(this.font, fieldX, containerTop + 55 + ROW_SPACING, FIELD_WIDTH, FIELD_HEIGHT,
+        this.passwordField = new SecretEditBox(this.font, 0, 0, fieldWidth, 26,
                 Component.translatable("screen.youzaiworldcore.register.label_password"));
         this.passwordField.setMaxLength(128);
         this.passwordField.setHint(Component.translatable("screen.youzaiworldcore.register.hint_password"));
 
-        this.confirmPasswordField = new EditBox(this.font, fieldX, containerTop + 55 + ROW_SPACING * 2, FIELD_WIDTH,
-                FIELD_HEIGHT,
+        this.confirmPasswordField = new SecretEditBox(this.font, 0, 0, fieldWidth, 26,
                 Component.translatable("screen.youzaiworldcore.register.label_confirm_password"));
         this.confirmPasswordField.setMaxLength(128);
         this.confirmPasswordField.setHint(Component.translatable("screen.youzaiworldcore.register.hint_confirm"));
 
-        int buttonY = containerTop + 55 + ROW_SPACING * 3 + 30;
-        int totalButtonWidth = BUTTON_WIDTH * 2 + 12;
-        int buttonStartX = centerX - totalButtonWidth / 2;
-
-        this.registerButton = new TransparentButton(
-                buttonStartX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
+        this.registerButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.register.button_register"),
                 this::onRegisterClick);
-        this.registerButton.setTextColor(0xFFFFFF);
 
-        this.disconnectButton = new TransparentButton(
-                buttonStartX + BUTTON_WIDTH + 12, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
+        this.disconnectButton = new TransparentButton(0, 0, fieldWidth, 24,
                 Component.translatable("screen.youzaiworldcore.register.button_disconnect"),
                 this::onDisconnectClick);
-        this.disconnectButton.setTextColor(0xFFFFFF);
 
         // 收集所有 widget 用于手动渲染和事件分发
         this.allWidgets.clear();
@@ -132,9 +106,7 @@ public class RegisterScreen extends Screen implements YzuiMenuScreen {
         confirmPasswordField.setValue(savedConfirmation);
         arrangeForm();
         if (previewParent != null) {
-            int cardWidth = Math.min(CARD_WIDTH, width - 40);
-            previewCloseButton = new MenuCloseButton((width + cardWidth) / 2 - 40,
-                    (height - CARD_HEIGHT) / 2 + 14, this);
+            previewCloseButton = createCloseButton();
             allWidgets.add(previewCloseButton);
         }
         if (currentDialog != null)
@@ -144,31 +116,14 @@ public class RegisterScreen extends Screen implements YzuiMenuScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        int cardWidth = Math.min(CARD_WIDTH, width - 40);
-        int x = (width - cardWidth) / 2, y = (height - CARD_HEIGHT) / 2;
-        YzuiMenuPanel.card(g, x, y, cardWidth, CARD_HEIGHT);
-        YzuiMenuPanel.header(g, font, title,
-                Component.translatable("screen.youzaiworldcore.register.subtitle"), x, y, cardWidth);
+        dialog.drawForm(g, font, title,
+                Component.translatable("screen.youzaiworldcore.register.subtitle"));
         YzuiTheme.wrapped(g, font, Component.translatable("screen.youzaiworldcore.register.hint_line1"),
-                x + 24, y + 214, cardWidth - 48, 2, YzuiTheme.textMuted());
+                dialog.left(), dialog.bodyY() + 156, dialog.innerWidth(), 2, YzuiTheme.textMuted());
         YzuiTheme.wrapped(g, font, Component.translatable("screen.youzaiworldcore.register.hint_line2"),
-                x + 24, y + 240, cardWidth - 48, 2, YzuiTheme.textMuted());
-        if (previewParent != null) {
-            YzuiTheme.label(g, font, Component.translatable("screen.youzaiworldcore.test.local_notice"),
-                    x + 24, y + CARD_HEIGHT - 18, cardWidth - 48, YzuiTheme.textMuted(), true);
-        }
-        for (AbstractWidget widget : allWidgets) {
-            if (widget instanceof EditBox input) {
-                YzuiTheme.label(g, font, input.getMessage(), input.getX(), input.getY() - 12,
-                        input.getWidth(), YzuiTheme.textMuted(), false);
-            }
-            widget.extractRenderState(g, mouseX, mouseY, partialTick);
-        }
-        if (currentDialog != null && currentDialog.isVisible()) {
-            currentDialog.render(g, width, height);
-            currentDialog.renderButtons(g, mouseX, mouseY, partialTick);
-        } else if (currentDialog != null)
-            currentDialog = null;
+                dialog.left(), dialog.bodyY() + 180, dialog.innerWidth(), 2, YzuiTheme.textMuted());
+        if (previewParent != null) drawPreviewNotice(g);
+        drawWidgets(g, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -383,21 +338,11 @@ public class RegisterScreen extends Screen implements YzuiMenuScreen {
     }
 
     private void arrangeForm() {
-        int cardWidth = Math.min(CARD_WIDTH, width - 40);
-        int x = (width - cardWidth) / 2 + 24, y = (height - CARD_HEIGHT) / 2;
-        int w = cardWidth - 48;
-        usernameField.setRectangle(w, 24, x, y + 84);
-        passwordField.setRectangle(w, 24, x, y + 128);
-        confirmPasswordField.setRectangle(w, 24, x, y + 172);
-        registerButton.setRectangle((w - 12) / 2, 28, x, y + 280);
-        disconnectButton.setRectangle((w - 12) / 2, 28, x + (w + 12) / 2, y + 280);
-        registerButton.setStyle(YzuiTheme.ButtonStyle.FILLED);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (currentDialog != null && currentDialog.isVisible())
-            return currentDialog.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        int x = dialog.left(), y = dialog.bodyY(), w = dialog.innerWidth();
+        usernameField.setRectangle(w, 24, x, y + 40);
+        passwordField.setRectangle(w, 24, x, y + 82);
+        confirmPasswordField.setRectangle(w, 24, x, y + 124);
+        placeAction(registerButton, 0, YzuiTheme.ButtonStyle.FILLED);
+        placeAction(disconnectButton, 1, YzuiTheme.ButtonStyle.TEXT);
     }
 }

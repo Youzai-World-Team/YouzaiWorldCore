@@ -15,7 +15,7 @@ public enum MapWaypointIcon {
         this.id = id;
     }
 
-    /** 纹理及持久化标识，不随名称或语言改变。 */
+    /** 分组图标的持久化标识，不随名称或语言改变。 */
     public String id() {
         return id;
     }

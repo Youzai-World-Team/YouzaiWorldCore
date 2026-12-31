@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.mixin.client.itemborder.CustomDataAccessor;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -114,12 +115,7 @@ public final class ItemBorderRenderer {
      * @param slot 目标槽位
      */
     public static void renderBorder(GuiGraphicsExtractor gui, Slot slot) {
-        if (!isRenderable(slot.getItem())) return;
-
-        int startColor = resolveBorderColor(slot.getItem());
-        if (startColor == 0) return;
-
-        drawBorder(gui, slot.x, slot.y, startColor, startColor);
+        renderSlotBorder(gui, slot.x, slot.y, slot.getItem());
     }
 
     //  公开渲染入口（HUD 热栏）
@@ -173,12 +169,25 @@ public final class ItemBorderRenderer {
      * @param item 目标物品
      */
     public static void renderSlotBorder(GuiGraphicsExtractor gui, int x, int y, ItemStack item) {
+        renderSlotBorder(gui, x, y, item, 0);
+    }
+
+    /** 圆角物品格的边框贴合底色，辉光内缩一个 GUI 单位且与外框同心。半径为零时沿用原有边框。 */
+    public static void renderSlotBorder(GuiGraphicsExtractor gui, int x, int y, ItemStack item, int radius) {
         if (!isRenderable(item)) return;
 
         int startColor = resolveBorderColor(item);
         if (startColor == 0) return;
 
-        drawBorder(gui, x, y, startColor, startColor);
+        if (radius <= 0 || !ItemBorderConfig.FULL_BORDER) {
+            drawBorder(gui, x, y, startColor, startColor);
+            return;
+        }
+        RoundedRect.stroke(gui, x, y, 16, 16, radius, 1f, startColor);
+        if (ItemBorderConfig.EXTRA_GLOW) {
+            int glow = (GLOW_ALPHA << 24) | (startColor & 0x00FFFFFF);
+            RoundedRect.stroke(gui, x + 1, y + 1, 14, 14, radius - 1, 1f, glow);
+        }
     }
 
     /**

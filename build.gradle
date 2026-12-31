@@ -221,7 +221,7 @@ java {
 }
 
 tasks.withType(Jar).configureEach {
-    from("LICENSE.txt", "NOTICE.txt", "LICENSE_of_NotoSans.txt", "LICENSE_of_FluentEmoji.txt", "LICENSE_of_LGPL-2.1.txt")
+    from("LICENSE.txt", "NOTICE.txt", "LICENSE_of_FluentEmoji.txt", "LICENSE_of_LGPL-2.1.txt")
 }
 
 publishing {

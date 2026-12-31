@@ -1,13 +1,12 @@
 package top.csituka.youzaiworldcore.client.screen.options;
 
-import top.csituka.youzaiworldcore.util.LogValues;
-
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -17,52 +16,65 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import top.csituka.youzaiworldcore.client.render.RoundedRect;
+import net.minecraft.util.FormattedCharSequence;
+import org.jspecify.annotations.Nullable;
+import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
+import top.csituka.youzaiworldcore.client.animation.YzuiPageMotion;
+import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.render.YzuiListRow;
+import top.csituka.youzaiworldcore.client.render.YzuiPageWindow;
+import top.csituka.youzaiworldcore.client.render.YzuiSlider;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.screen.widget.CheckboxButton;
 import top.csituka.youzaiworldcore.client.screen.widget.DropdownButton;
+import top.csituka.youzaiworldcore.client.screen.widget.UiPreferenceDropdown;
+import top.csituka.youzaiworldcore.client.screen.widget.YzuiStyleOverride;
 import top.csituka.youzaiworldcore.util.DebugLogger;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 
 /** MD3 设置列表；使用原版列表的滚动、键盘焦点和旁白机制，行内控件随布局同步移动。 */
 final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> {
+    private final YzuiPageMotion<List<LeavingRow>> motion = new YzuiPageMotion<>();
     private final List<Row> allRows = new ArrayList<>();
-    private Row revealedSection;
     private Row selectedSection;
     private boolean separateSections;
     private String query = "";
     private SettingsViewState viewState = new SettingsViewState();
-    private String displayedSection;
     private boolean positioned;
+    private boolean measuredWithOppoSans;
+    private final boolean grouped;
+    private final YzuiPageWindow pageWindow;
 
     void useViewState(SettingsViewState state) {
         viewState = state;
     }
 
     void rememberView() {
-        rememberPosition();
-    }
-
-    private void rememberPosition() {
         if (!positioned)
             return;
         if (!query.isBlank()) {
             viewState.searchQuery = query;
             viewState.searchScroll = scrollAmount();
-        } else if (separateSections && displayedSection != null) {
-            viewState.sectionScroll.put(displayedSection, scrollAmount());
+        } else if (separateSections && viewState.section != null) {
+            viewState.sectionScroll.put(viewState.section, scrollAmount());
         }
     }
 
     SettingsList(int x, int y, int width, int height) {
+        this(x, y, width, height, true, x + width);
+    }
+
+    SettingsList(int x, int y, int width, int height, boolean grouped, int screenWidth) {
         super(Minecraft.getInstance(), width, height, y, 40);
+        this.grouped = grouped;
         setX(x);
         centerListVertically = false;
+        pageWindow = YzuiPageWindow.around(getRowLeft(), getRowWidth(), screenWidth);
     }
 
     void setRows(List<Row> rows, String query) {
@@ -75,40 +87,77 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         this.separateSections = separateSections;
         this.selectedSection = selectedSection != null && selectedSection.navigation && rows.contains(selectedSection)
                 ? selectedSection
-                : rows.stream().filter(row -> row.navigation).findFirst().orElse(null);
-        filter(query);
+                : rows.stream().filter(row -> row.navigation && row.key().equals(viewState.section)).findFirst()
+                        .orElseGet(() -> rows.stream().filter(row -> row.navigation).findFirst().orElse(null));
+        motion.finish();
+        rebuildRows(query);
     }
 
     void filter(String query) {
-        rememberPosition();
+        // 切页后清空搜索框的回调无需再次重建列表。
+        if (this.query.equals(query))
+            return;
+        motion.finish();
+        rebuildRows(query);
+    }
+
+    /** 原地重新测量换行与行高，保留滚动位置和下拉框尚未应用的选项。 */
+    void refreshFont() {
+        if (measuredWithOppoSans == ClientExternalSettings.isOppoSansEnabled()) return;
+        motion.finish();
+        rebuildRows(query);
+    }
+
+    private void rebuildRows(String query) {
+        measuredWithOppoSans = ClientExternalSettings.isOppoSansEnabled();
+        rememberView();
         this.query = query;
         closePopups();
         setFocused(null);
         setDragging(false);
         clearEntries();
         Row section = null;
+        Row previous = null;
         String group = "";
+        boolean searching = !query.isBlank();
         for (Row row : allRows) {
-            if (row.navigation) {
-                section = row;
-                group = "";
-            } else if (row.heading)
-                group = row.label.getString();
-            row.section = section;
-            row.breadcrumb = query.isBlank() || section == null ? Component.empty()
-                    : Component.literal(section.label.getString() + (group.isBlank() ? "" : " › " + group));
-            String sectionText = section == null ? "" : section.label.getString();
-            // 普通浏览只装入当前分区，滚动范围和键盘焦点都不会越过分区边界；搜索仍覆盖全部设置。
-            boolean shown = query.isBlank() ? !separateSections || section == selectedSection
-                    : !row.heading && matches(query, sectionText + " " + group + " " + row.searchText());
-            if (shown) {
-                addEntry(row, row.heightFor(getRowWidth()));
+            if (row.heading) {
+                previous = null;
+                if (row.navigation) {
+                    section = row;
+                    group = "";
+                } else {
+                    group = row.label.getString();
+                }
             }
+            row.section = section;
+            // 一级标题由分页栏显示。键位重置等位于第一个标题之前的公共操作在每一页保留。
+            if (searching) {
+                String category = section == null ? "" : section.label.getString();
+                if (row.heading || !matches(query, category + " " + group + " " + row.searchText()))
+                    continue;
+                row.breadcrumb = Component.literal(category.isEmpty() ? group
+                        : category + (group.isBlank() ? "" : " › " + group));
+            } else {
+                if (separateSections && (row.navigation || section != null && section != selectedSection))
+                    continue;
+                row.breadcrumb = Component.empty();
+            }
+            // 搜索可能隐藏组内任意行，圆角只取决于筛选结果，不随滚动视口变化。
+            if (!row.heading) {
+                row.first = previous == null;
+                row.last = true;
+                row.drawGroup = grouped;
+                if (previous != null && grouped)
+                    previous.last = false;
+                previous = row;
+            }
+            addEntry(row, row.heightFor(getRowWidth()));
         }
-        displayedSection = selectedSection == null ? null : selectedSection.key();
+        viewState.section = selectedSection == null ? null : selectedSection.key();
         double restored = !query.isBlank() ? query.equals(viewState.searchQuery) ? viewState.searchScroll : 0
-                : separateSections && displayedSection != null
-                        ? viewState.sectionScroll.getOrDefault(displayedSection, 0d)
+                : separateSections && viewState.section != null
+                        ? viewState.sectionScroll.getOrDefault(viewState.section, 0d)
                         : 0;
         setScrollAmount(restored);
         positioned = true;
@@ -131,44 +180,26 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         return selectedSection;
     }
 
-    /** 独立分区恢复浏览位置；普通列表仍按实际行高定位标题。 */
-    void reveal(Row row) {
-        if (separateSections && allRows.contains(row)) {
-            selectedSection = row.section;
-            filter("");
-            // 点击分类恢复该分类的浏览位置；搜索结果内的具体项目仍可准确定位。
-            if (row.navigation)
-                return;
-        }
-        int offset = 0;
-        for (Row entry : children()) {
-            if (entry == row) {
-                closePopups();
-                setScrollAmount(offset);
-                // 末尾分组不足一屏时会被原版滚动上限截断，仍选中用户实际点击的可见分组。
-                if (scrollAmount() < offset)
-                    revealedSection = row.section;
-                DebugLogger.CLIENT.debug("YzuiSettings", "定位设置分组：{}，滚动位置 {}", row.label.getString(), LogValues.decimal(scrollAmount(), 0));
-                return;
-            }
-            offset += entry.getHeight();
-        }
+    /** 切换分页时恢复该页的浏览位置，搜索结果另存滚动进度。 */
+    void showSection(Row row) {
+        if (row == selectedSection && query.isBlank())
+            return;
+        int from = allRows.indexOf(activeSection());
+        int to = allRows.indexOf(row);
+        List<LeavingRow> leaving = from >= 0 && from != to && GuiAnimationController.isEnabled()
+                ? children().stream().filter(this::inView).map(LeavingRow::new).toList() : List.of();
+        selectedSection = row;
+        rebuildRows("");
+        motion.start(from, to, pageWindow.travel(), getHeight(), leaving, System.nanoTime());
+        DebugLogger.CLIENT.debug("YzuiSettings", "切换设置分页：{}", row.label.getString());
     }
 
-    /** 侧栏跟随内容高亮时只做最小滚动，不改变右侧或抢走键盘焦点。 */
-    void ensureVisible(Row row) {
-        if (children().contains(row))
-            scrollToEntry(row);
-    }
-
-    /** 搜索隐藏标题后仍按结果所属分组高亮；滚动到底部时选中最后一个分组。 */
+    /** 搜索时按首个可见结果高亮分页，滚动到底部时选中最后一项所属分页。 */
     Row activeSection() {
         if (separateSections && query.isBlank())
             return selectedSection;
         if (children().isEmpty())
             return null;
-        if (revealedSection != null)
-            return revealedSection;
         if (scrollAmount() > 0 && scrollAmount() >= maxScrollAmount())
             return children().getLast().section;
         for (Row row : children()) {
@@ -176,12 +207,6 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                 return row.section;
         }
         return children().getLast().section;
-    }
-
-    @Override
-    public void setScrollAmount(double amount) {
-        revealedSection = null;
-        super.setScrollAmount(amount);
     }
 
     @SuppressWarnings("null")
@@ -197,6 +222,8 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
 
     /** 下拉菜单在列表裁剪之后绘制，并优先处理覆盖到其他行的点击。 */
     void renderPopups(GuiGraphicsExtractor g, int x, int y, float tick) {
+        if (motion.active())
+            return;
         for (DropdownButton dropdown : dropdowns()) {
             if (dropdown.getY() >= getY() && dropdown.getBottom() <= getBottom()) {
                 dropdown.renderPopup(g, x, y, tick, getY(), getBottom(), 0);
@@ -206,6 +233,8 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
     }
 
     boolean popupClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (isMouseOver(event.x(), event.y()))
+            motion.finish();
         for (DropdownButton dropdown : dropdowns()) {
             if (!dropdown.isOpen())
                 continue;
@@ -255,6 +284,54 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         return getRight() - 5;
     }
 
+    private boolean inView(Row row) {
+        return row.getY() + row.getHeight() > getY() && row.getY() < getBottom();
+    }
+
+    // 搜索结果和多页共享的操作会复用同一行。仅保留旧页可见行的排版，不复制或重定位控件。
+    private record LeavingRow(Row row, int y, int height, boolean first, boolean last,
+            List<FormattedCharSequence> path, int widgetY) {
+        LeavingRow(Row row) {
+            this(row, row.getY(), row.getHeight(), row.first, row.last, row.pathLines,
+                    row.widgets.isEmpty() ? 0 : row.widgets.getFirst().getY());
+        }
+    }
+
+    @Override
+    public void setFocused(@Nullable GuiEventListener listener) {
+        if (listener != null)
+            motion.finish();
+        super.setFocused(listener);
+    }
+
+    @Override
+    protected void enableScissor(@SuppressWarnings("null") GuiGraphicsExtractor g) {
+        if (motion.active())
+            pageWindow.clip(g, getY(), getBottom());
+        else
+            super.enableScissor(g);
+    }
+
+    @SuppressWarnings("null")
+    @Override
+    protected void extractListItems(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+        // 原版在此方法外裁剪视口、绘制滚动条。旧页只绘制，焦点和旁白树中始终只有目标页。
+        var leaving = motion.sample(System.nanoTime());
+        YzuiPageWindow.drawList(g, leaving != null ? pageWindow.fade() : 0, getHeight(), scrollAmount(), maxScrollAmount(), () -> {
+            if (leaving == null) super.extractListItems(g, mouseX, mouseY, tick);
+            else drawPages(g, tick, leaving);
+        });
+    }
+
+    private void drawPages(GuiGraphicsExtractor g, float tick, List<LeavingRow> leaving) {
+        for (LeavingRow old : leaving)
+            motion.draw(g, true, old.y - getY(), () -> old.row.draw(g, -1, -1, tick, old));
+        for (Row row : children()) {
+            if (inView(row))
+                motion.draw(g, false, row.getY() - getY(), () -> row.extractContent(g, -1, -1, false, tick));
+        }
+    }
+
     @Override
     protected void extractListBackground(@SuppressWarnings("null") GuiGraphicsExtractor g) {
     }
@@ -285,20 +362,33 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         final List<AbstractWidget> widgets;
         final boolean heading;
         boolean navigation;
-        /** 在对应侧栏按钮上方显示的纯文本分组标题。 */
-        Component navigationGroup;
+        private static final int PADDING = YzuiListRow.PADDING;
+        private static final int GAP = YzuiListRow.GAP;
+        private static final int LINE_HEIGHT = 12;
+        private boolean first = true, last = true, drawGroup = true;
+        private List<FormattedCharSequence> pathLines = List.of();
+        private List<FormattedCharSequence> labelLines = List.of();
+        private List<FormattedCharSequence> detailLines = List.of();
         String sectionId;
         private Component breadcrumb = Component.empty();
         private Row section;
         private final Identifier icon;
         private final boolean choice;
+        private boolean inline;
+        private int controlWidth;
+        private final boolean slider;
         private String keywords;
 
         private Row(Component label, Component detail, List<AbstractWidget> widgets,
                 boolean heading, Identifier icon, String keywords) {
             this.detail = detail;
-            this.widgets = widgets.stream().map(SettingsChoiceControl::adapt).toList();
-            this.choice = !heading && icon == null && this.widgets.size() == 1
+            List<AbstractWidget> controls = widgets.stream().map(SettingsChoiceControl::adapt).toList();
+            this.widgets = controls.size() == 1 && controls.getFirst() instanceof UiPreferenceDropdown preference
+                    ? List.of(preference, preference.applyButton()) : controls;
+            this.slider = this.widgets.size() == 1 && this.widgets.getFirst() instanceof AbstractSliderButton;
+            if (slider)
+                YzuiStyleOverride.set(this.widgets.getFirst(), YzuiStyleOverride.STYLE_SETTINGS_SLIDER);
+            this.choice = !heading && icon == null && controls.size() == 1
                     && (this.widgets.getFirst() instanceof CheckboxButton
                             || this.widgets.getFirst() instanceof DropdownButton)
                     && (!label.getString().isEmpty() || !this.widgets.getFirst().getMessage().getString().isEmpty());
@@ -352,12 +442,6 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
             return sectionId == null ? label.getString() : sectionId;
         }
 
-        @SuppressWarnings("null")
-        private int breadcrumbHeight(int width) {
-            return breadcrumb.getString().isEmpty() ? 0
-                    : Minecraft.getInstance().font.split(breadcrumb, Math.max(1, width - 20)).size() * 12 + 4;
-        }
-
         static Row pack(Component label, Component detail, Identifier icon, String id, AbstractWidget... widgets) {
             return new Row(label, detail, List.of(widgets), false, icon, id);
         }
@@ -370,87 +454,94 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
             return text.toString();
         }
 
+        @SuppressWarnings("null")
         int heightFor(int width) {
-            return baseHeightFor(width) + breadcrumbHeight(width);
-        }
-
-        private int baseHeightFor(int width) {
             if (heading)
-                return 28;
-            if (widgets.size() == 1 && widgets.getFirst() instanceof MultiLineTextWidget text) {
-                text.setMaxWidth(Math.max(1, width - 24)).setMaxRows(Integer.MAX_VALUE);
-                return Math.max(38, text.getHeight() + 20);
+                return 26;
+            int inner = Math.max(1, width - 2 * PADDING);
+            // 开关和下拉值始终在右侧；窄屏的组合操作与资源包整组放到说明下方。
+            inline = choice || !widgets.isEmpty() && !slider && icon == null
+                    && (!label.getString().isEmpty() || !detail.getString().isEmpty())
+                    && (widgets.size() == 1 || width >= 340);
+            controlWidth = inner;
+            if (inline) {
+                int limit = choice || widgets.size() > 1 ? 216 : 160;
+                controlWidth = widgets.getFirst() instanceof CheckboxButton ? Math.min(44, inner)
+                        : Math.max(1, Math.min(limit, inner / 2));
             }
-            int inner = choice ? choiceTextWidth(width) : Math.max(20, width - 24 - (icon == null ? 0 : 40));
-            @SuppressWarnings("null")
-            int textLines = label.getString().isEmpty() ? 0 : Minecraft.getInstance().font.split(label, inner).size();
-            @SuppressWarnings("null")
-            int detailLines = detail.getString().isEmpty() ? 0
-                    : Minecraft.getInstance().font.split(detail, inner).size();
-            int contentHeight = Math.max(icon == null ? 0 : 32, (textLines + detailLines) * 12);
-            if (choice)
-                return Math.max(40, inlineChoice(width) ? Math.max(contentHeight, 24) + 20 : contentHeight + 48);
-            return Math.max(38, 16 + contentHeight + (widgets.isEmpty() ? 0 : controlHeight(width) + 4));
-        }
-
-        // 宽屏名称与值分列，窄屏自动上下排列；两种布局共用同一套文字宽度与行高。
-        private boolean inlineChoice(int width) {
-            return choice && width >= 340;
-        }
-
-        private int choiceControlWidth(int width) {
-            return widgets.getFirst() instanceof CheckboxButton ? Math.min(44, Math.max(1, width - 20))
-                    : inlineChoice(width) ? Math.min(216, Math.max(140, (width - 20) / 2)) : Math.max(1, width - 20);
-        }
-
-        private int choiceTextWidth(int width) {
-            return Math.max(1, width - 20 - (inlineChoice(width) ? choiceControlWidth(width) + 16 : 0));
-        }
-
-        private int controlHeight(int width) {
-            if (choice)
-                return 24;
-            if (widgets.size() == 1 && widgets.getFirst() instanceof CheckboxButton checkbox) {
-                return Math.max(24,
-                        Minecraft.getInstance().font.split(checkbox.getMessage(), Math.max(1, width - 50)).size() * 12
-                                + 6);
+            int textWidth = Math.max(1, inner - (icon == null ? 0 : 40) - (inline ? controlWidth + PADDING : 0));
+            var font = Minecraft.getInstance().font;
+            pathLines = breadcrumb.getString().isEmpty() ? List.of() : font.split(breadcrumb, inner);
+            labelLines = label.getString().isEmpty() ? List.of() : font.split(label, textWidth);
+            detailLines = detail.getString().isEmpty() ? List.of() : font.split(detail, textWidth);
+            if (widgets.size() == 1 && widgets.getFirst() instanceof MultiLineTextWidget text)
+                text.setMaxWidth(inner).setMaxRows(Integer.MAX_VALUE);
+            int content = Math.max(icon == null ? 0 : 32, textHeight());
+            if (!widgets.isEmpty()) {
+                if (inline)
+                    content = Math.max(content, controlHeight());
+                else
+                    content += (content == 0 ? 0 : PADDING) + controlHeight();
             }
+            return Math.max(YzuiListRow.MIN_HEIGHT, 2 * PADDING + pathHeight() + content) + GAP;
+        }
+
+        private int textHeight() {
+            return (labelLines.size() + detailLines.size()) * LINE_HEIGHT;
+        }
+
+        private int pathHeight() {
+            return pathLines.isEmpty() ? 0 : pathLines.size() * LINE_HEIGHT + 4;
+        }
+
+        private int controlHeight() {
+            if (slider)
+                return YzuiSlider.HEADER_HEIGHT + YzuiSlider.TRACK_AREA_HEIGHT;
+            if (widgets.size() == 1 && widgets.getFirst() instanceof MultiLineTextWidget text)
+                return text.getHeight();
             return 24;
         }
 
+        private int contentY() {
+            return getY() + PADDING + pathHeight();
+        }
+
+        private int contentHeight() {
+            return getHeight() - GAP - 2 * PADDING - pathHeight();
+        }
+
         private void positionWidgets() {
-            if (widgets.isEmpty())
+            if (widgets.isEmpty() || getWidth() <= 0)
                 return;
-            if (choice) {
-                int width = choiceControlWidth(getWidth());
-                int trail = breadcrumbHeight(getWidth());
-                int y = inlineChoice(getWidth()) ? getY() + trail + (getHeight() - trail - 24) / 2
-                        : getY() + getHeight() - 32;
-                widgets.getFirst().setRectangle(width, 24, getX() + getWidth() - width - 10, y);
-                return;
-            }
+            int left = getX() + getWidth() - PADDING - controlWidth;
+            int height = controlHeight();
+            int space = contentHeight() - height;
+            int y = contentY() + (inline ? space / 2 : space);
             if (widgets.size() == 1 && widgets.getFirst() instanceof MultiLineTextWidget text) {
                 // 保留原生富文本的链接点击与键盘操作，长说明可以完整滚动阅读。
-                text.setMaxWidth(Math.max(1, getWidth() - 24));
-                text.setX(getX() + 10);
-                text.setY(getY() + 9 + breadcrumbHeight(getWidth()));
-                int color = YzuiTheme.pageText() & 0xFFFFFF;
+                text.setX(left);
+                text.setY(contentY() + (contentHeight() - height) / 2);
+                int color = YzuiTheme.text() & 0xFFFFFF;
                 var currentColor = text.getMessage().getStyle().getColor();
-                if (currentColor == null || currentColor.getValue() != color) {
+                if (currentColor == null || currentColor.getValue() != color)
                     text.setMessage(text.getMessage().copy().withColor(color));
-                }
                 return;
             }
-            int left = getX() + 10;
-            int available = Math.max(1, getWidth() - 20);
-            int gap = 6;
-            int controlWidth = Math.max(1, (available - (widgets.size() - 1) * gap) / widgets.size());
-            int height = controlHeight(getWidth());
-            int y = getY() + getHeight() - height - 8;
-            for (int i = 0; i < widgets.size(); i++) {
-                AbstractWidget widget = widgets.get(i);
-                widget.setRectangle(controlWidth, height, left + i * (controlWidth + gap), y);
+            if (slider) {
+                // 标题不参与拖动。原版手柄左右各留 4，控件再内缩 7，与前端的 22 dp 边距对齐。
+                int inset = YzuiSlider.SIDE_PADDING;
+                widgets.getFirst().setRectangle(Math.max(1, controlWidth - 2 * inset), YzuiSlider.TRACK_AREA_HEIGHT,
+                        left + inset, y + YzuiSlider.HEADER_HEIGHT);
+                return;
             }
+            if (widgets.getFirst() instanceof UiPreferenceDropdown preference) {
+                preference.layout(left, y, controlWidth, height);
+                return;
+            }
+            int gap = 6;
+            int itemWidth = Math.max(1, (controlWidth - (widgets.size() - 1) * gap) / widgets.size());
+            for (int i = 0; i < widgets.size(); i++)
+                widgets.get(i).setRectangle(itemWidth, height, left + i * (itemWidth + gap), y);
         }
 
         @Override
@@ -483,47 +574,61 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                 boolean hovered, float tick) {
             widgets.forEach(SettingsChoiceControl::synchronize);
             positionWidgets();
+            draw(g, mouseX, mouseY, tick, null);
+        }
+
+        @SuppressWarnings("null")
+        private void draw(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick,
+                @Nullable LeavingRow old) {
             var font = Minecraft.getInstance().font;
-            int x = getX(), y = getY(), width = getWidth();
+            int x = getX(), y = old == null ? getY() : old.y, width = getWidth();
+            int height = old == null ? getHeight() : old.height;
+            var path = old == null ? pathLines : old.path;
             if (heading) {
-                YzuiTheme.label(g, font, label, x + 10, y + 10, width - 20,
-                        YzuiTheme.vanilla() ? YzuiTheme.pageText() : YzuiTheme.primary(), false);
+                YzuiTheme.label(g, font, label, x + PADDING, y + 10, width - 2 * PADDING,
+                        YzuiTheme.pageAccent(), false);
                 return;
             }
-            // 原版风格没有整页底板，行底色只在悬停时给一层很淡的白光。
-            if (YzuiTheme.vanilla()) {
-                if (hovered)
-                    g.fill(x, y + 1, x + width, y + getHeight() - 5, 0x28FFFFFF);
-            } else {
-                RoundedRect.fill(g, x, y + 1, width, getHeight() - 5, 10,
-                        hovered ? YzuiTheme.surfaceHigh() : YzuiTheme.surfaceLow());
+            if (drawGroup) {
+                YzuiListRow.draw(g, x, y, width, height - GAP, old == null ? first : old.first,
+                        old == null ? last : old.last, 0, false, 1f);
             }
-            int textX = x + 10, textWidth = choice ? choiceTextWidth(width) : width - 20;
+            int textX = x + PADDING, textY = y + PADDING;
+            for (var line : path) {
+                g.text(font, line, textX, textY, YzuiTheme.textMuted(), false);
+                textY += LINE_HEIGHT;
+            }
+            int contentY = path.isEmpty() ? textY : textY + 4;
+            int blockHeight = widgets.isEmpty() || inline ? y + height - GAP - PADDING - contentY
+                    : Math.max(icon == null ? 0 : 32, textHeight());
             if (icon != null) {
-                g.blit(RenderPipelines.GUI_TEXTURED, icon, textX, y + 9, 0, 0, 32, 32, 32, 32);
+                g.blit(RenderPipelines.GUI_TEXTURED, icon, textX, contentY + (blockHeight - 32) / 2, 0, 0, 32, 32, 32, 32);
                 textX += 40;
-                textWidth -= 40;
             }
-            int textY = y + 9;
-            if (!breadcrumb.getString().isEmpty()) {
-                for (var line : font.split(breadcrumb, Math.max(1, width - 20))) {
-                    g.text(font, line, x + 10, textY, YzuiTheme.pageTextMuted(), false);
-                    textY += 12;
-                }
-                textY += 4;
+            textY = contentY + (blockHeight - textHeight() + LINE_HEIGHT - font.lineHeight) / 2;
+            for (var line : labelLines) {
+                g.text(font, line, textX, textY, YzuiTheme.text(), false);
+                textY += LINE_HEIGHT;
             }
-            if (!label.getString().isEmpty()) {
-                for (var line : font.split(label, Math.max(1, textWidth))) {
-                    g.text(font, line, textX, textY, YzuiTheme.pageText(), false);
-                    textY += 12;
-                }
+            for (var line : detailLines) {
+                g.text(font, line, textX, textY, YzuiTheme.textMuted(), false);
+                textY += LINE_HEIGHT;
             }
-            if (!detail.getString().isEmpty()) {
-                for (var line : font.split(detail, Math.max(1, textWidth))) {
-                    g.text(font, line, textX, textY, YzuiTheme.pageTextMuted(), false);
-                    textY += 12;
-                }
+            if (old == null || widgets.isEmpty()) {
+                drawWidgets(g, mouseX, mouseY, tick);
+                return;
             }
+            g.pose().pushMatrix();
+            try {
+                g.pose().translate(0, old.widgetY - widgets.getFirst().getY());
+                drawWidgets(g, mouseX, mouseY, tick);
+            } finally {
+                g.pose().popMatrix();
+            }
+        }
+
+        @SuppressWarnings("null")
+        private void drawWidgets(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
             for (AbstractWidget widget : widgets) {
                 if (widget instanceof FocusableTextWidget text) {
                     // 链接继续使用原版文字布局与命中区域，只绘制文字，绕过焦点背景和黑色边框。
@@ -533,6 +638,25 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                 } else
                     widget.extractRenderState(g, mouseX, mouseY, tick);
             }
+        }
+
+        /** 开关的文字区与右侧开关共用同一条点击路径，仍由原控件判断按钮和禁用状态。 */
+        @Override
+        public boolean mouseClicked(@SuppressWarnings("null") MouseButtonEvent event, boolean doubleClick) {
+            if (choice && widgets.getFirst() instanceof CheckboxButton toggle
+                    && event.x() >= getX() && event.x() < toggle.getX()
+                    && event.y() >= getY() && event.y() < getY() + getHeight() - GAP) {
+                event = new MouseButtonEvent(toggle.getX() + 1, toggle.getY() + 1, event.buttonInfo());
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+
+        /** 原版行在点击后重新分派焦点。同一个下拉框先失焦再获焦会立即收起刚打开的菜单。 */
+        @Override
+        public void setFocused(@Nullable GuiEventListener listener) {
+            if (listener instanceof DropdownButton && getFocused() == listener)
+                return;
+            super.setFocused(listener);
         }
 
         @SuppressWarnings("null")

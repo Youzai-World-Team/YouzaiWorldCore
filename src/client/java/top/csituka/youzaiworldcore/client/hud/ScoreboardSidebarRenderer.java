@@ -43,28 +43,18 @@ public final class ScoreboardSidebarRenderer {
 
     private static final int MAX_ENTRIES = 15;
     private static final int SCREEN_MARGIN = 4;
-    private static final int PANEL_PADDING_X = 6;
-    private static final int PANEL_PADDING_Y = 5;
-    private static final int PANEL_RADIUS = 6;
-    private static final int HEADER_RADIUS = 4;
-    private static final int ROW_RADIUS = 3;
-    private static final int HEADER_GAP = 3;
-    private static final int ROW_VERTICAL_PADDING = 2;
-    private static final int ROW_TEXT_INSET = 3;
-    private static final int COLUMN_GAP = 5;
+    private static final int PADDING = YzHudLayout.PADDING;
+    private static final int HEADER_GAP = 2;
+    private static final int ROW_TEXT_INSET = 6;
+    private static final int COLUMN_GAP = 7;
 
-    private static int panelBackground() { return YzuiTheme.hudSurface(); }
-    private static int panelShadow() { return YzuiTheme.minimal() ? 0 : 0x0C000000; }
-    private static int headerBackground() { return YzuiTheme.hudRow(); }
-    private static int rowBackground() { return YzuiTheme.hudRow(); }
-    private static int rowBackgroundAlt() { return YzuiTheme.hudSlot(); }
-    private static int dividerColor() { return YzuiTheme.alpha(YzuiTheme.outlineVariant(), 0.35f); }
     private static int textColor() { return YzuiTheme.text(); }
 
     private static String lastObjectiveName;
     private static int lastEntryCount = -1;
     private static int previewWidth = 180;
-    private static int previewHeight = 221;
+    private static int previewRowHeight = 16;
+    private static int previewHeight = PADDING * 2 + HEADER_GAP + (MAX_ENTRIES + 1) * previewRowHeight;
 
     public static int previewWidth() { return previewWidth; }
     public static int previewHeight() { return previewHeight; }
@@ -88,7 +78,7 @@ public final class ScoreboardSidebarRenderer {
      * @return YZUI 记分板样式生效时返回 {@code true}
      */
     public static boolean isYzuiStyleEnabled() {
-        return ClientExternalSettings.isYzuiEnabled();
+        return ClientExternalSettings.usesNewLayout();
     }
 
     /**
@@ -109,13 +99,12 @@ public final class ScoreboardSidebarRenderer {
         NumberFormat numberFormat = objective.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
 
         List<DisplayEntry> entries = collectEntries(scoreboard, objective, numberFormat);
-        int rowHeight = Math.max(font.lineHeight + ROW_VERTICAL_PADDING * 2, 12);
+        // 小窗口先收紧行距，保留能完整显示的条目；预览沿用实际行高。
+        int availableHeight = graphics.guiHeight() - SCREEN_MARGIN * 2;
+        int rowHeight = Math.clamp((availableHeight - 2 * PADDING - HEADER_GAP) / (entries.size() + 1),
+                font.lineHeight + 4, font.lineHeight + 7);
         int headerHeight = rowHeight;
-
-        // 极小 GUI 比例下缩短列表，避免面板超出屏幕边界。
-        int minimumPanelHeight = PANEL_PADDING_Y * 2 + headerHeight + HEADER_GAP;
-        int availableHeight = Math.max(minimumPanelHeight,
-                graphics.guiHeight() - SCREEN_MARGIN * 2);
+        int minimumPanelHeight = PADDING * 2 + headerHeight + HEADER_GAP;
         int maxVisibleRows = Math.max(0,
                 (availableHeight - minimumPanelHeight) / rowHeight);
         if (entries.size() > maxVisibleRows) {
@@ -131,15 +120,16 @@ public final class ScoreboardSidebarRenderer {
         }
 
         int scoreSeparatorWidth = maxScoreWidth > 0 ? font.width(":") + COLUMN_GAP : 0;
-        int desiredContentWidth = Math.max(titleWidth,
+        int desiredContentWidth = Math.max(titleWidth + 2 * ROW_TEXT_INSET,
                 maxNameWidth + scoreSeparatorWidth + maxScoreWidth + ROW_TEXT_INSET * 2);
         int maxContentWidth = Math.max(1,
-                graphics.guiWidth() - SCREEN_MARGIN * 2 - PANEL_PADDING_X * 2);
+                graphics.guiWidth() - SCREEN_MARGIN * 2 - PADDING * 2);
         int contentWidth = Math.max(1, Math.min(desiredContentWidth, maxContentWidth));
-        int panelWidth = contentWidth + PANEL_PADDING_X * 2;
+        int panelWidth = contentWidth + PADDING * 2;
         int panelHeight = minimumPanelHeight + entries.size() * rowHeight;
         previewWidth = panelWidth;
         previewHeight = panelHeight;
+        previewRowHeight = rowHeight;
         float componentScale = YzHudSettings.getScale(YzHudComponent.SCOREBOARD);
         int scaledWidth = Math.max(1, Math.round(panelWidth * componentScale));
         int scaledHeight = Math.max(1, Math.round(panelHeight * componentScale));
@@ -160,51 +150,29 @@ public final class ScoreboardSidebarRenderer {
                 ? Math.max(1, rowTextWidth - COLUMN_GAP - scoreColumnWidth)
                 : rowTextWidth;
 
-        if (!YzuiTheme.minimal()) RoundedRect.fillOrSquare(graphics, panelX + 1, panelTop + 2,
-                panelWidth, panelHeight, PANEL_RADIUS,
-                YzHudLayout.applyOpacity(panelShadow()));
-        RoundedRect.fillOrSquare(graphics, panelX, panelTop,
-                panelWidth, panelHeight, PANEL_RADIUS,
-                YzHudLayout.applyOpacity(panelBackground()));
+        background(graphics, panelX, panelTop, panelWidth, panelHeight, rowHeight, entries.size(), YzHudSettings.getOpacity());
 
-        int headerX = panelX + 2;
-        int headerY = panelTop + 2;
-        int headerWidth = Math.max(1, panelWidth - 4);
-        int headerInnerHeight = Math.max(1, headerHeight - 1);
-        RoundedRect.fillOrSquare(graphics, headerX, headerY,
-                headerWidth, headerInnerHeight, HEADER_RADIUS,
-                YzHudLayout.applyOpacity(headerBackground()));
-
-        FormattedCharSequence clippedTitle = clip(objective.getDisplayName(), font, contentWidth);
+        FormattedCharSequence clippedTitle = clip(objective.getDisplayName(), font, rowTextWidth);
         int titleX = panelX + (panelWidth - font.width(clippedTitle)) / 2;
-        int titleY = headerY + Math.max(0, (headerInnerHeight - font.lineHeight) / 2);
-        YzuiTheme.hudLabel(graphics, font, clippedTitle, titleX, titleY, textColor(), YzHudSettings.getOpacity());
+        int titleY = panelTop + PADDING + (headerHeight - font.lineHeight) / 2;
+        YzuiTheme.hudText(graphics, font, clippedTitle, titleX, titleY, textColor(), YzHudSettings.getOpacity());
 
-        int dividerY = panelTop + PANEL_PADDING_Y + headerHeight + HEADER_GAP / 2;
-        graphics.fill(panelX + PANEL_PADDING_X, dividerY,
-                panelX + panelWidth - PANEL_PADDING_X, dividerY + 1,
-                YzHudLayout.applyOpacity(dividerColor()));
-
-        int rowX = panelX + PANEL_PADDING_X;
-        int rowWidth = Math.max(1, panelWidth - PANEL_PADDING_X * 2);
-        int rowStartY = panelTop + PANEL_PADDING_Y + headerHeight + HEADER_GAP;
+        int rowX = panelX + PADDING;
+        int rowWidth = Math.max(1, panelWidth - PADDING * 2);
+        int rowStartY = panelTop + PADDING + headerHeight + HEADER_GAP;
         int textColor = textColor();
 
         for (int index = 0; index < entries.size(); index++) {
             DisplayEntry entry = entries.get(index);
             int rowY = rowStartY + index * rowHeight;
-            int rowColor = (index & 1) == 0 ? rowBackground() : rowBackgroundAlt();
-            RoundedRect.fillOrSquare(graphics, rowX, rowY, rowWidth, rowHeight,
-                    ROW_RADIUS, YzHudLayout.applyOpacity(rowColor));
-
             int textY = rowY + Math.max(0, (rowHeight - font.lineHeight) / 2);
             FormattedCharSequence name = clip(entry.name(), font, nameColumnWidth);
-            YzuiTheme.hudLabel(graphics, font, name, rowX + ROW_TEXT_INSET, textY, textColor, YzHudSettings.getOpacity());
+            YzuiTheme.hudText(graphics, font, name, rowX + ROW_TEXT_INSET, textY, textColor, YzHudSettings.getOpacity());
 
             if (scoreColumnWidth > 0 && !entry.score().getString().isEmpty()) {
                 FormattedCharSequence score = clip(entry.score(), font, scoreColumnWidth);
                 int scoreX = rowX + rowWidth - ROW_TEXT_INSET - font.width(score);
-                YzuiTheme.hudLabel(graphics, font, score, scoreX, textY, textColor, YzHudSettings.getOpacity());
+                YzuiTheme.hudText(graphics, font, score, scoreX, textY, textColor, YzHudSettings.getOpacity());
             }
         }
 
@@ -218,6 +186,32 @@ public final class ScoreboardSidebarRenderer {
         } finally {
             graphics.pose().popMatrix();
             YzHudSettings.endRender();
+        }
+    }
+
+    /** 使用最近一次真实记分板的尺寸和相同分组间距预览。 */
+    public static void preview(GuiGraphicsExtractor g, Font font, float opacity) {
+        int rowHeight = previewRowHeight;
+        int count = Math.max(0, (previewHeight - PADDING * 2 - HEADER_GAP) / rowHeight - 1);
+        background(g, 0, 0, previewWidth, previewHeight, rowHeight, count, opacity);
+        int ink = YzuiTheme.alpha(YzuiTheme.textMuted(), .35f * opacity);
+        RoundedRect.pill(g, previewWidth * .3f, PADDING + rowHeight / 2 - 1, previewWidth * .4f, 3, ink);
+        for (int i = 0; i < count; i++) {
+            int cy = PADDING + rowHeight + HEADER_GAP + i * rowHeight + rowHeight / 2;
+            RoundedRect.pill(g, PADDING + ROW_TEXT_INSET, cy - 1, previewWidth * .45f, 2, ink);
+            RoundedRect.pill(g, previewWidth - PADDING - ROW_TEXT_INSET - 10, cy - 1, 10, 2, ink);
+        }
+    }
+
+    private static void background(GuiGraphicsExtractor g, int x, int y, int w, int h,
+            int rowHeight, int rows, float opacity) {
+        YzuiTheme.hudTextCard(g, x, y, w, h, opacity);
+        int top = y + PADDING;
+        RoundedRect.panel(g, x + PADDING, top, w - 2 * PADDING, rowHeight, 7, rows == 0 ? 7 : 2, 0,
+                YzuiTheme.multiplyAlpha(YzuiTheme.hudSelected(), opacity));
+        for (int i = 0; i < rows; i++) {
+            YzuiTheme.hudListRow(g, x + PADDING, top + rowHeight + HEADER_GAP + i * rowHeight,
+                    w - 2 * PADDING, rowHeight - 1, false, i == rows - 1, opacity);
         }
     }
 

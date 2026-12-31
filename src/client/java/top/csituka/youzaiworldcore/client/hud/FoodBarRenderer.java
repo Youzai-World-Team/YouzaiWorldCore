@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.client.hud;
 
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.util.LogValues;
 
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
@@ -109,7 +110,9 @@ public final class FoodBarRenderer {
         //   5. 文字
 
         // === 1. 背景（圆角） ===
-        HealthBarRenderer.fillBarBg(graphics, barX, barY, bgColor());
+        int fillWidth = (int) (fillRatio * bw);
+        int rest = fillWidth > 0 ? fillWidth + 2 : 0;
+        RoundedRect.pill(graphics, barX + rest, barY, bw - rest, bh, bgColor());
 
         // === 2. 消耗度底色（绘制在食物填充下方，从右侧延伸） ===
         //    参考 AppleSkin：底色在食物条背后，宽度 = exhaustionRatio * BAR_WIDTH
@@ -119,11 +122,10 @@ public final class FoodBarRenderer {
             int exhWidth = (int) (exhRatio * bw);
             int exhStartX = barX + bw - exhWidth;
             if (exhStartX < barX) exhStartX = barX;
-            graphics.fill(exhStartX, barY, barX + bw, barY + bh, COLOR_EXHAUSTION);
+            RoundedRect.pill(graphics, exhStartX, barY, barX + bw - exhStartX, bh, COLOR_EXHAUSTION);
         }
 
         // === 3. 食物填充（左侧圆角） ===
-        int fillWidth = (int) (fillRatio * bw);
         int barColor = getFoodColor(fillRatio);
         if (fillWidth > 0) {
             HealthBarRenderer.fillBarFill(graphics, barX, barY, fillWidth, barColor);
@@ -139,9 +141,9 @@ public final class FoodBarRenderer {
                 int actualWidth = fillWidth - (satStart - barX);
                 if (actualWidth > 0) {
                     // 橙色半透明层
-                    graphics.fill(satStart, barY, satStart + actualWidth, barY + bh, COLOR_SATURATION);
+                    RoundedRect.pill(graphics, satStart, barY, actualWidth, bh, COLOR_SATURATION);
                     // 白色高亮线（1px 在区域顶部）
-                    graphics.fill(satStart, barY, satStart + actualWidth, barY + 1, COLOR_SAT_HIGHLIGHT);
+                    RoundedRect.pill(graphics, satStart + 1, barY, actualWidth - 2, 1, COLOR_SAT_HIGHLIGHT);
                 }
             }
         }

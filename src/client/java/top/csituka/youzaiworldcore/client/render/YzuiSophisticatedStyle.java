@@ -1,7 +1,6 @@
 package top.csituka.youzaiworldcore.client.render;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
 
@@ -86,11 +85,7 @@ public final class YzuiSophisticatedStyle {
             YzuiTheme.drawSlot(g, x + 1, y + 1, 16, 16, 3, false);
             YzuiTheme.drawSlot(g, x + 1, y + 37, 16, 16, 3, false);
             YzuiTheme.drawSlot(g, x + 47, y + 19, 16, 16, 3, false, YzuiTheme.SlotStyle.RESULT);
-            g.fill(x + 20, y + 25, x + 39, y + 27, YzuiTheme.textMuted());
-            for (int row = -4; row <= 4; row++) {
-                int end = x + 42 - Math.abs(row);
-                g.fill(end - 2, y + 26 + row, end, y + 27 + row, YzuiTheme.textMuted());
-            }
+            MdiIcon.ARROW_RIGHT.renderCentered(g, x + 18, y + 17, 28, 18, YzuiTheme.textMuted());
         } else if (u == 29 && v == 146 && w == 81 && h == 56) {
             area(g, x, y, w, h);
         } else if (u == 110 && w == 16 && h == 18 && (v == 148 || v == 166 || v == 184)) {
@@ -114,32 +109,25 @@ public final class YzuiSophisticatedStyle {
         return true;
     }
 
-    /** 原排序字母和翻页图标为近黑色，在深色底板上改为主题字形/几何线。 */
+    private static final MdiIcon BY_NAME = MdiIcon.of("sort-alphabetical-ascending");
+    private static final MdiIcon BY_TYPE = MdiIcon.of("shape-outline");
+    private static final MdiIcon BY_COUNT = MdiIcon.of("sort-numeric-ascending");
+    private static final MdiIcon BY_MOD = MdiIcon.of("package-variant");
+
+    /** 只匹配已知的排序和翻页图标，按实际槽位居中。 */
     private static boolean monochromeIcon(GuiGraphicsExtractor g, int x, int y, float u, float v, int w, int h) {
-        String label = null;
         if (w == 12 && h == 12) {
-            if (u == 24 && v == 144)
-                label = "N";
-            else if (u == 12 && v == 144)
-                label = "T";
-            else if (u == 36 && v == 144)
-                label = "#";
-            else if (u == 0 && v == 156)
-                label = "M";
-        }
-        if (label != null) {
-            var font = Minecraft.getInstance().font;
-            g.text(font, label, x + (w - font.width(label)) / 2, y + (h - font.lineHeight) / 2 + 1,
-                    YzuiTheme.text(), false);
+            MdiIcon icon;
+            if (u == 24 && v == 144) icon = BY_NAME;
+            else if (u == 12 && v == 144) icon = BY_TYPE;
+            else if (u == 36 && v == 144) icon = BY_COUNT;
+            else if (u == 0 && v == 156) icon = BY_MOD;
+            else return false;
+            icon.renderCentered(g, x, y, w, h, YzuiTheme.text());
             return true;
         }
         if (v == 144 && h == 12 && w == 8 && (u == 48 || u == 56)) {
-            int direction = u == 48 ? -1 : 1;
-            int center = x + w / 2;
-            for (int row = -3; row <= 3; row++) {
-                int offset = center + direction * (3 - Math.abs(row));
-                g.fill(offset, y + h / 2 + row, offset + 2, y + h / 2 + row + 1, YzuiTheme.text());
-            }
+            (u == 48 ? MdiIcon.CHEVRON_LEFT : MdiIcon.CHEVRON_RIGHT).renderCentered(g, x, y, w, h, YzuiTheme.text());
             return true;
         }
         return false;

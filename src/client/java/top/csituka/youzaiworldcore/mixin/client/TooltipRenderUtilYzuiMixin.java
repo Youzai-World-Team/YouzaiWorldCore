@@ -15,7 +15,7 @@ public class TooltipRenderUtilYzuiMixin {
     @Inject(method = "extractTooltipBackground", at = @At("HEAD"), cancellable = true)
     private static void youzaiworldcore$tooltip(GuiGraphicsExtractor g, int x, int y,
             int width, int height, Identifier texture, CallbackInfo ci) {
-        if (!YzuiTheme.enabled()) return;
+        if (!YzuiTheme.styleWidgets()) return;
         YzuiTheme.card(g, x - 5, y - 5, width + 10, height + 10);
         ci.cancel();
     }

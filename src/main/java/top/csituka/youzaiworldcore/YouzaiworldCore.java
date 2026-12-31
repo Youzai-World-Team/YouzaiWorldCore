@@ -175,7 +175,7 @@ public class YouzaiworldCore implements ModInitializer {
      */
     private static void initializeCommonRegistrations() {
         DebugLogger.bootstrap().entering("YouzaiworldCore", "initializeCommonRegistrations");
-        StartupLoadingStatus.beginPhase("公共注册", 9);
+        StartupLoadingStatus.beginPhase(StartupLoadingStatus.COMMON, 9);
 
         StartupLoadingStatus.beginStage("数据组件");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化数据组件...");

@@ -2,6 +2,7 @@ package top.csituka.youzaiworldcore.client.screen.widget;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiControls;
 import top.csituka.youzaiworldcore.client.animation.YzuiHover;
 
 import net.minecraft.client.Minecraft;
@@ -45,8 +46,8 @@ public class MailCheckboxButton extends AbstractWidget {
         if (!active) fill = YzuiTheme.surfaceHigh();
         top.csituka.youzaiworldcore.client.render.RoundedRect.fill(graphics, getX(), getY() + 2, 10, 10, 2, fill);
         YzuiTheme.border(graphics, getX(), getY() + 2, 10, 10, 2, active ? YzuiTheme.primary() : YzuiTheme.outline());
-        if (checked) graphics.text(Minecraft.getInstance().font, "✓", getX() + 1, getY() + 1,
-                active ? YzuiTheme.onPrimary() : YzuiTheme.textMuted(), false);
+        if (checked) YzuiControls.check(graphics, getX() + 5, getY() + 7, 7,
+                active ? YzuiTheme.onPrimary() : YzuiTheme.textMuted());
         YzuiTheme.label(graphics, Minecraft.getInstance().font, getMessage(), getX() + 14, getY() + 3,
                 getWidth() - 14, active ? YzuiTheme.text() : YzuiTheme.textMuted(), false);
     }

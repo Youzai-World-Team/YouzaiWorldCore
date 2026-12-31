@@ -1,7 +1,11 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.YzuiDialog;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiScrollbar;
 import top.csituka.youzaiworldcore.client.animation.YzuiPopupAnimation;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -52,6 +56,8 @@ import java.util.UUID;
  */
 @SuppressWarnings("null")
 public class MailComposeScreen extends MailBaseScreen {
+    private final MailUi actions = new MailUi();
+    private final YzuiScrollbar scrollbar = new YzuiScrollbar(YzuiScrollbar.Size.PAGE);
 
     private static final String MODULE = "MailComposeScreen";
     private static final int ITEM_SLOTS = 10;
@@ -90,7 +96,6 @@ public class MailComposeScreen extends MailBaseScreen {
      * 「选取玩家」弹窗的搜索文本。
      * <p>不再依赖未加入组件树的 EditBox；直接处理键盘事件，支持回退、粘贴与输入法。</p>
      */
-    private String playerSearchText = "";
 
     private final MailPlayerPicker playerPicker = new MailPlayerPicker();
     /** 当前选中的指定玩家代号 */
@@ -124,6 +129,7 @@ public class MailComposeScreen extends MailBaseScreen {
     private List<AbstractWidget> formWidgets = List.of();
     private MailUi.Rect formViewport = new MailUi.Rect(0, 0, 0, 0);
     private MailUi.Rect saveDraftRect = new MailUi.Rect(0, 0, 0, 0), restoreDraftRect = new MailUi.Rect(0, 0, 0, 0);
+    private final YzuiScroll formMotion = new YzuiScroll();
     private int formScroll;
     private String draftKey;
     private DraftSnapshot restoringDraft;
@@ -354,6 +360,10 @@ public class MailComposeScreen extends MailBaseScreen {
 
     @Override
     protected void renderMailContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (formMotion.moving()) {
+            formMotion.sample(formRect.height() - formViewport.height());
+            positionForm();
+        }
         boolean modal = inventoryPicker.isVisible() || playerPicker.isOpen() || hasDiscardDialog();
         int contentX = modal ? -10000 : mouseX;
         int contentY = modal ? -10000 : mouseY;
@@ -365,9 +375,8 @@ public class MailComposeScreen extends MailBaseScreen {
         graphics.disableScissor();
         closeButton.extractRenderState(graphics, contentX, contentY, partialTick);
         if (formRect.height() > formViewport.height()) {
-            int thumb = Math.max(12, formViewport.height() * formViewport.height() / formRect.height());
-            int thumbY = formViewport.y() + (formViewport.height() - thumb) * formScroll / Math.max(1, formRect.height() - formViewport.height());
-            graphics.fill(formViewport.right() - 2, thumbY, formViewport.right(), thumbY + thumb, MailUi.textMuted());
+            scrollbar.draw(graphics, formViewport.x(), formViewport.right() - 2, formViewport.y(), formViewport.height(),
+                    formViewport.height(), formRect.height(), formScroll, contentX, contentY, 1f);
         }
 
         typeDropdown.renderPopup(graphics, contentX, contentY, partialTick);
@@ -376,7 +385,6 @@ public class MailComposeScreen extends MailBaseScreen {
             renderInventoryPicker(graphics, mouseX, mouseY);
         }
         if (playerPicker.isOpen()) {
-            playerPicker.setQuery(playerSearchText);
             playerPicker.render(graphics, font, mouseX, mouseY,
                     viewport.width(), viewport.height());
         }
@@ -389,7 +397,7 @@ public class MailComposeScreen extends MailBaseScreen {
     private void renderHeader(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int titleX = pageRect.x() + 24;
         int titleY = pageRect.y() + 18;
-        graphics.text(font, "✎", titleX, titleY + 2, MailUi.textPrimary(), false);
+        MdiIcon.EDIT.render(graphics, titleX, titleY, 14, MailUi.textPrimary());
         graphics.pose().pushMatrix();
         graphics.pose().scale(1.35f, 1.35f);
         String heading = editMode ? "编辑邮件" : "发布邮件";
@@ -401,10 +409,10 @@ public class MailComposeScreen extends MailBaseScreen {
         publishRect = new MailUi.Rect(cancelRect.right() + 6, cancelRect.y(), 38, 24);
         saveDraftRect = new MailUi.Rect(publishRect.right() + 6, cancelRect.y(), 66, 24);
         restoreDraftRect = new MailUi.Rect(saveDraftRect.right() + 6, cancelRect.y(), 54, 24);
-        MailUi.button(graphics, font, cancelRect, "取消", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), cancelRect.contains(mouseX, mouseY), true);
-        MailUi.button(graphics, font, publishRect, editMode ? "保存" : "发布", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), publishRect.contains(mouseX, mouseY), true);
-        MailUi.button(graphics, font, saveDraftRect, text("save_draft"), YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), saveDraftRect.contains(mouseX, mouseY), true);
-        MailUi.button(graphics, font, restoreDraftRect, text("restore_draft"), YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), restoreDraftRect.contains(mouseX, mouseY), !MailDraftStore.read(draftKey).isBlank());
+        actions.button(graphics, font, cancelRect, "取消", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), cancelRect.contains(mouseX, mouseY), true);
+        actions.button(graphics, font, publishRect, editMode ? "保存" : "发布", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), publishRect.contains(mouseX, mouseY), true);
+        actions.button(graphics, font, saveDraftRect, text("save_draft"), YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), saveDraftRect.contains(mouseX, mouseY), true);
+        actions.button(graphics, font, restoreDraftRect, text("restore_draft"), YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(), restoreDraftRect.contains(mouseX, mouseY), !MailDraftStore.read(draftKey).isBlank());
 
         if (!validationMessage.isBlank()) {
             int maxWidth = Math.max(20, pageRect.right() - titleX - 132);
@@ -441,7 +449,7 @@ public class MailComposeScreen extends MailBaseScreen {
                     selectedPlayers.isEmpty() ? MailUi.textMuted() : YzuiTheme.textMuted(), false);
             graphics.text(font, counter, playerFieldRect.right() + 8, playerFieldRect.y() + 4,
                     MailUi.textSecondary(), false);
-            MailUi.button(graphics, font, pickPlayersRect, "选取玩家", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+            actions.button(graphics, font, pickPlayersRect, "选取玩家", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                     pickPlayersRect.contains(mouseX, mouseY), true);
         } else {
             pickPlayersRect = new MailUi.Rect(0, 0, 0, 0);
@@ -487,7 +495,7 @@ public class MailComposeScreen extends MailBaseScreen {
                 itemEnabled ? MailUi.textSecondary() : MailUi.textMuted(), false);
         drawInputBackground(graphics, itemAmountInput.getX(), itemAmountInput.getY(), itemAmountInput.getWidth(),
                 itemAmountInput.getHeight(), itemEnabled);
-        MailUi.button(graphics, font, pickItemRect, "从物品栏选取", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
+        actions.button(graphics, font, pickItemRect, "从物品栏选取", YzuiTheme.primaryContainer(), YzuiTheme.onPrimaryContainer(),
                 pickItemRect.contains(mouseX, mouseY), itemEnabled);
 
         drawInputBackground(graphics, commandInput.getX(), commandInput.getY(), commandInput.getWidth(),
@@ -537,7 +545,7 @@ public class MailComposeScreen extends MailBaseScreen {
         int pickerHeight = 160;
         pickerRect = new MailUi.Rect((viewport.width() - pickerWidth) / 2,
                 (viewport.height() - pickerHeight) / 2, pickerWidth, pickerHeight);
-        YzuiTheme.card(graphics, pickerRect.x(), pickerRect.y(), pickerRect.width(), pickerRect.height());
+        YzuiDialog.surface(graphics, pickerRect.x(), pickerRect.y(), pickerRect.width(), pickerRect.height());
         graphics.text(font, "选择要复制到附件槽的物品", pickerRect.x() + 16, pickerRect.y() + 16,
                 MailUi.textPrimary(), false);
         graphics.text(font, "点击空白处取消", pickerRect.x() + 16,
@@ -587,7 +595,7 @@ public class MailComposeScreen extends MailBaseScreen {
         if (hasDiscardDialog()) return discardDialog.mouseClicked(mouseX, mouseY);
 
         if (playerPicker.isOpen()) {
-            playerPicker.mouseClicked(mouseX, mouseY);
+            playerPicker.mouseClicked(viewport.toDesignEvent(event), isActuallyClick);
             return true;
         }
         if (inventoryPicker.isVisible()) {
@@ -602,19 +610,19 @@ public class MailComposeScreen extends MailBaseScreen {
                 return true;
             }
         }
-        if (cancelRect.contains(mouseX, mouseY)) {
+        if (actions.press(cancelRect, mouseX, mouseY)) {
             onClose();
             return true;
         }
-        if (publishRect.contains(mouseX, mouseY)) {
+        if (actions.press(publishRect, mouseX, mouseY)) {
             onPublish();
             return true;
         }
-        if (saveDraftRect.contains(mouseX, mouseY)) { saveDraft(); return true; }
-        if (restoreDraftRect.contains(mouseX, mouseY)) { restoreDraft(); return true; }
+        if (actions.press(saveDraftRect, mouseX, mouseY)) { saveDraft(); return true; }
+        if (actions.press(restoreDraftRect, mouseX, mouseY)) { restoreDraft(); return true; }
         if (closeButton.isMouseOver(mouseX, mouseY)) { closeMenu(); return true; }
         if (!formViewport.contains(mouseX, mouseY)) return false;
-        if (cbPlayer.isChecked() && pickPlayersRect.contains(mouseX, mouseY)) {
+        if (cbPlayer.isChecked() && actions.press(pickPlayersRect, mouseX, mouseY)) {
             openPlayerPicker();
             return true;
         }
@@ -633,7 +641,7 @@ public class MailComposeScreen extends MailBaseScreen {
                 return true;
             }
         }
-        if (pickItemRect.contains(mouseX, mouseY) && cbItem.active && cbItem.isChecked()) {
+        if (cbItem.active && cbItem.isChecked() && actions.press(pickItemRect, mouseX, mouseY)) {
             setFocused(null);
             inventoryPicker.show(viewport.width(), viewport.height());
             return true;
@@ -679,7 +687,8 @@ public class MailComposeScreen extends MailBaseScreen {
             if (bodyInput.isMouseOver(viewport.toDesignX(mouseX), viewport.toDesignY(mouseY))
                     && super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) return true;
             setFocused(null);
-            setFormScroll(formScroll - (int) (scrollY * 24));
+            formMotion.by(-scrollY * 24, formRect.height() - formViewport.height());
+            positionForm();
             return true;
         }
         return false;
@@ -687,7 +696,6 @@ public class MailComposeScreen extends MailBaseScreen {
 
     private void openPlayerPicker() {
         setFocused(null);
-        playerSearchText = "";
         if (MailClientState.registeredPlayers.isEmpty()) {
             // 名单尚未到达（如刚进界面就点开），补发一次请求
             ClientPlayNetworking.send(new MailPlayerListRequestPayload());
@@ -730,31 +738,10 @@ public class MailComposeScreen extends MailBaseScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (YzuiMenuScreen.handleEscape(this, event)) return true;
         if (hasDiscardDialog()) return discardDialog.keyPressed(event);
         if (isExiting()) return true;
-        if (playerPicker.isOpen()) {
-            // ESC / 回车由弹窗处理，其余按键处理搜索输入
-            if (playerPicker.keyPressed(event.key())) {
-                return true;
-            }
-            if (event.key() == InputConstants.KEY_BACKSPACE) {
-                if (!playerSearchText.isEmpty()) {
-                    playerSearchText = playerSearchText.substring(0, playerSearchText.length() - 1);
-                    playerPicker.setQuery(playerSearchText);
-                }
-                return true;
-            }
-            if (event.isPaste()) {
-                String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
-                if (clipboard != null && !clipboard.isEmpty()) {
-                    playerSearchText += clipboard;
-                    playerPicker.setQuery(playerSearchText);
-                }
-                return true;
-            }
-            return true;
-        }
+        if (playerPicker.isOpen()) return playerPicker.keyPressed(event);
+        if (YzuiMenuScreen.handleEscape(this, event)) return true;
         if (inventoryPicker.isVisible()) {
             if (event.key() == InputConstants.KEY_ESCAPE) inventoryPicker.hide();
             return true;
@@ -772,15 +759,7 @@ public class MailComposeScreen extends MailBaseScreen {
     public boolean charTyped(CharacterEvent event) {
         if (isExiting() || hasDiscardDialog()) return true;
         if (inventoryPicker.isVisible() || typeDropdown.isOpen() || expireDropdown.isOpen()) return true;
-        if (playerPicker.isOpen()) {
-            if (!playerPicker.acceptsInput()) return true;
-            String text = new String(Character.toChars(event.codepoint()));
-            if (!text.isEmpty() && event.codepoint() >= 32) {
-                playerSearchText += text;
-                playerPicker.setQuery(playerSearchText);
-            }
-            return true;
-        }
+        if (playerPicker.isOpen()) return playerPicker.charTyped(event);
         return super.charTyped(event);
     }
 
@@ -1061,7 +1040,13 @@ public class MailComposeScreen extends MailBaseScreen {
     private static String text(String key) { return Component.translatable("screen.youzaiworldcore.mail." + key).getString(); }
 
     private void setFormScroll(int scroll) {
-        int target = Math.clamp(scroll, 0, Math.max(0, formRect.height() - formViewport.height()));
+        formMotion.jump(Math.clamp(scroll, 0, Math.max(0, formRect.height() - formViewport.height())));
+        positionForm();
+    }
+
+    private void positionForm() {
+        int target = formMotion.pixels(1);
+        if (target == formScroll) return;
         int delta = formScroll - target;
         formScroll = target;
         formRect = new MailUi.Rect(formRect.x(), formRect.y() + delta, formRect.width(), formRect.height());
@@ -1127,6 +1112,12 @@ public class MailComposeScreen extends MailBaseScreen {
     }
 
     // ===== 关闭 =====
+
+    /** 玩家选择器单独接收键盘事件，先清空查询再退出弹层。 */
+    @Override
+    public boolean canCloseMenu() {
+        return !playerPicker.isOpen() && super.canCloseMenu();
+    }
 
     @Override
     public void onClose() {

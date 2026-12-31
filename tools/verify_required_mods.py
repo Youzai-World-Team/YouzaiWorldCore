@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
-from verify_logging import java_bin
+from verify_logging import client_core_sources, java_bin
 from verify_java_types import classpath_from_ide
 ROOT = Path(__file__).resolve().parents[1]
 def main():
@@ -45,11 +45,13 @@ public final class ModPaths {
         files += [base / 'config' / (name + '.java') for name in ['ConfigSection', 'JsonFileStore', 'ConfigCrash']]
         files += [base / 'util' / (name + '.java') for name in ['DebugLogger', 'LogOutput']]
         files += [base / 'startup' / (name + '.java') for name in ['StartupLoadingStatus', 'StartupEntrypointBridge']]
-        files += [ROOT / ('src/client/java/' + package + '/client/startup/' + name + '.java') for name in ['StartupSplashWindow', 'StartupLoadingIndicator']]
+        files += client_core_sources(out)
+        files += [ROOT / ('src/client/java/' + package + '/client/startup/' + name + '.java') for name in ['StartupSplashWindow', 'StartupLoadingIndicator', 'StartupProgressBar']]
+        files += [ROOT / ('src/client/java/' + package + '/client/render/' + name + '.java') for name in ['MdiFont', 'LoadingIndicator', 'LoadingProgress']]
         subprocess.run([str(binary / 'javac'), '--release', '25', '-proc:none', '-cp', cp, '-d', str(out), str(paths), *map(str, files),
             str(ROOT / 'src/verification/java/top/csituka/youzaiworldcore/update/required/RequiredModsStartupChecks.java'), str(ROOT / 'src/verification/java/StartupDownloadWindowChecks.java')], check=True)
         subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp, 'top.csituka.youzaiworldcore.update.required.RequiredModsStartupChecks', str(out / 'startup')], cwd=out, check=True)
-        subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp, 'StartupDownloadWindowChecks'], cwd=out, check=True)
+        subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-Djava.awt.headless=true', '-cp', cp + os.pathsep + str(ROOT / 'src/client/resources'), 'StartupDownloadWindowChecks'], cwd=out, check=True)
         if args.real_index_fixture:
             if not args.older_jar:
                 parser.error('--real-index-fixture 需要 --older-jar')

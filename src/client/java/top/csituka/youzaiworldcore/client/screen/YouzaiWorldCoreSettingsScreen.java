@@ -1,8 +1,12 @@
 package top.csituka.youzaiworldcore.client.screen;
 
+import top.csituka.youzaiworldcore.client.animation.YzuiScroll;
 import java.net.URI;
 import com.mojang.blaze3d.platform.InputConstants;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
+import top.csituka.youzaiworldcore.client.render.YzuiScrollbar;
+import top.csituka.youzaiworldcore.client.screen.options.CosmeticPreviewScreen;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -14,18 +18,18 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.client.chat.ChatHudState;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
 import top.csituka.youzaiworldcore.client.config.DynamicLightsConfig;
 import top.csituka.youzaiworldcore.client.config.GuiAnimationMode;
-import top.csituka.youzaiworldcore.client.resource.CustomFontResourcePack;
 import top.csituka.youzaiworldcore.client.screen.widget.CheckboxButton;
 import top.csituka.youzaiworldcore.update.UpdateChecker;
 import top.csituka.youzaiworldcore.client.screen.widget.DropdownButton;
+import top.csituka.youzaiworldcore.client.screen.widget.UiPreferenceDropdown;
 import top.csituka.youzaiworldcore.client.screen.widget.TitleScreenTextButton;
 import top.csituka.youzaiworldcore.client.screen.widget.TransparentButton;
 import top.csituka.youzaiworldcore.client.config.ConfigIOManager;
@@ -37,16 +41,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * YouzaiWorldCore 设置界面。
- * <p>
- * 背景使用原版滚动全景图，左侧索引栏 + 右侧设置内容。
- * 可通过 OptionsScreen 中的「YouzaiWorldCore 设置...」按钮或
- * ModMenu 模组列表页面的「设置」按钮打开。
- * <p>
- * 当窗口高度不足以容纳所有内容时，右侧设置区可滚动，并显示滚动条。
+ * Shift+F 与 ModMenu 共用的模组设置入口和分区控件。
+ * 设置中心复用各分区的配置读写回调，独立入口只展示模组自己的分页。
  */
 @SuppressWarnings("null")
 public class YouzaiWorldCoreSettingsScreen extends Screen {
+    private final YzuiScrollbar scrollbar = new YzuiScrollbar(YzuiScrollbar.Size.PAGE);
 
     private static final int PAGE_MARGIN = 12;
     private static final int SIDEBAR_WIDTH = 120;
@@ -75,7 +75,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     /** 当前分类的稳定标识；展示顺序由 CoreSettingsSection 定义。 */
     private int selectedSection = CoreSettingsSection.APPEARANCE.id();
 
-    /** 独立设置中心复用内容区；默认构造方式仍保留 ModMenu 使用的完整页面。 */
+    /** 嵌入分页时由外层设置中心负责导航和滚动。 */
     private boolean embedded;
     private int embeddedX, embeddedY, embeddedWidth, embeddedHeight;
 
@@ -90,12 +90,8 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         calculateLayout();
     }
 
-    /** 在嵌入模式中切换内容，导入/导出时保持操作锁定。 */
-    public void setEmbeddedSection(int section) {
-        if (!embedded || configOpActive) return;
-        selectedSection = CoreSettingsSection.fromId(section).id();
-        rebuildWidgets();
-    }
+    /** 供独立设置分页在关闭或切换界面模式时返回原入口。 */
+    public Screen parentScreen() { return parentScreen; }
 
     /** 当前内容分栏，用于统一设置中心的导航状态。 */
     public int getSelectedSection() { return selectedSection; }
@@ -154,6 +150,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
 
     // ===== 滚动状态 =====
     /** 当前垂直滚动偏移量（像素） */
+    private final YzuiScroll motion = new YzuiScroll();
     private double scrollOffset = 0.0;
     private int viewportHeight = 0;
     /** 内容区底部边界 Y（视口底部，不含 padding） */
@@ -190,11 +187,9 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     private String debugAddress;
     private String debugPort;
     /** 是否启用 YZUI 自定义 UI 样式 */
-    private boolean yzuiEnabled;
+    private UiPreferenceDropdown uiPreferenceDropdown;
     /** 是否显示 YZHUD（背包、装备栏、状态效果与自定义记分板样式） */
     private boolean leftHudEnabled;
-    /** 是否启用模组内置的自定义字体资源包 */
-    private boolean customFontEnabled;
     private GuiAnimationMode guiAnimationMode;
 
     /** 是否自动跳过实验性设置警告屏幕 */
@@ -251,16 +246,23 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     );
 
     public YouzaiWorldCoreSettingsScreen(Screen parent) {
-        super(Component.translatable("screen.youzaiworldcore.settings.title"));
+        this(parent, Component.translatable("screen.youzaiworldcore.settings.title"));
+    }
+
+    /** 以界面外观为标题打开首个分区，与普通模组入口共用控件和返回逻辑。 */
+    public static YouzaiWorldCoreSettingsScreen appearance(Screen parent) {
+        return new YouzaiWorldCoreSettingsScreen(parent, Component.translatable("screen.youzaiworldcore.appearance.title"));
+    }
+
+    private YouzaiWorldCoreSettingsScreen(Screen parent, Component title) {
+        super(title);
         this.parentScreen = parent;
         this.devModeEnabled = ClientExternalSettings.isDevModeEnabled();
         this.logLevel = ClientExternalSettings.getLogLevel();
         this.debugModeType = ClientExternalSettings.getDebugModeType();
         this.debugAddress = ClientExternalSettings.getDebugAddress();
         this.debugPort = ClientExternalSettings.getDebugPort();
-        this.yzuiEnabled = ClientExternalSettings.isYzuiEnabled();
         this.leftHudEnabled = ClientExternalSettings.isLeftHudEnabled();
-        this.customFontEnabled = ClientExternalSettings.isCustomFontEnabled();
         this.guiAnimationMode = ClientExternalSettings.getGuiAnimationMode();
         this.autoSkipExperimentalWarning = ClientExternalSettings.isAutoSkipExperimentalWarning();
         this.experimentalWarningSkipAction = ClientExternalSettings.getExperimentalWarningSkipAction();
@@ -275,9 +277,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         this.debugModeType = ClientExternalSettings.getDebugModeType();
         this.debugAddress = ClientExternalSettings.getDebugAddress();
         this.debugPort = ClientExternalSettings.getDebugPort();
-        this.yzuiEnabled = ClientExternalSettings.isYzuiEnabled();
         this.leftHudEnabled = ClientExternalSettings.isLeftHudEnabled();
-        this.customFontEnabled = ClientExternalSettings.isCustomFontEnabled();
         this.guiAnimationMode = ClientExternalSettings.getGuiAnimationMode();
         this.autoSkipExperimentalWarning = ClientExternalSettings.isAutoSkipExperimentalWarning();
         this.experimentalWarningSkipAction = ClientExternalSettings.getExperimentalWarningSkipAction();
@@ -332,6 +332,10 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         return Math.max(1, font.split(text, Math.max(1, width)).size()) * (font.lineHeight + 2) - 2;
     }
 
+    private int scrollbarCenter() {
+        return contentLeft + contentWidth + SCROLLBAR_PAD + SCROLLBAR_WIDTH / 2;
+    }
+
     private int getMaxScroll() {
         return Math.max(0, maxContentY - contentBottom);
     }
@@ -352,17 +356,17 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (configOpActive) return true;
         if (sectionDropdown != null && sectionDropdown.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) return true;
-        for (DropdownButton popup : new DropdownButton[]{debugModeDropdown, logLevelDropdown, skipActionDropdown, guiAnimationDropdown}) {
+        for (DropdownButton popup : contentDropdowns()) {
             if (popup != null && popup.mouseScrolled(mouseX, mouseY + scrollOffset, scrollX, scrollY)) return true;
         }
         int maxScroll = getMaxScroll();
         if (maxScroll <= 0) return false;
         // 仅当鼠标在内容区范围内时才响应滚动
-        if (mouseX < contentLeft || mouseX > contentLeft + contentWidth
+        if (mouseX < contentLeft || mouseX > scrollbarCenter() + 3
                 || mouseY < contentTop || mouseY > contentBottom) return false;
         // 每次滚动约 20px（与多数 UI 组件一致）
-        scrollOffset -= scrollY * 20;
-        scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset));
+        motion.by(-scrollY * 20, maxScroll);
+        scrollOffset = motion.position();
         return true;
     }
 
@@ -401,27 +405,20 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
 
         // ========== 滚动内容区：用修正后的坐标检查弹窗外部点击 ==========
         double adjustedY = event.y() + scrollOffset;
-        if (debugModeDropdown != null && debugModeDropdown.isOpen()
-                && !debugModeDropdown.isPositionInsidePopup(event.x(), adjustedY)) {
-            debugModeDropdown.closePopup();
-        }
-        if (logLevelDropdown != null && logLevelDropdown.isOpen()
-                && !logLevelDropdown.isPositionInsidePopup(event.x(), adjustedY)) {
-            logLevelDropdown.closePopup();
-        }
-        if (skipActionDropdown != null && skipActionDropdown.isOpen()
-                && !skipActionDropdown.isPositionInsidePopup(event.x(), adjustedY)) {
-            skipActionDropdown.closePopup();
-        }
-        if (guiAnimationDropdown != null && guiAnimationDropdown.isOpen()
-                && !guiAnimationDropdown.isPositionInsidePopup(event.x(), adjustedY)) {
-            guiAnimationDropdown.closePopup();
+        for (DropdownButton popup : contentDropdowns()) {
+            if (popup != null && popup.isOpen() && !popup.isPositionInsidePopup(mx, adjustedY)) popup.closePopup();
         }
         // 弹出菜单优先命中，避免点到其下方的设置项。
-        for (DropdownButton popup : new DropdownButton[]{debugModeDropdown, logLevelDropdown, skipActionDropdown, guiAnimationDropdown}) {
+        for (DropdownButton popup : contentDropdowns()) {
             if (popup != null && popup.isOpen() && popup.isMouseOver(mx, adjustedY)) {
                 return popup.mouseClicked(new MouseButtonEvent(mx, adjustedY, event.buttonInfo()), bl);
             }
+        }
+        int max = getMaxScroll();
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && scrollbar.beginDrag(mx, my, scrollbarCenter(),
+                contentTop, viewportHeight, viewportHeight, viewportHeight + max, scrollOffset)) {
+            motion.jump(scrollOffset = max * scrollbar.draggedTo(my));
+            return true;
         }
         if (mx < contentLeft || mx > contentLeft + contentWidth || my < contentTop || my > contentBottom) return false;
         // 向子组件传递修正后的坐标（super 靠 adjustedEvent.y 匹配自然 Y 的 widget）
@@ -433,6 +430,8 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && scrollbar.release())
+            return true;
         MouseButtonEvent adjusted = new MouseButtonEvent(
                 event.x(), event.y() + scrollOffset, event.buttonInfo()
         );
@@ -441,10 +440,18 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (scrollbar.dragging()) {
+            motion.jump(scrollOffset = getMaxScroll() * scrollbar.draggedTo(event.y()));
+            return true;
+        }
         MouseButtonEvent adjusted = new MouseButtonEvent(
                 event.x(), event.y() + scrollOffset, event.buttonInfo()
         );
         return super.mouseDragged(adjusted, dragX, dragY);
+    }
+
+    private DropdownButton[] contentDropdowns() {
+        return new DropdownButton[]{debugModeDropdown, logLevelDropdown, skipActionDropdown, uiPreferenceDropdown, guiAnimationDropdown};
     }
 
     @Override
@@ -452,7 +459,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         // 操作进行中时屏蔽键盘事件
         if (configOpActive) return true;
 
-        for (DropdownButton popup : new DropdownButton[]{sectionDropdown, debugModeDropdown, logLevelDropdown, skipActionDropdown, guiAnimationDropdown}) {
+        for (DropdownButton popup : new DropdownButton[]{sectionDropdown, debugModeDropdown, logLevelDropdown, skipActionDropdown, uiPreferenceDropdown, guiAnimationDropdown}) {
             if (popup != null && popup.isOpen() && popup.keyPressed(keyEvent)) return true;
         }
         if (keyEvent.key() == InputConstants.KEY_ESCAPE) { // ESC
@@ -481,11 +488,13 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     protected void rebuildWidgets() {
         this.clearWidgets();
         // 切换分栏或重置布局时复位滚动偏移
-        scrollOffset = 0.0;
+        scrollbar.release();
+        motion.jump(scrollOffset = 0.0);
         maxContentY = 0;
         sectionButtons.clear();
         sectionDropdown = null;
         guiAnimationDropdown = null;
+        uiPreferenceDropdown = null;
         ossNoticeButton = null;
         devModeToggle = null;
         logLevelDropdown = null;
@@ -509,7 +518,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 this::onClose
         );
         closeButton.setBackgroundVisible(false);
-        closeButton.setTextColor(YzuiTheme.pageText());
+        closeButton.setTextColor(YzuiTheme.text());
         closeButton.setTextLeftAligned(true);
         addRenderableWidget(closeButton);
 
@@ -579,7 +588,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 this::onConfigExport
         );
         configExportButton.active = !configOpActive;
-        configExportButton.setTextColor(YzuiTheme.pageText());
+        configExportButton.setTextColor(YzuiTheme.text());
         addRenderableWidget(configExportButton);
         y += 24;
 
@@ -600,7 +609,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 this::onConfigImport
         );
         configImportButton.active = !configOpActive;
-        configImportButton.setTextColor(YzuiTheme.pageText());
+        configImportButton.setTextColor(YzuiTheme.text());
         addRenderableWidget(configImportButton);
         y += 24;
 
@@ -749,7 +758,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     devModeEnabled = !devModeEnabled;
                     rebuildWidgets();
                 }
-        ).setBarePage(true).setWrapMessage(true);
+        ).setWrapMessage(true);
         addRenderableWidget(devModeToggle);
         y += devModeHeight + 6;
 
@@ -764,7 +773,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     ClientExternalSettings.setAutoSkipExperimentalWarning(newVal);
                     DebugLogger.CLIENT.debug("SettingsScreen", "自动跳过实验性设置警告已" + (newVal ? "启用" : "禁用"));
                 }
-        ).setBarePage(true).setWrapMessage(true);
+        ).setWrapMessage(true);
         addRenderableWidget(autoSkipExperimentalToggle);
         y += autoSkipHeight + 10;
 
@@ -879,28 +888,32 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         Component title = CoreSettingsSection.APPEARANCE.title();
         int y = contentTop + wrappedTextHeight(title, contentWidth) + 8;
         Screen returnScreen = embedded ? parentScreen : this;
-        addRenderableWidget(new TransparentButton(contentLeft, y, contentWidth, 26,
-                Component.translatable("screen.youzaiworldcore.appearance.title"),
-                () -> Minecraft.getInstance().gui.setScreen(new YzuiAppearanceScreen(returnScreen)))
-                .setStyle(top.csituka.youzaiworldcore.client.render.YzuiTheme.ButtonStyle.FILLED));
-        y += 36;
+        if (!embedded) {
+            addRenderableWidget(new TransparentButton(contentLeft, y, contentWidth, 26,
+                    Component.translatable("screen.youzaiworldcore.appearance.title"),
+                    () -> Minecraft.getInstance().gui.setScreen(YouzaiWorldCoreSettingsScreen.appearance(returnScreen)))
+                    .setStyle(YzuiTheme.ButtonStyle.FILLED));
+            y += 36;
+        }
         addRenderableWidget(new TransparentButton(contentLeft, y, contentWidth, 26,
                 Component.translatable("screen.youzaiworldcore.cosmetic_preview.title"),
                 () -> Minecraft.getInstance().gui.setScreen(new CosmeticPreviewScreen(returnScreen))));
         y += 36;
-        Component toggleMessage = Component.translatable("screen.youzaiworldcore.settings.toggle_yzui");
-        int toggleHeight = checkboxHeight(toggleMessage);
-        CheckboxButton yzuiToggle = new CheckboxButton(
-                contentLeft, y, contentWidth, toggleHeight, toggleMessage, yzuiEnabled,
+        uiPreferenceDropdown = new UiPreferenceDropdown(contentLeft, y, contentWidth, 24);
+        addRenderableWidget(uiPreferenceDropdown);
+        if (!embedded) addRenderableWidget(uiPreferenceDropdown.applyButton());
+        y += 30;
+
+        Component fontMessage = Component.translatable("screen.youzaiworldcore.settings.oppo_sans");
+        int fontHeight = checkboxHeight(fontMessage);
+        addRenderableWidget(new CheckboxButton(contentLeft, y, contentWidth, fontHeight, fontMessage,
+                ClientExternalSettings.isOppoSansEnabled(),
                 () -> {
-                    boolean newVal = !yzuiEnabled;
-                    yzuiEnabled = newVal;
-                    ClientExternalSettings.setYzuiEnabled(newVal);
-                    DebugLogger.CLIENT.debug("SettingsScreen", "YZUI 已" + (newVal ? "启用" : "禁用"));
-                }
-        ).setBarePage(true).setWrapMessage(true);
-        addRenderableWidget(yzuiToggle);
-        y += toggleHeight + 6;
+                    ClientExternalSettings.setOppoSansEnabled(!ClientExternalSettings.isOppoSansEnabled());
+                    ChatHudState.refresh();
+                })
+                .setWrapMessage(true));
+        y += fontHeight + 6;
 
         Component lightMessage = Component.translatable("screen.youzaiworldcore.settings.toggle_dynamic_lights");
         int lightHeight = checkboxHeight(lightMessage);
@@ -912,7 +925,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
             }
         };
-        dynamicLightsToggle.setBarePage(true).setWrapMessage(true);
+        dynamicLightsToggle.setWrapMessage(true);
         dynamicLightsToggle.setTooltip(Tooltip.create(
                 Component.translatable("screen.youzaiworldcore.settings.dynamic_lights_hint")));
         addRenderableWidget(dynamicLightsToggle);
@@ -939,23 +952,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                 null
         );
         addRenderableWidget(guiAnimationDropdown);
-        y += 30;
-
-        Component fontToggleMessage =
-                Component.translatable("screen.youzaiworldcore.settings.toggle_custom_font");
-        int fontToggleHeight = checkboxHeight(fontToggleMessage);
-        CheckboxButton customFontToggle = new CheckboxButton(
-                contentLeft, y, contentWidth, fontToggleHeight, fontToggleMessage, customFontEnabled,
-                () -> {
-                    boolean newVal = !customFontEnabled;
-                    customFontEnabled = newVal;
-                    ClientExternalSettings.setCustomFontEnabled(newVal);
-                    CustomFontResourcePack.setEnabled(newVal);
-                    DebugLogger.CLIENT.debug("SettingsScreen", "自定义字体资源包已" + (newVal ? "启用" : "禁用"));
-                }
-        ).setBarePage(true).setWrapMessage(true);
-        addRenderableWidget(customFontToggle);
-        maxContentY = y + fontToggleHeight + 6;
+        maxContentY = y + 30;
     }
 
     /** HUD 的显示开关与布局编辑集中在同一分类。 */
@@ -969,7 +966,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                     leftHudEnabled = !leftHudEnabled;
                     ClientExternalSettings.setLeftHudEnabled(leftHudEnabled);
                     DebugLogger.CLIENT.debug("SettingsScreen", "YZHUD 已" + (leftHudEnabled ? "启用" : "禁用"));
-                }).setBarePage(true).setWrapMessage(true));
+                }).setWrapMessage(true));
         y += toggleHeight + 6;
         addRenderableWidget(new TransparentButton(contentLeft, y, contentWidth, 22,
                 Component.translatable("screen.youzaiworldcore.settings.yzhud_customize"),
@@ -999,7 +996,7 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
     }
 
     private int checkboxHeight(Component message) {
-        int maxTextWidth = Math.max(1, contentWidth - this.font.width("☑") - 12);
+        int maxTextWidth = Math.max(1, contentWidth - Math.min(28, contentWidth / 3) - 20);
         return Math.max(20, wrappedTextHeight(message, maxTextWidth) + 6);
     }
 
@@ -1047,15 +1044,8 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         int textX = contentLeft + ABOUT_ICON_SIZE + 10;
         int wrapWidth = Math.max(1, contentWidth - ABOUT_ICON_SIZE - 10);
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MOD_ICON_TEXTURE,
-                iconX, iconY, 0, 0,
-                ABOUT_ICON_SIZE, ABOUT_ICON_SIZE,
-                ABOUT_ICON_SIZE, ABOUT_ICON_SIZE);
-        // 原版风格没有页面底板，圆角裁切用的底色方块会漏在世界上，直接保持直角图标。
-        if (!YzuiTheme.vanilla()) {
-            clipRoundedCorners(guiGraphics, iconX, iconY,
-                    ABOUT_ICON_SIZE, ABOUT_ICON_SIZE, ICON_CORNER_RADIUS);
-        }
+        RoundedRect.texture(guiGraphics, MOD_ICON_TEXTURE, iconX, iconY, ABOUT_ICON_SIZE, ABOUT_ICON_SIZE,
+                ICON_CORNER_RADIUS, ABOUT_ICON_SIZE, ABOUT_ICON_SIZE, 0xFFFFFFFF);
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().scale(ABOUT_TITLE_SCALE, ABOUT_TITLE_SCALE);
@@ -1067,47 +1057,47 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
 
         guiGraphics.text(this.font, Component.translatable(
                         "screen.youzaiworldcore.settings.about_version", version),
-                textX, contentTop + 18, YzuiTheme.pageText(), false);
+                textX, contentTop + 18, YzuiTheme.text(), false);
 
         int y = contentTop + 30;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_desc_line1"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_desc_line2"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_website"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_authors"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_license"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 20;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_why"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_byzzdemy"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_zhongend"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 4;
         y = drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_testers"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
         y += 20;
         drawAboutWrappedText(guiGraphics,
                 Component.translatable("screen.youzaiworldcore.settings.about_credit_oss"),
-                textX, y, wrapWidth, YzuiTheme.pageText(), false);
+                textX, y, wrapWidth, YzuiTheme.text(), false);
     }
 
     private int drawAboutWrappedText(GuiGraphicsExtractor guiGraphics, Component text,
@@ -1147,41 +1137,22 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
         return y + wrappedTextHeight(text, maxWidth);
     }
 
-    /**
-     * 为矩形添加圆角效果：覆盖角上的像素以产生裁切感。
-     * 使用和内容区背景色相同的半透明黑色。
-     */
-    private void clipRoundedCorners(GuiGraphicsExtractor guiGraphics, int x, int y, int w, int h, int r) {
-        // 背景覆盖色 = 0x60000000（与内容区的半透明黑色遮罩一致）
-        int bgColor = YzuiTheme.surface();
-        for (int i = 0; i < r; i++) {
-            for (int j = 0; j < r; j++) {
-                int dx = r - 1 - i;
-                int dy = r - 1 - j;
-                if (dx * dx + dy * dy >= r * r) {
-                    guiGraphics.fill(x + i, y + j, x + i + 1, y + j + 1, bgColor);
-                    guiGraphics.fill(x + w - 1 - i, y + j, x + w - i, y + j + 1, bgColor);
-                    guiGraphics.fill(x + i, y + h - 1 - j, x + i + 1, y + h - j, bgColor);
-                    guiGraphics.fill(x + w - 1 - i, y + h - 1 - j, x + w - i, y + h - j, bgColor);
-                }
-            }
-        }
-    }
 
     // ========== 渲染 ==========
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        scrollOffset = motion.sample(getMaxScroll());
 
         if (!embedded) {
             int cx = this.width / 2;
             var titleText = Component.translatable("screen.youzaiworldcore.settings.title");
             int titleWidth = this.font.width(titleText);
-            guiGraphics.text(this.font, titleText, cx - titleWidth / 2, 12, YzuiTheme.pageText(), false);
+            guiGraphics.text(this.font, titleText, cx - titleWidth / 2, 12, YzuiTheme.text(), false);
 
             var desc = Component.translatable("screen.youzaiworldcore.settings.desc_line1");
             var desc2 = Component.translatable("screen.youzaiworldcore.settings.desc_line2");
-            int descColor = YzuiTheme.pageText();
+            int descColor = YzuiTheme.text();
             int headerWidth = Math.max(1, this.width - PAGE_MARGIN * 2);
             drawCenteredWrappedText(guiGraphics, desc, headerDesc1Y, headerWidth, descColor, false);
             drawCenteredWrappedText(guiGraphics, desc2, headerDesc2Y, headerWidth, descColor, false);
@@ -1208,75 +1179,65 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
             Component developerTitle = Component.translatable(
                     "screen.youzaiworldcore.settings.sidebar_developer");
             drawWrappedText(guiGraphics, developerTitle,
-                    contentLeft, contentTop, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, contentTop, contentWidth, YzuiTheme.text(), false);
             int warningY = contentTop + wrappedTextHeight(developerTitle, contentWidth) + 4;
             drawWrappedText(guiGraphics, Component.translatable("screen.youzaiworldcore.settings.dev_warning"),
-                    contentLeft, warningY, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, warningY, contentWidth, YzuiTheme.text(), false);
 
             if (devModeEnabled) {
                 var applyHint = Component.translatable("screen.youzaiworldcore.settings.log_level_apply_hint");
                 drawWrappedText(guiGraphics, applyHint,
-                        contentLeft, logLevelHintY, contentWidth, YzuiTheme.pageText(), false);
+                        contentLeft, logLevelHintY, contentWidth, YzuiTheme.text(), false);
 
                 if ("dedicated".equals(debugModeType)) {
                     drawWrappedText(guiGraphics,
                             Component.translatable("screen.youzaiworldcore.settings.label_debug_section"),
-                            contentLeft, debugSectionLabelY, contentWidth, YzuiTheme.pageWarning(), false);
+                            contentLeft, debugSectionLabelY, contentWidth, YzuiTheme.warning(), false);
                     drawWrappedText(guiGraphics,
                             Component.translatable("screen.youzaiworldcore.settings.label_address"),
-                            contentLeft, debugAddrLabelY, contentWidth, YzuiTheme.pageText(), false);
+                            contentLeft, debugAddrLabelY, contentWidth, YzuiTheme.text(), false);
                     drawWrappedText(guiGraphics,
                             Component.translatable("screen.youzaiworldcore.settings.label_port"),
-                            contentLeft, debugPortLabelY, contentWidth, YzuiTheme.pageText(), false);
+                            contentLeft, debugPortLabelY, contentWidth, YzuiTheme.text(), false);
                 }
             }
         } else if (selectedSection == 1) {
             drawWrappedText(guiGraphics,
                     Component.translatable("screen.youzaiworldcore.settings.sidebar_config_io"),
-                    contentLeft, contentTop, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, contentTop, contentWidth, YzuiTheme.text(), false);
 
             String exportHintKey = isAndroidPlatform
                     ? "screen.youzaiworldcore.settings.config_io_export_hint_android"
                     : "screen.youzaiworldcore.settings.config_io_export_hint_pc";
             drawWrappedText(guiGraphics, Component.translatable(exportHintKey),
-                    contentLeft, configExportHintY, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, configExportHintY, contentWidth, YzuiTheme.text(), false);
 
             drawWrappedText(guiGraphics,
                     Component.translatable("screen.youzaiworldcore.settings.config_io_import_hint"),
-                    contentLeft, configImportHintY, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, configImportHintY, contentWidth, YzuiTheme.text(), false);
 
             Component bottomLine1 = Component.translatable(
                     "screen.youzaiworldcore.settings.config_io_bottom_hint_line1");
             drawWrappedText(guiGraphics, bottomLine1,
-                    contentLeft, configBottomHintY, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, configBottomHintY, contentWidth, YzuiTheme.text(), false);
             int bottomLine2Y = configBottomHintY + wrappedTextHeight(bottomLine1, contentWidth) + 2;
             drawWrappedText(guiGraphics,
                     Component.translatable("screen.youzaiworldcore.settings.config_io_bottom_hint_line2"),
-                    contentLeft, bottomLine2Y, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, bottomLine2Y, contentWidth, YzuiTheme.text(), false);
         } else if (selectedSection == 2) {
             renderAboutContent(guiGraphics);
         } else {
             drawWrappedText(guiGraphics, CoreSettingsSection.fromId(selectedSection).title(),
-                    contentLeft, contentTop, contentWidth, YzuiTheme.pageText(), false);
+                    contentLeft, contentTop, contentWidth, YzuiTheme.text(), false);
         }
 
+        if (!embedded && uiPreferenceDropdown != null)
+            uiPreferenceDropdown.layout(contentLeft, uiPreferenceDropdown.getY(), contentWidth, 24);
         super.extractRenderState(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick);
         guiGraphics.disableScissor();
 
-        if (debugModeDropdown != null) {
-            debugModeDropdown.renderPopup(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick,
-                    contentTop, contentBottom, scrollOffset);
-        }
-        if (logLevelDropdown != null) {
-            logLevelDropdown.renderPopup(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick,
-                    contentTop, contentBottom, scrollOffset);
-        }
-        if (skipActionDropdown != null) {
-            skipActionDropdown.renderPopup(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick,
-                    contentTop, contentBottom, scrollOffset);
-        }
-        if (guiAnimationDropdown != null) {
-            guiAnimationDropdown.renderPopup(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick,
+        for (DropdownButton popup : contentDropdowns()) {
+            if (popup != null) popup.renderPopup(guiGraphics, mouseX, (int) (mouseY + scrollOffset), partialTick,
                     contentTop, contentBottom, scrollOffset);
         }
 
@@ -1289,18 +1250,8 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
 
         int maxScroll = getMaxScroll();
         if (maxScroll > 0) {
-            int scrollbarLeft = contentLeft + contentWidth + SCROLLBAR_PAD;
-            int scrollbarRight = scrollbarLeft + SCROLLBAR_WIDTH;
-            int scrollbarTop = contentTop;
-            int scrollbarBottom = contentBottom;
-
-            guiGraphics.fill(scrollbarLeft, scrollbarTop, scrollbarRight, scrollbarBottom, YzuiTheme.surfaceHigh());
-
-            int contentHeight = Math.max(1, maxContentY - contentTop);
-            double ratio = Math.min(1.0, (double) viewportHeight / contentHeight);
-            int thumbHeight = Math.min(viewportHeight, Math.max(12, (int) (ratio * viewportHeight)));
-            int thumbY = scrollbarTop + (int) ((scrollOffset / maxScroll) * (viewportHeight - thumbHeight));
-            guiGraphics.fill(scrollbarLeft, thumbY, scrollbarRight, thumbY + thumbHeight, YzuiTheme.surfaceHigh());
+            scrollbar.draw(guiGraphics, contentLeft, scrollbarCenter(),
+                    contentTop, viewportHeight, viewportHeight, viewportHeight + maxScroll, scrollOffset, mouseX, mouseY, 1f);
         }
 
         // 5. 防 ANR 遮罩（操作耗时 > 5 秒时显示）
@@ -1325,12 +1276,12 @@ public class YouzaiWorldCoreSettingsScreen extends Screen {
                         : Component.translatable("screen.youzaiworldcore.settings.config_io_exporting_mask").getString();
                 int opLabelWidth = this.font.width(opLabel);
                 guiGraphics.text(this.font, opLabel,
-                        (this.width - opLabelWidth) / 2, barY - 16, YzuiTheme.pageText(), false);
+                        (this.width - opLabelWidth) / 2, barY - 16, YzuiTheme.text(), false);
 
                 if (configOpProgressText != null && !configOpProgressText.isEmpty()) {
                     int progWidth = this.font.width(configOpProgressText);
                     guiGraphics.text(this.font, configOpProgressText,
-                            (this.width - progWidth) / 2, barY + barHeight + 6, YzuiTheme.pageText(), false);
+                            (this.width - progWidth) / 2, barY + barHeight + 6, YzuiTheme.text(), false);
                 }
             }
         }

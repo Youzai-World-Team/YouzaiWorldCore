@@ -3,6 +3,7 @@ package top.csituka.youzaiworldcore.client.title;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
+import top.csituka.youzaiworldcore.client.ClientNotice;
 import top.csituka.youzaiworldcore.network.TitleEquipPayload;
 import top.csituka.youzaiworldcore.network.TitleStatePayload;
 import top.csituka.youzaiworldcore.network.TitleStateRequestPayload;
@@ -21,7 +22,6 @@ public final class TitleClientState {
     private static final Map<UUID, String> EQUIPPED_PLAYERS = new LinkedHashMap<>();
     private static List<String> ownedTitleIds = List.of();
     private static String equippedTitleId = "";
-    private static String message = "";
     private static boolean loading;
     private static int revision;
 
@@ -42,21 +42,19 @@ public final class TitleClientState {
         for (TitleStatePayload.EquippedPlayer player : payload.equippedPlayers()) {
             EQUIPPED_PLAYERS.put(player.playerUuid(), player.titleId());
         }
-        message = payload.message();
         loading = false;
         revision++;
+        ClientNotice.TITLE.show(payload.message());
     }
 
     public static void requestRefresh() {
         loading = true;
-        message = "";
         revision++;
         ClientPlayNetworking.send(new TitleStateRequestPayload());
     }
 
     public static void equip(String titleId) {
         loading = true;
-        message = "";
         revision++;
         ClientPlayNetworking.send(new TitleEquipPayload(titleId));
     }
@@ -83,10 +81,6 @@ public final class TitleClientState {
         return equippedTitleId;
     }
 
-    public static String message() {
-        return message;
-    }
-
     public static boolean loading() {
         return loading;
     }
@@ -100,7 +94,6 @@ public final class TitleClientState {
         EQUIPPED_PLAYERS.clear();
         ownedTitleIds = List.of();
         equippedTitleId = "";
-        message = "";
         loading = false;
         revision++;
     }

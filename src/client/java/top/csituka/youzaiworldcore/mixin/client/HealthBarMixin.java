@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.client.hud.ArmorBarRenderer;
 import top.csituka.youzaiworldcore.client.hud.FoodBarRenderer;
 import top.csituka.youzaiworldcore.client.hud.HealthBarRenderer;
@@ -66,7 +67,7 @@ public abstract class HealthBarMixin {
 
     @Inject(method = "extractPlayerHealth(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"), cancellable = true)
     private void yzwc$onExtractPlayerHealth(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        if (yzwc$shouldApplyYzui())
+        if (ClientExternalSettings.usesNewLayout())
             ci.cancel();
     }
 
@@ -74,7 +75,7 @@ public abstract class HealthBarMixin {
             + "Lnet/minecraft/world/entity/player/Player;II)V", at = @At("HEAD"), cancellable = true)
     private void yzwc$onExtractFood(GuiGraphicsExtractor graphics,
             Player player, int i, int j, CallbackInfo ci) {
-        if (yzwc$shouldApplyYzui())
+        if (ClientExternalSettings.usesNewLayout())
             ci.cancel();
     }
 
@@ -82,7 +83,7 @@ public abstract class HealthBarMixin {
             + "Lnet/minecraft/world/entity/player/Player;IIII)V", at = @At("HEAD"), cancellable = true)
     private static void yzwc$onExtractArmor(GuiGraphicsExtractor graphics,
             Player player, int i, int j, int k, int l, CallbackInfo ci) {
-        if (yzwc$shouldApplyYzui())
+        if (ClientExternalSettings.usesNewLayout())
             ci.cancel();
     }
 
@@ -90,19 +91,19 @@ public abstract class HealthBarMixin {
             + "Lnet/minecraft/world/entity/player/Player;III)V", at = @At("HEAD"), cancellable = true)
     private void yzwc$onExtractAirBubbles(GuiGraphicsExtractor graphics,
             Player player, int i, int j, int k, CallbackInfo ci) {
-        if (yzwc$shouldApplyYzui())
+        if (ClientExternalSettings.usesNewLayout())
             ci.cancel();
     }
 
     /**
-     * 替换原版物品名称渲染：仅生存模式显示，加入深色圆角背景，文字与背景同步消失。
+     * 替换原版物品名称渲染：仅生存模式显示，加入主题圆角背景，文字与背景同步消失。
      *
      * <p>
      * 取消原版 {@code extractSelectedItemName}，由本方法完全接管：
      * <ul>
      * <li>仅在生存/冒险模式显示（判定 {@code !creative && !spectator}）</li>
      * <li>物品切换后 60 tick（约 3 秒）后渐隐消失</li>
-     * <li>15% 黑色不透明度圆角背景 + 白色文字</li>
+     * <li>与 HUD 主题一致的圆角背景和名称</li>
      * <li>背景与文字同时出现、同时消失</li>
      * </ul>
      * </p>
@@ -118,7 +119,7 @@ public abstract class HealthBarMixin {
 
     @Inject(method = "extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"), cancellable = true)
     private void yzwc$onSelectedItemName(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        if (!yzwc$shouldApplyYzui())
+        if (!ClientExternalSettings.usesNewLayout())
             return;
 
         Minecraft client = Minecraft.getInstance();
@@ -158,8 +159,7 @@ public abstract class HealthBarMixin {
 
         Font font = client.font;
         Component name = held.getHoverName();
-        String text = name.getString();
-        int textWidth = font.width(text);
+        int textWidth = font.width(name);
         int fontHeight = font.lineHeight;
 
         int sw = graphics.guiWidth();
@@ -175,20 +175,9 @@ public abstract class HealthBarMixin {
         int bgY = textY - pad;
         int bgW = textWidth + pad * 2;
         int bgH = fontHeight + pad * 2;
-        // 15% 黑色 + 当前 alpha
-        int bgAlpha = (int) (0.15f * alpha);
-        int bgColor = (bgAlpha << 24); // 0x00BBGGRR 格式
-        graphics.fill(bgX, bgY + 2, bgX + bgW, bgY + bgH - 2, bgColor);
-        graphics.fill(bgX + 2, bgY, bgX + bgW - 2, bgY + bgH, bgColor);
-        graphics.fill(bgX + 1, bgY + 1, bgX + 2, bgY + 2, bgColor);
-        graphics.fill(bgX + bgW - 2, bgY + 1, bgX + bgW - 1, bgY + 2, bgColor);
-        graphics.fill(bgX + 1, bgY + bgH - 2, bgX + 2, bgY + bgH - 1, bgColor);
-        graphics.fill(bgX + bgW - 2, bgY + bgH - 2, bgX + bgW - 1, bgY + bgH - 1, bgColor);
-
-        // === 文字（带渐隐） ===
-        int textColor = (alpha << 24) | 0xFFFFFF;
-        graphics.text(font, text, textX + 1, textY + 1, 0xFF000000, false);
-        graphics.text(font, text, textX, textY, textColor, false);
+        float opacity = alpha / 255f;
+        YzuiTheme.hudTextCard(graphics, bgX, bgY, bgW, bgH, opacity);
+        YzuiTheme.hudText(graphics, font, name.getVisualOrderText(), textX, textY, YzuiTheme.text(), opacity);
     }
 
     // ===== 渲染自定义条 =====
@@ -199,7 +188,7 @@ public abstract class HealthBarMixin {
             + "Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"))
     private void yzwc$onRenderBars(GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker, CallbackInfo ci) {
-        if (!yzwc$shouldApplyYzui()) {
+        if (!ClientExternalSettings.usesNewLayout()) {
             return;
         }
 
@@ -252,17 +241,5 @@ public abstract class HealthBarMixin {
         // === 第一行（血条、食物条 — 始终显示） ===
         HealthBarRenderer.render(graphics, healthX, row1Y);
         FoodBarRenderer.render(graphics, foodX, row1Y);
-    }
-
-    // ===== YZUI 开关判断 =====
-
-    @Unique
-    private static boolean yzwc$shouldApplyYzui() {
-        if (ClientExternalSettings.isYzuiEnabled()) {
-            return true;
-        }
-        var screen = Minecraft.getInstance().gui.screen();
-        return screen != null
-                && screen.getClass().getName().startsWith("top.csituka.youzaiworldcore");
     }
 }

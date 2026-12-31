@@ -19,9 +19,10 @@ import top.csituka.youzaiworldcore.util.DebugLogger;
  * <li>{@code debug_address} — 调试服务器地址（专用服务端）</li>
  * <li>{@code debug_port} — 调试服务器端口（专用服务端）</li>
  * <li>{@code ignored_update_version} — 已忽略提示的更新版本号</li>
- * <li>{@code yzui_enabled} — 是否启用 YZUI 自定义 UI 样式（含记分板侧边栏样式）</li>
+ * <li>{@code yzui_enabled} — 是否启用 YZUI 控件，关闭时同时停用切页动画</li>
+ * <li>{@code yzui_vanilla_layout} — 启用 YZUI 时是否仅替换按钮并保留原版布局</li>
+ * <li>{@code oppo_sans_enabled} — 所有界面独立选用 OPPO Sans，与布局无关</li>
  * <li>{@code left_hud_enabled} — 是否显示 YZHUD（背包、装备栏、状态效果与自定义记分板样式）</li>
- * <li>{@code custom_font_enabled} — 是否启用模组内置的自定义字体资源包</li>
  * <li>{@code welcome_guide_completed} — 是否已经完成首次启动欢迎导览</li>
  * <li>{@code cosmetic_enabled} — 是否启用自定义皮肤与披风</li>
  * <li>{@code auto_skip_experimental_warning} — 是否自动跳过实验性设置警告屏幕</li>
@@ -45,9 +46,10 @@ public final class ClientExternalSettings {
     private static final String DEFAULT_DEBUG_ADDRESS = "localhost";
     private static final String DEFAULT_DEBUG_PORT = "25703";
     private static final String DEFAULT_IGNORED_UPDATE_VERSION = "";
-    private static final boolean DEFAULT_YZUI_ENABLED = true;
+    private static final UiPreference DEFAULT_UI_PREFERENCE = UiPreference.NEW_LAYOUT;
+    public static final String OPPO_SANS_KEY = "oppo_sans_enabled";
+    public static final boolean DEFAULT_OPPO_SANS = false;
     private static final boolean DEFAULT_LEFT_HUD_ENABLED = true;
-    private static final boolean DEFAULT_CUSTOM_FONT_ENABLED = true;
     private static final boolean DEFAULT_WELCOME_GUIDE_COMPLETED = false;
     private static final boolean DEFAULT_COSMETIC_ENABLED = true;
     private static final boolean DEFAULT_AUTO_SKIP_EXPERIMENTAL_WARNING = false;
@@ -67,14 +69,11 @@ public final class ClientExternalSettings {
     /** 已忽略提示的更新版本号（非空表示不再在标题界面提示该版本）；仅非强制更新时可忽略 */
     private static String ignoredUpdateVersion = DEFAULT_IGNORED_UPDATE_VERSION;
 
-    /** 是否启用 YZUI（自定义 UI 样式），关闭则回退到原版 UI 供资源包替换 */
-    private static boolean yzuiEnabled = DEFAULT_YZUI_ENABLED;
+    private static UiPreference uiPreference = DEFAULT_UI_PREFERENCE;
+    private static boolean oppoSansEnabled = DEFAULT_OPPO_SANS;
 
     /** 是否显示 YZHUD（背包、装备栏、状态效果与自定义记分板样式） */
     private static boolean leftHudEnabled = DEFAULT_LEFT_HUD_ENABLED;
-
-    /** 是否启用模组内置的自定义字体资源包 */
-    private static boolean customFontEnabled = DEFAULT_CUSTOM_FONT_ENABLED;
 
     private static boolean welcomeGuideCompleted = DEFAULT_WELCOME_GUIDE_COMPLETED;
     private static boolean cosmeticEnabled = DEFAULT_COSMETIC_ENABLED;
@@ -125,24 +124,37 @@ public final class ClientExternalSettings {
         return ignoredUpdateVersion;
     }
 
-    /**
-     * 该开关同时决定记分板侧边栏是否接管：关闭后使用原版记分板，详见
-     * {@code ScoreboardSidebarRenderer.isYzuiStyleEnabled()}。
-     *
-     * @return 是否启用 YZUI 自定义 UI 样式
-     */
+    /** 只返回已应用的偏好，设置界面的待选项不参与渲染判定。 */
+    public static UiPreference getUiPreference() {
+        return uiPreference;
+    }
+
+    /** 两种布局都可使用 YZUI 按钮。 */
     public static boolean isYzuiEnabled() {
-        return yzuiEnabled;
+        return uiPreference != UiPreference.VANILLA_UI;
+    }
+
+    /** 仅全新布局替换原版页面、HUD 和其他界面绘制。 */
+    public static boolean usesNewLayout() {
+        return uiPreference == UiPreference.NEW_LAYOUT;
+    }
+
+    /** 默认使用游戏或资源包字体，界面样式不会覆盖此选择。 */
+    public static boolean isOppoSansEnabled() {
+        return oppoSansEnabled;
+    }
+
+    /** 即时切换全局界面字体，不提交设置页中尚未应用的布局。 */
+    public static void setOppoSansEnabled(boolean enabled) {
+        if (oppoSansEnabled == enabled) return;
+        DebugLogger.CLIENT.stateChange(MODULE, "字体", OPPO_SANS_KEY, oppoSansEnabled, enabled);
+        oppoSansEnabled = enabled;
+        save();
     }
 
     /** @return 是否显示 YZHUD（背包、装备栏、状态效果与自定义记分板样式） */
     public static boolean isLeftHudEnabled() {
         return leftHudEnabled;
-    }
-
-    /** @return 是否启用模组内置的自定义字体资源包 */
-    public static boolean isCustomFontEnabled() {
-        return customFontEnabled;
     }
 
     public static boolean isWelcomeGuideCompleted() {
@@ -171,7 +183,7 @@ public final class ClientExternalSettings {
         return guiAnimationMode;
     }
 
-    /** 当前明暗主题；与原有 YZUI 开关、字体和 HUD 布局分别保存。 */
+    /** 当前明暗主题；与原有 YZUI 开关和 HUD 布局分别保存。 */
     public static YzuiThemeMode getYzuiTheme() {
         return yzuiTheme;
     }
@@ -233,10 +245,13 @@ public final class ClientExternalSettings {
         save();
     }
 
-    /** 设置 YZUI 启用状态并持久化 */
-    public static void setYzuiEnabled(boolean value) {
-        yzuiEnabled = value;
-        DebugLogger.CLIENT.info(MODULE, "YZUI 已" + (value ? "启用" : "禁用"));
+    /** 确认后一次性应用和保存布局与按钮样式，保留独立的动画偏好。 */
+    public static void setUiPreference(UiPreference value) {
+        java.util.Objects.requireNonNull(value, "UI 偏好");
+        if (uiPreference == value) return;
+        DebugLogger.CLIENT.stateChange(MODULE, "yzui", "ui_preference", uiPreference, value);
+        uiPreference = value;
+        GuiAnimationController.onModeChanged(GuiAnimationController.getMode());
         save();
     }
 
@@ -247,30 +262,17 @@ public final class ClientExternalSettings {
         save();
     }
 
-    /** 设置自定义字体资源包启用状态并持久化 */
-    public static void setCustomFontEnabled(boolean value) {
-        customFontEnabled = value;
-        DebugLogger.CLIENT.info(MODULE, "自定义字体资源包已" + (value ? "启用" : "禁用"));
-        save();
-    }
-
-    /**
-     * 完成首次启动欢迎导览，并一次性保存导览中选择的视觉设置。
-     *
-     * @param yzuiEnabledValue       是否启用 YZUI
-     * @param customFontEnabledValue 是否启用 MCsans 字体
-     */
-    public static void completeWelcomeGuide(boolean yzuiEnabledValue, boolean customFontEnabledValue) {
-        boolean oldYzuiEnabled = yzuiEnabled;
-        boolean oldCustomFontEnabled = customFontEnabled;
+    /** 完成首次启动欢迎导览，一次性保存界面、字体选择和导览状态。 */
+    public static void completeWelcomeGuide(boolean yzuiEnabledValue, boolean useOppoSans) {
+        UiPreference previous = uiPreference;
+        boolean previousFont = oppoSansEnabled;
         boolean oldWelcomeGuideCompleted = welcomeGuideCompleted;
-        yzuiEnabled = yzuiEnabledValue;
-        customFontEnabled = customFontEnabledValue;
+        uiPreference = UiPreference.fromSettings(yzuiEnabledValue, previous == UiPreference.VANILLA_LAYOUT);
+        oppoSansEnabled = useOppoSans;
         welcomeGuideCompleted = true;
-        DebugLogger.CLIENT.stateChange(MODULE, "welcome_guide", "yzui_enabled",
-                oldYzuiEnabled, yzuiEnabled);
-        DebugLogger.CLIENT.stateChange(MODULE, "welcome_guide", "custom_font_enabled",
-                oldCustomFontEnabled, customFontEnabled);
+        GuiAnimationController.onModeChanged(GuiAnimationController.getMode());
+        DebugLogger.CLIENT.stateChange(MODULE, "welcome_guide", "ui_preference", previous, uiPreference);
+        DebugLogger.CLIENT.stateChange(MODULE, "welcome_guide", OPPO_SANS_KEY, previousFont, oppoSansEnabled);
         DebugLogger.CLIENT.stateChange(MODULE, "welcome_guide", "completed",
                 oldWelcomeGuideCompleted, welcomeGuideCompleted);
         DebugLogger.CLIENT.info(MODULE, "首次启动欢迎导览已完成");
@@ -313,7 +315,7 @@ public final class ClientExternalSettings {
         GuiAnimationMode old = guiAnimationMode;
         guiAnimationMode = value == null ? DEFAULT_GUI_ANIMATION_MODE : value;
         DebugLogger.CLIENT.stateChange(MODULE, "visual", "gui_animation_mode", old, guiAnimationMode);
-        GuiAnimationController.onModeChanged(guiAnimationMode);
+        GuiAnimationController.onModeChanged(GuiAnimationController.getMode());
         save();
     }
 
@@ -334,9 +336,11 @@ public final class ClientExternalSettings {
         debugAddress = section.getString("debug_address", debugAddress);
         debugPort = section.getString("debug_port", debugPort);
         ignoredUpdateVersion = section.getString("ignored_update_version", ignoredUpdateVersion);
-        yzuiEnabled = section.getBoolean("yzui_enabled", yzuiEnabled);
+        uiPreference = UiPreference.fromSettings(
+                section.getBoolean("yzui_enabled", DEFAULT_UI_PREFERENCE != UiPreference.VANILLA_UI),
+                section.getBoolean("yzui_vanilla_layout", DEFAULT_UI_PREFERENCE == UiPreference.VANILLA_LAYOUT));
+        oppoSansEnabled = section.getBoolean(OPPO_SANS_KEY, DEFAULT_OPPO_SANS);
         leftHudEnabled = section.getBoolean("left_hud_enabled", leftHudEnabled);
-        customFontEnabled = section.getBoolean("custom_font_enabled", customFontEnabled);
         welcomeGuideCompleted = section.getBoolean("welcome_guide_completed", welcomeGuideCompleted);
         cosmeticEnabled = section.getBoolean("cosmetic_enabled", cosmeticEnabled);
         autoSkipExperimentalWarning = section.getBoolean("auto_skip_experimental_warning", autoSkipExperimentalWarning);
@@ -365,9 +369,9 @@ public final class ClientExternalSettings {
         debugAddress = DEFAULT_DEBUG_ADDRESS;
         debugPort = DEFAULT_DEBUG_PORT;
         ignoredUpdateVersion = DEFAULT_IGNORED_UPDATE_VERSION;
-        yzuiEnabled = DEFAULT_YZUI_ENABLED;
+        uiPreference = DEFAULT_UI_PREFERENCE;
+        oppoSansEnabled = DEFAULT_OPPO_SANS;
         leftHudEnabled = DEFAULT_LEFT_HUD_ENABLED;
-        customFontEnabled = DEFAULT_CUSTOM_FONT_ENABLED;
         welcomeGuideCompleted = DEFAULT_WELCOME_GUIDE_COMPLETED;
         cosmeticEnabled = DEFAULT_COSMETIC_ENABLED;
         autoSkipExperimentalWarning = DEFAULT_AUTO_SKIP_EXPERIMENTAL_WARNING;
@@ -388,9 +392,10 @@ public final class ClientExternalSettings {
         section.set("debug_address", debugAddress);
         section.set("debug_port", debugPort);
         section.set("ignored_update_version", ignoredUpdateVersion);
-        section.set("yzui_enabled", yzuiEnabled);
+        section.set("yzui_enabled", isYzuiEnabled());
+        section.set("yzui_vanilla_layout", uiPreference == UiPreference.VANILLA_LAYOUT);
+        section.set(OPPO_SANS_KEY, oppoSansEnabled);
         section.set("left_hud_enabled", leftHudEnabled);
-        section.set("custom_font_enabled", customFontEnabled);
         section.set("welcome_guide_completed", welcomeGuideCompleted);
         section.set("cosmetic_enabled", cosmeticEnabled);
         section.set("auto_skip_experimental_warning", autoSkipExperimentalWarning);
