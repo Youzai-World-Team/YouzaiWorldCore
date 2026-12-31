@@ -107,6 +107,8 @@
     "seat.EntityRenderDispatcherMixin",
     "staff.EntityRenderDispatcherMixin",
     "staff.LivingEntityRendererMixin",
+    "staff.ModelFeatureRendererMixin",
+    "staff.FirstPersonHandsAndItemsRendererMixin",
     "PickUpNotifyMixin",
     "SubtitleOverlayMixin",
     "AbstractButtonMixin",

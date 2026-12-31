@@ -33,7 +33,8 @@ import top.csituka.youzaiworldcore.entity.staff.ModStaffEntities;
 public final class RainbowOutfit {
     private static final RenderStateDataKey<RainbowOutfit> KEY = RenderStateDataKey.create(
             () -> "youzaiworldcore:rainbow_outfit");
-    private static final Identifier TEXTURE = GayStaffProjectileRenderer.texture("outfit");
+    private static final Identifier TEXTURE = TextStaffProjectileRenderer.texture("gay_staff/outfit");
+    private static final Identifier MARKER = TextStaffProjectileRenderer.texture("gay_staff/marker");
     private static final Model.Simple HAT = model(CubeListBuilder.create()
             .texOffs(0, 0).addBox(-5, -7, -5, 10, 6, 10)
             .texOffs(0, 16).addBox(-6, -1, -6, 12, 1, 12));
@@ -66,6 +67,11 @@ public final class RainbowOutfit {
         }
     }
 
+    /** 判断本帧是否需要为彩虹装扮准备模型姿势。 */
+    public static boolean isActive(LivingEntityRenderState state) {
+        return ((FabricRenderState) state).getData(KEY) != null;
+    }
+
     /** 在原版生物的模型坐标系内沿部件树取姿势，保留幼年缩放、转头、潜行和摆臂。 */
     public static <S extends LivingEntityRenderState> void submitModel(S state, EntityModel<? super S> model,
             PoseStack poses, SubmitNodeCollector collector) {
@@ -73,8 +79,6 @@ public final class RainbowOutfit {
         if (outfit == null) return;
         outfit.hatPose = null;
         outfit.hasShirt = false;
-        // 无附加渲染层的生物此时可能尚未设置动画。
-        model.setupAnim(state);
         model.root().visit(poses, (pose, path, index, cube) -> {
             if (index != 0) return;
             float w = cube.maxX - cube.minX;
@@ -148,7 +152,12 @@ public final class RainbowOutfit {
         Matrix4f hat = poses.last().pose().invertAffine(new Matrix4f()).mulAffine(outfit.hatPose);
         Vector3f top = hat.transformPosition(0, -7.0F / 16, 0, new Vector3f());
         top.y = Math.max(hat.m31(), top.y) + (Math.abs(hat.m01()) + Math.abs(hat.m21())) * 5 / 16;
-        GayStaffProjectileRenderer.marker(state, poses, collector, camera, top);
+        float bottom = Math.max(state.boundingBoxHeight, top.y()) + 0.15F;
+        if (state.nameTagAttachment != null && state.nameTag != null) {
+            // 给原版名字牌和称号各留出一行，不替换它们的内容。
+            bottom = Math.max(bottom, (float) state.nameTagAttachment.y + 0.58F + (state.scoreText == null ? 0 : 0.26F));
+        }
+        TextStaffProjectileRenderer.billboard(poses, collector, camera, MARKER, top.x(), bottom, top.z(), 0.99F, 0.75F);
     }
 
     private void draw(Model.Simple model, EntityRenderState state, PoseStack poses, SubmitNodeCollector collector,

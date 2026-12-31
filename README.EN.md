@@ -148,6 +148,7 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | **Flame Staff** | Craft with 3 Flame Ingots and 2 Blaze Rods. Hold right-click for 3 ticks, then release to fire a beam. Each shot costs 10 mana and deals 2 base damage to each target in its path. Holding longer deals no extra damage. The beam does not ignite targets. |
 | **Sky Star Staff**        | Craft with 1 Nether Star, 2 Amethyst Shards and 2 End Rods. Summon meteors to strike targets within a 10-block radius for 60 mana per use. |
 | **GAY Staff**             | Right-click to fire the word `gay`. A hit gives a mob or player a rainbow hat and shirt, with `GAY` and a downward arrow overhead. The effect lasts 30 seconds and refreshes on each hit. The staff has a 0.5-second cooldown, costs no mana, deals no damage and leaves equipment intact. [Offline model preview](docs/images/gay-staff.png) |
+| **67 Staff**              | Right-click to fire `67`. The target alternately lifts each hand, palms up, with a 6 and a 7 floating above them. The gesture lasts 6.7 seconds and refreshes on each hit. In first person, held items take the place of the digits. Entities without separate arms get a pair of magical hands. The staff has a 0.5-second cooldown, costs no mana, deals no damage and leaves controls intact. [Offline animation preview](docs/images/67-staff.gif) |
 | **Teleport Stone**        | Right-click to open teleport list (shared GUI with anchors), costs XP/durability                                  |
 | **Primogem / Sweet Madame** | Genshin-themed materials (`primogem` / `sweet_madame`), in the "Youzai World → Materials" group |
 | **Cloud Genshin Music Disc** | Epic rarity, 47s promotional track, based on MC 26.2 `JUKEBOX_PLAYABLE` data component + `JukeboxSong` datapack registry |
@@ -274,7 +275,7 @@ All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai
 | Group | Contents |
 | --- | --- |
 | Blocks | Youzai ores, Flame Ore, functional blocks, redstone devices and all large signs |
-| Tools & Weapons | 5 Youzai tools + 4 staves |
+| Tools & Weapons | 5 Youzai tools + 5 staves |
 | Materials | Raw Youzai, Youzai Ingots, Youzai Nuggets, Flame Ingots, primogem and sweet madame |
 | Utilities | Heart of Guardianship, invisible item frames, teleport stone, warp/return scrolls, ink sac and music disc |
 | Paintings | 12 custom meme paintings (meme_01–meme_12) |
@@ -1238,7 +1239,7 @@ Picking up Flame Ore unlocks both furnace recipes. Obtaining a Flame Ingot unloc
 
 Obtaining a Nether Star unlocks the Sky Star Staff recipe. Place the star in the top right corner, with one Amethyst Shard directly to its left and another directly below it. Place the End Rods in the center and bottom left slots. The mirrored pattern also works.
 
-> The **GAY Staff** has no crafting recipe. Find it under Tools & Weapons in the Youzai World creative tab or use a command such as `/give @s youzaiworldcore:gay_staff`.
+> The **GAY Staff** and **67 Staff** have no crafting recipes. Find them under Tools & Weapons in the Youzai World creative tab or use `/give @s youzaiworldcore:gay_staff` and `/give @s youzaiworldcore:67_staff`, respectively.
 
 ---
 

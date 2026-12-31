@@ -12,14 +12,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import top.csituka.youzaiworldcore.client.renderer.staff.RainbowOutfit;
+import top.csituka.youzaiworldcore.client.renderer.staff.SixSevenGesture;
 
 /** 让使用自定义渲染器的生物也能显示法杖标记，并复用原版的实体位置及骑乘偏移。 */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
     @Inject(method = "extractEntity", at = @At("RETURN"))
-    private void youzaiworldcore$extractOutfit(Entity entity, float partialTick,
+    private void youzaiworldcore$extractStaffEffects(Entity entity, float partialTick,
             CallbackInfoReturnable<EntityRenderState> cir) {
         RainbowOutfit.extract(entity, partialTick, cir.getReturnValue());
+        SixSevenGesture.extract(entity, partialTick, cir.getReturnValue());
     }
 
     @Inject(method = "submit", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
@@ -30,5 +32,6 @@ public abstract class EntityRenderDispatcherMixin {
     private void youzaiworldcore$submitMarker(EntityRenderState state, CameraRenderState camera,
             double x, double y, double z, PoseStack poses, SubmitNodeCollector collector, CallbackInfo ci) {
         RainbowOutfit.submitMarker(state, poses, collector, camera);
+        SixSevenGesture.submit(state, poses, collector, camera);
     }
 }

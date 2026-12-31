@@ -11,23 +11,24 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
-import org.joml.Vector3fc;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
-import top.csituka.youzaiworldcore.entity.staff.GayStaffProjectile;
+import top.csituka.youzaiworldcore.entity.staff.TextStaffProjectile;
 
-/** 让飞行中的小写文字和目标头顶的大写文字、箭头始终面向相机。 */
+/** 让两种法杖的文字弹和标记始终面向相机。 */
 @SuppressWarnings("null")
-public final class GayStaffProjectileRenderer extends EntityRenderer<GayStaffProjectile, EntityRenderState> {
-    private static final Identifier BULLET = texture("bullet");
-    private static final Identifier MARKER = texture("marker");
+public final class TextStaffProjectileRenderer extends EntityRenderer<TextStaffProjectile, EntityRenderState> {
+    private final Identifier bullet;
+    private final float width;
 
     /** 使用原版实体位置插值，不随弹道旋转字形。 */
-    public GayStaffProjectileRenderer(EntityRendererProvider.Context context) {
+    public TextStaffProjectileRenderer(EntityRendererProvider.Context context, String staff, float width) {
         super(context);
+        this.bullet = texture(staff + "/bullet");
+        this.width = width;
     }
 
     static Identifier texture(String name) {
-        return Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "textures/entity/gay_staff/" + name + ".png");
+        return Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "textures/entity/" + name + ".png");
     }
 
     @Override
@@ -37,28 +38,22 @@ public final class GayStaffProjectileRenderer extends EntityRenderer<GayStaffPro
 
     @Override
     public void submit(EntityRenderState state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
-        billboard(poses, collector, camera, BULLET, 0, -0.15F, 0, 0.66F, 0.30F);
+        billboard(poses, collector, camera, bullet, 0, -0.15F, 0, width, 0.30F);
         super.submit(state, poses, collector, camera);
     }
 
-    static void marker(EntityRenderState state, PoseStack poses, SubmitNodeCollector collector,
-            CameraRenderState camera, Vector3fc hatTop) {
-        float bottom = Math.max(state.boundingBoxHeight, hatTop.y()) + 0.15F;
-        if (state.nameTagAttachment != null && state.nameTag != null) {
-            // 给原版名字牌和称号各留出一行，不替换它们的内容。
-            bottom = Math.max(bottom, (float) state.nameTagAttachment.y + 0.58F + (state.scoreText == null ? 0 : 0.26F));
-        }
-        billboard(poses, collector, camera, MARKER, hatTop.x(), bottom, hatTop.z(), 0.99F, 0.75F);
-    }
-
-    private static void billboard(PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera,
+    static void billboard(PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera,
             Identifier texture, float x, float bottom, float z, float width, float height) {
         poses.pushPose();
         poses.translate(x, bottom, z);
         poses.rotate(camera.orientation);
         poses.scale(width, height, 1);
-        collector.submitCustomGeometry(poses, RenderTypes.entityCutout(texture), GayStaffProjectileRenderer::quad);
+        submitSprite(poses, collector, texture);
         poses.popPose();
+    }
+
+    static void submitSprite(PoseStack poses, SubmitNodeCollector collector, Identifier texture) {
+        collector.submitCustomGeometry(poses, RenderTypes.entityCutout(texture), TextStaffProjectileRenderer::quad);
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer vertices) {

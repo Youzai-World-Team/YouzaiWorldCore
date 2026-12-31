@@ -104,6 +104,7 @@ public final class ModCreativeModeTabs {
             items.accept(ModItems.FLAME_STAFF);
             items.accept(ModItems.SKY_STAR_STAFF);
             items.accept(ModItems.GAY_STAFF);
+            items.accept(ModItems.SIX_SEVEN_STAFF);
         });
 
         // ===== 材料 =====

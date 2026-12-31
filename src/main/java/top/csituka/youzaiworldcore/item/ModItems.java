@@ -1,5 +1,7 @@
 package top.csituka.youzaiworldcore.item;
 
+import java.util.function.Supplier;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -7,12 +9,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.food.FoodProperties;
 
 import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.entity.staff.ModStaffEntities;
+import top.csituka.youzaiworldcore.entity.staff.TextStaffProjectile;
 import top.csituka.youzaiworldcore.item.tool.*;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -112,10 +117,11 @@ public class ModItems {
             new Item.Properties()
     );
 
-    public static final Item GAY_STAFF = registerGayStaff(
-            "gay_staff",
-            new Item.Properties()
-    );
+    public static final Item GAY_STAFF = registerTextStaff("gay_staff",
+            ModStaffEntities.OUTFIT_TICKS, () -> ModStaffEntities.GAY_STAFF_PROJECTILE);
+
+    public static final Item SIX_SEVEN_STAFF = registerTextStaff("67_staff",
+            ModStaffEntities.GESTURE_TICKS, () -> ModStaffEntities.SIX_SEVEN_STAFF_PROJECTILE);
 
     public static final Item INVISIBLE_ITEM_FRAME = registerInvisibleItemFrame(
             "invisible_item_frame",
@@ -271,9 +277,9 @@ public class ModItems {
         return Registry.register(BuiltInRegistries.ITEM, itemKey, item);
     }
 
-    private static Item registerGayStaff(String name, Item.Properties settings) {
+    private static Item registerTextStaff(String name, int durationTicks, Supplier<EntityType<TextStaffProjectile>> type) {
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
-        Item item = new GayStaffItem(settings.setId(itemKey));
+        Item item = new TextStaffItem(new Item.Properties().setId(itemKey), durationTicks, type);
         return Registry.register(BuiltInRegistries.ITEM, itemKey, item);
     }
 
