@@ -106,6 +106,11 @@ public class ModItems {
             new Item.Properties()
     );
 
+    public static final Item GAY_STAFF = registerGayStaff(
+            "gay_staff",
+            new Item.Properties()
+    );
+
     public static final Item INVISIBLE_ITEM_FRAME = registerInvisibleItemFrame(
             "invisible_item_frame",
             new Item.Properties()
@@ -257,6 +262,12 @@ public class ModItems {
     private static Item registerSkyStarStaff(String name, Item.Properties settings) {
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
         Item item = new SkyStarStaffItem(settings.setId(itemKey));
+        return Registry.register(BuiltInRegistries.ITEM, itemKey, item);
+    }
+
+    private static Item registerGayStaff(String name, Item.Properties settings) {
+        ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
+        Item item = new GayStaffItem(settings.setId(itemKey));
         return Registry.register(BuiltInRegistries.ITEM, itemKey, item);
     }
 

@@ -29,6 +29,8 @@ import top.csituka.youzaiworldcore.client.renderer.block.FlyBeaconBlockEntityRen
 import top.csituka.youzaiworldcore.client.renderer.block.TeleportAnchorBlockEntityRenderer;
 import top.csituka.youzaiworldcore.client.renderer.block.DuplicateBlockEntityRenderer;
 import top.csituka.youzaiworldcore.client.renderer.block.LargeSignBlockEntityRenderer;
+import top.csituka.youzaiworldcore.client.renderer.staff.GayStaffProjectileRenderer;
+import top.csituka.youzaiworldcore.entity.staff.ModStaffEntities;
 import top.csituka.youzaiworldcore.client.resource.ItemModelDefinitionValidator;
 import top.csituka.youzaiworldcore.client.screen.block.DecompositionTableScreen;
 import top.csituka.youzaiworldcore.client.screen.block.FlyBeaconScreen;
@@ -121,6 +123,8 @@ public class Client implements ClientModInitializer {
         // 但 26.2 的 EntityRenderers.register 是 private 且未被 Fabric TAW 放开，故仍用此入口。
         DebugLogger.CLIENT.debug("Client", "注册猫 GeckoLib 渲染器（老吴对峙）...");
         EntityRendererRegistry.register(EntityTypes.CAT, LaowuCatRenderer::new);
+        DebugLogger.CLIENT.debug("Client", "注册变GAY法杖文字弹渲染器...");
+        EntityRendererRegistry.register(ModStaffEntities.GAY_STAFF_PROJECTILE, GayStaffProjectileRenderer::new);
 
         StartupLoadingStatus.beginStage("物品模型定义自检");
         // 物品模型定义自检：资源重载后校验模组物品是否都有 assets/youzaiworldcore/items/*.json

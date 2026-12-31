@@ -147,6 +147,7 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | **Void Staff**            | Right-click to toggle flight; consumes 1 durability/sec (max 600) and hunger every 5s; auto-disables on depletion |
 | **Flame Staff**           | Charged fire laser, costs 10 mana                                                                                 |
 | **Sky Star Staff**        | Meteor attack, 10-block radius, costs 60 mana                                                                     |
+| **GAY Staff**             | Right-click to fire the word `gay`. A hit gives a mob or player a rainbow hat and shirt, with `GAY` and a downward arrow overhead. The effect lasts 30 seconds and refreshes on each hit. The staff has a 0.5-second cooldown, costs no mana, deals no damage and leaves equipment intact. [Offline model preview](docs/images/gay-staff.png) |
 | **Teleport Stone**        | Right-click to open teleport list (shared GUI with anchors), costs XP/durability                                  |
 | **Primogem / Sweet Madame** | Genshin-themed materials (`primogem` / `sweet_madame`), in the "Youzai World → Materials" group |
 | **Cloud Genshin Music Disc** | Epic rarity, 47s promotional track, based on MC 26.2 `JUKEBOX_PLAYABLE` data component + `JukeboxSong` datapack registry |
@@ -272,7 +273,7 @@ All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai
 | Group | Contents |
 | --- | --- |
 | Blocks | Youzai ores, functional blocks, redstone devices and all large signs |
-| Tools & Weapons | 5 Youzai tools + 3 staves |
+| Tools & Weapons | 5 Youzai tools + 4 staves |
 | Materials | Raw ore, ingot, nugget, primogem and sweet madame |
 | Utilities | Heart of Guardianship, invisible item frames, teleport stone, warp/return scrolls, ink sac and music disc |
 | Paintings | 12 custom meme paintings (meme_01–meme_12) |
@@ -1229,7 +1230,7 @@ src/                                       # 452 Java source files (main 273 / c
 | `raw_yz_block` / `raw_yz_from_raw_yz_block`                   | Crafting  | Ore block conversion                                           |
 | `craftable_end_portal`                                        | Crafting  | End Portal Frame ×12 (ender eyes + dragon egg + end stone)     |
 
-> 20 recipe files total (`data/youzaiworldcore/recipe/`). The **Flame Staff** and **Sky Star Staff** currently have no crafting recipe — they are only obtainable from the creative tab or via commands.
+> 20 recipe files total (`data/youzaiworldcore/recipe/`). The **Flame Staff**, **Sky Star Staff** and **GAY Staff** have no crafting recipes. Find them under Tools & Weapons in the Youzai World creative tab or use a command such as `/give @s youzaiworldcore:gay_staff`.
 
 ---
 

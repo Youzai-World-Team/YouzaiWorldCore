@@ -70,6 +70,7 @@ import top.csituka.youzaiworldcore.damagenumber.DamageNumberHandler;
 import top.csituka.youzaiworldcore.cosmetic.CosmeticManager;
 import top.csituka.youzaiworldcore.respawn.InPlaceRespawnConfig;
 import top.csituka.youzaiworldcore.entity.seat.ModSeatEntities;
+import top.csituka.youzaiworldcore.entity.staff.ModStaffEntities;
 import top.csituka.youzaiworldcore.event.AnvilRepairHandler;
 import top.csituka.youzaiworldcore.event.BoneMealSugarCaneHandler;
 import top.csituka.youzaiworldcore.event.BoneMealSugarCaneDispenserBehavior;
@@ -202,9 +203,10 @@ public class YouzaiworldCore implements ModInitializer {
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化公共网络 Payload 类型...");
         ModPayloadTypes.initialize();
         top.csituka.youzaiworldcore.guidebook.GuideDefinitions.register();
-        StartupLoadingStatus.beginStage("座椅实体");
+        StartupLoadingStatus.beginStage("座椅和法杖实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "注册座椅实体...");
         ModSeatEntities.initialize();
+        ModStaffEntities.initialize();
         StartupLoadingStatus.completeStage();
 
         DebugLogger.bootstrap().exiting("YouzaiworldCore", "initializeCommonRegistrations");

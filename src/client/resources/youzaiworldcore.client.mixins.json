@@ -105,6 +105,8 @@
     "MinecraftStartupSplashMixin",
     "GameRendererMixin",
     "seat.EntityRenderDispatcherMixin",
+    "staff.EntityRenderDispatcherMixin",
+    "staff.LivingEntityRendererMixin",
     "PickUpNotifyMixin",
     "SubtitleOverlayMixin",
     "AbstractButtonMixin",
