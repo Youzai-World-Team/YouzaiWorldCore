@@ -12,7 +12,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import top.csituka.youzaiworldcore.block.ModBlocks;
 import top.csituka.youzaiworldcore.enchantment.ModEnchantments;
+import top.csituka.youzaiworldcore.item.ModItems;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import java.util.Map;
@@ -49,7 +51,8 @@ public class SmeltingHandler {
             Map.entry(Items.RAW_GOLD, Items.GOLD_INGOT),
             Map.entry(Items.SAND, Items.GLASS),
             Map.entry(Items.RED_SAND, Items.GLASS),
-            Map.entry(Items.ANCIENT_DEBRIS, Items.NETHERITE_SCRAP));
+            Map.entry(Items.ANCIENT_DEBRIS, Items.NETHERITE_SCRAP),
+            Map.entry(ModBlocks.FLAME_ORE.asItem(), ModItems.FLAME_INGOT));
 
     public static void register() {
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {

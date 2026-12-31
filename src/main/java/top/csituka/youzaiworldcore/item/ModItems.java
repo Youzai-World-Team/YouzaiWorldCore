@@ -50,6 +50,12 @@ public class ModItems {
             new Item.Properties()
     );
 
+    /** 由烈焰矿烧炼而成，用于制作烈焰法杖。 */
+    public static final Item FLAME_INGOT = register(
+            "flame_ingot",
+            new Item.Properties()
+    );
+
     /** 闪烁墨囊：使告示牌与大字牌文字按 20 tick 周期闪烁。 */
     public static final Item FLASHING_INK_SAC = registerFlashingInkSac(
             "glow_ink_sac",

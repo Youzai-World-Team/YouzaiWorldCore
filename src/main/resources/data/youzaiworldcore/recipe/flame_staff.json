@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "youzaiworldcore:flame_ingot",
+    "B": "minecraft:blaze_rod"
+  },
+  "pattern": [
+    " I ",
+    "IBI",
+    " B "
+  ],
+  "result": {
+    "id": "youzaiworldcore:flame_staff"
+  }
+}

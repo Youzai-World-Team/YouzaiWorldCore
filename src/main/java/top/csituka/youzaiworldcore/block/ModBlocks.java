@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 
 import java.util.function.Function;
 
@@ -36,6 +37,18 @@ public class ModBlocks {
             BlockBehaviour.Properties.of()
                     .strength(4.5f, 3.0f)
                     .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops(),
+            true
+    );
+
+    /** 烈焰矿掉落矿石本身，经验由熔炉或高炉在炼成烈焰锭时提供。 */
+    public static final Block FLAME_ORE = register(
+            "flame_ore",
+            Block::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NETHER)
+                    .strength(3.0f, 3.0f)
+                    .sound(SoundType.NETHER_ORE)
                     .requiresCorrectToolForDrops(),
             true
     );

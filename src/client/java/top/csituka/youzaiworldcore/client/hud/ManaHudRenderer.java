@@ -213,24 +213,20 @@ public final class ManaHudRenderer {
 
     // 蓄力条
     private static float chargeDisplay = 0.0f;
-    private static boolean wasCharging = false;
     private static final int CHG_W = 40, CHG_H = 3;
-    private static final float CHG_GROW = 0.08f, CHG_SHRINK = 0.12f;
+    private static final float CHG_SHRINK = 0.12f;
 
     private static void renderChargeBar(GuiGraphicsExtractor g, Minecraft client, int sw, int sh, float dt) {
         boolean charging = client.player.isUsingItem()
                 && client.player.getUseItem().getItem() instanceof FlameStaffItem;
-        if (charging && !wasCharging) chargeDisplay = 0.0f;
-        wasCharging = charging;
-
-        float target = charging
-                ? Math.min(1.0f, Math.min(FlameStaffItem.MAX_CHARGE_TICKS, client.player.getTicksUsingItem())
-                        / (float) FlameStaffItem.MAX_CHARGE_TICKS)
-                : 0.0f;
-        float f = charging ? CHG_GROW : CHG_SHRINK;
-        float t = 1.0f - (float) Math.pow(1.0 - f, dt / 16.67);
-        chargeDisplay = GuiAnimationController.isEnabled() ? chargeDisplay + (target - chargeDisplay) * t : target;
-        if (Math.abs(chargeDisplay) < 0.001f) chargeDisplay = 0.0f;
+        if (charging) {
+            // 达到发射条件时立即显示满条，只在松手时使用缓动。
+            chargeDisplay = Math.min(1.0f, client.player.getTicksUsingItem() / (float) FlameStaffItem.CHARGE_TICKS);
+        } else if (chargeDisplay > 0.001f && GuiAnimationController.isEnabled()) {
+            chargeDisplay *= (float) Math.pow(1.0 - CHG_SHRINK, dt / 16.67);
+        } else {
+            chargeDisplay = 0.0f;
+        }
         if (chargeDisplay <= 0.001f) return;
 
         int bx = (sw - CHG_W) / 2, by = sh / 2 + 15;

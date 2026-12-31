@@ -105,6 +105,7 @@ import top.csituka.youzaiworldcore.sound.ModSoundEvents;
 import top.csituka.youzaiworldcore.pet.command.PetCommand;
 import top.csituka.youzaiworldcore.pet.event.PetEventHandlers;
 import top.csituka.youzaiworldcore.screen.ModMenuTypes;
+import top.csituka.youzaiworldcore.worldgen.NetherPlacementFilter;
 import top.csituka.youzaiworldcore.worldgen.StructureLoot;
 import top.csituka.youzaiworldcore.worldgen.VillageStructureInjector;
 import top.csituka.youzaiworldcore.startup.StartupLoadingStatus;
@@ -139,6 +140,11 @@ public class YouzaiworldCore implements ModInitializer {
     public static final ResourceKey<PlacedFeature> RAW_YZ_BLOCK_PLACED_KEY = ResourceKey.create(
             Registries.PLACED_FEATURE,
             Identifier.fromNamespaceAndPath(MOD_ID, "ore_raw_yz_block"));
+
+    /** 下界烈焰矿的放置特征，矿脉参数由数据包配置。 */
+    public static final ResourceKey<PlacedFeature> FLAME_ORE_PLACED_KEY = ResourceKey.create(
+            Registries.PLACED_FEATURE,
+            Identifier.fromNamespaceAndPath(MOD_ID, "ore_flame"));
 
     /** 防止同一客户端多次进入世界时重复挂载服务端事件。 */
     private boolean serverInitialized;
@@ -184,6 +190,8 @@ public class YouzaiworldCore implements ModInitializer {
         StartupLoadingStatus.beginStage("方块");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块...");
         ModBlocks.initialize();
+        DebugLogger.bootstrap().debug("YouzaiworldCore", "注册烈焰矿的下界生成条件...");
+        NetherPlacementFilter.register();
         StartupLoadingStatus.beginStage("方块实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块实体...");
         ModBlockEntities.initialize();
@@ -415,6 +423,12 @@ public class YouzaiworldCore implements ModInitializer {
                 BiomeSelectors.foundInOverworld(),
                 GenerationStep.Decoration.UNDERGROUND_ORES,
                 RAW_YZ_BLOCK_PLACED_KEY);
+
+        // 与原版下界金矿和下界石英矿使用相同的生成阶段。
+        BiomeModifications.addFeature(
+                BiomeSelectors.foundInTheNether(),
+                GenerationStep.Decoration.UNDERGROUND_DECORATION,
+                FLAME_ORE_PLACED_KEY);
 
         DebugLogger.SERVER.entering("YouzaiworldCore", "VillageStructureInjector.register");
         ServerLifecycleEvents.SERVER_STARTING

@@ -75,6 +75,7 @@ public final class ModCreativeModeTabs {
         addGroup(rebuilt, "youzai_blocks", output, items -> {
             items.accept(ModBlocks.YZ_ORE);
             items.accept(ModBlocks.DEEPSLATE_YZ_ORE);
+            items.accept(ModBlocks.FLAME_ORE);
             items.accept(ModBlocks.RAW_YZ_BLOCK);
             items.accept(ModBlocks.YZ_BLOCK);
             items.accept(ModBlocks.DECOMPOSITION_TABLE);
@@ -110,6 +111,7 @@ public final class ModCreativeModeTabs {
             items.accept(ModItems.RAW_YZ);
             items.accept(ModItems.YZ_INGOT);
             items.accept(ModItems.YZ_NUGGET);
+            items.accept(ModItems.FLAME_INGOT);
             items.accept(ModItems.PRIMOGEM);
             items.accept(ModItems.SWEET_MADAME);
         });

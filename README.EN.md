@@ -145,7 +145,7 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | **YZ Axe**                | Jump-attack deals 50% sweeping damage in 3-block radius                                                           |
 | **Heart of Guardianship** | Prevents item drop on death (Mixin); consumes 1 per death; warns at 10/5/3/2/1 remaining                          |
 | **Void Staff**            | Right-click to toggle flight; consumes 1 durability/sec (max 600) and hunger every 5s; auto-disables on depletion |
-| **Flame Staff**           | Charged fire laser, costs 10 mana                                                                                 |
+| **Flame Staff** | Craft with 3 Flame Ingots and 2 Blaze Rods. Hold right-click for 3 ticks, then release to fire a beam. Each shot costs 10 mana and deals 2 base damage to each target in its path. Holding longer deals no extra damage. The beam does not ignite targets. |
 | **Sky Star Staff**        | Meteor attack, 10-block radius, costs 60 mana                                                                     |
 | **GAY Staff**             | Right-click to fire the word `gay`. A hit gives a mob or player a rainbow hat and shirt, with `GAY` and a downward arrow overhead. The effect lasts 30 seconds and refreshes on each hit. The staff has a 0.5-second cooldown, costs no mana, deals no damage and leaves equipment intact. [Offline model preview](docs/images/gay-staff.png) |
 | **Teleport Stone**        | Right-click to open teleport list (shared GUI with anchors), costs XP/durability                                  |
@@ -158,12 +158,13 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | Block                               | Properties                                                                                                         |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **YZ Ore / Deepslate Youzai Ore**   | Overworld generation, drops 2–5 XP, requires diamond pickaxe                                                       |
+| **Flame Ore** | Replaces netherrack only in newly generated Nether chunks. Mine it with a diamond-tier pickaxe or better and smelt it in a furnace or blast furnace. A pickaxe with the Smelting enchantment drops the ingot directly. |
 | **Raw Youzai Block / Youzai Block** | Mineral storage blocks                                                                                             |
 | **Decomposition Table**             | GUI block for decomposing items into raw materials                                                                 |
 | **Fly Beacon**                      | Grants flight within 9.56-block radius, glows when active (light 12)                                               |
 | **Teleport Anchor**                 | Right-click for teleport list after activation; supports naming/reordering/deleting/copying coordinates (light 15) |
 
-The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Youzai minerals, and selected staves and accessories. In Complementary Reimagined, set `RP Support` to `labPBR` to use the localized emission, reflections, and surface detail. Effects vary by shader pack. The active fly beacon top also uses vanilla model lighting.
+The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Youzai minerals, Flame Ore, Flame Ingots, and selected staves and accessories. In Complementary Reimagined, set `RP Support` to `labPBR` to use the localized emission, reflections, and surface detail. Effects vary by shader pack. The active fly beacon top also uses vanilla model lighting.
 
 ### 7. Sit Interaction System
 
@@ -272,9 +273,9 @@ All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai
 
 | Group | Contents |
 | --- | --- |
-| Blocks | Youzai ores, functional blocks, redstone devices and all large signs |
+| Blocks | Youzai ores, Flame Ore, functional blocks, redstone devices and all large signs |
 | Tools & Weapons | 5 Youzai tools + 4 staves |
-| Materials | Raw ore, ingot, nugget, primogem and sweet madame |
+| Materials | Raw Youzai, Youzai Ingots, Youzai Nuggets, Flame Ingots, primogem and sweet madame |
 | Utilities | Heart of Guardianship, invisible item frames, teleport stone, warp/return scrolls, ink sac and music disc |
 | Paintings | 12 custom meme paintings (meme_01–meme_12) |
 | Kits | 9 preset shulker boxes, retaining their names, colours and full contents |
@@ -1200,8 +1201,8 @@ src/                                       # 452 Java source files (main 273 / c
 │   └── screen/                           # GUI screens (MenuScreen, Login/Register, YzuInventoryScreen/YzuCreativeInventoryScreen, MailScreen/MailComposeScreen/MailSentScreen, element/widget/block subpackages)
 │
 └── main/resources/
-    ├── assets/youzaiworldcore/           # Textures, models, language files (10 languages × 736 keys), sounds (4 .ogg: cloud_genshin + laowu2/qiliang/zhanhou), painting textures (12 meme paintings)
-    ├── data/                             # Advancements (31), recipes (20), loot tables (6 block + 4 chest), dimensions (login_hall), structures (9: 5 village variants + 3 ruins + cloud_genshin_ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
+    ├── assets/youzaiworldcore/           # Textures, models, language files (10 languages), sounds (4 .ogg: cloud_genshin + laowu2/qiliang/zhanhou), painting textures (12 meme paintings)
+    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall), structures (9: 5 village variants + 3 ruins + cloud_genshin_ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
     └── fabric.mod.json                   # Mod metadata (declares fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib as hard dependencies)
 
 .github/workflows/
@@ -1214,6 +1215,8 @@ src/                                       # 452 Java source files (main 273 / c
 
 | Recipe                                                        | Type      | Description                                                    |
 | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
+| `flame_ingot_from_smelting_flame_ore` / `flame_ingot_from_blasting_flame_ore` | Smelting / Blasting | 1 Flame Ore → 1 Flame Ingot |
+| `flame_staff` | Shaped | 3 Flame Ingots + 2 Blaze Rods → 1 Flame Staff |
 | `yz_ingot_from_blasting_raw_yz`                               | Blasting  | Raw Youzai → Youzai Ingot                                      |
 | `yz_block_from_blasting_raw_yz_block`                         | Blasting  | Raw Block → Youzai Block                                       |
 | `yz_ingot_from_yz_block`                                      | Crafting  | Youzai Block → 9 Ingots                                        |
@@ -1230,7 +1233,9 @@ src/                                       # 452 Java source files (main 273 / c
 | `raw_yz_block` / `raw_yz_from_raw_yz_block`                   | Crafting  | Ore block conversion                                           |
 | `craftable_end_portal`                                        | Crafting  | End Portal Frame ×12 (ender eyes + dragon egg + end stone)     |
 
-> 20 recipe files total (`data/youzaiworldcore/recipe/`). The **Flame Staff**, **Sky Star Staff** and **GAY Staff** have no crafting recipes. Find them under Tools & Weapons in the Youzai World creative tab or use a command such as `/give @s youzaiworldcore:gay_staff`.
+Picking up Flame Ore unlocks both furnace recipes. Obtaining a Flame Ingot unlocks the Flame Staff recipe. Place the ingots in the top center, middle left and middle right slots of a crafting table. Place the rods in the center and bottom center slots.
+
+> The **Sky Star Staff** and **GAY Staff** have no crafting recipes. Find them under Tools & Weapons in the Youzai World creative tab or use a command such as `/give @s youzaiworldcore:gay_staff`.
 
 ---
 

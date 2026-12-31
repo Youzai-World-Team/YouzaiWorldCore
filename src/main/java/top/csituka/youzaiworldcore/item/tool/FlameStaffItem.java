@@ -1,11 +1,10 @@
 package top.csituka.youzaiworldcore.item.tool;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -13,27 +12,27 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import top.csituka.youzaiworldcore.mana.ManaManager;
 import top.csituka.youzaiworldcore.util.LoadedChunks;
-import java.util.List;
+
 import java.util.function.Consumer;
 
+/** 短暂蓄力后松手发射烈焰光束，每个命中的目标只受一次伤害。 */
 @SuppressWarnings("null")
 public class FlameStaffItem extends Item {
 
     public static final int MANA_COST = 10;
 
-    /** 最大蓄力时间（tick），约 3 秒 */
-    public static final int MAX_CHARGE_TICKS = 60;
+    /** 发射所需的蓄力时间（tick），蓄满后可以继续瞄准。 */
+    public static final int CHARGE_TICKS = 3;
 
-    public static final float BASE_DAMAGE = 5.0f;
-
-    /** 每 tick 蓄力增加的伤害 */
-    public static final float DAMAGE_PER_TICK = 0.5f;
+    /** 单次命中的基础伤害，不随蓄力时间增加。 */
+    public static final int BASE_DAMAGE = 2;
 
     /** 火焰激光最大射程 */
     public static final double LASER_RANGE = 30.0;
@@ -70,15 +69,12 @@ public class FlameStaffItem extends Item {
     }
 
     @Override
-    public boolean releaseUsing(@NonNull ItemStack stack, @NonNull Level level, @NonNull LivingEntity livingEntity, int timeCharged) {
+    public boolean releaseUsing(@NonNull ItemStack stack, @NonNull Level level, @NonNull LivingEntity livingEntity, int remainingTicks) {
         if (!(level instanceof ServerLevel serverLevel) || !(livingEntity instanceof Player player)) {
             return false;
         }
 
-        // 计算实际蓄力时间（已使用的 tick 数 = getUseDuration - timeCharged）
-        int chargeTicks = Math.min(MAX_CHARGE_TICKS, getUseDuration(stack, livingEntity) - timeCharged);
-        if (chargeTicks < 3) {
-            // 蓄力时间太短，取消释放
+        if (getUseDuration(stack, livingEntity) - remainingTicks < CHARGE_TICKS) {
             return false;
         }
 
@@ -86,9 +82,7 @@ public class FlameStaffItem extends Item {
             return false;
         }
 
-        float damage = BASE_DAMAGE + (chargeTicks * DAMAGE_PER_TICK);
-
-        fireFlameLaser(serverLevel, player, damage);
+        fireFlameLaser(serverLevel, player);
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 net.minecraft.sounds.SoundEvents.BLAZE_SHOOT,
@@ -96,52 +90,21 @@ public class FlameStaffItem extends Item {
         return true;
     }
 
-    /**
-     * 发射火焰激光：对前方直线上的实体造成伤害并点燃。
-     */
-    @SuppressWarnings("deprecation")
-    private void fireFlameLaser(ServerLevel level, Player player, float damage) {
-        Vec3 eyePos = player.getEyePosition(1.0f);
-        Vec3 lookDir = player.getViewVector(1.0f);
-        Vec3 endPos = eyePos.add(lookDir.x * LASER_RANGE, lookDir.y * LASER_RANGE, lookDir.z * LASER_RANGE);
+    /** 光束穿透生物，在碰到方块或未加载的区块时停止。 */
+    private void fireFlameLaser(ServerLevel level, Player player) {
+        Vec3 eyePos = player.getEyePosition();
+        Vec3 aim = eyePos.add(player.getViewVector(1.0f).scale(LASER_RANGE));
+        Vec3 endPos = LoadedChunks.collisionView(level).clip(new ClipContext(
+                eyePos, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
 
-        // 逐步检测直线上的实体
-        double step = 0.5;
-        Vec3 currentPos = eyePos;
-        double distance = 0;
-
-        // 先做一次方块碰撞检测，找到激光被阻挡的位置
-        net.minecraft.world.phys.BlockHitResult blockHit = LoadedChunks.collisionView(level).clip(
-                new net.minecraft.world.level.ClipContext(
-                        eyePos, endPos,
-                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                        net.minecraft.world.level.ClipContext.Fluid.NONE,
-                        player
-                )
-        );
-        if (blockHit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
-            endPos = blockHit.getLocation();
-        }
-
-        double maxDist = eyePos.distanceTo(endPos);
-
-        while (distance < maxDist) {
-            AABB aabb = new AABB(
-                    currentPos.x - LASER_WIDTH, currentPos.y - LASER_WIDTH, currentPos.z - LASER_WIDTH,
-                    currentPos.x + LASER_WIDTH, currentPos.y + LASER_WIDTH, currentPos.z + LASER_WIDTH
-            );
-
-            List<Entity> entities = level.getEntities(player, aabb, e -> e instanceof LivingEntity && e != player);
-            for (Entity entity : entities) {
-                if (entity instanceof LivingEntity target) {
-                    target.hurt(level.damageSources().playerAttack(player), damage);
-                    // 点燃 5 秒
-                    target.setRemainingFireTicks(100);
-                }
+        // 整条光束只查询一次实体，避免相邻采样点对同一目标重复结算。
+        AABB bounds = new AABB(eyePos, endPos).inflate(LASER_WIDTH);
+        var source = level.damageSources().playerAttack(player);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, bounds, entity -> entity != player)) {
+            AABB hitbox = target.getBoundingBox().inflate(LASER_WIDTH);
+            if (hitbox.contains(eyePos) || hitbox.clip(eyePos, endPos).isPresent()) {
+                target.hurtServer(level, source, BASE_DAMAGE);
             }
-
-            currentPos = currentPos.add(lookDir.x * step, lookDir.y * step, lookDir.z * step);
-            distance += step;
         }
 
         // 在服务器端生成粒子效果（发送给所有玩家）
@@ -167,7 +130,7 @@ public class FlameStaffItem extends Item {
     @SuppressWarnings("deprecation")
     @Override
     public void appendHoverText(@NonNull ItemStack stack, @NonNull TooltipContext context, @NonNull TooltipDisplay display, Consumer<Component> tooltip, @NonNull TooltipFlag flag) {
-        tooltip.accept(Component.translatable("item.youzaiworldcore.flame_staff.tooltip")
+        tooltip.accept(Component.translatable("item.youzaiworldcore.flame_staff.tooltip", BASE_DAMAGE, MANA_COST)
                 .withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, display, tooltip, flag);
     }
