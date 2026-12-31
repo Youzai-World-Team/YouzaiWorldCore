@@ -4,6 +4,8 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,12 +40,21 @@ public abstract class YzuiTrueTypeBitmapMixin implements YzuiGlyphOutline.Source
         return top + youzaiworldcore$padding / getOversample();
     }
 
+    @ModifyReturnValue(method = "isColored", at = @At("RETURN"))
+    private boolean youzaiworldcore$selectAtlasFormat(boolean colored) {
+        var device = RenderSystem.tryGetDevice();
+        if (device == null) return colored;
+        var info = device.getDeviceInfo();
+        // RADV 上用原版彩色字形图集保存 TrueType 的透明度，绕开 R8 图集与强度采样管线。
+        return colored || "Vulkan".equals(info.backendName()) && info.driverInfo().contains("radv");
+    }
+
     @WrapOperation(method = "upload", at = @At(value = "INVOKE",
             target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;writeToTexture(Lcom/mojang/renderpearl/api/textures/GpuTexture;Lcom/mojang/blaze3d/platform/NativeImage;IIII)V"))
     private void youzaiworldcore$upload(CommandEncoder encoder, GpuTexture texture, NativeImage image,
             int mip, int layer, int x, int y, Operation<Void> original) {
         if (youzaiworldcore$padding == 0) {
-            original.call(encoder, texture, image, mip, layer, x, y);
+            youzaiworldcore$uploadCoverage(encoder, texture, image, mip, layer, x, y, original);
             return;
         }
         int extra = 2 * youzaiworldcore$padding;
@@ -51,7 +62,27 @@ public abstract class YzuiTrueTypeBitmapMixin implements YzuiGlyphOutline.Source
                 image.getHeight() + extra, false)) {
             YzuiGlyphOutline.render(image.getPixelBytes(), image.getWidth(), image.getHeight(),
                     getOversample(), outline.getPixelBytes());
-            original.call(encoder, texture, outline, mip, layer, x, y);
+            youzaiworldcore$uploadCoverage(encoder, texture, outline, mip, layer, x, y, original);
+        }
+    }
+
+    @Unique
+    private static void youzaiworldcore$uploadCoverage(CommandEncoder encoder, GpuTexture texture, NativeImage coverage,
+            int mip, int layer, int x, int y, Operation<Void> original) {
+        if (texture.getFormat() != GpuFormat.RGBA8_UNORM) {
+            original.call(encoder, texture, coverage, mip, layer, x, y);
+            return;
+        }
+        int width = coverage.getWidth(), height = coverage.getHeight();
+        try (var rgba = new NativeImage(width, height, false)) {
+            var pixels = coverage.getPixelBytes();
+            for (int row = 0; row < height; row++) {
+                for (int column = 0; column < width; column++) {
+                    int alpha = pixels.get(row * width + column) & 0xFF;
+                    rgba.setPixelABGR(column, row, alpha << 24 | 0xFFFFFF);
+                }
+            }
+            original.call(encoder, texture, rgba, mip, layer, x, y);
         }
     }
 }

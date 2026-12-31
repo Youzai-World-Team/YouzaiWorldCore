@@ -2,11 +2,13 @@ package top.csituka.youzaiworldcore.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,6 +93,24 @@ public abstract class GuiRendererPageMixin {
         }
         if (cursor < end)
             original.call(label, target, transform, cursor, end);
+    }
+
+    @WrapOperation(method = "enableScissor", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/renderpearl/api/commands/RenderPass;enableScissor(IIII)V"))
+    private void youzaiworldcore$clampVulkanScissor(RenderPass pass, int x, int y, int width, int height,
+            Operation<Void> original) {
+        var device = RenderSystem.tryGetDevice();
+        if (device == null || !"Vulkan".equals(device.getDeviceInfo().backendName())) {
+            original.call(pass, x, y, width, height);
+            return;
+        }
+        // 原版只限制右侧和底部。动画及滚动可把左侧或顶部移到屏幕外，Vulkan 禁止负偏移。
+        var window = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState;
+        int left = Math.clamp(x, 0, window.width);
+        int bottom = Math.clamp(y, 0, window.height);
+        int right = (int) Math.clamp((long) x + width, left, window.width);
+        int top = (int) Math.clamp((long) y + height, bottom, window.height);
+        original.call(pass, left, bottom, right - left, top - bottom);
     }
 
     @Inject(method = "close", at = @At("HEAD"))
