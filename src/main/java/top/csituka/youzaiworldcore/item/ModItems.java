@@ -7,12 +7,17 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterials;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.food.FoodProperties;
 
 import top.csituka.youzaiworldcore.YouzaiworldCore;
@@ -60,6 +65,36 @@ public class ModItems {
             "flame_ingot",
             new Item.Properties()
     );
+
+    // ===== 陨石装备 =====
+    private static final TagKey<Item> REPAIRS_METEORITE = TagKey.create(Registries.ITEM,
+            Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "repairs_meteorite_equipment"));
+    private static final ToolMaterial METEORITE_TOOL = new ToolMaterial(
+            BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 1850, 8.5F, 3.5F, 12, REPAIRS_METEORITE);
+    private static final ArmorMaterial METEORITE_ARMOR = new ArmorMaterial(
+            35, ArmorMaterials.DIAMOND.defense(), 12, SoundEvents.ARMOR_EQUIP_NETHERITE,
+            2.5F, 0.05F, REPAIRS_METEORITE, ResourceKey.create(EquipmentAssets.ROOT_ID,
+                    Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "meteorite")));
+
+    public static final Item METEORITE_INGOT = register("meteorite_ingot", new Item.Properties());
+    public static final Item METEORITE_HELMET = register("meteorite_helmet",
+            new Item.Properties().humanoidArmor(METEORITE_ARMOR, ArmorType.HELMET));
+    public static final Item METEORITE_CHESTPLATE = register("meteorite_chestplate",
+            new Item.Properties().humanoidArmor(METEORITE_ARMOR, ArmorType.CHESTPLATE));
+    public static final Item METEORITE_LEGGINGS = register("meteorite_leggings",
+            new Item.Properties().humanoidArmor(METEORITE_ARMOR, ArmorType.LEGGINGS));
+    public static final Item METEORITE_BOOTS = register("meteorite_boots",
+            new Item.Properties().humanoidArmor(METEORITE_ARMOR, ArmorType.BOOTS));
+    public static final Item METEORITE_SWORD = register("meteorite_sword",
+            new Item.Properties().sword(METEORITE_TOOL, 3.0F, -2.4F));
+    public static final Item METEORITE_PICKAXE = register("meteorite_pickaxe",
+            new Item.Properties().pickaxe(METEORITE_TOOL, 1.0F, -2.8F));
+    public static final Item METEORITE_AXE = register("meteorite_axe",
+            new Item.Properties().axe(METEORITE_TOOL, 5.0F, -3.0F));
+    public static final Item METEORITE_SHOVEL = register("meteorite_shovel",
+            new Item.Properties().shovel(METEORITE_TOOL, 1.5F, -3.0F));
+    public static final Item METEORITE_HOE = register("meteorite_hoe",
+            new Item.Properties().hoe(METEORITE_TOOL, -3.5F, 0.0F));
 
     /** 闪烁墨囊：使告示牌与大字牌文字按 20 tick 周期闪烁。 */
     public static final Item FLASHING_INK_SAC = registerFlashingInkSac(

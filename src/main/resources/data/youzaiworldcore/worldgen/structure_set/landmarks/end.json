@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:landmarks/end",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 85371897,
+    "spacing": 10,
+    "separation": 4
+  }
+}

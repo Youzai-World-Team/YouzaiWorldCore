@@ -86,6 +86,7 @@ import top.csituka.youzaiworldcore.event.SitHandler;
 import top.csituka.youzaiworldcore.event.StonecutterDamageHandler;
 import top.csituka.youzaiworldcore.event.TeleportAnchorInteractHandler;
 import top.csituka.youzaiworldcore.event.VoidStaffTickHandler;
+import top.csituka.youzaiworldcore.meteorite.MeteoriteHandler;
 import top.csituka.youzaiworldcore.event.WardenDeathHandler;
 import top.csituka.youzaiworldcore.event.DeathSoundHandler;
 import top.csituka.youzaiworldcore.event.LadderExtendHandler;
@@ -284,6 +285,8 @@ public class YouzaiworldCore implements ModInitializer {
         top.csituka.youzaiworldcore.event.TeleportStoneChargeHandler.register();
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册虚空法杖 Tick 事件...");
         VoidStaffTickHandler.register();
+        DebugLogger.SERVER.debug("YouzaiworldCore", "注册主世界陨石坠落事件...");
+        MeteoriteHandler.register();
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册魔力恢复 Tick 事件...");
         ManaTickHandler.register();
         DebugLogger.SERVER.debug("YouzaiworldCore", "注册飞行信标 Tick 事件...");

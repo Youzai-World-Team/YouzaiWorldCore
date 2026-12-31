@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:landmarks/meadow",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:landmarks/dunes",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 85371643,
+    "spacing": 10,
+    "separation": 4
+  }
+}

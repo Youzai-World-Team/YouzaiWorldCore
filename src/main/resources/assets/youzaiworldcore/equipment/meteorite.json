@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "youzaiworldcore:meteorite"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "youzaiworldcore:meteorite"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "youzaiworldcore:meteorite"
+      }
+    ]
+  }
+}

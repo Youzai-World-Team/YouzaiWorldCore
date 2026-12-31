@@ -53,6 +53,19 @@ public class ModBlocks {
             true
     );
 
+    /** 自然坠落的陨石，需钻石级镐采集，放入高炉炼成陨石锭。 */
+    public static final Block METEORITE = register(
+            "meteorite",
+            Block::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(6.0f, 12.0f)
+                    .sound(SoundType.ANCIENT_DEBRIS)
+                    .lightLevel(state -> 4)
+                    .requiresCorrectToolForDrops(),
+            true
+    );
+
     public static final Block RAW_YZ_BLOCK = register(
             "raw_yz_block",
             Block::new,

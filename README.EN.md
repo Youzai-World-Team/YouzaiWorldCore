@@ -160,12 +160,21 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **YZ Ore / Deepslate Youzai Ore**   | Overworld generation, drops 2–5 XP, requires diamond pickaxe                                                       |
 | **Flame Ore** | Replaces netherrack only in newly generated Nether chunks. Mine it with a diamond-tier pickaxe or better and smelt it in a furnace or blast furnace. A pickaxe with the Smelting enchantment drops the ingot directly. |
+| **Meteorite** | A meteorite falls in the Overworld every 40–100 game days. Mine it with a diamond-tier pickaxe or better and blast each block into one Meteorite Ingot. |
 | **Raw Youzai Block / Youzai Block** | Mineral storage blocks                                                                                             |
 | **Decomposition Table**             | GUI block for decomposing items into raw materials                                                                 |
 | **Fly Beacon**                      | Grants flight within 9.56-block radius, glows when active (light 12)                                               |
 | **Teleport Anchor**                 | Right-click for teleport list after activation; supports naming/reordering/deleting/copying coordinates (light 15) |
 
+**Meteorite falls** · The Overworld shares one countdown saved with the world. Skipping nights counts toward the next fall. Once due, a meteorite looks for open terrain in loaded chunks about 32–96 blocks from a living, non-spectating player. The entire impact site must be more than 300 blocks horizontally from any bed, including beds underground. This is checked before the descent and again on landing. If there is no safe site, the event waits and retries. The next interval starts after landing.
+
+Look for a fiery trail and smoke. The impact causes no fire or blast damage. Players within 128 blocks receive coordinates. Each meteorite contains 40 blocks. With 35 ingots and 9 sticks you can craft all four armor pieces, a sword and four tools. Each armor piece gives diamond-equivalent protection, 2.5 toughness and 5% knockback resistance. Tools have 1,850 durability and mine at diamond tier. Repair any of the nine items on an anvil with Meteorite Ingots.
+
 The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Youzai minerals, Flame Ore, Flame Ingots, and selected staves and accessories. In Complementary Reimagined, set `RP Support` to `labPBR` to use the localized emission, reflections, and surface detail. Effects vary by shader pack. The active fly beacon top also uses vanilla model lighting.
+
+#### Decorative landmarks
+
+The [illustrated field guide](doc/README.md) covers all 36 new templates. Look for mills and wagons in temperate biomes, sundials in deserts and badlands, rib cages and hanging chimes on Nether ledges, and orreries and paper cranes on the outer End islands. These landmarks appear in newly generated chunks and contain no custom loot, spawners or mechanisms.
 
 ### 7. Sit Interaction System
 
@@ -274,9 +283,9 @@ All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai
 
 | Group | Contents |
 | --- | --- |
-| Blocks | Youzai ores, Flame Ore, functional blocks, redstone devices and all large signs |
-| Tools & Weapons | 5 Youzai tools + 5 staves |
-| Materials | Raw Youzai, Youzai Ingots, Youzai Nuggets, Flame Ingots, primogem and sweet madame |
+| Blocks | Youzai ores, Flame Ore, Meteorite, functional blocks, redstone devices and all large signs |
+| Tools & Weapons | 5 Youzai tools, 9 pieces of Meteorite gear and 5 staves |
+| Materials | Raw Youzai, Youzai Ingots, Youzai Nuggets, Flame Ingots, Meteorite Ingots, primogem and sweet madame |
 | Utilities | Heart of Guardianship, invisible item frames, teleport stone, warp/return scrolls, ink sac and music disc |
 | Paintings | 12 custom meme paintings (meme_01–meme_12) |
 | Kits | 9 preset shulker boxes, retaining their names, colours and full contents |
@@ -1203,7 +1212,7 @@ src/                                       # 452 Java source files (main 273 / c
 │
 └── main/resources/
     ├── assets/youzaiworldcore/           # Textures, models, language files (10 languages), sounds (4 .ogg: cloud_genshin + laowu2/qiliang/zhanhou), painting textures (12 meme paintings)
-    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall), structures (9: 5 village variants + 3 ruins + cloud_genshin_ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
+    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall), structure templates (36 decorative landmarks, 5 village variants and 4 ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
     └── fabric.mod.json                   # Mod metadata (declares fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib as hard dependencies)
 
 .github/workflows/
@@ -1218,6 +1227,9 @@ src/                                       # 452 Java source files (main 273 / c
 | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
 | `flame_ingot_from_smelting_flame_ore` / `flame_ingot_from_blasting_flame_ore` | Smelting / Blasting | 1 Flame Ore → 1 Flame Ingot |
 | `flame_staff` | Shaped | 3 Flame Ingots + 2 Blaze Rods → 1 Flame Staff |
+| `meteorite_ingot_from_blasting_meteorite` | Blast furnace only | 1 Meteorite → 1 Meteorite Ingot in 10 seconds |
+| `meteorite_helmet` / `meteorite_chestplate` / `meteorite_leggings` / `meteorite_boots` | Shaped | Standard armor patterns using 5, 8, 7 and 4 Meteorite Ingots respectively |
+| `meteorite_sword` / `meteorite_pickaxe` / `meteorite_axe` / `meteorite_shovel` / `meteorite_hoe` | Shaped | Standard sword and tool patterns using Meteorite Ingots and sticks |
 | `sky_star_staff` | Shaped | 1 Nether Star + 2 Amethyst Shards + 2 End Rods → 1 Sky Star Staff |
 | `yz_ingot_from_blasting_raw_yz`                               | Blasting  | Raw Youzai → Youzai Ingot                                      |
 | `yz_block_from_blasting_raw_yz_block`                         | Blasting  | Raw Block → Youzai Block                                       |

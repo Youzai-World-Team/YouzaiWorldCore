@@ -76,6 +76,7 @@ public final class ModCreativeModeTabs {
             items.accept(ModBlocks.YZ_ORE);
             items.accept(ModBlocks.DEEPSLATE_YZ_ORE);
             items.accept(ModBlocks.FLAME_ORE);
+            items.accept(ModBlocks.METEORITE);
             items.accept(ModBlocks.RAW_YZ_BLOCK);
             items.accept(ModBlocks.YZ_BLOCK);
             items.accept(ModBlocks.DECOMPOSITION_TABLE);
@@ -100,6 +101,15 @@ public final class ModCreativeModeTabs {
             items.accept(ModItems.YZ_HOE);
             items.accept(ModItems.YZ_SWORD);
             items.accept(ModItems.YZ_AXE);
+            items.accept(ModItems.METEORITE_SWORD);
+            items.accept(ModItems.METEORITE_PICKAXE);
+            items.accept(ModItems.METEORITE_AXE);
+            items.accept(ModItems.METEORITE_SHOVEL);
+            items.accept(ModItems.METEORITE_HOE);
+            items.accept(ModItems.METEORITE_HELMET);
+            items.accept(ModItems.METEORITE_CHESTPLATE);
+            items.accept(ModItems.METEORITE_LEGGINGS);
+            items.accept(ModItems.METEORITE_BOOTS);
             items.accept(ModItems.VOID_STAFF);
             items.accept(ModItems.FLAME_STAFF);
             items.accept(ModItems.SKY_STAR_STAFF);
@@ -113,6 +123,7 @@ public final class ModCreativeModeTabs {
             items.accept(ModItems.YZ_INGOT);
             items.accept(ModItems.YZ_NUGGET);
             items.accept(ModItems.FLAME_INGOT);
+            items.accept(ModItems.METEORITE_INGOT);
             items.accept(ModItems.PRIMOGEM);
             items.accept(ModItems.SWEET_MADAME);
         });

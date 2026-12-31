@@ -1,0 +1,21 @@
+{
+  "type": "moogs_structures:moogs_structures_generic_jigsaw_structure",
+  "biomes": "#youzaiworldcore:has_structure/landmarks/end",
+  "start_pool": "youzaiworldcore:landmarks/end",
+  "size": 1,
+  "max_distance_from_center": 16,
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {},
+  "start_height": {
+    "absolute": 0
+  },
+  "cannot_spawn_in_liquid": true,
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "terrain_height_radius_check": 1,
+  "allowed_terrain_height_range": 8,
+  "y_allowance": {
+    "min_y_allowed": 40,
+    "max_y_allowed": 110
+  }
+}

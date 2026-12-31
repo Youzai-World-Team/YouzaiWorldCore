@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:landmarks/nether",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 85371770,
+    "spacing": 12,
+    "separation": 5
+  }
+}

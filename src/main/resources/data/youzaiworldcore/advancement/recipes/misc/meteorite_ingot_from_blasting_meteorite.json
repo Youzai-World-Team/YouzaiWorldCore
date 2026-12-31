@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "youzaiworldcore:meteorite_ingot_from_blasting_meteorite"
+      }
+    },
+    "has_meteorite": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "youzaiworldcore:meteorite"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_meteorite"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "youzaiworldcore:meteorite_ingot_from_blasting_meteorite"
+    ]
+  }
+}
