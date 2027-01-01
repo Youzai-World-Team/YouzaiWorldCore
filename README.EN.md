@@ -60,7 +60,7 @@ The Shift+F menu and its subpages share a single full-screen overlay. Home cards
 | Menu ID        | Name         | Description                                                            |
 | -------------- | ------------ | ---------------------------------------------------------------------- |
 | `main`         | Main Menu    | Worlds, mail, map, player information, level, titles; settings and More in the footer |
-| `switch_world` | Switch World | 7 dimension pool entries with server world information and confirmed results |
+| `switch_world` | Switch World | 8 dimension pool entries with server world information and confirmed results |
 | `settings`     | Settings     | Chat colors, item highlighting, double doors, and damage numbers; links to client settings and interface appearance |
 | `about_me`     | About Me     | 3D player model render, ID, join/playtime                              |
 
@@ -172,6 +172,14 @@ Look for a fiery trail and smoke. The impact causes no fire or blast damage. Pla
 
 The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Youzai minerals, Flame Ore, Flame Ingots, and selected staves and accessories. In Complementary Reimagined, set `RP Support` to `labPBR` to use the localized emission, reflections, and surface detail. Effects vary by shader pack. The active fly beacon top also uses vanilla model lighting.
 
+#### Youzai World dimension
+
+Find **Cloud Gate Ruins** in newly generated Overworld plains, forests and other land biomes. Walk through the moonlit gate to arrive beside a return gate. You can also use **Shift+F → Switch World → Youzai World** or a Cloud Compass. Craft the compass with a compass in the centre, four amethyst shards in the corners and four Youzai Ingots along the edges. It stays in your original inventory. Use a Homeward Stone with an empty hand in any local landmark to return. The gate, compass and stone share a five-second cooldown.
+
+Youzai World (`youzaiworldcore:youzai_world`) has its own basins, terraces, floating islands and cave networks. Each of the eight biomes has three structures, for a total of 24, alongside 74 collectible blocks. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
+
+[Travel guide and recipes (Chinese)](doc/youzai-world.md) · [Cloud Gates](doc/youzai-gates.png) · [Biomes](doc/youzai-biomes.png) · [Lowland structures](doc/youzai-vales.png) · [Coastal and sky structures](doc/youzai-heights.png) · [Block atlas](doc/youzai-blocks.png)
+
 #### Decorative landmarks
 
 The [illustrated field guide](doc/README.md) covers all 36 new templates. Look for mills and wagons in temperate biomes, sundials in deserts and badlands, rib cages and hanging chimes on Nether ledges, and orreries and paper cranes on the outer End islands. These landmarks appear in newly generated chunks and contain no custom loot, spawners or mechanisms.
@@ -215,10 +223,10 @@ Block-based player-owned teleport network — right-click to name, save, and rem
 
 Multi-world server management with independent state pools — players have separate inventories, health, effects, and game modes across pools.
 
-- **7 Predefined Pools**: Survival World (overworld/nether/end), Main City, Gameplay, Creation, Building, Commands, Tutorial World
+- **8 Predefined Pools**: Survival World (Overworld, Nether and End), Youzai World, Main City, Gameplay, Creation, Building, Commands, Tutorial World
 - **Pool configuration**: Loaded when the server starts. Configuration changes take effect after a restart.
 - **Switching flow**: The server records recovery data and the source state before moving. It applies the destination's inventory, experience, and game mode after arrival. If the server process crashes during a switch, the source state is restored when the player reconnects.
-- **Menu and command destinations**: Prefer the player's last position in the destination pool, then the pool's configured spawn, then `(0.5, 100, 0.5)` in the first loaded dimension in the pool. First visits use an independent initial state.
+- **Menu and command destinations**: Prefer the player's last position in the destination pool, then the pool's configured spawn, then `(0.5, 100, 0.5)` in the first loaded dimension in the pool. Youzai World searches for safe ground near the origin when neither a saved position nor a configured spawn is available. First visits use an independent initial state.
 - **Personal respawn points**: Each player has one point per pool. Beds, respawn anchors, and `/spawnpoint` save the point in the pool containing its dimension. On upgrade, the existing personal respawn point is assigned to that pool.
 - Players have separate **`/tag` tags, enchantment seeds, and last death locations** in each pool. Mana recovers independently in each pool and starts full when the server process restarts.
 - Each pool has its own **scoreboard objectives, scores, teams, and display slots**. The original scoreboard belongs to the Overworld's pool. The console defaults to the Overworld. To manage another pool, use `/execute in <dimension> run scoreboard …` or `/execute in <dimension> run team …`.
@@ -279,11 +287,12 @@ Features using `LuckPermsHelper.checkPermission` honor explicit LuckPerms grants
 
 ### 15. Creative Mode Tabs
 
-All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai_world`), with seven collapsible groups:
+All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai_world`), with eight collapsible groups:
 
 | Group | Contents |
 | --- | --- |
 | Blocks | Youzai ores, Flame Ore, Meteorite, functional blocks, redstone devices and all large signs |
+| Clouds and Countryside | Cloud Compass, Homeward Stone and all new terrain, building and vegetation blocks |
 | Tools & Weapons | 5 Youzai tools, 9 pieces of Meteorite gear and 5 staves |
 | Materials | Raw Youzai, Youzai Ingots, Youzai Nuggets, Flame Ingots, Meteorite Ingots, primogem and sweet madame |
 | Utilities | Heart of Guardianship, invisible item frames, teleport stone, warp/return scrolls, ink sac and music disc |
@@ -295,7 +304,7 @@ These groups are generated from the tab's item list, so existing client settings
 
 #### Creative Item Groups
 
-Collapsible groups inspired by Inventory Item Groups work in both vanilla and YZUI creative inventories. **103 editable default rules** cover vanilla categories, alongside the **7 built-in Youzai World groups** above and **4 Sophisticated Backpacks compatibility rules**. Click a `+` / `−` group header, or hover over it and press Enter or Space, to expand or collapse it. Expanded item entries retain normal creative pickup behavior.
+Collapsible groups inspired by Inventory Item Groups work in both vanilla and YZUI creative inventories. **103 editable default rules** cover vanilla categories, alongside the **8 built-in Youzai World groups** above and **4 Sophisticated Backpacks compatibility rules**. Click a `+` / `−` group header, or hover over it and press Enter or Space, to expand or collapse it. Expanded item entries retain normal creative pickup behavior.
 
 Minecraft **26.3**'s 16 cushion colours share a **Cushions** group in Colored Blocks. This supplemental group also works with existing settings, with custom rules taking priority. New wool and concrete stairs and slabs join their respective Wool and Concrete groups; poplar items and shelf mushrooms use the existing matching categories. The default Ground Cover rule also includes red shrubs; existing rules can include `_shrub` or restore and save the defaults.
 
@@ -1171,7 +1180,7 @@ src/                                       # 452 Java source files (main 273 / c
 │   ├── event/                            # Event handlers (31: end portal, double doors, Laowu Meme, void staff, bone-meal sugar cane, charged creeper, warden, stonecutter, teleport-stone charge, leeching, wind charge, smelting, sun repair, spirit turbo, baby zombie, jukebox loop, craft sound, painting drop, anvil repair, death sound, etc.)
 │   ├── entity/seat/                      # Seat entity system
 │   ├── invisibility/                     # Invisibility system
-│   ├── item/                             # Items, tools, creative tab (1, with 7 groups), presets (9), invisible item frames
+│   ├── item/                             # Items, tools, creative tab (1, with 8 groups), presets (9), invisible item frames
 │   ├── luckperms/                        # LuckPerms integration (LuckPermsHelper unified auth)
 │   ├── mail/                             # Mail system (Mail / MailManager / MailApiClient / MailSettings / MailPermissionHelper; data lives on the Api server)
 │   ├── mana/                             # Mana system
@@ -1212,7 +1221,7 @@ src/                                       # 452 Java source files (main 273 / c
 │
 └── main/resources/
     ├── assets/youzaiworldcore/           # Textures, models, language files (10 languages), sounds (4 .ogg: cloud_genshin + laowu2/qiliang/zhanhou), painting textures (12 meme paintings)
-    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall), structure templates (36 decorative landmarks, 5 village variants and 4 ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
+    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall, youzai_world), structure templates (24 Youzai World structures, 4 Cloud Gates, 36 decorative landmarks, 5 village variants and 4 ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
     └── fabric.mod.json                   # Mod metadata (declares fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib as hard dependencies)
 
 .github/workflows/
@@ -1227,6 +1236,9 @@ src/                                       # 452 Java source files (main 273 / c
 | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
 | `flame_ingot_from_smelting_flame_ore` / `flame_ingot_from_blasting_flame_ore` | Smelting / Blasting | 1 Flame Ore → 1 Flame Ingot |
 | `flame_staff` | Shaped | 3 Flame Ingots + 2 Blaze Rods → 1 Flame Staff |
+| `youzai/cloud_compass` | Shaped | 1 compass, 4 Youzai Ingots and 4 amethyst shards |
+| `youzai/homeward_stone` | Shaped | 4 local rocks and one Starbell, Moon Fern or Dusk Orchid |
+| Other `youzai/` recipes | Crafting / stonecutting | [Six stone sets, three tile colours, four wood types and four lamps](doc/youzai-world.md) |
 | `meteorite_ingot_from_blasting_meteorite` | Blast furnace only | 1 Meteorite → 1 Meteorite Ingot in 10 seconds |
 | `meteorite_helmet` / `meteorite_chestplate` / `meteorite_leggings` / `meteorite_boots` | Shaped | Standard armor patterns using 5, 8, 7 and 4 Meteorite Ingots respectively |
 | `meteorite_sword` / `meteorite_pickaxe` / `meteorite_axe` / `meteorite_shovel` / `meteorite_hoe` | Shaped | Standard sword and tool patterns using Meteorite Ingots and sticks |

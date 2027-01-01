@@ -1,0 +1,42 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:youzai/jade_basin",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/apricot_hills",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/mistwood",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/saffron_steps",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/dusk_vale",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/silver_meadow",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/pearl_coast",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/drifting_isles",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 37012643,
+    "spacing": 5,
+    "separation": 2
+  }
+}

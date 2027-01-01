@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:ore",
+  "size": 4,
+  "discard_chance_on_air_exposure": 0.55,
+  "targets": [
+    {
+      "state": "youzaiworldcore:yz_ore",
+      "target": {
+        "predicate_type": "minecraft:tag_match",
+        "tag": "youzaiworldcore:youzai_rocks"
+      }
+    }
+  ]
+}

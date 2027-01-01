@@ -19,11 +19,12 @@ import top.csituka.youzaiworldcore.network.WorldPoolMenuRequestPayload;
 import top.csituka.youzaiworldcore.network.WorldPoolMenuStatePayload;
 import top.csituka.youzaiworldcore.network.WorldPoolTeleportResultPayload;
 
-/** 世界切换页按顺序展示七个维度池。 */
+/** 世界切换页按顺序展示预设维度池。 */
 public class SwitchWorldMenuElements implements MenuElementGroup {
     @SuppressWarnings("null")
     private static final List<Destination> DESTINATIONS = List.of(
             new Destination("survival_world", MdiIcon.WORLD, "survival_world_pool"),
+            new Destination("youzai_world", MdiIcon.STAR, "youzai_world_pool"),
             new Destination("kingdom", MdiIcon.HOME, "main_city_pool"),
             new Destination("gameplay", MdiIcon.GAME, "gameplay_pool"),
             new Destination("creative", MdiIcon.CROWN, "creation_pool"),
@@ -166,7 +167,7 @@ public class SwitchWorldMenuElements implements MenuElementGroup {
     }
 
     /**
-     * 发送维度池传送请求（7 个维度池按钮使用此方法）。
+     * 发送维度池传送请求。
      * <p>
      * 通过 Fabric 网络包 {@link WorldPoolMenuRequestPayload} 向服务端发送目标池 ID，
      * 服务端接收后由

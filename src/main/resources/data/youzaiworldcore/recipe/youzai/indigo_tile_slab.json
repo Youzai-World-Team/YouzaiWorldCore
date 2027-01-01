@@ -1,0 +1,14 @@
+{
+  "result": {
+    "id": "youzaiworldcore:indigo_tile_slab",
+    "count": 6
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "youzaiworldcore:indigo_tiles"
+  }
+}

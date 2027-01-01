@@ -1,0 +1,11 @@
+{
+  "result": {
+    "id": "youzaiworldcore:jade_planks",
+    "count": 4
+  },
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "youzaiworldcore:jade_log"
+  ]
+}

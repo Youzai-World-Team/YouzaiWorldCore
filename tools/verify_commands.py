@@ -233,6 +233,14 @@ def main():
 
     core = (ROOT / f"src/main/java/{PACKAGE}/YouzaiworldCore.java").read_text()
     guard = method(core, "private synchronized void initializeServer()")
+    # 单人存档首次构建命令树时内置注册表已冻结，草床兴趣点必须在公共初始化完成登记。
+    common_init = method(core, "private static void initializeCommonRegistrations()")
+    meteorite = (ROOT / f"src/main/java/{PACKAGE}/meteorite/MeteoriteHandler.java").read_text()
+    assert "MeteoriteHandler.registerStrawBedPoi();" in common_init
+    assert "MeteoriteHandler.registerStrawBedPoi();" not in guard
+    assert "PoiTypes.register(" in method(meteorite, "public static void registerStrawBedPoi()")
+    assert "MeteoriteHandler.register();" in guard
+    assert "PoiTypes.register(" not in method(meteorite, "public static void register()")
     guard = guard[:guard.index("        boolean dedicated")] + "        server++;\n    }"
     lifecycle = """package top.csituka.youzaiworldcore;
 import net.fabricmc.api.EnvType;

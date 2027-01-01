@@ -1,0 +1,122 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "count": 4,
+              "weight": 10
+            }
+          ],
+          "axolotls": [],
+          "creature": [
+            {
+              "type": "minecraft:pig",
+              "count": 2,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:sheep",
+              "count": 2,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:rabbit",
+              "count": 2,
+              "weight": 10
+            }
+          ],
+          "misc": [],
+          "monster": [
+            {
+              "type": "minecraft:zombie",
+              "count": 3,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": 3,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:spider",
+              "count": 3,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:creeper",
+              "count": 3,
+              "weight": 10
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [
+            {
+              "type": "minecraft:salmon",
+              "count": 4,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:cod",
+              "count": 4,
+              "weight": 10
+            }
+          ],
+          "water_creature": [
+            {
+              "type": "minecraft:squid",
+              "count": 2,
+              "weight": 10
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#ffb7af",
+    "minecraft:visual/fog_color": "#ffd9d2",
+    "minecraft:visual/water_fog_color": "#63c4ca",
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:cherry_leaves"
+          },
+          "probability": 0.0018
+        }
+      ],
+      "modifier": "append"
+    }
+  },
+  "carvers": [],
+  "downfall": 0.55,
+  "effects": {
+    "water_color": "#63c4ca"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "youzaiworldcore:youzai/ore_yz"
+    ],
+    [
+      "youzaiworldcore:youzai/grotto_garden",
+      "youzaiworldcore:youzai/glimmer"
+    ],
+    [],
+    [
+      "youzaiworldcore:youzai/apricot_hills_trees",
+      "youzaiworldcore:youzai/apricot_hills_flowers"
+    ],
+    []
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

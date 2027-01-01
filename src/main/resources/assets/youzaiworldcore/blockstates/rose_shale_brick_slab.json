@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "youzaiworldcore:block/rose_shale_brick_slab"
+    },
+    "type=top": {
+      "model": "youzaiworldcore:block/rose_shale_brick_slab_top"
+    },
+    "type=double": {
+      "model": "youzaiworldcore:block/rose_shale_bricks"
+    }
+  }
+}

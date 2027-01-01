@@ -1,0 +1,17 @@
+{
+  "result": {
+    "id": "youzaiworldcore:honey_lantern",
+    "count": 2
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " # ",
+    "#G#",
+    " # "
+  ],
+  "key": {
+    "#": "youzaiworldcore:golden_reed",
+    "G": "minecraft:glowstone"
+  }
+}

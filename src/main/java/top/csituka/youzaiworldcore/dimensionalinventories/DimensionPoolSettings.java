@@ -21,7 +21,7 @@ import java.util.*;
  * 存放位置：{@code yzwc/server/config/global_settings.json} 的
  * {@code dimensional_inventories_module} 分节，池列表写在其 {@code pools} 键下。
  * <p>
- * 管理 7 个预定义维度池的 JSON 持久化配置。玩家在各池中的背包 / 状态数据是
+ * 管理 8 个预定义维度池的 JSON 持久化配置。玩家在各池中的背包 / 状态数据是
  * 随存档走的，落在 {@code <world_name>/data/yzwc/data/dimensional_inventories_module/}，
  * 见 {@link DimensionPoolManager}。
  */
@@ -30,6 +30,8 @@ public final class DimensionPoolSettings {
     private static final DebugLogger.ModuleLogger LOGGER = DebugLogger.SERVER.module("DimensionPoolSettings");
 
     private static final String KEY_POOLS = "pools";
+    private static final String YOUZAI_WORLD = "youzaiworldcore:youzai_world";
+    static final String YOUZAI_POOL_ID = "youzai_world_pool";
     static final String SURVIVAL_POOL_ID = "survival_world_pool";
     static final String UNASSIGNED_POOL_ID = "_unassigned";
 
@@ -185,6 +187,22 @@ public final class DimensionPoolSettings {
             }
         }
 
+        // 旧版未列出悠哉世界，或曾将它附到默认生存池。只调整运行时归属，保留管理员的独立分池。
+        String owner = loadedDimensions.get(YOUZAI_WORLD);
+        if (owner == null || SURVIVAL_POOL_ID.equals(owner)) {
+            if (owner != null) loadedPools.get(owner).removeDimension(YOUZAI_WORLD);
+            DimensionPool realm = loadedPools.get(YOUZAI_POOL_ID);
+            if (realm == null) {
+                if (storageNames.containsKey(storageKey(YOUZAI_POOL_ID))) {
+                    section.fail(KEY_POOLS, "悠哉世界维度池的存档目录已被其他池占用");
+                }
+                loadedPools.put(YOUZAI_POOL_ID, youzaiPool());
+            } else {
+                realm.addDimension(YOUZAI_WORLD);
+            }
+            loadedDimensions.put(YOUZAI_WORLD, YOUZAI_POOL_ID);
+        }
+
         POOLS.clear();
         POOLS.putAll(loadedPools);
         DIMENSION_TO_POOL.clear();
@@ -205,10 +223,13 @@ public final class DimensionPoolSettings {
 
     // ===== 默认配置 =====
 
-    /**
-     * 创建默认的 7 个维度池。
-     * "生存世界"包含原版三维度，其余池为空（等待管理员配置维度）。
-     */
+    private static DimensionPool youzaiPool() {
+        DimensionPool pool = new DimensionPool(YOUZAI_POOL_ID, "悠哉世界", GameType.SURVIVAL, true, true);
+        pool.addDimension(YOUZAI_WORLD);
+        return pool;
+    }
+
+    /** 原版三维度共用生存池，悠哉世界单独使用一个生存模式池。 */
     private static JsonArray defaultPoolArray() {
         DimensionPool survival = new DimensionPool(
                 SURVIVAL_POOL_ID,
@@ -222,6 +243,7 @@ public final class DimensionPoolSettings {
         survival.addDimension("minecraft:the_end");
         return GSON.toJsonTree(List.of(
                 survival,
+                youzaiPool(),
                 new DimensionPool("main_city_pool", "主城", GameType.ADVENTURE, false, false),
                 new DimensionPool("gameplay_pool", "玩法", GameType.ADVENTURE, false, false),
                 new DimensionPool("creation_pool", "创造", GameType.CREATIVE, false, false),

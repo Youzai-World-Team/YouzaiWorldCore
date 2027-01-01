@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:sky_chalk_brick_slab",
+    "count": 2
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:sky_chalk"
+}

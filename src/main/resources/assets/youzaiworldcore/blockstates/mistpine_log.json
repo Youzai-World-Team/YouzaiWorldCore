@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "youzaiworldcore:block/mistpine_log_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "youzaiworldcore:block/mistpine_log"
+    },
+    "axis=z": {
+      "model": "youzaiworldcore:block/mistpine_log_horizontal",
+      "x": 90
+    }
+  }
+}

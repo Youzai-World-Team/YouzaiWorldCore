@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:ochre_stone_brick_slab",
+    "count": 2
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:ochre_stone"
+}

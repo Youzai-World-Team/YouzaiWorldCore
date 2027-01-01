@@ -1,0 +1,15 @@
+{
+  "result": {
+    "id": "youzaiworldcore:rose_shale_pillar",
+    "count": 2
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": "youzaiworldcore:rose_shale"
+  }
+}

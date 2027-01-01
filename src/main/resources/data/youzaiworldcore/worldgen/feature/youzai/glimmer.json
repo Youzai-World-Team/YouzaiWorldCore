@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:multiface_growth",
+  "block": "minecraft:glow_lichen",
+  "can_be_placed_on": [
+    "youzaiworldcore:cloudstone",
+    "youzaiworldcore:inkstone",
+    "youzaiworldcore:rose_shale",
+    "youzaiworldcore:tidal_slate",
+    "youzaiworldcore:sky_chalk",
+    "youzaiworldcore:ochre_stone"
+  ],
+  "can_place_on_ceiling": true,
+  "can_place_on_wall": true,
+  "search_range": 8
+}

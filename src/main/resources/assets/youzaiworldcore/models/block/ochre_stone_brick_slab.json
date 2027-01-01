@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "youzaiworldcore:block/ochre_stone_bricks",
+    "top": "youzaiworldcore:block/ochre_stone_bricks",
+    "side": "youzaiworldcore:block/ochre_stone_bricks"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "youzaiworldcore:block/loam",
+    "side": "youzaiworldcore:block/violet_sod_side",
+    "top": "youzaiworldcore:block/violet_sod"
+  }
+}

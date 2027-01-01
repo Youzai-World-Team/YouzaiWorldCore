@@ -1,0 +1,139 @@
+package top.csituka.youzaiworldcore.realm;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
+import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.block.CloudGateBlock;
+import top.csituka.youzaiworldcore.util.DebugLogger;
+import top.csituka.youzaiworldcore.util.LoadedChunks;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+
+/** 在已加载区块中按水平位置配对云渡门。只在悠哉世界的空地生成返程门。 */
+@SuppressWarnings("null")
+final class CloudGates {
+    private static final Identifier RETURN_GATE = Identifier.fromNamespaceAndPath(
+            YouzaiworldCore.MOD_ID, "cloud_gate/return_gate");
+    private static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK,
+            Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "cloud_gate_ground"));
+    private static final Vec3i SIZE = new Vec3i(5, 6, 5);
+    private static final int SEARCH = 12;
+
+    private CloudGates() {}
+
+    @Nullable
+    static BlockPos exit(ServerPlayer player, ServerLevel level, BlockPos origin) {
+        // 票覆盖 3×3 区块。配对范围和建门范围相同，返程总能搜到入口所在的列。
+        if (!LoadedChunks.covers(level, origin, origin, SEARCH + 3)) return null;
+        var gates = new ArrayList<BlockPos>();
+        for (var pos : ChunkPos.rangeClosed(ChunkPos.containing(origin), 1).toList()) {
+            var chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+            if (chunk == null) continue;
+            chunk.findBlocks(CloudGateBlock::isAnchor, (base, state) -> {
+                if (Math.abs(base.getX() - origin.getX()) <= SEARCH && Math.abs(base.getZ() - origin.getZ()) <= SEARCH) {
+                    gates.add(base.immutable());
+                }
+            });
+        }
+        gates.sort(Comparator.comparingDouble(base -> base.distSqr(origin.atY(base.getY()))));
+        for (var gate : gates) {
+            if (CloudGateBlock.complete(level, gate)) {
+                return beside(player, level, gate);
+            }
+        }
+        if (level.dimension() != YouzaiTravel.WORLD) return null;
+
+        // 所有请求都在服务器主线程完成查找及建门，同行玩家可直接复用刚生成的门。
+        var template = level.getStructureTemplateManager().get(RETURN_GATE).orElse(null);
+        if (template == null || !SIZE.equals(template.getSize())) {
+            DebugLogger.SERVER.warn("CloudGates", "返程门模板 {} 缺失或尺寸不符", RETURN_GATE);
+            return null;
+        }
+        BlockPos floor = site(level, origin);
+        if (floor == null) return null;
+        BlockPos min = floor.offset(-2, 0, -2);
+        var settings = new StructurePlaceSettings().setIgnoreEntities(true)
+                .setBoundingBox(BoundingBox.fromCorners(min, floor.offset(2, 5, 2)));
+        if (!template.placeInWorld(level, min, min, settings, level.getRandom(), Block.UPDATE_CLIENTS)
+                || !CloudGateBlock.complete(level, floor.above())) {
+            return null;
+        }
+        DebugLogger.SERVER.info("CloudGates", "悠哉世界返程门已生成于 {}", floor);
+        return beside(player, level, floor.above());
+    }
+
+    /** 两侧各留一排落点，避开门面本身及被封住的出口。 */
+    @Nullable
+    private static BlockPos beside(ServerPlayer player, ServerLevel level, BlockPos base) {
+        Direction front = level.getBlockState(base).getValue(CloudGateBlock.FACING);
+        for (Direction side : new Direction[]{front, front.getOpposite()}) {
+            for (int dx : new int[]{0, -1, 1}) {
+                BlockPos feet = base.relative(side).relative(side.getClockWise(), dx);
+                BlockPos floor = feet.below();
+                if (YouzaiTravel.safeFloor(level, floor, level.getBlockState(floor))
+                        && YouzaiTravel.hasRoom(player, level, feet)) {
+                    return feet;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 优先平坦陆地，海上或密林树冠上可建栈台。整座门必须高于地表，不能覆盖已有方块或实体。 */
+    @Nullable
+    private static BlockPos site(ServerLevel level, BlockPos origin) {
+        BlockPos fallback = null;
+        int best = Integer.MAX_VALUE;
+        var cursor = new BlockPos.MutableBlockPos();
+        candidates:
+        for (var pos : BlockPos.spiralAround(origin, SEARCH, Direction.EAST, Direction.SOUTH)) {
+            int high = level.getMinY() - 1;
+            int low = level.getMaxY();
+            int penalty = 0;
+            for (int x = pos.getX() - 2; x <= pos.getX() + 2; x++) {
+                for (int z = pos.getZ() - 2; z <= pos.getZ() + 2; z++) {
+                    var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+                    if (chunk == null) continue candidates;
+                    int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                    var ground = chunk.getBlockState(cursor.set(x, y, z));
+                    if (ground.is(Blocks.WATER) && ground.getFluidState().isSource()) {
+                        penalty = Math.max(penalty, 4);
+                    } else if (ground.is(BlockTags.LEAVES) || ground.is(BlockTags.LOGS)) {
+                        penalty = 8;
+                    } else if (!ground.is(GROUND)) {
+                        continue candidates;
+                    }
+                    low = Math.min(low, y);
+                    high = Math.max(high, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z));
+                    if (high - low > 4 || penalty + high - low >= best) continue candidates;
+                }
+            }
+            BlockPos floor = new BlockPos(pos.getX(), high + 1, pos.getZ());
+            BlockPos min = floor.offset(-2, 0, -2);
+            BlockPos max = floor.offset(2, 5, 2);
+            if (level.isOutsideBuildHeight(max) || !level.getWorldBorder().isWithinBounds(min)
+                    || !level.getWorldBorder().isWithinBounds(max)
+                    || !level.getEntities(null, new AABB(min).minmax(new AABB(max))).isEmpty()) continue;
+            if (penalty == 0 && high - low <= 1) return floor;
+            fallback = floor;
+            best = penalty + high - low;
+        }
+        return fallback;
+    }
+}

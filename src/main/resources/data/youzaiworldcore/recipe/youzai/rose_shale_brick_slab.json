@@ -1,0 +1,14 @@
+{
+  "result": {
+    "id": "youzaiworldcore:rose_shale_brick_slab",
+    "count": 6
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "youzaiworldcore:rose_shale_bricks"
+  }
+}

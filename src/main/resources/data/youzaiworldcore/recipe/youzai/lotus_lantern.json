@@ -1,0 +1,17 @@
+{
+  "result": {
+    "id": "youzaiworldcore:lotus_lantern",
+    "count": 2
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " # ",
+    "#G#",
+    " # "
+  ],
+  "key": {
+    "#": "youzaiworldcore:dawn_lily",
+    "G": "minecraft:glowstone"
+  }
+}

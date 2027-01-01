@@ -13,6 +13,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
 import top.csituka.youzaiworldcore.block.ModBlocks;
+import top.csituka.youzaiworldcore.block.YouzaiBlocks;
 import top.csituka.youzaiworldcore.enchantment.ModEnchantments;
 import top.csituka.youzaiworldcore.item.preset.PresetItems;
 import top.csituka.youzaiworldcore.util.DebugLogger;
@@ -24,7 +25,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * 注册唯一的「悠哉世界」创造标签页，按七类依次收录全部物品。
+ * 注册唯一的「悠哉世界」创造标签页，按八类依次收录全部物品。
  * <p>填充标签页时同步生成内置分组索引，供客户端折叠展示复用；
  * 完整物品栈仍交给原版管理，搜索及关闭分组时均可直接取用全部变体。</p>
  */
@@ -60,7 +61,7 @@ public final class ModCreativeModeTabs {
         return itemGroups;
     }
 
-    /** 注册一个创造标签页；七个分类由客户端共用的物品分组模型展示。 */
+    /** 注册一个创造标签页；八个分类由客户端共用的物品分组模型展示。 */
     public static void initialize() {
         DebugLogger.bootstrap().entering(MODULE, "initialize");
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, YOUZAI_WORLD_KEY, YOUZAI_WORLD);
@@ -92,6 +93,12 @@ public final class ModCreativeModeTabs {
             for (var largeSign : ModBlocks.LARGE_SIGNS) {
                 items.accept(largeSign);
             }
+        });
+
+        // ===== 悠哉世界 =====
+        addGroup(rebuilt, "youzai_realm", output, items -> {
+            items.accept(ModItems.CLOUD_COMPASS);
+            YouzaiBlocks.all().forEach(items::accept);
         });
 
         // ===== 工具与武器 =====

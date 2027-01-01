@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:rose_shale_pillar",
+    "count": 1
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:rose_shale"
+}

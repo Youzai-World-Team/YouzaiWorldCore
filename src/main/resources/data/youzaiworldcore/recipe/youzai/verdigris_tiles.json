@@ -1,0 +1,15 @@
+{
+  "result": {
+    "id": "youzaiworldcore:verdigris_tiles",
+    "count": 4
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": "youzaiworldcore:tidal_slate_bricks"
+  }
+}

@@ -352,7 +352,7 @@ public class ModBlocks {
         );
     }
 
-    private static <T extends Block> T register(String name, Function<BlockBehaviour.Properties, T> blockFactory, BlockBehaviour.Properties settings, boolean shouldRegisterItem) {
+    static <T extends Block> T register(String name, Function<BlockBehaviour.Properties, T> blockFactory, BlockBehaviour.Properties settings, boolean shouldRegisterItem) {
         ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
         T block = blockFactory.apply(settings.setId(blockKey));
 
@@ -365,6 +365,8 @@ public class ModBlocks {
         return Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
     }
 
+    /** 初始化基础方块及悠哉世界方块。 */
     public static void initialize() {
+        YouzaiBlocks.initialize();
     }
 }

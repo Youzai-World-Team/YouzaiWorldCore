@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "youzaiworldcore:block/rose_shale_bricks",
+    "top": "youzaiworldcore:block/rose_shale_bricks",
+    "side": "youzaiworldcore:block/rose_shale_bricks"
+  }
+}

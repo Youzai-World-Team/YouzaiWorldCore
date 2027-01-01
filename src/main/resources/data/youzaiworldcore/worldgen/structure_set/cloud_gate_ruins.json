@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:cloud_gate_ruins",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 20,
+    "separation": 8,
+    "salt": 80391624
+  }
+}

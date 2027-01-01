@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "youzaiworldcore:golden_reed",
+        "weight": 6
+      },
+      {
+        "data": "youzaiworldcore:silk_grass",
+        "weight": 3
+      },
+      {
+        "data": "youzaiworldcore:dawn_lily",
+        "weight": 1
+      }
+    ]
+  }
+}

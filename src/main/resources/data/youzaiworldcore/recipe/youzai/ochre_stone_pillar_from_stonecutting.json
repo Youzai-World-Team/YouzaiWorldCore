@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:ochre_stone_pillar",
+    "count": 1
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:ochre_stone"
+}

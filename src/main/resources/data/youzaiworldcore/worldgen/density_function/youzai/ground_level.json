@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:clamp",
+    "input": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": 77,
+        "right": {
+          "type": "minecraft:mul",
+          "left": 49,
+          "right": "youzaiworldcore:youzai/basins"
+        }
+      },
+      "right": "youzaiworldcore:youzai/terraces"
+    },
+    "min": 35,
+    "max": 126
+  }
+}

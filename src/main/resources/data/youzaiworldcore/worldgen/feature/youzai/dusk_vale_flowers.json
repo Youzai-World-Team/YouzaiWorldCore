@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "youzaiworldcore:dusk_orchid",
+        "weight": 6
+      },
+      {
+        "data": "youzaiworldcore:moon_fern",
+        "weight": 3
+      },
+      {
+        "data": "youzaiworldcore:starbell",
+        "weight": 1
+      }
+    ]
+  }
+}

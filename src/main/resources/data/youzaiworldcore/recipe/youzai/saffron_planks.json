@@ -1,0 +1,11 @@
+{
+  "result": {
+    "id": "youzaiworldcore:saffron_planks",
+    "count": 4
+  },
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "youzaiworldcore:saffron_log"
+  ]
+}

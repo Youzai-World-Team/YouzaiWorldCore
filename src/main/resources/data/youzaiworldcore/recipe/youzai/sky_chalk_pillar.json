@@ -1,0 +1,15 @@
+{
+  "result": {
+    "id": "youzaiworldcore:sky_chalk_pillar",
+    "count": 2
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": "youzaiworldcore:sky_chalk"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:mul",
+  "left": 0.085,
+  "right": {
+    "type": "minecraft:sub",
+    "left": "youzaiworldcore:youzai/ground_level",
+    "right": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -64,
+      "from_value": -64,
+      "to_coordinate": 320,
+      "to_value": 320
+    }
+  }
+}

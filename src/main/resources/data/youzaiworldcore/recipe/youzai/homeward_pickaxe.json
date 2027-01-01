@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RHR",
+    " S ",
+    " S "
+  ],
+  "key": {
+    "R": "#youzaiworldcore:youzai_rocks",
+    "H": "youzaiworldcore:homeward_stone",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "minecraft:stone_pickaxe",
+    "components": {
+      "minecraft:item_name": {
+        "translate": "item.youzaiworldcore.homeward_pickaxe"
+      },
+      "minecraft:enchantment_glint_override": true,
+      "minecraft:tool": {
+        "rules": [
+          {
+            "blocks": "youzaiworldcore:yz_ore",
+            "correct_for_drops": true,
+            "speed": 4.0
+          },
+          {
+            "blocks": "#minecraft:incorrect_for_stone_tool",
+            "correct_for_drops": false
+          },
+          {
+            "blocks": "#minecraft:mineable/pickaxe",
+            "correct_for_drops": true,
+            "speed": 4.0
+          }
+        ]
+      }
+    }
+  }
+}

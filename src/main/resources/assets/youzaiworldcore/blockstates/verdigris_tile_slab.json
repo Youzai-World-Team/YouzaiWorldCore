@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "youzaiworldcore:block/verdigris_tile_slab"
+    },
+    "type=top": {
+      "model": "youzaiworldcore:block/verdigris_tile_slab_top"
+    },
+    "type=double": {
+      "model": "youzaiworldcore:block/verdigris_tiles"
+    }
+  }
+}

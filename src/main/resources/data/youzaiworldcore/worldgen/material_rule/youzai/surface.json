@@ -1,0 +1,165 @@
+{
+  "type": "minecraft:sequence",
+  "sequence": [
+    {
+      "type": "minecraft:condition",
+      "if_true": "minecraft:on_floor",
+      "then_run": {
+        "type": "minecraft:sequence",
+        "sequence": [
+          {
+            "type": "minecraft:condition",
+            "if_true": {
+              "type": "minecraft:y_above",
+              "anchor": {
+                "absolute": 58
+              },
+              "surface_depth_multiplier": 0,
+              "add_stone_depth": false
+            },
+            "then_run": {
+              "type": "minecraft:sequence",
+              "sequence": [
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:jade_basin"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:jade_sod"
+                  }
+                },
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:apricot_hills"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:apricot_sod"
+                  }
+                },
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:mistwood"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:mist_sod"
+                  }
+                },
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:saffron_steps"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:sun_sod"
+                  }
+                },
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:dusk_vale"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:violet_sod"
+                  }
+                },
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:silver_meadow"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:cloud_sod"
+                  }
+                },
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:pearl_coast"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:jade_sod"
+                  }
+                },
+                {
+                  "type": "minecraft:condition",
+                  "if_true": {
+                    "type": "minecraft:biome",
+                    "biome_is": "youzaiworldcore:drifting_isles"
+                  },
+                  "then_run": {
+                    "type": "minecraft:block",
+                    "result_state": "youzaiworldcore:cloud_sod"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "minecraft:condition",
+            "if_true": {
+              "type": "minecraft:y_above",
+              "anchor": {
+                "absolute": 55
+              },
+              "surface_depth_multiplier": 0,
+              "add_stone_depth": false
+            },
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:pearl_sand"
+            }
+          },
+          {
+            "type": "minecraft:block",
+            "result_state": "youzaiworldcore:tide_clay"
+          }
+        ]
+      }
+    },
+    {
+      "type": "minecraft:condition",
+      "if_true": "minecraft:under_floor",
+      "then_run": {
+        "type": "minecraft:sequence",
+        "sequence": [
+          {
+            "type": "minecraft:condition",
+            "if_true": {
+              "type": "minecraft:y_above",
+              "anchor": {
+                "absolute": 55
+              },
+              "surface_depth_multiplier": 0,
+              "add_stone_depth": false
+            },
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:loam"
+            }
+          },
+          {
+            "type": "minecraft:block",
+            "result_state": "youzaiworldcore:tide_clay"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "type": "youzaiworldcore:youzai_world",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "youzaiworldcore:youzai_world",
+    "biome_source": {
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "youzaiworldcore:jade_basin",
+          "parameters": {
+            "temperature": [
+              -0.16,
+              0.16
+            ],
+            "humidity": [
+              0,
+              2
+            ],
+            "continentalness": [
+              -0.29,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:apricot_hills",
+          "parameters": {
+            "temperature": [
+              0.16,
+              2
+            ],
+            "humidity": [
+              0,
+              2
+            ],
+            "continentalness": [
+              -0.29,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:mistwood",
+          "parameters": {
+            "temperature": [
+              -2,
+              -0.16
+            ],
+            "humidity": [
+              0,
+              2
+            ],
+            "continentalness": [
+              -0.29,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:saffron_steps",
+          "parameters": {
+            "temperature": [
+              0.16,
+              2
+            ],
+            "humidity": [
+              -2,
+              0
+            ],
+            "continentalness": [
+              -0.29,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:dusk_vale",
+          "parameters": {
+            "temperature": [
+              -2,
+              -0.16
+            ],
+            "humidity": [
+              -2,
+              0
+            ],
+            "continentalness": [
+              -0.29,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:silver_meadow",
+          "parameters": {
+            "temperature": [
+              -0.16,
+              0.16
+            ],
+            "humidity": [
+              -2,
+              0
+            ],
+            "continentalness": [
+              -0.29,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:pearl_coast",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": [
+              -2,
+              -0.29
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:drifting_isles",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": [
+              -2,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              0.5,
+              2
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        }
+      ]
+    }
+  }
+}

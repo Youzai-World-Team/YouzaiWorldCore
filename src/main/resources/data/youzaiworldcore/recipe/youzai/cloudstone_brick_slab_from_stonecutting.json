@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:cloudstone_brick_slab",
+    "count": 2
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:cloudstone"
+}

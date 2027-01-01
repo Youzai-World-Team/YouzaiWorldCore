@@ -20,6 +20,8 @@ import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
 import top.csituka.youzaiworldcore.config.ModPaths;
+import top.csituka.youzaiworldcore.realm.YouzaiTravel;
+import top.csituka.youzaiworldcore.block.YouzaiBlocks;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -209,6 +211,10 @@ public final class DimensionPoolManager {
         }
 
         TeleportTarget target = determineTeleportTarget(player, targetPool, targetState, fallback);
+        if (target == null) {
+            sendTeleportMessage(player, feedback, Component.translatable("message.youzaiworldcore.cloud_compass.unsafe"));
+            return false;
+        }
         Component failure = transferPlayer(player, poolId(sourcePool), target.level(), targetState, targetPool.gameMode(),
                 () -> target.move(player), () -> target.hasArrived(player));
         if (failure != null) {
@@ -391,7 +397,12 @@ public final class DimensionPoolManager {
 
     private record TeleportTarget(ServerLevel level, double x, double y, double z, float yaw, float pitch) {
         boolean move(ServerPlayer player) {
-            return player.teleportTo(level, x, y, z, Set.of(), yaw, pitch, true);
+            if (!player.teleportTo(level, x, y, z, Set.of(), yaw, pitch, true)) return false;
+            // 上次切池可能正站在门面里，先让玩家走出去，避免被立即送回。
+            if (level.getBlockState(player.blockPosition()).is(YouzaiBlocks.CLOUD_GATE)) {
+                player.setPortalCooldown(20);
+            }
+            return true;
         }
 
         boolean hasArrived(ServerPlayer player) {
@@ -400,6 +411,7 @@ public final class DimensionPoolManager {
         }
     }
 
+    @Nullable
     private static TeleportTarget determineTeleportTarget(ServerPlayer player, DimensionPool pool,
                                                           PlayerStateData state, ServerLevel fallback) {
         TeleportTarget target = savedTarget(fallback.getServer(), pool, state);
@@ -407,7 +419,13 @@ public final class DimensionPoolManager {
             return target;
         }
         TeleportTarget configured = configuredSpawnTarget(player, pool);
-        return configured != null ? configured : new TeleportTarget(fallback, 0.5, 100, 0.5, 90, 0);
+        if (configured != null) return configured;
+        if (fallback.dimension() == YouzaiTravel.WORLD) {
+            var feet = YouzaiTravel.firstPoolLanding(player, fallback);
+            return feet == null ? null : new TeleportTarget(fallback,
+                    feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 90, 0);
+        }
+        return new TeleportTarget(fallback, 0.5, 100, 0.5, 90, 0);
     }
 
     private static TeleportTarget savedTarget(MinecraftServer server, DimensionPool pool, PlayerStateData state) {

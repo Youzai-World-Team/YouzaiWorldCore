@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "youzaiworldcore:block/inkstone_bricks",
+    "top": "youzaiworldcore:block/inkstone_bricks",
+    "side": "youzaiworldcore:block/inkstone_bricks"
+  }
+}

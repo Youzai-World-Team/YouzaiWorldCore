@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "youzaiworldcore:cloudstone_brick_slab",
+    "youzaiworldcore:inkstone_brick_slab",
+    "youzaiworldcore:rose_shale_brick_slab",
+    "youzaiworldcore:tidal_slate_brick_slab",
+    "youzaiworldcore:sky_chalk_brick_slab",
+    "youzaiworldcore:ochre_stone_brick_slab",
+    "youzaiworldcore:verdigris_tile_slab",
+    "youzaiworldcore:coral_tile_slab",
+    "youzaiworldcore:indigo_tile_slab"
+  ]
+}

@@ -910,7 +910,7 @@ public class MenuChecks {
                     dashboard(buttons);
                 }
                 if(group instanceof SwitchWorldMenuElements){
-                    check(buttons.size()==7,"切换世界应有七个维度池入口");
+                    check(buttons.size()==8,"切换世界应有八个维度池入口");
                     for(var button:buttons)check(button.getWidth()==button.getHeight()*2,"世界按钮比例变形");
                 }
                 if(group instanceof AboutMeMenuElements){
@@ -1296,7 +1296,7 @@ public class MenuChecks {
         var page=new SwitchWorldMenuElements();var menu=new Menu(page);menu.setup(480,360);client.gui.setScreen(menu);
         var request=(top.csituka.youzaiworldcore.network.WorldPoolMenuRequestPayload)net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.last;
         check(request.poolId().isEmpty(),"打开世界页只能请求目录");
-        String[] pools={"survival_world_pool","main_city_pool","gameplay_pool","creation_pool","building_pool","tutorial_world_pool","commands_pool"};
+        String[] pools={"survival_world_pool","youzai_world_pool","main_city_pool","gameplay_pool","creation_pool","building_pool","tutorial_world_pool","commands_pool"};
         var entries=new ArrayList<top.csituka.youzaiworldcore.network.WorldPoolMenuStatePayload.Entry>();
         for(String pool:pools)entries.add(new top.csituka.youzaiworldcore.network.WorldPoolMenuStatePayload.Entry(pool,"Test world","survival",true));
         page.applyState(new top.csituka.youzaiworldcore.network.WorldPoolMenuStatePayload(request.requestId(),"","",entries));
@@ -1766,9 +1766,9 @@ def check_navigation():
     assert len(admin_names) == 13, admin_names
     world_menu = (CLIENT / "screen/element/SwitchWorldMenuElements.java").read_text(encoding="utf-8")
     worlds = re.findall(r'new Destination\("([^"]+)"', world_menu)
-    assert len(worlds) == 7 and not {"overworld", "the_nether", "the_end"}.intersection(worlds), worlds
+    assert len(worlds) == 8 and not {"overworld", "the_nether", "the_end"}.intersection(worlds), worlds
     names.extend(worlds)
-    assert len(names) == len(set(names)) == 19, "导航入口数量不符"
+    assert len(names) == len(set(names)) == 20, "导航入口数量不符"
     settings = (CLIENT / "screen/element/SettingsMenuElements.java").read_text(encoding="utf-8")
     labels = set(re.findall(r'(?:text|WAITING|UNAVAILABLE|TIMED_OUT)\("([a-z_]+)"\)', settings))
     assert len(labels) == 7, "未找到完整的个人设置语言键"

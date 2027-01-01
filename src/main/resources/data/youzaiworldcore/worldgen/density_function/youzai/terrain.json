@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:add",
+  "left": {
+    "type": "minecraft:squeeze",
+    "input": {
+      "type": "minecraft:interpolated",
+      "cell_size_xz": 4,
+      "cell_size_y": 4,
+      "input": {
+        "type": "minecraft:max",
+        "left": "youzaiworldcore:youzai/isles",
+        "right": {
+          "type": "minecraft:min",
+          "left": "youzaiworldcore:youzai/mainland",
+          "right": "youzaiworldcore:youzai/caverns"
+        }
+      }
+    }
+  },
+  "right": {
+    "type": "minecraft:beardifier"
+  }
+}

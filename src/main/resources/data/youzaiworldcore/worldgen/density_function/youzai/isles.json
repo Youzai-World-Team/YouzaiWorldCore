@@ -1,0 +1,71 @@
+{
+  "type": "minecraft:sub",
+  "left": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:mul",
+      "left": 3.15,
+      "right": {
+        "type": "minecraft:sub",
+        "left": "youzaiworldcore:youzai/sky_current",
+        "right": 0.398
+      }
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": 0.11,
+      "right": {
+        "type": "minecraft:noise",
+        "noise": "youzaiworldcore:youzai/wind",
+        "xz_scale": 0.75,
+        "y_scale": 0.7
+      }
+    }
+  },
+  "right": {
+    "type": "minecraft:max",
+    "left": {
+      "type": "minecraft:max",
+      "left": {
+        "type": "minecraft:mul",
+        "left": 0.17,
+        "right": {
+          "type": "minecraft:sub",
+          "left": {
+            "type": "minecraft:gradient",
+            "axis": "y",
+            "from_coordinate": 90,
+            "from_value": 90,
+            "to_coordinate": 240,
+            "to_value": 240
+          },
+          "right": "youzaiworldcore:youzai/sky_level"
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": -0.054,
+        "right": {
+          "type": "minecraft:sub",
+          "left": {
+            "type": "minecraft:gradient",
+            "axis": "y",
+            "from_coordinate": 90,
+            "from_value": 90,
+            "to_coordinate": 240,
+            "to_value": 240
+          },
+          "right": "youzaiworldcore:youzai/sky_level"
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": 133,
+      "from_value": 4.5,
+      "to_coordinate": 146,
+      "to_value": -1
+    }
+  }
+}

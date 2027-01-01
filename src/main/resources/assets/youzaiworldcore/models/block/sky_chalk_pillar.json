@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "youzaiworldcore:block/sky_chalk_pillar_top",
+    "side": "youzaiworldcore:block/sky_chalk_pillar"
+  }
+}

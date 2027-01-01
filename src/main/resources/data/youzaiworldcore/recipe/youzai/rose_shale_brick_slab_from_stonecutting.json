@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:rose_shale_brick_slab",
+    "count": 2
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:rose_shale"
+}

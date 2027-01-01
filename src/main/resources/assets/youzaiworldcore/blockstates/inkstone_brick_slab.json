@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "youzaiworldcore:block/inkstone_brick_slab"
+    },
+    "type=top": {
+      "model": "youzaiworldcore:block/inkstone_brick_slab_top"
+    },
+    "type=double": {
+      "model": "youzaiworldcore:block/inkstone_bricks"
+    }
+  }
+}

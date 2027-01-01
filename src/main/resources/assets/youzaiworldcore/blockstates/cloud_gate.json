@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=south,tile=0": {
+      "model": "youzaiworldcore:block/cloud_gate/0"
+    },
+    "facing=west,tile=0": {
+      "model": "youzaiworldcore:block/cloud_gate/0",
+      "y": 90
+    },
+    "facing=north,tile=0": {
+      "model": "youzaiworldcore:block/cloud_gate/0",
+      "y": 180
+    },
+    "facing=east,tile=0": {
+      "model": "youzaiworldcore:block/cloud_gate/0",
+      "y": 270
+    },
+    "facing=south,tile=1": {
+      "model": "youzaiworldcore:block/cloud_gate/1"
+    },
+    "facing=west,tile=1": {
+      "model": "youzaiworldcore:block/cloud_gate/1",
+      "y": 90
+    },
+    "facing=north,tile=1": {
+      "model": "youzaiworldcore:block/cloud_gate/1",
+      "y": 180
+    },
+    "facing=east,tile=1": {
+      "model": "youzaiworldcore:block/cloud_gate/1",
+      "y": 270
+    },
+    "facing=south,tile=2": {
+      "model": "youzaiworldcore:block/cloud_gate/2"
+    },
+    "facing=west,tile=2": {
+      "model": "youzaiworldcore:block/cloud_gate/2",
+      "y": 90
+    },
+    "facing=north,tile=2": {
+      "model": "youzaiworldcore:block/cloud_gate/2",
+      "y": 180
+    },
+    "facing=east,tile=2": {
+      "model": "youzaiworldcore:block/cloud_gate/2",
+      "y": 270
+    },
+    "facing=south,tile=3": {
+      "model": "youzaiworldcore:block/cloud_gate/3"
+    },
+    "facing=west,tile=3": {
+      "model": "youzaiworldcore:block/cloud_gate/3",
+      "y": 90
+    },
+    "facing=north,tile=3": {
+      "model": "youzaiworldcore:block/cloud_gate/3",
+      "y": 180
+    },
+    "facing=east,tile=3": {
+      "model": "youzaiworldcore:block/cloud_gate/3",
+      "y": 270
+    },
+    "facing=south,tile=4": {
+      "model": "youzaiworldcore:block/cloud_gate/4"
+    },
+    "facing=west,tile=4": {
+      "model": "youzaiworldcore:block/cloud_gate/4",
+      "y": 90
+    },
+    "facing=north,tile=4": {
+      "model": "youzaiworldcore:block/cloud_gate/4",
+      "y": 180
+    },
+    "facing=east,tile=4": {
+      "model": "youzaiworldcore:block/cloud_gate/4",
+      "y": 270
+    },
+    "facing=south,tile=5": {
+      "model": "youzaiworldcore:block/cloud_gate/5"
+    },
+    "facing=west,tile=5": {
+      "model": "youzaiworldcore:block/cloud_gate/5",
+      "y": 90
+    },
+    "facing=north,tile=5": {
+      "model": "youzaiworldcore:block/cloud_gate/5",
+      "y": 180
+    },
+    "facing=east,tile=5": {
+      "model": "youzaiworldcore:block/cloud_gate/5",
+      "y": 270
+    },
+    "facing=south,tile=6": {
+      "model": "youzaiworldcore:block/cloud_gate/6"
+    },
+    "facing=west,tile=6": {
+      "model": "youzaiworldcore:block/cloud_gate/6",
+      "y": 90
+    },
+    "facing=north,tile=6": {
+      "model": "youzaiworldcore:block/cloud_gate/6",
+      "y": 180
+    },
+    "facing=east,tile=6": {
+      "model": "youzaiworldcore:block/cloud_gate/6",
+      "y": 270
+    },
+    "facing=south,tile=7": {
+      "model": "youzaiworldcore:block/cloud_gate/7"
+    },
+    "facing=west,tile=7": {
+      "model": "youzaiworldcore:block/cloud_gate/7",
+      "y": 90
+    },
+    "facing=north,tile=7": {
+      "model": "youzaiworldcore:block/cloud_gate/7",
+      "y": 180
+    },
+    "facing=east,tile=7": {
+      "model": "youzaiworldcore:block/cloud_gate/7",
+      "y": 270
+    },
+    "facing=south,tile=8": {
+      "model": "youzaiworldcore:block/cloud_gate/8"
+    },
+    "facing=west,tile=8": {
+      "model": "youzaiworldcore:block/cloud_gate/8",
+      "y": 90
+    },
+    "facing=north,tile=8": {
+      "model": "youzaiworldcore:block/cloud_gate/8",
+      "y": 180
+    },
+    "facing=east,tile=8": {
+      "model": "youzaiworldcore:block/cloud_gate/8",
+      "y": 270
+    },
+    "facing=south,tile=9": {
+      "model": "youzaiworldcore:block/cloud_gate/9"
+    },
+    "facing=west,tile=9": {
+      "model": "youzaiworldcore:block/cloud_gate/9",
+      "y": 90
+    },
+    "facing=north,tile=9": {
+      "model": "youzaiworldcore:block/cloud_gate/9",
+      "y": 180
+    },
+    "facing=east,tile=9": {
+      "model": "youzaiworldcore:block/cloud_gate/9",
+      "y": 270
+    },
+    "facing=south,tile=10": {
+      "model": "youzaiworldcore:block/cloud_gate/10"
+    },
+    "facing=west,tile=10": {
+      "model": "youzaiworldcore:block/cloud_gate/10",
+      "y": 90
+    },
+    "facing=north,tile=10": {
+      "model": "youzaiworldcore:block/cloud_gate/10",
+      "y": 180
+    },
+    "facing=east,tile=10": {
+      "model": "youzaiworldcore:block/cloud_gate/10",
+      "y": 270
+    },
+    "facing=south,tile=11": {
+      "model": "youzaiworldcore:block/cloud_gate/11"
+    },
+    "facing=west,tile=11": {
+      "model": "youzaiworldcore:block/cloud_gate/11",
+      "y": 90
+    },
+    "facing=north,tile=11": {
+      "model": "youzaiworldcore:block/cloud_gate/11",
+      "y": 180
+    },
+    "facing=east,tile=11": {
+      "model": "youzaiworldcore:block/cloud_gate/11",
+      "y": 270
+    }
+  }
+}

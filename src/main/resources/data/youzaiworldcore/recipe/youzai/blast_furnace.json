@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HHH",
+    "HFH",
+    "RRR"
+  ],
+  "key": {
+    "R": "#youzaiworldcore:youzai_rocks",
+    "H": "youzaiworldcore:homeward_stone",
+    "F": "minecraft:furnace"
+  },
+  "result": {
+    "id": "minecraft:blast_furnace"
+  }
+}

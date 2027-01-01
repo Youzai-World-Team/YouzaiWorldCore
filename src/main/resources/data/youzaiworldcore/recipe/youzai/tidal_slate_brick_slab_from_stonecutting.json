@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:tidal_slate_brick_slab",
+    "count": 2
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:tidal_slate"
+}

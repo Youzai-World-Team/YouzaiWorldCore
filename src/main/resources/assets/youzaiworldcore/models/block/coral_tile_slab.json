@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "youzaiworldcore:block/coral_tiles",
+    "top": "youzaiworldcore:block/coral_tiles",
+    "side": "youzaiworldcore:block/coral_tiles"
+  }
+}

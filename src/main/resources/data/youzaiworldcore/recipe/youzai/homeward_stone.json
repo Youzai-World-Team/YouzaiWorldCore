@@ -1,0 +1,17 @@
+{
+  "result": {
+    "id": "youzaiworldcore:homeward_stone",
+    "count": 1
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " # ",
+    "#P#",
+    " # "
+  ],
+  "key": {
+    "#": "#youzaiworldcore:youzai_rocks",
+    "P": "#youzaiworldcore:glowing_plants"
+  }
+}

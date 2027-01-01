@@ -1,0 +1,62 @@
+{
+  "aquifers": {
+    "barrier": {
+      "type": "minecraft:noise",
+      "noise": "youzaiworldcore:youzai/barrier",
+      "xz_scale": 1,
+      "y_scale": 0.5
+    },
+    "exclusion": -1.0,
+    "fluid_level_floodedness": {
+      "type": "minecraft:add",
+      "left": -0.25,
+      "right": {
+        "type": "minecraft:noise",
+        "noise": "youzaiworldcore:youzai/springs",
+        "xz_scale": 1,
+        "y_scale": 0.7
+      }
+    },
+    "fluid_level_spread": {
+      "type": "minecraft:noise",
+      "noise": "youzaiworldcore:youzai/waterline",
+      "xz_scale": 1,
+      "y_scale": 0.65
+    },
+    "lava": 0.0,
+    "surface_level": "youzaiworldcore:youzai/ground_level"
+  },
+  "default_block": "youzaiworldcore:cloudstone",
+  "default_fluid": "minecraft:water",
+  "disable_mob_generation": false,
+  "legacy_random_source": false,
+  "material_rule": "youzaiworldcore:youzai/strata",
+  "noise": {
+    "min_y": -64,
+    "height": 384
+  },
+  "noise_router": {
+    "continents": "youzaiworldcore:youzai/basins",
+    "temperature": "youzaiworldcore:youzai/warmth",
+    "vegetation": "youzaiworldcore:youzai/rain",
+    "erosion": "youzaiworldcore:youzai/folds",
+    "ridges": "youzaiworldcore:youzai/sky_current",
+    "depth": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": 128,
+      "from_value": 0,
+      "to_coordinate": 151,
+      "to_value": 1
+    },
+    "chunk_surface_level": {
+      "type": "minecraft:interpolated",
+      "cell_size_xz": 16,
+      "cell_size_y": 1,
+      "input": "youzaiworldcore:youzai/ground_level"
+    },
+    "final_density": "youzaiworldcore:youzai/terrain"
+  },
+  "sea_level": 58,
+  "spawn_target": []
+}

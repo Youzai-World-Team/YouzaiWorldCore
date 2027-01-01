@@ -140,7 +140,7 @@ public final class CreativeItemGroups {
             List<InventoryItemGroupRule> rules = new ArrayList<>(InventoryItemGroupsConfig.getGroups());
             rules.addAll(InventoryItemGroupDefaults.getBuiltInRules(tabId));
             if (tab == ModCreativeModeTabs.YOUZAI_WORLD) {
-                // 与标签页共用一份物品分类；已有配置也能直接显示新增的七类分组。
+                // 与标签页共用一份物品分类；已有配置也能直接显示新增的分组。
                 for (ModCreativeModeTabs.ItemGroup group : ModCreativeModeTabs.getItemGroups()) {
                     rules.add(new InventoryItemGroupRule(group.groupName(), tabId,
                             group.itemIds(), List.of(), List.of()));

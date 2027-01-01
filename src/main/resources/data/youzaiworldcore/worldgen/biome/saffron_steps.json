@@ -1,0 +1,111 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "count": 4,
+              "weight": 10
+            }
+          ],
+          "axolotls": [],
+          "creature": [
+            {
+              "type": "minecraft:horse",
+              "count": 2,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:cow",
+              "count": 2,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:chicken",
+              "count": 2,
+              "weight": 10
+            }
+          ],
+          "misc": [],
+          "monster": [
+            {
+              "type": "minecraft:zombie",
+              "count": 3,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": 3,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:spider",
+              "count": 3,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:creeper",
+              "count": 3,
+              "weight": 10
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [
+            {
+              "type": "minecraft:salmon",
+              "count": 4,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:cod",
+              "count": 4,
+              "weight": 10
+            }
+          ],
+          "water_creature": [
+            {
+              "type": "minecraft:squid",
+              "count": 2,
+              "weight": 10
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#ffc887",
+    "minecraft:visual/fog_color": "#fff0ba",
+    "minecraft:visual/water_fog_color": "#42b5c9"
+  },
+  "carvers": [],
+  "downfall": 0.25,
+  "effects": {
+    "water_color": "#42b5c9"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "youzaiworldcore:youzai/ore_yz"
+    ],
+    [
+      "youzaiworldcore:youzai/grotto_garden",
+      "youzaiworldcore:youzai/glimmer"
+    ],
+    [],
+    [
+      "youzaiworldcore:youzai/saffron_steps_trees",
+      "youzaiworldcore:youzai/saffron_steps_flowers"
+    ],
+    []
+  ],
+  "has_precipitation": false,
+  "temperature": 1.15
+}

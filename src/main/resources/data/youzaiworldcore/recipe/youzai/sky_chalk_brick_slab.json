@@ -1,0 +1,14 @@
+{
+  "result": {
+    "id": "youzaiworldcore:sky_chalk_brick_slab",
+    "count": 6
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "youzaiworldcore:sky_chalk_bricks"
+  }
+}

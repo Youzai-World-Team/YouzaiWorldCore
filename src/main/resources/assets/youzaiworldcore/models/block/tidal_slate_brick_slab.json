@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "youzaiworldcore:block/tidal_slate_bricks",
+    "top": "youzaiworldcore:block/tidal_slate_bricks",
+    "side": "youzaiworldcore:block/tidal_slate_bricks"
+  }
+}

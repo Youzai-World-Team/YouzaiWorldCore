@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "youzaiworldcore:block/tidal_slate_pillar_top",
+    "side": "youzaiworldcore:block/tidal_slate_pillar"
+  }
+}

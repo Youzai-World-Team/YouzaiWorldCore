@@ -183,6 +183,9 @@ public class ModItems {
             new Item.Properties()
     );
 
+    /** 通过云渡罗盘往返悠哉世界。 */
+    public static final Item CLOUD_COMPASS = registerCloudCompass();
+
     /**
      * 《云·原神》音乐唱片。
      * <p>
@@ -340,6 +343,11 @@ public class ModItems {
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
         Item item = new WarpScrollItem(settings.setId(itemKey));
         return Registry.register(BuiltInRegistries.ITEM, itemKey, item);
+    }
+
+    private static Item registerCloudCompass() {
+        var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "cloud_compass"));
+        return Registry.register(BuiltInRegistries.ITEM, key, new CloudCompassItem(new Item.Properties().setId(key)));
     }
 
     private static Item registerReturnScroll(String name, Item.Properties settings) {

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:noise",
+    "noise": "youzaiworldcore:youzai/basins",
+    "xz_scale": 1,
+    "y_scale": 0
+  }
+}

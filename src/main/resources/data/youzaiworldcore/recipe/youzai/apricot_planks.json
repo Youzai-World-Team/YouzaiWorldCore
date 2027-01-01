@@ -1,0 +1,11 @@
+{
+  "result": {
+    "id": "youzaiworldcore:apricot_planks",
+    "count": 4
+  },
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "youzaiworldcore:apricot_log"
+  ]
+}

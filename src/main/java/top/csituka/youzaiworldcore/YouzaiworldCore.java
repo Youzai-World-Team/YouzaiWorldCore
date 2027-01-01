@@ -191,6 +191,8 @@ public class YouzaiworldCore implements ModInitializer {
         StartupLoadingStatus.beginStage("方块");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块...");
         ModBlocks.initialize();
+        DebugLogger.bootstrap().debug("YouzaiworldCore", "注册陨石保护用的草床兴趣点...");
+        MeteoriteHandler.registerStrawBedPoi();
         DebugLogger.bootstrap().debug("YouzaiworldCore", "注册烈焰矿的下界生成条件...");
         NetherPlacementFilter.register();
         StartupLoadingStatus.beginStage("方块实体");

@@ -1,0 +1,14 @@
+{
+  "result": {
+    "id": "youzaiworldcore:tidal_slate_brick_slab",
+    "count": 6
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "youzaiworldcore:tidal_slate_bricks"
+  }
+}

@@ -49,8 +49,8 @@ public final class MeteoriteHandler extends SavedData {
         this.remaining = remaining;
     }
 
-    /** 服务端统一驱动，避免多维度或多人在线时重复触发。 */
-    public static void register() {
+    /** 在两端公共初始化时登记草床。内置服务器创建命令树时，兴趣点注册表已经冻结。 */
+    public static void registerStrawBedPoi() {
         // 草床不属于原版 HOME，单独索引，不给村民增加新的可认领床位。
         var states = Blocks.STRAW_BED.getStateDefinition().getPossibleStates().stream()
                 .filter(state -> !PoiTypes.hasPoi(state)).collect(Collectors.toUnmodifiableSet());
@@ -58,6 +58,10 @@ public final class MeteoriteHandler extends SavedData {
             PoiTypes.register(BuiltInRegistries.POINT_OF_INTEREST_TYPE,
                     ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, STRAW_BED), states, 0, 1);
         }
+    }
+
+    /** 仅在逻辑服务端挂载一次陨石计时，避免多维度或多人在线时重复触发。 */
+    public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             ServerLevel level = server.overworld();
             if (level.tickRateManager().runsNormally()) {

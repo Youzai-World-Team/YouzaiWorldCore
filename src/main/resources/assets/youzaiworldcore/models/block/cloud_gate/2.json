@@ -1,0 +1,43 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "youzaiworldcore:block/cloud_gate",
+    "gate": "youzaiworldcore:block/cloud_gate"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        6
+      ],
+      "to": [
+        16,
+        16,
+        10
+      ],
+      "shade": false,
+      "light_emission": 13,
+      "faces": {
+        "south": {
+          "uv": [
+            10,
+            12,
+            14,
+            16
+          ],
+          "texture": "#gate"
+        },
+        "north": {
+          "uv": [
+            2,
+            12,
+            6,
+            16
+          ],
+          "texture": "#gate"
+        }
+      }
+    }
+  ]
+}

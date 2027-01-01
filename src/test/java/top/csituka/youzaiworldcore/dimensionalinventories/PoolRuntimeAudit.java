@@ -16,6 +16,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import top.csituka.youzaiworldcore.block.CloudGateBlock;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -74,10 +79,13 @@ import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
 import top.csituka.youzaiworldcore.config.GlobalSettings;
 import top.csituka.youzaiworldcore.config.ModPaths;
 import top.csituka.youzaiworldcore.block.ModBlocks;
+import top.csituka.youzaiworldcore.block.YouzaiBlocks;
+import top.csituka.youzaiworldcore.item.ModItems;
 import top.csituka.youzaiworldcore.block.TeleportAnchorBlock;
 import top.csituka.youzaiworldcore.block.entity.TeleportAnchorBlockEntity;
 import top.csituka.youzaiworldcore.data.TeleportAnchorManager;
 import top.csituka.youzaiworldcore.mana.ManaManager;
+import top.csituka.youzaiworldcore.realm.YouzaiTravel;
 import top.csituka.youzaiworldcore.pet.PetEntry;
 import top.csituka.youzaiworldcore.pet.PetGlobalState;
 import top.csituka.youzaiworldcore.pet.PetMode;
@@ -383,8 +391,111 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 detach(ally);
         }
 
+        /** 用没有列出悠哉世界的旧配置，检查三种通道和菜单共用同一套分池状态。 */
+        @SuppressWarnings("null")
+        private static void youzaiTravel(MinecraftServer server) throws Exception {
+                ServerLevel realm = server.getLevel(YouzaiTravel.WORLD);
+                ServerLevel overworld = server.overworld();
+                check(realm != null, "悠哉世界未加载");
+                String realmPool = DimensionPoolSettings.statePoolId(YouzaiTravel.WORLD);
+                check(DimensionPoolSettings.YOUZAI_POOL_ID.equals(realmPool)
+                        && !realmPool.equals(DimensionPoolSettings.statePoolId(Level.OVERWORLD)), "旧配置未隔离悠哉世界");
+
+                var player = connect(server, overworld, UUID.randomUUID(), "CloudAudit", new TestConnection(), false);
+                try {
+                        var hand = InteractionHand.MAIN_HAND;
+                        var compass = new ItemStack(ModItems.CLOUD_COMPASS);
+                        player.setItemInHand(hand, compass);
+                        player.getInventory().setItem(8, new ItemStack(Items.APPLE, 3));
+                        player.getEnderChestInventory().setItem(0, new ItemStack(Items.EMERALD));
+                        player.experienceLevel = 13;
+                        ModItems.CLOUD_COMPASS.use(overworld, player, hand);
+                        awaitTravel(player, realm);
+                        check(player.getItemInHand(hand).isEmpty() && player.getInventory().getItem(8).isEmpty()
+                                && player.getEnderChestInventory().getItem(0).isEmpty() && player.experienceLevel == 0,
+                                "主世界物品或经验带入悠哉世界");
+                        check(player.getCooldowns().isOnCooldown(compass), "罗盘未冷却");
+                        check(realm.noCollision(player, player.getBoundingBox()), "罗盘落点发生碰撞");
+
+                        finishCloudTravel(player);
+                        check(!player.getCooldowns().isOnCooldown(compass), "罗盘冷却未结束");
+                        player.getInventory().setItem(8, new ItemStack(Items.BREAD, 5));
+                        player.getEnderChestInventory().setItem(0, new ItemStack(Items.DIAMOND));
+                        player.experienceLevel = 7;
+                        var stone = player.blockPosition().east();
+                        realm.setBlock(stone, YouzaiBlocks.HOMEWARD_STONE.defaultBlockState(), Block.UPDATE_ALL);
+                        YouzaiTravel.request(player, stone);
+                        awaitTravel(player, overworld);
+                        var apples = player.getInventory().getItem(8);
+                        check(apples.is(Items.APPLE) && apples.getCount() == 3 && player.getItemInHand(hand).is(ModItems.CLOUD_COMPASS)
+                                && player.getEnderChestInventory().getItem(0).is(Items.EMERALD) && player.experienceLevel == 13,
+                                "归潮石返程后主世界状态异常");
+
+                        // 给随机种子的目标区块提供一块平坦的建门地面。
+                        var min = new BlockPos(128, 165, 128);
+                        var base = min.offset(8, 1, 7);
+                        var rock = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("youzaiworldcore", "cloudstone"));
+                        var floor = base.atY(240);
+                        for (var pos : BlockPos.betweenClosed(floor.offset(-2, 0, -2), floor.offset(2, 0, 2))) {
+                                realm.setBlock(pos, rock.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        }
+                        var ruin = overworld.getStructureTemplateManager()
+                                .get(Identifier.fromNamespaceAndPath("youzaiworldcore", "cloud_gate/moss_court")).orElseThrow();
+                        check(ruin.placeInWorld(overworld, min, min, new StructurePlaceSettings(),
+                                overworld.getRandom(), Block.UPDATE_CLIENTS), "主世界遗迹未放置");
+                        crossCloudGate(player, base, realm);
+                        var door = player.blockPosition().north();
+                        check(CloudGateBlock.complete(realm, door) && realm.noCollision(player, player.getBoundingBox()),
+                                "未在安全的回程门旁落地");
+                        check(player.getInventory().getItem(8).is(Items.BREAD) && player.getInventory().getItem(8).getCount() == 5
+                                && player.getEnderChestInventory().getItem(0).is(Items.DIAMOND) && player.experienceLevel == 7,
+                                "穿门未恢复悠哉世界状态");
+                        crossCloudGate(player, door, overworld);
+                        check(player.blockPosition().equals(base.south()) && player.getInventory().getItem(8).is(Items.APPLE)
+                                && player.experienceLevel == 13, "返程门未回到原入口或串池");
+                        finishCloudTravel(player);
+                        check(DimensionPoolManager.teleportToPool(player, realmPool) && player.blockPosition().equals(door)
+                                && player.isOnPortalCooldown() && player.experienceLevel == 7, "菜单恢复门内位置或冷却失败");
+                        realm.removeBlock(door.above(2), false);
+                        check(!realm.getBlockState(door).is(YouzaiBlocks.CLOUD_GATE), "残缺门面未清理");
+                } finally {
+                        detach(player);
+                }
+
+                var visitor = connect(server, overworld, UUID.randomUUID(), "CloudMenu", new TestConnection(), false);
+                try {
+                        check(DimensionPoolManager.teleportToPool(visitor, realmPool) && visitor.level() == realm
+                                && realm.noCollision(visitor, visitor.getBoundingBox())
+                                && !realm.getBlockState(visitor.blockPosition().below()).isAir(), "菜单首次降落位置异常");
+                } finally {
+                        detach(visitor);
+                }
+        }
+
+        private static void finishCloudTravel(ServerPlayer player) {
+                player.hasChangedDimension();
+                for (int i = 0; i < 100; i++) player.getCooldowns().tick();
+                player.setPortalCooldown(0);
+        }
+
+        private static void crossCloudGate(ServerPlayer player, BlockPos base, ServerLevel target) {
+                finishCloudTravel(player);
+                ServerLevel source = player.level();
+                check(CloudGateBlock.complete(source, base), "入口门面不完整");
+                player.snapTo(Vec3.atBottomCenterOf(base));
+                source.getBlockState(base).entityInside(source, base, player, InsideBlockEffectApplier.NOOP, true);
+                awaitTravel(player, target);
+        }
+
+        private static void awaitTravel(ServerPlayer player, ServerLevel destination) {
+                long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
+                destination.getServer().managedBlock(() -> player.level() == destination || System.nanoTime() >= deadline);
+                check(player.level() == destination, "传送未到达 " + destination.dimension().identifier());
+        }
+
         @SuppressWarnings("null")
         private static void run(MinecraftServer server) throws Exception {
+                youzaiTravel(server);
                 petLifecycleAndCombat(server);
                 nativePetManagement(server);
                 ServerLevel overworld = server.overworld();

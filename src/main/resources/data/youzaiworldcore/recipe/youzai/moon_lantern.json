@@ -1,0 +1,17 @@
+{
+  "result": {
+    "id": "youzaiworldcore:moon_lantern",
+    "count": 2
+  },
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " # ",
+    "#G#",
+    " # "
+  ],
+  "key": {
+    "#": "youzaiworldcore:starbell",
+    "G": "minecraft:glowstone"
+  }
+}

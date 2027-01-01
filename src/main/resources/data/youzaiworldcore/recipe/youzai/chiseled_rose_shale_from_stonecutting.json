@@ -1,0 +1,8 @@
+{
+  "result": {
+    "id": "youzaiworldcore:chiseled_rose_shale",
+    "count": 1
+  },
+  "type": "minecraft:stonecutting",
+  "ingredient": "youzaiworldcore:rose_shale"
+}
