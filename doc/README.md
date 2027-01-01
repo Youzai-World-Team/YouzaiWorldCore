@@ -1,6 +1,6 @@
 # 悠哉世界 · 小结构图鉴
 
-新增维度「悠哉世界」的[云渡门遗迹](youzai-gates.png)、[云环地貌](youzai-terrain.png)、[六种生物](youzai-fauna.png)、[遗迹与地牢](youzai-expeditions.png)、[四种果树](youzai-fruit.png)、[星粟种植](youzai-millet.png)、八个群系和 84 种方块另见[旅行手册](youzai-world.md)。
+新增维度「悠哉世界」的[云渡门遗迹](youzai-gates.png)、[云环地貌](youzai-terrain.png)、[六种生物](youzai-fauna.png)、[遗迹与地牢](youzai-expeditions.png)、[四种果树](youzai-fruit.png)、[星粟种植](youzai-millet.png)、[云浮矿与云团](youzai-yunfu.png)、八个群系和 88 种方块另见[旅行手册](youzai-world.md)。
 
 下图按实际 NBT 模板中的方块位置绘制，配色为示意。尺寸按宽、深、高排列，包含底座。自然生成时，朝向、植被和底座埋入地面的深度会随地形变化。
 

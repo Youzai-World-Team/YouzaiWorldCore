@@ -19,6 +19,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
@@ -164,7 +165,7 @@ public final class YouzaiTravel {
             if (chunk == null) {
                 continue;
             }
-            int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = surfaceHeight(chunk, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y < target.getMinY() || y + 2 > target.getMaxY()) {
                 continue;
             }
@@ -183,6 +184,23 @@ public final class YouzaiTravel {
             water = feet;
         }
         return water;
+    }
+
+    /** 云团不作为初次到访和建门的地表。仅被云挡住的列需要按原高度图规则继续向下找。 */
+    static int surfaceHeight(LevelChunk chunk, Heightmap.Types type, int x, int z) {
+        int y = chunk.getHeight(type, x, z);
+        if (chunk.getLevel().dimension() != WORLD) return y;
+        var pos = new BlockPos.MutableBlockPos(x, y, z);
+        if (!isCloud(chunk.getBlockState(pos))) return y;
+        while (--y >= chunk.getMinY()) {
+            BlockState state = chunk.getBlockState(pos.setY(y));
+            if (!isCloud(state) && type.isOpaque().test(state)) break;
+        }
+        return y;
+    }
+
+    private static boolean isCloud(BlockState state) {
+        return state.is(YouzaiBlocks.CLOUD_BLOCK) || state.is(YouzaiBlocks.YUNFU_ORE);
     }
 
     static boolean hasRoom(ServerPlayer player, ServerLevel target, BlockPos feet) {

@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -41,6 +42,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -431,20 +433,22 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                                 && player.getEnderChestInventory().getItem(0).is(Items.EMERALD) && player.experienceLevel == 13,
                                 "归潮石返程后主世界状态异常");
 
-                        // 给随机种子的目标区块提供一块平坦的建门地面。
+                        // 在已知平地上方生成整团云，回程门仍应落在云下。
                         var min = new BlockPos(128, 165, 128);
                         var base = min.offset(8, 1, 7);
-                        var rock = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("youzaiworldcore", "cloudstone"));
-                        var floor = base.atY(240);
+                        var ground = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("youzaiworldcore", "jade_sod"));
+                        var floor = base.atY(270);
                         for (var pos : BlockPos.betweenClosed(floor.offset(-2, 0, -2), floor.offset(2, 0, 2))) {
-                                realm.setBlock(pos, rock.defaultBlockState(), Block.UPDATE_CLIENTS);
+                                realm.setBlock(pos, ground.defaultBlockState(), Block.UPDATE_CLIENTS);
                         }
+                        checkFloatingCloud(realm, overworld, floor.above(20));
                         var ruin = overworld.getStructureTemplateManager()
                                 .get(Identifier.fromNamespaceAndPath("youzaiworldcore", "cloud_gate/moss_court")).orElseThrow();
                         check(ruin.placeInWorld(overworld, min, min, new StructurePlaceSettings(),
                                 overworld.getRandom(), Block.UPDATE_CLIENTS), "主世界遗迹未放置");
                         crossCloudGate(player, base, realm);
                         var door = player.blockPosition().north();
+                        check(door.equals(floor.above(2)), "回程门没有建在云下的平地上");
                         check(CloudGateBlock.complete(realm, door) && realm.noCollision(player, player.getBoundingBox()),
                                 "未在安全的回程门旁落地");
                         check(player.getInventory().getItem(8).is(Items.BREAD) && player.getInventory().getItem(8).getCount() == 5
@@ -464,12 +468,45 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
 
                 var visitor = connect(server, overworld, UUID.randomUUID(), "CloudMenu", new TestConnection(), false);
                 try {
+                        realm.setBlock(BlockPos.ZERO.atY(290), YouzaiBlocks.CLOUD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
                         check(DimensionPoolManager.teleportToPool(visitor, realmPool) && visitor.level() == realm
+                                && visitor.getY() < 290
                                 && realm.noCollision(visitor, visitor.getBoundingBox())
                                 && !realm.getBlockState(visitor.blockPosition().below()).isAir(), "菜单首次降落位置异常");
                 } finally {
                         detach(visitor);
                 }
+        }
+
+        /** 通过真实特征注册表检查维度限制、净空、云层碰撞、矿量及直接掉落。 */
+        private static void checkFloatingCloud(ServerLevel realm, ServerLevel overworld, BlockPos origin) {
+                var cloud = realm.registryAccess().lookupOrThrow(Registries.FEATURE)
+                        .getValue(Identifier.fromNamespaceAndPath("youzaiworldcore", "youzai/floating_cloud"));
+                var random = RandomSource.create(622606L);
+                check(cloud != null && !cloud.place(overworld, overworld.getChunkSource().getGenerator(), random, origin),
+                        "云团特征缺失或可在主世界放置");
+                var generator = realm.getChunkSource().getGenerator();
+                check(cloud.place(realm, generator, random, origin) && !cloud.place(realm, generator, random, origin),
+                        "云团无法放置或覆盖了已有云层");
+                int blocks = 0, ores = 0, exposed = 0;
+                var pickaxe = new ItemStack(Items.STONE_PICKAXE);
+                for (var pos : BlockPos.betweenClosed(origin.offset(-15, -2, -15), origin.offset(15, 5, 15))) {
+                        var state = realm.getBlockState(pos);
+                        if (state.is(YouzaiBlocks.CLOUD_BLOCK)) {
+                                check(state.isCollisionShapeFullBlock(realm, pos) && state.propagatesSkylightDown(), "云块碰撞或透光异常");
+                                blocks++;
+                        } else if (state.is(YouzaiBlocks.YUNFU_ORE)) {
+                                var drops = Block.getDrops(state, realm, pos, null, null, pickaxe);
+                                check(pickaxe.isCorrectToolForDrops(state) && drops.size() == 1
+                                        && drops.getFirst().is(ModItems.YUNFU) && drops.getFirst().getCount() == 1, "石镐未直接采得云浮");
+                                if (realm.isEmptyBlock(pos.above())) {
+                                        check(realm.getBlockState(pos.below(3)).is(YouzaiBlocks.CLOUD_BLOCK), "矿簇下没有云底");
+                                        exposed++;
+                                }
+                                ores++;
+                        }
+                }
+                check(blocks > 500 && ores >= 3 && ores <= 6 && exposed == 1, "云团大小、矿量或露头数量异常");
         }
 
         private static void finishCloudTravel(ServerPlayer player) {

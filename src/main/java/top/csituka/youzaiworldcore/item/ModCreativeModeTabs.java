@@ -147,6 +147,7 @@ public final class ModCreativeModeTabs {
             items.accept(ModItems.YZ_INGOT);
             items.accept(ModItems.YZ_NUGGET);
             items.accept(ModItems.FLAME_INGOT);
+            items.accept(ModItems.YUNFU);
             items.accept(ModItems.METEORITE_INGOT);
             items.accept(ModItems.PRIMOGEM);
             items.accept(ModItems.SWEET_MADAME);

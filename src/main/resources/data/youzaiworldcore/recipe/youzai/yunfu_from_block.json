@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "youzaiworldcore:yunfu_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "youzaiworldcore:yunfu"
+  }
+}

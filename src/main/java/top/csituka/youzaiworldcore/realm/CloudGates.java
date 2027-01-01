@@ -110,7 +110,7 @@ final class CloudGates {
                 for (int z = pos.getZ() - 2; z <= pos.getZ() + 2; z++) {
                     var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
                     if (chunk == null) continue candidates;
-                    int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                    int y = YouzaiTravel.surfaceHeight(chunk, Heightmap.Types.MOTION_BLOCKING, x, z);
                     var ground = chunk.getBlockState(cursor.set(x, y, z));
                     if (ground.is(Blocks.WATER) && ground.getFluidState().isSource()) {
                         penalty = Math.max(penalty, 4);
@@ -120,7 +120,7 @@ final class CloudGates {
                         continue candidates;
                     }
                     low = Math.min(low, y);
-                    high = Math.max(high, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z));
+                    high = Math.max(high, YouzaiTravel.surfaceHeight(chunk, Heightmap.Types.WORLD_SURFACE, x, z));
                     if (high - low > 4 || penalty + high - low >= best) continue candidates;
                 }
             }
@@ -130,6 +130,10 @@ final class CloudGates {
             if (level.isOutsideBuildHeight(max) || !level.getWorldBorder().isWithinBounds(min)
                     || !level.getWorldBorder().isWithinBounds(max)
                     || !level.getEntities(null, new AABB(min).minmax(new AABB(max))).isEmpty()) continue;
+            // 低悬的云或玩家放置的云块不能被门框覆盖。
+            for (var block : BlockPos.betweenClosed(min, max)) {
+                if (!level.isEmptyBlock(block)) continue candidates;
+            }
             if (penalty == 0 && high - low <= 1) return floor;
             fallback = floor;
             best = penalty + high - low;

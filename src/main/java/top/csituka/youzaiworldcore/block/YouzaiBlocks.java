@@ -5,18 +5,21 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.HangingMossBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
@@ -46,6 +49,12 @@ public final class YouzaiBlocks {
                     .lightLevel(state -> 13).emissiveRendering(state -> true), false);
     public static final Block HOMEWARD_STONE = add("homeward_stone", HomewardStoneBlock::new,
             stone(MapColor.DIAMOND).lightLevel(state -> 15).sound(SoundType.AMETHYST));
+    /** 云块保留整格碰撞和顶面支撑，让天光穿过云层照到下方的植被。 */
+    public static final Block CLOUD_BLOCK = add("cloud_block", p -> new TransparentBlock(p) {},
+            Properties.of().mapColor(MapColor.SNOW).strength(0.4F).sound(SoundType.POWDER_SNOW).noOcclusion());
+    /** 云浮矿石可用石镐采集，直接掉落云浮。 */
+    public static final Block YUNFU_ORE = add("yunfu_ore", p -> new DropExperienceBlock(UniformInt.of(1, 3), p),
+            stone(MapColor.COLOR_LIGHT_BLUE).sound(SoundType.AMETHYST).lightLevel(state -> 5));
     /** 野生星粟草可用剪刀整株采集，普通采集获得种子。 */
     public static final Block WILD_STAR_MILLET;
     /** 耕地上的星粟由种子放置，沿用原版作物的八个生长阶段。 */
@@ -71,6 +80,9 @@ public final class YouzaiBlocks {
     }
 
     static {
+        add("yunfu_block", Block::new, stone(MapColor.COLOR_LIGHT_BLUE).sound(SoundType.AMETHYST));
+        lamp("yunfu_lantern", MapColor.COLOR_LIGHT_BLUE);
+
         soil("jade_sod", MapColor.COLOR_LIGHT_GREEN);
         soil("apricot_sod", MapColor.COLOR_PINK);
         soil("mist_sod", MapColor.COLOR_LIGHT_BLUE);
