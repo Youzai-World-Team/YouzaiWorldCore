@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:add",
+    "left": -17,
+    "right": {
+      "type": "minecraft:mul",
+      "left": 13,
+      "right": {
+        "type": "minecraft:noise",
+        "noise": "youzaiworldcore:youzai/grotto",
+        "xz_scale": 1,
+        "y_scale": 0
+      }
+    }
+  }
+}

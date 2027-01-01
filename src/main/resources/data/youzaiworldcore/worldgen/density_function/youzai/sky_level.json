@@ -2,16 +2,24 @@
   "type": "minecraft:cache",
   "input": {
     "type": "minecraft:add",
-    "left": 175,
+    "left": {
+      "type": "minecraft:add",
+      "left": 179,
+      "right": {
+        "type": "minecraft:mul",
+        "left": 28,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "youzaiworldcore:youzai/jetstream",
+          "xz_scale": 0.85,
+          "y_scale": 0
+        }
+      }
+    },
     "right": {
       "type": "minecraft:mul",
-      "left": 22,
-      "right": {
-        "type": "minecraft:noise",
-        "noise": "youzaiworldcore:youzai/jetstream",
-        "xz_scale": 1,
-        "y_scale": 0
-      }
+      "left": 6,
+      "right": "youzaiworldcore:youzai/folds"
     }
   }
 }

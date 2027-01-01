@@ -8,7 +8,11 @@
       "cell_size_y": 4,
       "input": {
         "type": "minecraft:max",
-        "left": "youzaiworldcore:youzai/isles",
+        "left": {
+          "type": "minecraft:max",
+          "left": "youzaiworldcore:youzai/isles",
+          "right": "youzaiworldcore:youzai/arches"
+        },
         "right": {
           "type": "minecraft:min",
           "left": "youzaiworldcore:youzai/mainland",

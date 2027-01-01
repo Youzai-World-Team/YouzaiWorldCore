@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "youzaiworldcore:cloud_ring_distance",
+      "spacing": 178
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": 8,
+      "right": {
+        "type": "minecraft:noise",
+        "noise": "youzaiworldcore:youzai/ripple",
+        "xz_scale": 0.86,
+        "y_scale": 0
+      }
+    }
+  }
+}

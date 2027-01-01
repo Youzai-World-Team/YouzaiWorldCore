@@ -71,6 +71,7 @@ import top.csituka.youzaiworldcore.cosmetic.CosmeticManager;
 import top.csituka.youzaiworldcore.respawn.InPlaceRespawnConfig;
 import top.csituka.youzaiworldcore.entity.seat.ModSeatEntities;
 import top.csituka.youzaiworldcore.entity.staff.ModStaffEntities;
+import top.csituka.youzaiworldcore.entity.youzai.ModYouzaiMobs;
 import top.csituka.youzaiworldcore.event.AnvilRepairHandler;
 import top.csituka.youzaiworldcore.event.BoneMealSugarCaneHandler;
 import top.csituka.youzaiworldcore.event.BoneMealSugarCaneDispenserBehavior;
@@ -106,6 +107,7 @@ import top.csituka.youzaiworldcore.sound.ModSoundEvents;
 import top.csituka.youzaiworldcore.pet.command.PetCommand;
 import top.csituka.youzaiworldcore.pet.event.PetEventHandlers;
 import top.csituka.youzaiworldcore.screen.ModMenuTypes;
+import top.csituka.youzaiworldcore.worldgen.CloudRingDistance;
 import top.csituka.youzaiworldcore.worldgen.NetherPlacementFilter;
 import top.csituka.youzaiworldcore.worldgen.StructureLoot;
 import top.csituka.youzaiworldcore.worldgen.VillageStructureInjector;
@@ -195,6 +197,7 @@ public class YouzaiworldCore implements ModInitializer {
         MeteoriteHandler.registerStrawBedPoi();
         DebugLogger.bootstrap().debug("YouzaiworldCore", "注册烈焰矿的下界生成条件...");
         NetherPlacementFilter.register();
+        CloudRingDistance.register();
         StartupLoadingStatus.beginStage("方块实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块实体...");
         ModBlockEntities.initialize();
@@ -214,10 +217,11 @@ public class YouzaiworldCore implements ModInitializer {
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化公共网络 Payload 类型...");
         ModPayloadTypes.initialize();
         top.csituka.youzaiworldcore.guidebook.GuideDefinitions.register();
-        StartupLoadingStatus.beginStage("座椅和法杖实体");
+        StartupLoadingStatus.beginStage("座椅、法杖与悠哉世界生物");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "注册座椅实体...");
         ModSeatEntities.initialize();
         ModStaffEntities.initialize();
+        ModYouzaiMobs.initialize();
         StartupLoadingStatus.completeStage();
 
         DebugLogger.bootstrap().exiting("YouzaiworldCore", "initializeCommonRegistrations");

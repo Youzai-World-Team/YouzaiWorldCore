@@ -1,0 +1,54 @@
+{
+  "type": "minecraft:mul",
+  "left": 0.145,
+  "right": {
+    "type": "minecraft:min",
+    "left": {
+      "type": "minecraft:sub",
+      "left": "youzaiworldcore:youzai/rim_width",
+      "right": {
+        "type": "minecraft:max",
+        "left": {
+          "type": "minecraft:mul",
+          "left": 4,
+          "right": {
+            "type": "minecraft:sub",
+            "left": {
+              "type": "minecraft:gradient",
+              "axis": "y",
+              "from_coordinate": -64,
+              "from_value": -64,
+              "to_coordinate": 320,
+              "to_value": 320
+            },
+            "right": "youzaiworldcore:youzai/sky_level"
+          }
+        },
+        "right": {
+          "type": "minecraft:mul",
+          "left": -0.91,
+          "right": {
+            "type": "minecraft:sub",
+            "left": {
+              "type": "minecraft:gradient",
+              "axis": "y",
+              "from_coordinate": -64,
+              "from_value": -64,
+              "to_coordinate": 320,
+              "to_value": 320
+            },
+            "right": "youzaiworldcore:youzai/sky_level"
+          }
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -64,
+      "from_value": -207,
+      "to_coordinate": 320,
+      "to_value": 177
+    }
+  }
+}

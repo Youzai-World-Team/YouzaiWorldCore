@@ -1,0 +1,89 @@
+{
+  "type": "minecraft:mul",
+  "left": 0.15,
+  "right": {
+    "type": "minecraft:min",
+    "left": {
+      "type": "minecraft:sub",
+      "left": {
+        "type": "minecraft:sub",
+        "left": {
+          "type": "minecraft:add",
+          "left": {
+            "type": "minecraft:add",
+            "left": -3,
+            "right": {
+              "type": "minecraft:mul",
+              "left": 29,
+              "right": "youzaiworldcore:youzai/folds"
+            }
+          },
+          "right": {
+            "type": "minecraft:mul",
+            "left": 5,
+            "right": "youzaiworldcore:youzai/sky_current"
+          }
+        },
+        "right": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:sub",
+            "left": "youzaiworldcore:youzai/ring_distance",
+            "right": 21
+          }
+        }
+      },
+      "right": {
+        "type": "minecraft:max",
+        "left": {
+          "type": "minecraft:mul",
+          "left": 2.5,
+          "right": {
+            "type": "minecraft:sub",
+            "left": {
+              "type": "minecraft:sub",
+              "left": {
+                "type": "minecraft:gradient",
+                "axis": "y",
+                "from_coordinate": -64,
+                "from_value": -64,
+                "to_coordinate": 320,
+                "to_value": 320
+              },
+              "right": "youzaiworldcore:youzai/sky_level"
+            },
+            "right": 38
+          }
+        },
+        "right": {
+          "type": "minecraft:mul",
+          "left": -1.1,
+          "right": {
+            "type": "minecraft:sub",
+            "left": {
+              "type": "minecraft:sub",
+              "left": {
+                "type": "minecraft:gradient",
+                "axis": "y",
+                "from_coordinate": -64,
+                "from_value": -64,
+                "to_coordinate": 320,
+                "to_value": 320
+              },
+              "right": "youzaiworldcore:youzai/sky_level"
+            },
+            "right": 38
+          }
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -64,
+      "from_value": -249,
+      "to_coordinate": 320,
+      "to_value": 135
+    }
+  }
+}

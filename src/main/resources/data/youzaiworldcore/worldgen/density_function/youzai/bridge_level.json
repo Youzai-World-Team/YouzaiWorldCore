@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:add",
+      "left": 126,
+      "right": {
+        "type": "minecraft:mul",
+        "left": 12,
+        "right": "youzaiworldcore:youzai/folds"
+      }
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": 8,
+      "right": "youzaiworldcore:youzai/sky_current"
+    }
+  }
+}

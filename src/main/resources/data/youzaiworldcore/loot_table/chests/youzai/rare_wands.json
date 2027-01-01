@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 998
+        },
+        {
+          "type": "minecraft:item",
+          "weight": 1,
+          "name": "youzaiworldcore:67_staff"
+        },
+        {
+          "type": "minecraft:item",
+          "weight": 1,
+          "name": "youzaiworldcore:gay_staff"
+        }
+      ]
+    }
+  ]
+}

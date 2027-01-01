@@ -5,10 +5,14 @@
   },
   "decorators": [],
   "foliage_placer": {
-    "type": "minecraft:blob_foliage_placer",
+    "type": "minecraft:cherry_foliage_placer",
+    "corner_hole_chance": 0.12,
+    "hanging_leaves_chance": 0.42,
+    "hanging_leaves_extension_chance": 0.52,
     "height": 4,
     "offset": 0,
-    "radius": 3
+    "radius": 3,
+    "wide_bottom_layer_hole_chance": 0.16
   },
   "foliage_provider": {
     "id": "youzaiworldcore:jade_leaves"
@@ -18,10 +22,10 @@
     "type": "minecraft:two_layers_feature_size"
   },
   "trunk_placer": {
-    "type": "minecraft:straight_trunk_placer",
-    "base_height": 5,
+    "type": "minecraft:forking_trunk_placer",
+    "base_height": 8,
     "height_rand_a": 3,
-    "height_rand_b": 0
+    "height_rand_b": 1
   },
   "trunk_provider": {
     "id": "youzaiworldcore:jade_log"

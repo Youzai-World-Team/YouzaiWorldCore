@@ -176,9 +176,11 @@ The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Yo
 
 Find **Cloud Gate Ruins** in newly generated Overworld plains, forests and other land biomes. Walk through the turquoise vortex to arrive beside a return gate. You can also use **Shift+F → Switch World → Youzai World** or a Cloud Compass. Craft the compass with a compass in the centre, four amethyst shards in the corners and four Youzai Ingots along the edges. It stays in your original inventory. Use a Homeward Stone with an empty hand in any local landmark to return. The gate, compass and stone share a five-second cooldown.
 
-Youzai World (`youzaiworldcore:youzai_world`) has its own basins, terraces, floating islands and cave networks. Each of the eight biomes has three structures, for a total of 24, alongside 74 collectible blocks. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
+Youzai World (`youzaiworldcore:youzai_world`) has terraced waterways, natural stone arches, floating rings and smaller islands above them. Climb a Cloud Vine to reach higher ground. The eight biomes have 24 landmarks, three surface ruins, three dungeons and 75 collectible blocks. Explore new chunks to find the new terrain and structures. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
 
-[Travel guide and recipes (Chinese)](doc/youzai-world.md) · [Cloud Gates](doc/youzai-gates.png) · [Biomes](doc/youzai-biomes.png) · [Lowland structures](doc/youzai-vales.png) · [Coastal and sky structures](doc/youzai-heights.png) · [Block atlas](doc/youzai-blocks.png)
+Feed a glowing plant to a Starbell Bud, Tidepearl Snail or Cloudsail Ray for regeneration, water breathing or slow falling. Splitmask Sentinels, Duskthorn Blooms and Wick Wraiths spawn at night and in dark places. Lighting up dungeon floors can suppress the spawners.
+
+[Terrain comparison](doc/youzai-terrain.png) · [Wildlife](doc/youzai-fauna.png) · [Ruins and dungeons](doc/youzai-expeditions.png) · [Travel guide and recipes (Chinese)](doc/youzai-world.md) · [Cloud Gates](doc/youzai-gates.png) · [Biomes](doc/youzai-biomes.png) · [Lowland structures](doc/youzai-vales.png) · [Coastal and sky structures](doc/youzai-heights.png) · [Block atlas](doc/youzai-blocks.png)
 
 #### Decorative landmarks
 
@@ -1221,7 +1223,7 @@ src/                                       # 452 Java source files (main 273 / c
 │
 └── main/resources/
     ├── assets/youzaiworldcore/           # Textures, models, language files (10 languages), sounds (4 .ogg: cloud_genshin + laowu2/qiliang/zhanhou), painting textures (12 meme paintings)
-    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall, youzai_world), structure templates (24 Youzai World structures, 4 Cloud Gates, 36 decorative landmarks, 5 village variants and 4 ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
+    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall, youzai_world), structure templates (30 Youzai World structures, 4 Cloud Gates, 36 decorative landmarks, 5 village variants and 4 ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
     └── fabric.mod.json                   # Mod metadata (declares fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib as hard dependencies)
 
 .github/workflows/
@@ -1263,7 +1265,7 @@ Picking up Flame Ore unlocks both furnace recipes. Obtaining a Flame Ingot unloc
 
 Obtaining a Nether Star unlocks the Sky Star Staff recipe. Place the star in the top right corner, with one Amethyst Shard directly to its left and another directly below it. Place the End Rods in the center and bottom left slots. The mirrored pattern also works.
 
-> The **GAY Staff** and **67 Staff** have no crafting recipes. Find them under Tools & Weapons in the Youzai World creative tab or use `/give @s youzaiworldcore:gay_staff` and `/give @s youzaiworldcore:67_staff`, respectively.
+> The **GAY Staff** and **67 Staff** have no crafting recipes. Each loot chest in the three Youzai surface ruins and three dungeons has a 0.1% chance of containing each staff, with at most one staff per chest. You can also find them under Tools & Weapons in the Youzai World creative tab or use `/give @s youzaiworldcore:gay_staff` and `/give @s youzaiworldcore:67_staff`, respectively.
 
 ---
 

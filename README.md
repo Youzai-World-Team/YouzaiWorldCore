@@ -177,9 +177,11 @@ Shift+F 菜单的首页和所有子页共用一层全屏遮罩。首页卡片显
 
 在主世界的平原、森林等地寻找**云渡门遗迹**，走进蓝绿色旋涡即可穿越，落脚点旁会出现回程门。也可以使用 **Shift+F → 切换世界 → 悠哉世界**，或右键云渡罗盘。罗盘用指南针居中、四角紫水晶碎片、四边悠哉锭合成。穿越后罗盘留在出发地的背包，返程可空手右键当地建筑中的**归潮石**。门、罗盘与归潮石共用 5 秒冷却。
 
-悠哉世界（`youzaiworldcore:youzai_world`）有独立的湖湾、阶地、浮岛和洞系。八个群系各有三座特色建筑，共 24 座，另有 74 种可采集方块。地下只生成稀少的悠哉矿，矿脉起点位于 Y=-48 至 32。默认使用独立的生存池 `youzai_world_pool`，背包、末影箱与经验分开保存。空手起步可用当地材料制作归潮石镐和高炉。
+悠哉世界（`youzaiworldcore:youzai_world`）的阶地与水道上方有天然石拱、环形浮岛和高空碎岛，沿垂云藤可以攀高。八个群系共有 24 座特色建筑，另有 3 处地表遗迹、3 座地牢和 75 种可采集方块。新地形与建筑在新生成的区块出现。地下只生成稀少的悠哉矿，矿脉起点位于 Y=-48 至 32。默认使用独立的生存池 `youzai_world_pool`，背包、末影箱与经验分开保存。空手起步可用当地材料制作归潮石镐和高炉。
 
-[旅行手册与配方](doc/youzai-world.md) · [云渡门遗迹](doc/youzai-gates.png) · [群系地形](doc/youzai-biomes.png) · [山野建筑](doc/youzai-vales.png) · [海天建筑](doc/youzai-heights.png) · [全部方块](doc/youzai-blocks.png)
+用星铃花、月光蕨或暮堇兰喂食星铃芽、潮珠螺和云帆鳐，可获得生命恢复、水下呼吸或缓降。入夜后要提防裂面卫、暮棘花与蚀灯魇。洞穴和地牢的暗处白天也会刷怪。
+
+[云环地形对照](doc/youzai-terrain.png) · [生物图鉴](doc/youzai-fauna.png) · [遗迹与地牢](doc/youzai-expeditions.png) · [旅行手册与配方](doc/youzai-world.md) · [云渡门遗迹](doc/youzai-gates.png) · [群系地形](doc/youzai-biomes.png) · [山野建筑](doc/youzai-vales.png) · [海天建筑](doc/youzai-heights.png) · [全部方块](doc/youzai-blocks.png)
 
 #### 三维度装饰小结构
 
@@ -1248,7 +1250,7 @@ src/                                       # 452 个 Java 源文件（main 273 /
 
 └── main/resources/
     ├── assets/youzaiworldcore/           # 纹理、模型、语言文件（10 种语言）、音效（4 个 .ogg：cloud_genshin + laowu2/qiliang/zhanhou）、画作纹理（12 张 Meme 画作）
-    ├── data/                             # 成就、配方、战利品表、矿脉生成规则、维度（login_hall、youzai_world）、结构模板（24 座悠哉世界建筑、4 座云渡门、36 个装饰小结构、5 个村庄变体、4 个遗迹）、结构集、模板池、附魔（12 个 JSON）、新手教程函数（19 个）、jukebox_song（1 个）、trinkets 饰品槽
+    ├── data/                             # 成就、配方、战利品表、矿脉生成规则、维度（login_hall、youzai_world）、结构模板（30 座悠哉世界建筑、4 座云渡门、36 个装饰小结构、5 个村庄变体、4 个遗迹）、结构集、模板池、附魔（12 个 JSON）、新手教程函数（19 个）、jukebox_song（1 个）、trinkets 饰品槽
     └── fabric.mod.json                   # 模组元数据（声明 fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib / jei / mezz_config 为硬依赖）
 
 .github/workflows/
@@ -1290,7 +1292,7 @@ src/                                       # 452 个 Java 源文件（main 273 /
 
 获得下界之星后，配方书会解锁天星法杖配方。在工作台右上角放下界之星，在它的左侧和下方各放 1 片紫水晶碎片，在正中和左下角各放 1 根末地烛。也可以左右镜像摆放。
 
-> **变GAY法杖**和 **67 法杖**目前无合成配方，可在创造模式「悠哉世界 → 工具与武器」分组中找到，也可分别使用 `/give @s youzaiworldcore:gay_staff` 和 `/give @s youzaiworldcore:67_staff` 获取。
+> **变GAY法杖**和 **67 法杖**没有合成配方。悠哉世界的三处地表遗迹和三座地牢中，每个战利品箱有 0.1% 概率生成变 GAY 法杖，另有 0.1% 概率生成 67 法杖，同箱最多一把。也可在创造模式「悠哉世界 → 工具与武器」分组中找到，也可分别使用 `/give @s youzaiworldcore:gay_staff` 和 `/give @s youzaiworldcore:67_staff` 获取。
 
 ---
 

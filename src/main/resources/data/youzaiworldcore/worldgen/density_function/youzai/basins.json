@@ -1,9 +1,49 @@
 {
   "type": "minecraft:cache",
   "input": {
-    "type": "minecraft:noise",
-    "noise": "youzaiworldcore:youzai/basins",
-    "xz_scale": 1,
-    "y_scale": 0
+    "type": "minecraft:min",
+    "left": {
+      "type": "minecraft:min",
+      "left": {
+        "type": "minecraft:add",
+        "left": {
+          "type": "minecraft:add",
+          "left": {
+            "type": "minecraft:mul",
+            "left": 0.79,
+            "right": {
+              "type": "minecraft:noise",
+              "noise": "youzaiworldcore:youzai/basins",
+              "xz_scale": 1,
+              "y_scale": 0
+            }
+          },
+          "right": {
+            "type": "minecraft:mul",
+            "left": 0.32,
+            "right": "youzaiworldcore:youzai/folds"
+          }
+        },
+        "right": 0.09
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": 0.031,
+        "right": {
+          "type": "minecraft:add",
+          "left": 18,
+          "right": "youzaiworldcore:youzai/ring_distance"
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:add",
+      "left": -0.68,
+      "right": {
+        "type": "minecraft:mul",
+        "left": 4.7,
+        "right": "youzaiworldcore:youzai/tideway"
+      }
+    }
   }
 }

@@ -6,16 +6,25 @@
       "type": "minecraft:add",
       "left": {
         "type": "minecraft:add",
-        "left": 77,
+        "left": "youzaiworldcore:youzai/terraces",
         "right": {
           "type": "minecraft:mul",
-          "left": 49,
-          "right": "youzaiworldcore:youzai/basins"
+          "left": 4,
+          "right": {
+            "type": "minecraft:noise",
+            "noise": "youzaiworldcore:youzai/detail",
+            "xz_scale": 1,
+            "y_scale": 0
+          }
         }
       },
-      "right": "youzaiworldcore:youzai/terraces"
+      "right": {
+        "type": "minecraft:mul",
+        "left": 4.5,
+        "right": "youzaiworldcore:youzai/folds"
+      }
     },
     "min": 35,
-    "max": 126
+    "max": 108
   }
 }

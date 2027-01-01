@@ -8,6 +8,7 @@ import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HangingMossBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
@@ -90,6 +91,9 @@ public final class YouzaiBlocks {
         herb("dusk_orchid", MapColor.COLOR_PURPLE, 7);
         herb("silk_grass", MapColor.COLOR_LIGHT_GREEN, 0);
         herb("sea_thistle", MapColor.COLOR_BLUE, 0);
+        // 云藤从岩棚底部倒挂，只有藤尖发光。悬挂、断裂和骨粉续长沿用原版垂苔。
+        add("cloud_vine", HangingMossBlock::new, Properties.ofFullCopy(Blocks.PALE_HANGING_MOSS)
+                .mapColor(MapColor.DIAMOND).lightLevel(state -> state.getValue(HangingMossBlock.TIP) ? 8 : 0));
     }
 
     private static Block add(String name, Function<Properties, Block> factory, Properties properties) {

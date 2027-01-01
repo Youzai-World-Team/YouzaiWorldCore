@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": 12,
+        "right": {
+          "type": "minecraft:mul",
+          "left": 4,
+          "right": "youzaiworldcore:youzai/folds"
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": -69,
+        "right": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:noise",
+            "noise": "youzaiworldcore:youzai/strands",
+            "xz_scale": 0.85,
+            "y_scale": 0
+          }
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": -14,
+      "right": {
+        "type": "minecraft:clamp",
+        "input": {
+          "type": "minecraft:mul",
+          "left": 2.272727,
+          "right": {
+            "type": "minecraft:sub",
+            "left": "youzaiworldcore:youzai/sky_current",
+            "right": -0.32
+          }
+        },
+        "min": 0,
+        "max": 1
+      }
+    }
+  }
+}

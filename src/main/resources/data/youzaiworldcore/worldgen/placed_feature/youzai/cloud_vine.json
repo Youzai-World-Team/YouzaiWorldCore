@@ -1,0 +1,53 @@
+{
+  "feature": "youzaiworldcore:youzai/cloud_vine",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 42
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": 83
+        },
+        "max_inclusive": {
+          "absolute": 212
+        }
+      }
+    },
+    {
+      "type": "minecraft:environment_scan",
+      "allowed_search_condition": {
+        "type": "minecraft:matching_block_tag",
+        "tag": "minecraft:air"
+      },
+      "direction_of_search": "up",
+      "max_steps": 18,
+      "target_condition": {
+        "type": "minecraft:matching_block_tag",
+        "tag": "youzaiworldcore:youzai_rocks"
+      }
+    },
+    {
+      "type": "minecraft:offset",
+      "x": 0,
+      "y": -1,
+      "z": 0
+    },
+    {
+      "type": "minecraft:block_predicate_filter",
+      "predicate": {
+        "type": "minecraft:matching_block_tag",
+        "tag": "minecraft:air"
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

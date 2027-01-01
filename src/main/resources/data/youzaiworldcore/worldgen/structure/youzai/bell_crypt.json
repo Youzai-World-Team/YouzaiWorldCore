@@ -1,0 +1,29 @@
+{
+  "type": "moogs_structures:moogs_structures_generic_jigsaw_structure",
+  "biomes": [
+    "youzaiworldcore:jade_basin",
+    "youzaiworldcore:apricot_hills",
+    "youzaiworldcore:mistwood",
+    "youzaiworldcore:saffron_steps",
+    "youzaiworldcore:dusk_vale",
+    "youzaiworldcore:silver_meadow",
+    "youzaiworldcore:pearl_coast"
+  ],
+  "start_pool": "youzaiworldcore:youzai/bell_crypt",
+  "size": 1,
+  "max_distance_from_center": 24,
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {},
+  "start_height": {
+    "absolute": -12
+  },
+  "cannot_spawn_in_liquid": true,
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "terrain_height_radius_check": 1,
+  "allowed_terrain_height_range": 11,
+  "max_footprint_in_liquid": 0.12,
+  "y_allowance": {
+    "max_y_allowed": 111
+  }
+}

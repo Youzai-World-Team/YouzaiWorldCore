@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:sub",
+    "left": {
+      "type": "minecraft:add",
+      "left": 17,
+      "right": {
+        "type": "minecraft:mul",
+        "left": 18,
+        "right": "youzaiworldcore:youzai/sky_current"
+      }
+    },
+    "right": {
+      "type": "minecraft:abs",
+      "input": "youzaiworldcore:youzai/ring_distance"
+    }
+  }
+}

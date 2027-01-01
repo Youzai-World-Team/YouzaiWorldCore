@@ -1,0 +1,38 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:youzai/rain_apothecary",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/moon_archive",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/wind_post",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/bell_crypt",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/star_mine",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/tide_prison",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 76082013,
+    "spacing": 6,
+    "separation": 3,
+    "exclusion_zone": {
+      "other_set": "youzaiworldcore:youzai/pavilions",
+      "chunk_count": 1
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=false": {
+      "model": "youzaiworldcore:block/cloud_vine"
+    },
+    "tip=true": {
+      "model": "youzaiworldcore:block/cloud_vine_tip"
+    }
+  }
+}

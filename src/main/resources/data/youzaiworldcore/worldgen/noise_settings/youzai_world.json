@@ -9,7 +9,14 @@
     "exclusion": -1.0,
     "fluid_level_floodedness": {
       "type": "minecraft:add",
-      "left": -0.25,
+      "left": {
+        "type": "minecraft:gradient",
+        "axis": "y",
+        "from_coordinate": 16,
+        "from_value": -0.3,
+        "to_coordinate": 47,
+        "to_value": 0.95
+      },
       "right": {
         "type": "minecraft:noise",
         "noise": "youzaiworldcore:youzai/springs",
@@ -44,9 +51,9 @@
     "depth": {
       "type": "minecraft:gradient",
       "axis": "y",
-      "from_coordinate": 128,
+      "from_coordinate": 136,
       "from_value": 0,
-      "to_coordinate": 151,
+      "to_coordinate": 154,
       "to_value": 1
     },
     "chunk_surface_level": {

@@ -30,6 +30,7 @@ import top.csituka.youzaiworldcore.client.renderer.block.TeleportAnchorBlockEnti
 import top.csituka.youzaiworldcore.client.renderer.block.DuplicateBlockEntityRenderer;
 import top.csituka.youzaiworldcore.client.renderer.block.LargeSignBlockEntityRenderer;
 import top.csituka.youzaiworldcore.client.renderer.staff.TextStaffProjectileRenderer;
+import top.csituka.youzaiworldcore.client.renderer.youzai.YouzaiMobRenderer;
 import top.csituka.youzaiworldcore.entity.staff.ModStaffEntities;
 import top.csituka.youzaiworldcore.client.resource.ItemModelDefinitionValidator;
 import top.csituka.youzaiworldcore.client.screen.block.DecompositionTableScreen;
@@ -128,6 +129,7 @@ public class Client implements ClientModInitializer {
                 context -> new TextStaffProjectileRenderer(context, "gay_staff", 0.66F));
         EntityRendererRegistry.register(ModStaffEntities.SIX_SEVEN_STAFF_PROJECTILE,
                 context -> new TextStaffProjectileRenderer(context, "67_staff", 0.46F));
+        YouzaiMobRenderer.initialize();
 
         StartupLoadingStatus.beginStage("物品模型定义自检");
         // 物品模型定义自检：资源重载后校验模组物品是否都有 assets/youzaiworldcore/items/*.json

@@ -1,0 +1,65 @@
+{
+  "type": "minecraft:block_column",
+  "allowed_placement": {
+    "type": "minecraft:matching_block_tag",
+    "tag": "minecraft:air"
+  },
+  "direction": "down",
+  "prioritize_tip": true,
+  "layers": [
+    {
+      "height": {
+        "type": "minecraft:weighted_list",
+        "distribution": [
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": 4,
+              "max_inclusive": 12
+            },
+            "weight": 10
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": 16,
+              "max_inclusive": 38
+            },
+            "weight": 4
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": 45,
+              "max_inclusive": 78
+            },
+            "weight": 2
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": 88,
+              "max_inclusive": 116
+            },
+            "weight": 1
+          }
+        ]
+      },
+      "provider": {
+        "id": "youzaiworldcore:cloud_vine",
+        "properties": {
+          "tip": "false"
+        }
+      }
+    },
+    {
+      "height": 1,
+      "provider": {
+        "id": "youzaiworldcore:cloud_vine",
+        "properties": {
+          "tip": "true"
+        }
+      }
+    }
+  ]
+}

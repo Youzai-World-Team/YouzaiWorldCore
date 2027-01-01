@@ -1,0 +1,87 @@
+{
+  "type": "minecraft:mul",
+  "left": 0.18,
+  "right": {
+    "type": "minecraft:min",
+    "left": {
+      "type": "minecraft:min",
+      "left": {
+        "type": "minecraft:sub",
+        "left": "youzaiworldcore:youzai/bridge_span",
+        "right": {
+          "type": "minecraft:max",
+          "left": {
+            "type": "minecraft:mul",
+            "left": 3.45,
+            "right": {
+              "type": "minecraft:sub",
+              "left": {
+                "type": "minecraft:gradient",
+                "axis": "y",
+                "from_coordinate": -64,
+                "from_value": -64,
+                "to_coordinate": 320,
+                "to_value": 320
+              },
+              "right": "youzaiworldcore:youzai/bridge_level"
+            }
+          },
+          "right": {
+            "type": "minecraft:sub",
+            "left": {
+              "type": "minecraft:mul",
+              "left": -0.8,
+              "right": {
+                "type": "minecraft:sub",
+                "left": {
+                  "type": "minecraft:gradient",
+                  "axis": "y",
+                  "from_coordinate": -64,
+                  "from_value": -64,
+                  "to_coordinate": 320,
+                  "to_value": 320
+                },
+                "right": "youzaiworldcore:youzai/bridge_level"
+              }
+            },
+            "right": {
+              "type": "minecraft:mul",
+              "left": {
+                "type": "minecraft:mul",
+                "left": 6.5,
+                "right": "youzaiworldcore:youzai/buttress"
+              },
+              "right": {
+                "type": "minecraft:clamp",
+                "input": {
+                  "type": "minecraft:mul",
+                  "left": 0.166667,
+                  "right": {
+                    "type": "minecraft:sub",
+                    "left": "youzaiworldcore:youzai/bridge_span",
+                    "right": 1.5
+                  }
+                },
+                "min": 0,
+                "max": 1
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": 1.2,
+        "right": "youzaiworldcore:youzai/bridge_span"
+      }
+    },
+    "right": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -64,
+      "from_value": -109,
+      "to_coordinate": 320,
+      "to_value": 275
+    }
+  }
+}

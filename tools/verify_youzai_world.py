@@ -12,6 +12,10 @@ ASSETS = ROOT / "assets" / MOD
 WORLDGEN = DATA / "worldgen"
 PREFIX = MOD + ":"
 GEN = PREFIX + "youzai/"
+SPIRITS = {"starbell_bud", "pearl_snail", "cloud_ray"}
+SHADES = {"mask_sentinel", "dusk_bloom", "wick_wraith"}
+RUINS = {"rain_apothecary", "moon_archive", "wind_post"}
+DUNGEONS = {"bell_crypt", "star_mine", "tide_prison"}
 
 
 def read(path):
@@ -39,7 +43,8 @@ def material_ids():
         blocks.update((color + "_tiles", color + "_tile_slab"))
     blocks.update(c + "_sod" for c in ("jade", "apricot", "mist", "sun", "violet", "cloud"))
     blocks.update(c + "_lantern" for c in ("jade", "lotus", "moon", "honey"))
-    assert len(blocks) == 74
+    blocks.add("cloud_vine")
+    assert len(blocks) == 75
     return blocks
 
 
@@ -49,6 +54,8 @@ def check_models(blocks):
         loot = read(DATA / f"loot_table/blocks/{key}.json")
         assert PREFIX + key in json.dumps(loot["pools"]), key
         states = read(ASSETS / f"blockstates/{key}.json")["variants"]
+        if key == "cloud_vine":
+            assert set(states) == {"tip=false", "tip=true"}
         if key.endswith("_slab"):
             assert set(states) == {"type=bottom", "type=top", "type=double"}
         if key.endswith(("_pillar", "_log")):
@@ -138,6 +145,162 @@ def check_gates():
         assert raw.count(gate.encode()) == 12, location
 
 
+def check_terrain():
+    settings = read(WORLDGEN / "noise_settings/youzai_world.json")
+    density = {f.stem: read(f) for f in (WORLDGEN / "density_function/youzai").glob("*.json")}
+    visited = set()
+
+    def visit(node, path):
+        if isinstance(node, dict):
+            if node.get("type") == "minecraft:noise":
+                assert (WORLDGEN / f"noise/{path_of(node['noise'])}.json").is_file()
+            for key, value in node.items():
+                if key not in ("noise", "type"):
+                    visit(value, path)
+        elif isinstance(node, str) and node.startswith(GEN):
+            key = node[len(GEN):]
+            assert key not in path, (key, path)
+            if key not in visited:
+                visit(density[key], path | {key})
+                visited.add(key)
+
+    visit(settings["noise_router"], set())
+    assert visited == set(density), set(density) - visited
+    assert {"ring_distance", "arches", "buttress", "crowns", "ring_shelf", "gallery", "tideway"} <= visited
+    ring = density["ring_distance"]["input"]["left"]
+    assert ring["type"] == PREFIX + "cloud_ring_distance" and 96 <= ring["spacing"] <= 512
+    assert PREFIX + "cloud_vine" in read(DATA.parent / "minecraft/tags/block/climbable.json")["values"]
+    feature = read(WORLDGEN / "feature/youzai/cloud_vine.json")
+    assert feature["direction"] == "down" and feature["prioritize_tip"]
+    assert [layer["provider"]["properties"]["tip"] for layer in feature["layers"]] == ["false", "true"]
+
+
+def check_creatures(biomes):
+    dimension = read(DATA / "dimension_type/youzai_world.json")
+    assert dimension["has_skylight"] and dimension["default_clock"] == "minecraft:overworld"
+    assert dimension["timelines"] == "#minecraft:in_overworld"
+    assert dimension["monster_spawn_block_light_limit"] == 0
+    assert dimension["monster_spawn_light_level"]["max_inclusive"] == 7
+    assert not read(WORLDGEN / "noise_settings/youzai_world.json")["disable_mob_generation"]
+    expected = {"creature": SPIRITS, "monster": SHADES}
+    seen = set()
+    for biome in biomes:
+        data = read(WORLDGEN / f"biome/{biome}.json")
+        spawns = data["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"]["spawns_by_category"]
+        assert {key for key, group in spawns.items() if group} == set(expected)
+        for category, names in expected.items():
+            for group in spawns[category]:
+                name = path_of(group["type"])
+                assert name in names and group["count"] > 0 and group["weight"] > 0
+                seen.add(name)
+        assert {GEN + "cloud_vine", GEN + "shaded_banks"} <= set(data["features"][9])
+    assert seen == SPIRITS | SHADES
+    for key in seen:
+        png = (ASSETS / f"textures/entity/youzai/{key}.png").read_bytes()
+        assert struct.unpack(">II", png[16:24]) == (64, 64)
+        assert read(DATA / f"loot_table/entities/{key}.json")["type"] == "minecraft:entity"
+
+
+def read_template(name):
+    """只读本组模板使用的 NBT 类型，包括容器数据与刷怪笼的短整数。"""
+    with gzip.open(DATA / f"structure/youzai/{name}.nbt", "rb") as stream:
+        def number(fmt):
+            return struct.unpack(">" + fmt, stream.read(struct.calcsize(">" + fmt)))[0]
+
+        def string():
+            return stream.read(number("H")).decode("utf-8")
+
+        def unpack(tag):
+            if tag == 10:
+                obj = {}
+                while (kind := number("B")):
+                    key = string()
+                    obj[key] = unpack(kind)
+                return obj
+            if tag == 9:
+                kind = number("B")
+                return [unpack(kind) for _ in range(number("i"))]
+            if tag == 8:
+                return string()
+            return number({2: "h", 3: "i"}[tag])
+
+        assert number("B") == 10
+        string()
+        return unpack(10)
+
+
+def check_routes(name, blocks, size, chests):
+    """从入口搜索有两格净空的路线，允许一级台阶和驿站的梯子。"""
+    def clear(x, y, z):
+        block = blocks.get((x, y, z), "air")
+        return block in ("air", "rail", "ladder") or block.endswith("_carpet")
+
+    def stand(x, y, z):
+        return (0 <= x < size[0] and 0 <= z < size[2] and clear(x, y, z) and clear(x, y + 1, z)
+                and (not clear(x, y - 1, z) or blocks.get((x, y, z)) == "ladder"
+                     or blocks.get((x, y - 1, z)) == "ladder"))
+
+    start = (size[0] // 2 - (3 if name == "rain_apothecary" else 0), 13 if name in DUNGEONS else 2, 0)
+    assert stand(*start), name
+    reached = {start}
+    todo = [start]
+    while todo:
+        x, y, z = todo.pop()
+        for dx, dz in ((1, 0), (0, 1), (-1, 0), (0, -1), (0, 0)):
+            for dy in (0, 1, -1):
+                step = x + dx, y + dy, z + dz
+                if step in reached or not stand(*step):
+                    continue
+                if dy == 1 and not clear(x, y + 2, z) or dy == -1 and not clear(x + dx, y + 1, z + dz):
+                    continue
+                reached.add(step)
+                todo.append(step)
+    for x, y, z in chests:
+        assert clear(x, y + 1, z), (name, "箱盖被挡", x, y, z)
+        assert any(abs(i - x) + abs(k - z) == 1 and abs(j - y) <= 1 for i, j, k in reached), (name, x, y, z)
+
+
+def check_expeditions(biomes):
+    group = read(WORLDGEN / "structure_set/youzai/expeditions.json")
+    assert {entry["structure"] for entry in group["structures"]} == {GEN + s for s in RUINS | DUNGEONS}
+    assert group["placement"]["exclusion_zone"]["other_set"] == GEN + "pavilions"
+    loot = DATA / "loot_table/chests/youzai"
+    rare, = read(loot / "rare_wands.json")["pools"]
+    assert rare["rolls"] == 1
+    assert rare["entries"] == [{"type": "minecraft:empty", "weight": 998}] + [
+        {"type": "minecraft:item", "weight": 1, "name": PREFIX + wand} for wand in ("67_staff", "gay_staff")]
+    for name in RUINS | DUNGEONS:
+        config = read(WORLDGEN / f"structure/youzai/{name}.json")
+        assert set(map(path_of, config["biomes"])) <= biomes
+        assert config["start_pool"] == GEN + name and config["project_start_to_heightmap"] == "WORLD_SURFACE_WG"
+        pool = read(WORLDGEN / f"template_pool/youzai/{name}.json")
+        assert [entry["element"]["location"] for entry in pool["elements"]] == [GEN + name]
+        pools = read(loot / f"{name}.json")["pools"]
+        assert len(pools) == 3 and pools[-1] == {"rolls": 1, "entries": [
+            {"type": "minecraft:loot_table", "value": PREFIX + "chests/youzai/rare_wands"}]}
+        template = read_template(name)
+        palette = [state["id"].split(":")[1] for state in template["palette"]]
+        blocks, chests, guards = {}, [], set()
+        for entry in template["blocks"]:
+            pos = tuple(entry["pos"])
+            block = palette[entry["state"]]
+            blocks[pos] = block
+            if block == "chest":
+                assert entry["nbt"]["LootTable"] == PREFIX + "chests/youzai/" + name
+                assert "LootTableSeed" not in entry["nbt"]
+                chests.append(pos)
+            elif block == "spawner":
+                assert entry["nbt"]["id"] == "minecraft:mob_spawner"
+                guards.add(path_of(entry["nbt"]["SpawnData"]["entity"]["id"]))
+        underground = name in DUNGEONS
+        assert len(chests) == (3 if underground else 2)
+        assert guards <= SHADES and len(guards) == (2 if underground else 0)
+        if underground:
+            assert config["start_height"]["absolute"] == -12 and "drifting_isles" not in map(path_of, config["biomes"])
+            assert list(blocks.values()).count("deepslate_tile_stairs") == 36
+        check_routes(name, blocks, template["size"], chests)
+
+
 def check_languages(blocks, biomes):
     keys = {f"block.{MOD}.{b}" for b in blocks} | {f"biome.{MOD}.{b}" for b in biomes}
     keys.update((f"dimension.{MOD}.youzai_world", f"map.{MOD}.dimension.{MOD}.youzai_world",
@@ -148,6 +311,9 @@ def check_languages(blocks, biomes):
     keys.update(f"message.{MOD}.cloud_compass.{s}" for s in
                 ("wrong_dimension", "cancelled", "unavailable", "loading", "unsafe", "arrived", "returned",
                  "gate_loading", "gate_unsafe", "gate_cooldown", "gate_arrived"))
+    keys.update(f"entity.{MOD}.{name}" for name in SPIRITS | SHADES)
+    keys.update(f"structure.{MOD}.youzai.{name}" for name in RUINS | DUNGEONS)
+    keys.add(f"tag.block.{MOD}.youzai_habitat")
     langs = list((ASSETS / "lang").glob("*.json"))
     assert len(langs) == 10
     for file in langs:
@@ -161,7 +327,11 @@ def main():
     blocks = material_ids()
     check_models(blocks)
     check_gates()
-    check_languages(blocks, check_world())
+    biomes = check_world()
+    check_terrain()
+    check_creatures(biomes)
+    check_expeditions(biomes)
+    check_languages(blocks, biomes)
     recipes = list((DATA / "recipe/youzai").glob("*.json"))
     for file in recipes:
         result = read(file)["result"]
@@ -177,7 +347,7 @@ def main():
         unlock = read(DATA / "advancement/recipes/youzai" / file.name)
         assert unlock["rewards"]["recipes"] == [GEN + file.stem], file
     assert len(recipes) == 69
-    print("悠哉世界资源验证通过，覆盖 8 个群系、24 种建筑、4 座云渡门、74 种可采集方块、69 条配方和 10 种语言。")
+    print("悠哉世界资源验证通过，覆盖 云环地形、8 个群系、6 种生物、30 种建筑、15 个箱子、4 座云渡门、75 种可采集方块、69 条配方和 10 种语言。")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
   "type": "minecraft:mul",
-  "left": 0.085,
+  "left": 0.16,
   "right": {
     "type": "minecraft:sub",
     "left": "youzaiworldcore:youzai/ground_level",

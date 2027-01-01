@@ -4,74 +4,41 @@
       "argument": {
         "spawn_costs": {},
         "spawns_by_category": {
-          "ambient": [
-            {
-              "type": "minecraft:bat",
-              "count": 4,
-              "weight": 10
-            }
-          ],
+          "ambient": [],
           "axolotls": [],
           "creature": [
             {
-              "type": "minecraft:wolf",
-              "count": 2,
-              "weight": 10
+              "type": "youzaiworldcore:starbell_bud",
+              "count": 3,
+              "weight": 6
             },
             {
-              "type": "minecraft:sheep",
+              "type": "youzaiworldcore:pearl_snail",
               "count": 2,
-              "weight": 10
-            },
-            {
-              "type": "minecraft:chicken",
-              "count": 2,
-              "weight": 10
+              "weight": 8
             }
           ],
           "misc": [],
           "monster": [
             {
-              "type": "minecraft:zombie",
-              "count": 3,
-              "weight": 10
+              "type": "youzaiworldcore:mask_sentinel",
+              "count": 1,
+              "weight": 7
             },
             {
-              "type": "minecraft:skeleton",
-              "count": 3,
-              "weight": 10
+              "type": "youzaiworldcore:dusk_bloom",
+              "count": 2,
+              "weight": 6
             },
             {
-              "type": "minecraft:spider",
-              "count": 3,
-              "weight": 10
-            },
-            {
-              "type": "minecraft:creeper",
-              "count": 3,
-              "weight": 10
+              "type": "youzaiworldcore:wick_wraith",
+              "count": 1,
+              "weight": 5
             }
           ],
           "underground_water_creature": [],
-          "water_ambient": [
-            {
-              "type": "minecraft:salmon",
-              "count": 4,
-              "weight": 10
-            },
-            {
-              "type": "minecraft:cod",
-              "count": 4,
-              "weight": 10
-            }
-          ],
-          "water_creature": [
-            {
-              "type": "minecraft:squid",
-              "count": 2,
-              "weight": 10
-            }
-          ]
+          "water_ambient": [],
+          "water_creature": []
         }
       },
       "modifier": "overlay"
@@ -101,6 +68,8 @@
     ],
     [],
     [
+      "youzaiworldcore:youzai/cloud_vine",
+      "youzaiworldcore:youzai/shaded_banks",
       "youzaiworldcore:youzai/mistwood_trees",
       "youzaiworldcore:youzai/mistwood_flowers"
     ],
