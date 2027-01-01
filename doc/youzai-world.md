@@ -8,7 +8,7 @@
 
 ### 走进云渡门
 
-主世界新生成的平原、森林、草甸和沙漠等陆地上会出现三种遗迹。**走进带有月亮与波光的门面**，在附近等候片刻即可穿越，无需点火或钥匙。有命令权限时可在主世界使用 `/locate structure youzaiworldcore:cloud_gate_ruins`。
+主世界新生成的平原、森林、草甸和沙漠等陆地上会出现三种遗迹。**走进门中的蓝绿色旋涡**，在附近等候片刻即可穿越，无需点火或钥匙。有命令权限时可在主世界使用 `/locate structure youzaiworldcore:cloud_gate_ruins`。
 
 ![苔庭遗门、杏月残环、曦光双塔和自动配对的云端归门](youzai-gates.png)
 

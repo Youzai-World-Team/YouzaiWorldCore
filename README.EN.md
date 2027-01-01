@@ -174,7 +174,7 @@ The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Yo
 
 #### Youzai World dimension
 
-Find **Cloud Gate Ruins** in newly generated Overworld plains, forests and other land biomes. Walk through the moonlit gate to arrive beside a return gate. You can also use **Shift+F → Switch World → Youzai World** or a Cloud Compass. Craft the compass with a compass in the centre, four amethyst shards in the corners and four Youzai Ingots along the edges. It stays in your original inventory. Use a Homeward Stone with an empty hand in any local landmark to return. The gate, compass and stone share a five-second cooldown.
+Find **Cloud Gate Ruins** in newly generated Overworld plains, forests and other land biomes. Walk through the turquoise vortex to arrive beside a return gate. You can also use **Shift+F → Switch World → Youzai World** or a Cloud Compass. Craft the compass with a compass in the centre, four amethyst shards in the corners and four Youzai Ingots along the edges. It stays in your original inventory. Use a Homeward Stone with an empty hand in any local landmark to return. The gate, compass and stone share a five-second cooldown.
 
 Youzai World (`youzaiworldcore:youzai_world`) has its own basins, terraces, floating islands and cave networks. Each of the eight biomes has three structures, for a total of 24, alongside 74 collectible blocks. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
 
