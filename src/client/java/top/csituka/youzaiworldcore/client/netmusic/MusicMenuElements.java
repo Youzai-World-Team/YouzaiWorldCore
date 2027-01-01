@@ -112,6 +112,11 @@ public final class MusicMenuElements implements MenuWorkspace {
         final MusicMenuLayout layout;
         final List<AbstractWidget> fixed = new ArrayList<>();
         Slider progressSlider, volumeSlider;
+        LyricViewerLayout lyrics;
+        TransparentButton follow, translation, pure;
+        final List<MusicArtistLink> albumArtists = new ArrayList<>();
+        final List<MusicArtistLink> playerArtists = new ArrayList<>();
+        Playback playback;
         final List<Label> labels = new ArrayList<>();
         final List<AbstractWidget> widgets = new ArrayList<>();
         final List<PaintedRow> rows = new ArrayList<>();
@@ -148,7 +153,12 @@ public final class MusicMenuElements implements MenuWorkspace {
     private int searchCursor;
     private Pane pane;
     private YzuiPageWindow window;
-    private final LyricMotion lyricMotion = new LyricMotion();
+    private final LyricViewerLines lines = new LyricViewerLines();
+    private final LyricBackdrop backdrop = new LyricBackdrop();
+    private final LyricViewerMotion.Glide pureMotion = new LyricViewerMotion.Glide(0, 510);
+    private final LyricViewerMotion.Glide translationMotion = new LyricViewerMotion.Glide(1, 380);
+    private boolean pureLyrics;
+    private boolean showTranslation = true;
     private final LyricViewerMotion viewer = new LyricViewerMotion();
     private Pane otherLayer;
     private MusicMenuLayout layout;
@@ -241,6 +251,8 @@ public final class MusicMenuElements implements MenuWorkspace {
     private void finishTransitions() {
         motion.finish();
         viewer.finish();
+        pureMotion.snap(pureLyrics ? 1 : 0);
+        translationMotion.snap(showTranslation ? 1 : 0);
         otherLayer = null;
     }
 
@@ -386,6 +398,7 @@ public final class MusicMenuElements implements MenuWorkspace {
         if (searchBox != null) searchCursor = searchBox.getCursorPosition();
         int focused = navigation.indexOf(menu.getFocused());
         pageWidgets.clear();
+        if (pane != null && !pane.playback.matches()) lines.clear();
         pane = new Pane(page, fullscreenLyrics ? MusicMenuLayout.lyrics(width, height) : layout);
         listRows = List.of();
         searchBox = null;
@@ -397,6 +410,7 @@ public final class MusicMenuElements implements MenuWorkspace {
         observedOccurrence = state == null ? 0 : state.occurrence();
         observedSeekRevision = state == null ? 0 : state.seekRevision();
         observedTarget = state == null ? "" : state.target();
+        pane.playback = new Playback(observedTrack, observedOccurrence, observedSeekRevision, observedTarget);
         String cookie = NetMusicClientConfig.cookie();
         if (!observedCookie.isEmpty() && !observedCookie.equals(cookie)) {
             // 账户改变后，旧收藏和迟到的回复都不再属于本次会话。
@@ -408,9 +422,7 @@ public final class MusicMenuElements implements MenuWorkspace {
         observedCookie = cookie;
         if (fullscreenLyrics) {
             // 保留原分页、列表位置和输入草稿，仅注册全屏歌词的控件。
-            iconButton("返回音乐菜单", MdiIcon.CHEVRON_DOWN, this::toggleLyrics, true, 10, 6, 26);
-            fixed(control("精确跳转", this::seek, observedTrack != 0 && listening()
-                    && permits(MusicOperation.PROGRESS), width - 80, 9, 68));
+            lyricControls();
             playerControls();
             menu.refreshPageButtons(this);
             return;
@@ -566,6 +578,7 @@ public final class MusicMenuElements implements MenuWorkspace {
         var state = NetMusicClient.state();
         if (!fullscreenLyrics && (state == null || state.track() == null)) return;
         fullscreenLyrics = !fullscreenLyrics;
+        if (fullscreenLyrics) lines.clear();
         motion.finish();
         otherLayer = viewer.start(fullscreenLyrics, System.nanoTime()) ? pane : null;
         menu.setDragging(false);
@@ -1318,7 +1331,12 @@ public final class MusicMenuElements implements MenuWorkspace {
     @Override
     public boolean mouseScrolled(double x, double y, double vertical) {
         if (closingLyrics()) return true;
-        if (fullscreenLyrics || vertical == 0 || x < left() || x >= left() + inside()
+        if (fullscreenLyrics) {
+            if (vertical == 0 || otherLayer != null || !pane.lyrics.contains(x, y)) return false;
+            int steps = Math.clamp((int) Math.round(Math.abs(vertical)), 1, 5);
+            return lines.browse(vertical > 0 ? -steps : steps, System.nanoTime(), GuiAnimationController.isEnabled());
+        }
+        if (vertical == 0 || x < left() || x >= left() + inside()
                 || y < pane.listY || y >= pane.listBottom()) return false;
         if (page == Page.DETAILS && pageCount > 1) {
             motion.finish();
@@ -1340,13 +1358,72 @@ public final class MusicMenuElements implements MenuWorkspace {
         return fixed(button);
     }
 
+    /** 进度滑块和歌词点选都绑定到开启控件时的播放实例，防止迟到的输入影响另一首或另一间房。 */
+    private record Playback(long trackId, long occurrence, long revision, String target) {
+        boolean matches() {
+            var state = NetMusicClient.state();
+            return state != null && state.listening() && state.track() != null && state.track().id() == trackId
+                    && state.occurrence() == occurrence && state.seekRevision() == revision && state.target().equals(target);
+        }
+    }
+
+    private boolean canSeek() {
+        return observedTrack != 0 && listening() && permits(MusicOperation.PROGRESS);
+    }
+
+    private void seekTo(Playback playback, long milliseconds) {
+        if (!playback.matches() || !canSeek() || !view.target().equals(playback.target())) {
+            feedback("歌曲、收听范围或权限已变化，请重新调整进度", true);
+            return;
+        }
+        lines.follow();
+        send(Action.SEEK_BEGIN, playback.target(), Long.toString(milliseconds / 1000), "");
+    }
+
+    /** 译文与纯歌词开关只作用于当前音乐菜单，不改变 HUD 或房间里其他人的显示。 */
+    private void lyricControls() {
+        lines.invalidateHits();
+        pane.lyrics = LyricViewerLayout.fit(pane.layout, YzuiViewport.scale(menu),
+                pureMotion.value(System.nanoTime(), GuiAnimationController.isEnabled()));
+        iconButton("返回音乐菜单", MdiIcon.CHEVRON_DOWN, this::toggleLyrics, true, 10, 6, 26);
+        pane.follow = fixed(control("回到当前行", lines::follow, true, 44, 9, 88))
+                .setLeadingIcon(MdiIcon.TARGET).setStyle(YzuiTheme.ButtonStyle.TONAL);
+        pane.follow.visible = false;
+        int x = width - 36;
+        iconButton("精确跳转", MdiIcon.of("timer-outline"), this::seek, canSeek(), x, 6, 26);
+        if (pane.lyrics.canSplit()) {
+            x -= 32;
+            pane.pure = iconButton("纯歌词模式", MdiIcon.LYRICS, () -> {
+                pureLyrics = !pureLyrics;
+                pureMotion.to(pureLyrics ? 1 : 0, System.nanoTime(), GuiAnimationController.isEnabled());
+                updateLyricActions();
+            }, true, x, 6, 26);
+        }
+        pane.translation = iconButton("隐藏译文", MdiIcon.LYRICS, () -> {
+            showTranslation = !showTranslation;
+            translationMotion.to(showTranslation ? 1 : 0, System.nanoTime(), GuiAnimationController.isEnabled());
+            updateLyricActions();
+        }, false, x - 32, 6, 26);
+        updateLyricActions();
+    }
+
+    /** 只换图标、提示和朗读文字，保留当前控件的焦点、按压及正在拖动的滑块。 */
+    private void updateLyricActions() {
+        if (pane.pure != null) {
+            pane.pure.setMessage(Component.literal(pureLyrics ? "显示封面" : "纯歌词模式"));
+            pane.pure.setIcon(MdiIcon.of(pureLyrics ? "view-column-outline" : "format-align-center"));
+        }
+        pane.translation.setMessage(Component.literal(showTranslation ? "隐藏译文" : "显示译文"));
+        pane.translation.setIcon(MdiIcon.of(showTranslation ? "translate" : "translate-off"));
+    }
+
     /** 封面使用真实按钮参与焦点和旁白，缺少封面贴图时仍可通过音符占位图打开歌词。 */
     private TransparentButton coverButton(MusicTrack track) {
         var layout = pane.layout;
         boolean returning = fullscreenLyrics;
         int size = layout.coverSize();
         var caption = Component.literal(returning ? "返回音乐菜单" : "查看全屏歌词");
-        var button = new TransparentButton(layout.x() + 12, layout.playerY() + 5, size, size, caption, this::toggleLyrics) {
+        var button = new TransparentButton(layout.x() + 12, controlsY(layout, returning) + 5, size, size, caption, this::toggleLyrics) {
             @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float tick) {
                 int x = getX(), y = getY(), radius = Math.min(8, size / 4);
                 // 开合歌词期间两层播放栏都跟随最新曲目，避免退场按钮重新请求上一首。
@@ -1364,26 +1441,42 @@ public final class MusicMenuElements implements MenuWorkspace {
         return button.setRippleKey(coverPress);
     }
 
+    /** 全屏时波形横贯控制区上缘，普通菜单保持原有的底部进度栏。 */
+    private static int controlsY(MusicMenuLayout layout, boolean lyrics) {
+        return layout.playerY() + (lyrics ? layout.playerHeight() - 42 : 0);
+    }
+
     private void playerControls() {
         var layout = pane.layout;
         var state = NetMusicClient.state();
         var track = state == null ? null : state.track();
         int center = layout.x() + layout.width() / 2;
-        int y = layout.playerY();
+        int y = controlsY(layout, fullscreenLyrics);
+        var playback = pane.playback;
         if (track != null) {
-            artistLinks(track, layout.x() + 50, y + 19, layout.width() / 2 - 76, false, 0, height, this::fixed);
-            if (fullscreenLyrics && showLyricCover(y)) {
-                int size = lyricCoverSize(y);
-                artistLinks(track, Math.max(16, width / 14), lyricCoverY(y, size) + size + 23,
-                        size, true, 0, height, this::fixed);
+            if (fullscreenLyrics) {
+                var area = pane.lyrics;
+                if (area.canSplit()) {
+                    artistLinks(track, area.coverX(), area.artistY(), area.coverSize(), false, 0, height,
+                            link -> pane.albumArtists.add(addWidget(link)));
+                }
+                artistLinks(track, layout.x() + 50, y + 19, layout.width() / 2 - 104, false, 0, height,
+                        link -> pane.playerArtists.add(addWidget(link)));
+                positionArtists(pane);
+            } else {
+                artistLinks(track, layout.x() + 50, y + 19, layout.width() / 2 - 76, false, 0, height, this::fixed);
             }
+        }
+        if (fullscreenLyrics) {
+            iconButton("从头播放", MdiIcon.of("replay"), () -> seekTo(playback, 0), canSeek(), center - 50, y + 6, 26);
         }
         iconButton(observedPlaying ? "暂停" : "播放", observedPlaying ? MdiIcon.PAUSE : MdiIcon.PLAY,
                 () -> send(observedPlaying ? Action.PAUSE : Action.PLAY, "", ""),
                 listening() && permits(observedPlaying ? MusicOperation.PAUSE : MusicOperation.PLAY),
-                center - 14, y + 4, 28).setRippleKey(playPress).setStyle(YzuiTheme.ButtonStyle.FILLED);
+                center - (fullscreenLyrics ? 17 : 14), y + (fullscreenLyrics ? 2 : 4), fullscreenLyrics ? 34 : 28)
+                .setRippleKey(playPress).setStyle(YzuiTheme.ButtonStyle.FILLED);
         iconButton("下一首", MdiIcon.NEXT, () -> send(Action.NEXT, "", ""),
-                listening() && permits(MusicOperation.NEXT), center + 19, y + 7, 22);
+                listening() && permits(MusicOperation.NEXT), center + (fullscreenLyrics ? 24 : 19), y + (fullscreenLyrics ? 6 : 7), fullscreenLyrics ? 26 : 22);
         fixed(coverButton(track));
         iconButton("设置音量", MdiIcon.VOLUME, this::volume, true,
                 layout.x() + layout.width() - 86, y + 7, 22);
@@ -1391,24 +1484,12 @@ public final class MusicMenuElements implements MenuWorkspace {
                 NetMusicClientConfig.volume() / 100.0, value -> "音量 " + Math.round(value * 100) + "%",
                 value -> NetMusicClientConfig.setVolume((int) Math.round(value * 100))));
         int length = track == null ? 1 : track.durationMs();
-        // 绑定本次播放和跳转版本。服务端确认后重建滑轨，旧拖动不能覆盖后来的跳转。
-        String target = observedTarget;
-        long occurrence = observedOccurrence, revision = observedSeekRevision, trackId = observedTrack;
+        int sliderY = fullscreenLyrics ? layout.playerY() : y + layout.playerHeight() - 18;
         pane.progressSlider = fixed(new Slider(Slider.Kind.PROGRESS, layout.x() + 54,
-                y + layout.playerHeight() - 18, layout.width() - 108,
-                track == null ? 0 : (double) NetMusicClient.displayPosition() / length,
+                sliderY, layout.width() - 108, track == null ? 0 : (double) NetMusicClient.displayPosition() / length,
                 value -> "播放进度 " + MusicTrack.formatTime((long) (value * length)) + " / " + MusicTrack.formatTime(length),
-                value -> {
-                    var current = NetMusicClient.state();
-                    if (current == null || current.track() == null || current.track().id() != trackId
-                            || current.occurrence() != occurrence || current.seekRevision() != revision
-                            || !current.target().equals(target) || !listening() || !permits(MusicOperation.PROGRESS)) {
-                        feedback("歌曲、收听范围或权限已变化，请重新调整进度", true);
-                        return;
-                    }
-                    send(Action.SEEK_BEGIN, target, Long.toString((long) (value * length) / 1000), "");
-                }));
-        pane.progressSlider.active = track != null && listening() && permits(MusicOperation.PROGRESS);
+                value -> seekTo(playback, (long) (value * length))));
+        pane.progressSlider.active = canSeek();
     }
 
     /** 歌词滑入时按实际位置命中，收起时屏蔽底下的菜单。点击正文可让翻页立即就位。 */
@@ -1418,7 +1499,14 @@ public final class MusicMenuElements implements MenuWorkspace {
         if (fullscreenLyrics && otherLayer != null) {
             double y = event.y() - viewer.frame().offset(height);
             if (y < 0 || y >= height) return null;
-            return new MouseButtonEvent(event.x(), y, event.buttonInfo());
+            event = new MouseButtonEvent(event.x(), y, event.buttonInfo());
+        }
+        if (fullscreenLyrics && pane.lyrics.contains(event.x(), event.y())) {
+            if (otherLayer == null && event.button() == InputConstants.MOUSE_BUTTON_LEFT && canSeek()) {
+                long time = lines.timeAt(event.y());
+                if (time >= 0) seekTo(pane.playback, time);
+            }
+            return null;
         }
         if (motion.active() && event.x() >= window.left() && event.x() < window.right()
                 && event.y() >= layout.pageTop() && event.y() < layout.pageBottom()) {
@@ -1432,6 +1520,11 @@ public final class MusicMenuElements implements MenuWorkspace {
     public boolean keyPressed(KeyEvent key, BooleanSupplier dispatch) {
         if (closingLyrics()) return true;
         if (motion.active() && !navigation.contains(menu.getFocused())) motion.finish();
+        if (fullscreenLyrics && (key.key() == InputConstants.KEY_PAGEUP || key.key() == InputConstants.KEY_PAGEDOWN)) {
+            lines.browse(key.key() == InputConstants.KEY_PAGEUP ? -3 : 3,
+                    System.nanoTime(), GuiAnimationController.isEnabled());
+            return true;
+        }
         if (!fullscreenLyrics && listRows.size() > visibleRows
                 && (key.key() == InputConstants.KEY_PAGEUP || key.key() == InputConstants.KEY_PAGEDOWN)) {
             motion.finish();
@@ -1461,7 +1554,8 @@ public final class MusicMenuElements implements MenuWorkspace {
     /** 播放栏、导航和正文共用菜单的进出动画，歌词开合时将菜单外框一起缩放。 */
     @Override
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, Runnable drawFrame) {
-        if (otherLayer != null && !viewer.update(System.nanoTime())) otherLayer = null;
+        long now = System.nanoTime();
+        if (otherLayer != null && !viewer.update(now)) otherLayer = null;
         if (otherLayer != null) {
             Pane workspace = fullscreenLyrics ? otherLayer : pane;
             Pane lyrics = fullscreenLyrics ? pane : otherLayer;
@@ -1469,17 +1563,17 @@ public final class MusicMenuElements implements MenuWorkspace {
             int localY = (int) Math.floor(mouseY - frame.offset(height));
             frame.draw(graphics, width, height, () -> {
                 drawFrame.run();
-                renderLayer(graphics, workspace, false, -10000, -10000, partialTick);
-            }, () -> renderLayer(graphics, lyrics, true, fullscreenLyrics ? mouseX : -10000, localY, partialTick));
+                renderLayer(graphics, workspace, false, -10000, -10000, partialTick, now);
+            }, () -> renderLayer(graphics, lyrics, true, fullscreenLyrics ? mouseX : -10000, localY, partialTick, now));
         } else {
             if (fullscreenLyrics) graphics.fill(0, 0, width, height, YzuiTheme.palette().background());
             else drawFrame.run();
-            renderLayer(graphics, pane, fullscreenLyrics, mouseX, mouseY, partialTick);
+            renderLayer(graphics, pane, fullscreenLyrics, mouseX, mouseY, partialTick, now);
         }
     }
 
-    private void renderLayer(GuiGraphicsExtractor g, Pane layer, boolean lyrics, int mx, int my, float tick) {
-        if (lyrics) renderLyrics(g, layer.layout.playerY());
+    private void renderLayer(GuiGraphicsExtractor g, Pane layer, boolean lyrics, int mx, int my, float tick, long now) {
+        if (lyrics) renderLyrics(g, layer, mx, my, now);
         else renderWorkspace(g, layer, mx, my, tick);
         renderFeedback(g, layer.layout, mx, my);
         renderPlayer(g, layer, mx, my);
@@ -1700,49 +1794,86 @@ public final class MusicMenuElements implements MenuWorkspace {
         }
     }
 
-    private boolean showLyricCover(int playerY) {
-        return Math.round(width * YzuiViewport.scale(menu)) >= 480 && playerY - 50 >= 160;
+    /** 专辑和底栏的署名分别参与淡出和淡入，移动期间不暴露未变换的点击区域。 */
+    private void positionArtists(Pane layer) {
+        float pure = layer.lyrics.alignment();
+        for (var link : layer.albumArtists) {
+            link.visible = layer.lyrics.coverProgress() < 1;
+            link.active = listening() && pure == 0;
+        }
+        for (var link : layer.playerArtists) {
+            link.visible = pure > 0.5f;
+            link.active = listening() && pure == 1;
+        }
     }
-    private int lyricCoverSize(int playerY) { return Math.min(width / 3, playerY - 98); }
-    private int lyricCoverY(int playerY, int size) { return (playerY + 22) / 2 - (size + 32) / 2; }
 
-    /** 全屏歌词使用窗口实际尺寸。宽屏并排显示大封面，窄屏把整列留给歌词。 */
-    private void renderLyrics(GuiGraphicsExtractor g, int playerY) {
+    private void renderAlbum(GuiGraphicsExtractor g, Pane layer, MusicTrack track, int mx, int my) {
+        var area = layer.lyrics;
+        float amount = area.coverProgress();
+        if (amount >= 1) return;
+        float shrink = area.coverShrink();
+        float dx = shrink * area.coverX() - amount * area.coverTravel();
+        LyricViewerMotion.group(g, 1 - amount, dx, shrink * area.centerY(), 1 - shrink, () -> {
+            int x = area.coverX(), y = area.coverY(), size = area.coverSize();
+            for (int n = 1; n <= 4; n++) {
+                int spread = 2 * n;
+                RoundedRect.fillOrSquare(g, x - spread, y + 5 - spread, size + spread * 2, size + spread * 2,
+                        8 + spread, YzuiTheme.alpha(0xFF09141E, 0.04f));
+            }
+            cover(g, track, x, y, size, ClientExternalSettings.isYzuiEnabled());
+            g.pose().pushMatrix();
+            try {
+                g.pose().translate(x, area.titleY());
+                g.pose().scale(area.titleScale(), area.titleScale());
+                YzuiTheme.label(g, font, Component.literal(track.name()).withStyle(ChatFormatting.BOLD),
+                        0, 0, (int) (size / area.titleScale()), YzuiTheme.text(), false);
+            } finally {
+                g.pose().popMatrix();
+            }
+            for (var link : layer.albumArtists) link.extractRenderState(g, mx, my, 0);
+            if (amount == 0 && mx >= x && mx < x + size && my >= area.titleY() && my < area.artistY()) {
+                g.setTooltipForNextFrame(font, Component.literal(track.description()), mx, my);
+            }
+        });
+    }
+
+    /** 参考 SPlayer 的 FullPlayer，封面、歌词和署名共享同一帧的模式切换进度。 */
+    private void renderLyrics(GuiGraphicsExtractor g, Pane layer, int mx, int my, long now) {
         var state = NetMusicClient.state();
         var track = state == null ? null : state.track();
-        int top = 36, bottom = playerY - 14;
-        int center = (top + bottom) / 2;
-        int margin = Math.max(16, width / 14);
-        int lyricX = margin;
-        if (track != null && showLyricCover(playerY)) {
-            int size = lyricCoverSize(playerY);
-            int y = lyricCoverY(playerY, size);
-            cover(g, track, margin, y, size, ClientExternalSettings.isYzuiEnabled());
-            YzuiTheme.label(g, font, Component.literal(track.name()).withStyle(ChatFormatting.BOLD), margin,
-                    y + size + 10, size, YzuiTheme.text(), true);
-            lyricX += size + margin;
+        boolean animated = GuiAnimationController.isEnabled();
+        float pure = Math.clamp(pureMotion.value(now, animated), 0f, 1f);
+        float translation = Math.clamp(translationMotion.value(now, animated), 0f, 1f);
+        if (layer.lyrics.canSplit() && layer.lyrics.alignment() != pure) {
+            layer.lyrics = LyricViewerLayout.fit(layer.layout, YzuiViewport.scale(menu), pure);
+            positionArtists(layer);
         }
-        int lyricWidth = width - margin - lyricX;
+        var area = layer.lyrics;
+        backdrop.draw(g, width, height, track == null ? null : MusicCovers.colors(track.id()),
+                state != null && state.playing(), animated, now);
+        if (track != null && !area.centered()) renderAlbum(g, layer, track, mx, my);
         var presentation = track == null ? null : MusicHudPresentation.forTrack(track.id());
+        layer.follow.visible = false;
+        layer.translation.active = false;
         if (track != null && (presentation == null || !presentation.lyricsReady())) {
-            MusicMenuControls.loading(g, lyricX, center, lyricWidth);
+            lines.clear();
+            MusicMenuControls.loading(g, area.left(), area.centerY(), area.width());
             return;
         }
         if (track == null || presentation.lyrics().cues().isEmpty()) {
+            lines.clear();
             String message = track == null ? "播放一首歌曲，歌词会显示在这里" : "这首歌曲暂无歌词";
-            YzuiTheme.label(g, font, Component.literal(message), lyricX, center - font.lineHeight / 2,
-                    lyricWidth, YzuiTheme.textMuted(), true);
+            MdiIcon.NOTE.renderCentered(g, area.left() + area.width() / 2 - 16, area.centerY() - 34, 32, 32,
+                    YzuiTheme.primary());
+            YzuiTheme.label(g, font, Component.literal(message), area.left(), area.centerY() + 5,
+                    area.width(), YzuiTheme.textMuted(), true);
             return;
         }
         var timeline = presentation.lyrics();
-        long position = NetMusicClient.displayPosition();
-        int index = timeline.indexAt(position);
-        long elapsed = index < 0 ? 0 : position - timeline.cues().get(index).timeMs();
-        boolean animated = GuiAnimationController.isEnabled();
-        float transition = lyricMotion.transition(timeline, state.target(), state.occurrence(),
-                state.seekRevision(), index, elapsed, animated);
-        LyricViewerLines.draw(g, font, timeline, index, position, track.durationMs(), transition, animated,
-                lyricX, top, lyricWidth, bottom, lyricX == margin);
+        lines.draw(g, font, area, timeline, NetMusicClient.displayPosition(), track.durationMs(),
+                translation, animated, now, mx, my, canSeek());
+        layer.follow.visible = lines.browsing();
+        layer.translation.active = lines.hasTranslation();
     }
 
     private void renderPlayer(GuiGraphicsExtractor g, Pane layer, int mx, int my) {
@@ -1751,12 +1882,29 @@ public final class MusicMenuElements implements MenuWorkspace {
         var volumeSlider = layer.volumeSlider;
         var state = NetMusicClient.state();
         var track = state == null ? null : state.track();
-        int x = layout.x(), y = layout.playerY();
-        int textX = x + 50, textWidth = layout.width() / 2 - 76;
-        String name = track == null ? "暂无歌曲" : track.name();
-        YzuiTheme.label(g, font, Component.literal(name), textX, y + 7, textWidth, YzuiTheme.text(), false);
-        if (track == null) YzuiTheme.label(g, font, Component.literal("添加一首，开始收听"),
-                textX, y + 20, textWidth, YzuiTheme.textMuted(), false);
+        int x = layout.x(), y = controlsY(layout, layer.lyrics != null);
+        int textX = x + 50, textWidth = layout.width() / 2 - (layer.lyrics != null ? 104 : 76);
+        if (track == null) {
+            YzuiTheme.label(g, font, Component.literal("暂无歌曲"), textX, y + 7, textWidth, YzuiTheme.text(), false);
+            YzuiTheme.label(g, font, Component.literal("添加一首，开始收听"),
+                    textX, y + 20, textWidth, YzuiTheme.textMuted(), false);
+        } else if (layer.lyrics == null) {
+            YzuiTheme.label(g, font, Component.literal(track.name()), textX, y + 7, textWidth, YzuiTheme.text(), false);
+        } else {
+            float pure = layer.lyrics.alignment();
+            float scope = Math.max(0, 1 - 2 * pure);
+            float song = Math.max(0, 2 * pure - 1);
+            if (scope > 0) {
+                YzuiTheme.label(g, font, Component.literal(scopeLabel()), textX, y + 7, textWidth,
+                        YzuiTheme.alpha(YzuiTheme.text(), scope), false);
+                YzuiTheme.label(g, font, Component.literal(state.playing() ? "播放中" : "已暂停"), textX, y + 20,
+                        textWidth, YzuiTheme.alpha(YzuiTheme.textMuted(), scope), false);
+            }
+            LyricViewerMotion.group(g, song, 0, (1 - song) * 5, 1, () -> {
+                YzuiTheme.label(g, font, Component.literal(track.name()), textX, y + 7, textWidth, YzuiTheme.text(), false);
+                for (var link : layer.playerArtists) link.extractRenderState(g, mx, my, 0);
+            });
+        }
         if (track != null && mx >= textX && mx < textX + textWidth && my >= y + 4 && my < y + 19)
             g.setTooltipForNextFrame(font, Component.literal(track.description()), mx, my);
         long position = track == null ? 0 : NetMusicClient.displayPosition();
@@ -1765,7 +1913,7 @@ public final class MusicMenuElements implements MenuWorkspace {
             if (progressSlider.dragging() && track != null) position = (long) (progressSlider.position() * track.durationMs());
         }
         if (volumeSlider != null) volumeSlider.sync(NetMusicClientConfig.volume() / 100.0);
-        int timingY = y + layout.playerHeight() - 15;
+        int timingY = layer.lyrics != null ? layout.playerY() + 3 : y + layout.playerHeight() - 15;
         YzuiTheme.label(g, font, Component.literal(MusicTrack.formatTime(position)), x + 12, timingY, 38, YzuiTheme.textMuted(), true);
         YzuiTheme.label(g, font, Component.literal(MusicTrack.formatTime(track == null ? 0 : track.durationMs())),
                 x + layout.width() - 50, timingY, 38, YzuiTheme.textMuted(), true);

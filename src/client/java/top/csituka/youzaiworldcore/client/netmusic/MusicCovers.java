@@ -22,6 +22,7 @@ import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
+import top.csituka.youzaiworldcore.client.netmusic.LyricBackdrop.Colors;
 import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiTheme;
 import top.csituka.youzaiworldcore.util.DebugLogger;
@@ -58,7 +59,7 @@ final class MusicCovers {
         }
     }
 
-    private record Pixels(int width, int height, byte[] rgba) {}
+    private record Pixels(int width, int height, byte[] rgba, Colors colors) {}
 
     private static final class Album {
         final long id;
@@ -82,6 +83,7 @@ final class MusicCovers {
         private @Nullable Future<Pixels> download;
         private @Nullable Identifier texture;
         private int width, height;
+        private @Nullable Colors colors;
 
         private Cover(int edge) { this.edge = edge; }
 
@@ -136,6 +138,7 @@ final class MusicCovers {
                 texture = key;
                 width = pixels.width;
                 height = pixels.height;
+                colors = pixels.colors;
                 uploadedAt = System.nanoTime();
                 return true;
             } catch (RuntimeException e) {
@@ -151,9 +154,17 @@ final class MusicCovers {
             if (texture != null) client.getTextureManager().release(texture);
             download = null;
             texture = null;
+            colors = null;
             requested = false;
             retryAt = 0;
         }
+    }
+
+    /** 只读已经解码的同曲颜色，不为背景单独发起封面请求。 */
+    static @Nullable Colors colors(long id) {
+        var album = CACHE.get(id);
+        if (album == null) return null;
+        return album.thumbnail.colors != null ? album.thumbnail.colors : album.large.colors;
     }
 
     static Cover thumbnail(long id) { return CACHE.computeIfAbsent(id, Album::new).thumbnail.request(); }
@@ -283,7 +294,7 @@ final class MusicCovers {
                         rgba[offset++] = (byte) (color >>> 24);
                     }
                 }
-                return new Pixels(width, height, rgba);
+                return new Pixels(width, height, rgba, Colors.sample(rgba, width, height));
             } finally {
                 reader.dispose();
             }

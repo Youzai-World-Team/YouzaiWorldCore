@@ -128,16 +128,24 @@ public final class MusicHudRenderer {
     /** HUD 和全屏歌词共享逐字高亮，前缀按当前行的实际字重测量。 */
     static void drawCue(GuiGraphicsExtractor graphics, Font font, LyricTimeline timeline, int index, Component line,
             long position, long trackLength, int x, int y, int width, float opacity, boolean animated) {
+        drawCuePart(graphics, font, timeline, index, line, 0, position, trackLength, x, y, width, opacity, animated);
+    }
+
+    /** 折行后仍使用原句的逐字时间，裁剪宽度只计入当前分行内的字符。 */
+    static void drawCuePart(GuiGraphicsExtractor graphics, Font font, LyricTimeline timeline, int index, Component line,
+            int offset, long position, long trackLength, int x, int y, int width, float opacity, boolean animated) {
         if (opacity < 0.02f) return;
         Cue cue = timeline.cues().get(index);
         if (cue.text().isEmpty()) return;
         int filled = -1;
         if (!cue.segments().isEmpty()) {
             var progress = cue.highlightAt(position);
+            // 同一个计时段可能跨两行。先求整句的像素进度，再扣掉这一行之前的宽度。
             int from = font.width(FormattedText.of(cue.text().substring(0, progress.from()), line.getStyle()));
             int to = progress.from() == progress.to() ? from
                     : font.width(FormattedText.of(cue.text().substring(0, progress.to()), line.getStyle()));
-            filled = Math.round(from + (to - from) * progress.fraction());
+            int before = offset == 0 ? 0 : font.width(FormattedText.of(cue.text().substring(0, offset), line.getStyle()));
+            filled = Math.clamp(Math.round(from + (to - from) * progress.fraction()) - before, 0, font.width(line));
         }
         long next = index + 1 < timeline.cues().size() ? timeline.cues().get(index + 1).timeMs() : trackLength;
         int scroll = LyricMotion.scrollOffset(width, font.width(line), filled, position - cue.timeMs(),

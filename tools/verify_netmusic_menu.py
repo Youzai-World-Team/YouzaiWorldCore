@@ -242,7 +242,8 @@ public class GuiAnimationController {
  public static boolean animated;
  public static boolean isDisabled(){return !animated;}
  public static boolean isExiting(Object s){return false;}
- public static boolean isEnabled(){return animated;} public static boolean prefersStaticVisuals(){return !animated;}
+ public static boolean isEnabled(){return animated && top.csituka.youzaiworldcore.client.config.ClientExternalSettings.isYzuiEnabled();}
+ public static boolean prefersStaticVisuals(){return !animated;}
  public static boolean immediate;
  public static void setScreenImmediately(net.minecraft.client.Minecraft.Gui gui,net.minecraft.client.gui.screens.Screen s){immediate=true;gui.setScreen(s);}
 }
@@ -747,7 +748,7 @@ public class MusicMenuChecks {
    check(g.surface==YzuiTheme.palette().background()&&(g.surface>>>24)==255&&g.surfaceY==0&&g.surfaceAlpha==1,"歌词查看器未使用实心主题背景");
    s.extractBackground(g,-1,-1,0);check(g.trace.isEmpty(),"全屏歌词落稳后仍使用菜单遮罩");
    check((boolean)get(s,"fullscreenLyrics")&&layout.width()==s.width&&layout.playerY()+layout.playerHeight()==s.height,"歌词未使用整个窗口");
-   check(s.registered.stream().noneMatch(w->w instanceof YzuiListButton||w instanceof EditBox)&&!s.mouseScrolled(120,150,0,-1),"全屏仍能操作下面的分页");
+   check(s.registered.stream().noneMatch(w->w instanceof YzuiListButton||w instanceof EditBox)&&!s.mouseScrolled(5,150,0,-1),"全屏仍能操作下面的分页");
    var current=text(g,"现在演唱的歌词");check(current.y()>34&&current.y()+current.h()<layout.playerY(),"当前歌词超出视口");
    check(button(s,"精确跳转").active&&g.progress!=null&&g.progress.amplitude()>0,"歌词页无精确跳转或播放波形");
    var seek=(MusicMenuControls.Slider)get(get(s,"pane"),"progressSlider");
@@ -806,7 +807,8 @@ public class MusicMenuChecks {
    int highlight;
    @Override public void enableScissor(int x,int y,int r,int b){if(scissors==1)highlight=r-x;super.enableScissor(x,y,r,b);}
   };
-  LyricViewerLines.draw(timedView,Minecraft.getInstance().font,timed,0,60750,61500,1,true,0,0,200,180,true);
+  new LyricViewerLines().draw(timedView,Minecraft.getInstance().font,
+      new LyricViewerLayout(0,0,0,0,0,180,150,false,1,1,170,0),timed,60750,61500,1,true,1,-1,-1,true);
   check(timedView.highlight==15&&text(timedView,"测试行").w()==30,"逐字高亮未按加粗字宽裁剪");
   MusicHudPresentation.timeline=paired;
   var hud=new Canvas();MusicHudRenderer.render(hud);
@@ -826,6 +828,200 @@ public class MusicMenuChecks {
   var end=text(draw(s),longLine);check(end.x()<start.x()&&end.x()+end.w()<=s.width,"长译文不能滚动到结尾");
   NetMusicClient.position=60000;MusicHudPresentation.timeline=original;
   System.out.println("全屏粗体、HUD 常规字重、逐字裁剪、双语排版、窄屏居中与长句滚动回归通过。");
+ }
+ static Canvas lyricFrame(Host screen,long now)throws Exception {
+  var pane=get(screen,"pane");var g=new Canvas();
+  var render=MusicMenuElements.class.getDeclaredMethod("renderLayer",GuiGraphicsExtractor.class,pane.getClass(),
+         boolean.class,int.class,int.class,float.class,long.class);
+  render.setAccessible(true);
+  render.invoke(screen.music,g,pane,true,-1,-1,0f,now);
+  check(g.pose().stack.isEmpty()&&g.scissors==0&&GuiAnimationController.opacity==1,"歌词过渡泄漏绘制状态");
+  return g;
+ }
+ static void lyricAnimations()throws Exception {
+  long now=10_000_000_000L;
+  var axis=new LyricViewerMotion.Glide(0,510);
+  axis.to(1,now,true);
+  float half=axis.value(now+110_000_000L,true);
+  check(half>0&&half<1,"切换不是渐变");
+  axis.to(0,now+110_000_000L,true);
+  check(axis.value(now+110_000_000L,true)==half&&axis.value(now+111_000_000L,true)>half,"快速折返丢失位置或速度");
+  check(axis.value(now+620_000_000L,true)==0,"折返后没有落稳");
+  axis.to(1,now,true);
+  for(int fps:List.of(30,60,120,165)){
+   var sampled=new LyricViewerMotion.Glide(0,510);sampled.to(1,now,true);
+   for(int i=0;i*1000<fps*250;i++)sampled.value(now+i*1_000_000_000L/fps,true);
+   check(sampled.value(now+250_000_000L,true)==axis.value(now+250_000_000L,true),"动效进度依赖帧率");
+   sampled.to(0,now+273_000_000L,true);
+   check(sampled.value(now+273_000_000L,true)==axis.value(now+273_000_000L,true),"两帧之间折返未按点击时刻接续");
+  }
+  var far=new LyricViewerMotion.Glide(500,430);far.to(0,now,true);
+  check(far.value(now+429_000_000L,true)<0.001f,"长距离回到播放位置时末帧跳变");
+  for(int[] size:List.of(new int[]{480,360},new int[]{520,800},new int[]{854,480},new int[]{1280,720},new int[]{2400,800})){
+   var layout=MusicMenuLayout.lyrics(size[0],size[1]);
+   var normal=LyricViewerLayout.fit(layout,1,0);
+   for(int i=0;i<=100;i++){
+    var a=LyricViewerLayout.fit(layout,1,i/100f);
+    float right=a.coverX()-a.coverTravel()*a.coverProgress()+a.coverSize()*(1-a.coverShrink());
+    check(a.coverProgress()==1||right+7.9f<a.textLeft(),"纯歌词切换期间封面与长句重叠");
+    check(a.column()==normal.column()&&a.column()+10<=a.textWidth()/a.scale()+0.001f,"纯歌词切换改变分行或超出裁剪区域");
+   }
+  }
+  var original=MusicHudPresentation.timeline;
+  MusicHudPresentation.timeline=original.withTranslation("","[01:00]测试译文\n[01:30]下一句译文");
+  GuiAnimationController.animated=false;
+  var s=screen(854,480);click(s,button(s,"查看全屏歌词"));var base=loaded(s);
+  var pane=get(s,"pane");var oldArea=(LyricViewerLayout)get(pane,"lyrics");
+  var slider=get(pane,"progressSlider");
+  var lines=get(s,"lines");var cache=get(lines,"measured");
+  var originalLine=text(base,"现在演唱的歌词");
+  GuiAnimationController.animated=true;
+  var translation=button(s,"隐藏译文");click(s,translation);
+  var translationMotion=get(s,"translationMotion");set(translationMotion,"start",now);
+  var mid=lyricFrame(s,now+78_000_000L);
+  var collapsed=lyricFrame(s,now+410_000_000L);
+  var mainMid=text(mid,"现在演唱的歌词");
+  check(originalLine.y()<mainMid.y()&&mainMid.y()<text(collapsed,"现在演唱的歌词").y()
+    &&text(mid,"测试译文").h()<text(base,"测试译文").h()
+    &&text(mid,"测试译文").y()+text(mid,"测试译文").h()<text(mid,"下一行歌词").y()
+    &&collapsed.boxes.stream().noneMatch(b->b.text().equals("测试译文")),"译文没有平滑收拢、发生重叠或未完全消失");
+  click(s,button(s,"显示译文"));set(translationMotion,"start",now+410_000_000L);
+  click(s,button(s,"纯歌词模式"));var pure=get(s,"pureMotion");set(pure,"start",now+410_000_000L);
+  var both=lyricFrame(s,now+490_000_000L);
+  var midArea=(LyricViewerLayout)get(pane,"lyrics");
+  check(midArea.alignment()>0&&midArea.alignment()<1&&midArea.left()<oldArea.left()&&text(both,"测试译文").h()>0,
+        "同时切换时未保留两种动效");
+  check(text(both,tracks.getFirst().name()).h()<text(base,tracks.getFirst().name()).h(),"封面标题未随专辑缩小");
+  check(get(s,"pane")==pane&&get(pane,"progressSlider")==slider&&get(lines,"measured")==cache,
+        "切换时重建整页、丢弃滑块或逐帧重排歌词");
+  var done=lyricFrame(s,now+950_000_000L);
+  var center=text(done,"现在演唱的歌词");
+  check(Math.abs(center.x()+center.w()/2-s.width/2)<1&&text(both,"现在演唱的歌词").x()>center.x()
+       &&text(both,"现在演唱的歌词").x()<originalLine.x(),"歌词没有滑向中心");
+  click(s,button(s,"显示封面"));set(pure,"start",now+950_000_000L);
+  lyricFrame(s,now+1_030_000_000L);
+  GuiAnimationController.animated=false;
+  var stopped=lyricFrame(s,now+1_040_000_000L);
+  check(text(stopped,"现在演唱的歌词").equals(originalLine)&&translation==button(s,"隐藏译文"),"关动画未归位或按钮被替换");
+  GuiAnimationController.animated=true;
+  NetMusicClient.position=90_000;
+  var start=text(lyricFrame(s,now+1_100_000_000L),"下一行歌词");
+  var moving=text(lyricFrame(s,now+1_200_000_000L),"下一行歌词");
+  var end=text(lyricFrame(s,now+1_650_000_000L),"下一行歌词");
+  check(start.y()>moving.y()&&moving.y()>end.y()&&start.h()<moving.h()&&moving.h()<end.h(),"换句没有连续滚动和缩放");
+  ClientExternalSettings.enabled=false;
+  click(s,button(s,"隐藏译文"));click(s,button(s,"纯歌词模式"));
+  var noUi=draw(s);
+  check(((LyricViewerLayout)get(pane,"lyrics")).centered()&&noUi.boxes.stream().noneMatch(b->b.text().equals("下一句译文"))
+      &&noUi.blits.equals(draw(s).blits),"关闭 YZUI 后仍播放局部动效");
+  ClientExternalSettings.enabled=true;
+  NetMusicClient.position=60_000;MusicHudPresentation.timeline=original;GuiAnimationController.animated=false;
+  System.out.println("歌词弹簧、帧率一致性、反向续播、译文折叠、纯歌词居中和同时切换回归通过。");
+ }
+ static void lyricInteractions()throws Exception {
+  GuiAnimationController.animated=false;
+  var original=MusicHudPresentation.timeline;
+  var state=NetMusicClient.current;
+  MusicHudPresentation.timeline=original.withTranslation("","[01:00]测试译文");
+  var s=screen(854,480);page(s,"SEARCH");click(s,button(s,"查看全屏歌词"));
+  var initial=draw(s);
+  var area=(LyricViewerLayout)get(get(s,"pane"),"lyrics");
+  var line=text(initial,"现在演唱的歌词");
+  check(!area.centered()&&area.coverX()+area.coverSize()<area.left()&&area.artistY()+12<area.bottom(),"专辑栏和歌词区域重叠");
+  check(initial.blits.size()==3&&initial.blits.stream().allMatch(t->t.x()>=0&&t.y()>=0&&t.x()+t.w()<=s.width
+      &&t.y()+t.h()<=s.height&&(t.tint()>>>24)>0),"封面取色背景越界");
+  check(draw(s).blits.equals(initial.blits),"关闭动效后背景仍在漂移");
+  check(text(initial,"第一行歌词").h()<line.h(),"当前行没有放大");
+  check(button(s,"隐藏译文").active,"有译文时不能切换");
+  click(s,button(s,"隐藏译文"));check(draw(s).boxes.stream().noneMatch(b->b.text().equals("测试译文")),"译文未隐藏");
+  click(s,button(s,"显示译文"));text(draw(s),"测试译文");
+  click(s,button(s,"纯歌词模式"));var focused=draw(s);
+  var centered=text(focused,"现在演唱的歌词");
+  check(Math.abs(centered.x()+centered.w()/2-s.width/2)<2&&focused.covers.size()<=1,"纯歌词视图未居中或仍绘制专辑大图");
+  click(s,button(s,"显示封面"));draw(s);
+  var lines=(LyricViewerLines)get(s,"lines");
+  ClientPlayNetworking.last=null;
+  check(s.mouseScrolled(line.x()+1,line.y()+1,0,-1),"滚轮不能浏览歌词");
+  var view=draw(s);
+  var next=text(view,"下一行歌词");
+  check(next.y()<text(initial,"下一行歌词").y()&&button(s,"回到当前行").visible&&ClientPlayNetworking.last==null,
+       "浏览歌词没有移动、缺少返回控件或错误地跳转");
+  click(s,button(s,"回到当前行"));check(Math.abs(text(draw(s),"现在演唱的歌词").y()-line.y())<1,"没有回到当前行");
+  check(s.keyPressed(new KeyEvent(InputConstants.KEY_PAGEDOWN))&&lines.browsing(),"翻页键未进入浏览");
+  set(lines,"resumeAt",System.nanoTime()-1);
+  check(Math.abs(text(draw(s),"现在演唱的歌词").y()-line.y())<1&&!button(s,"回到当前行").visible,"浏览超时未自动跟随");
+  var hit=text(draw(s),"下一行歌词");
+  var tap=new MouseButtonEvent(hit.x()+1,hit.y()+1,InputConstants.MOUSE_BUTTON_LEFT);
+  s.mouseClicked(tap,false);
+  check(ClientPlayNetworking.last instanceof Request r&&r.action()==Action.SEEK_BEGIN&&r.first().equals("90")
+      &&r.context().equals("room:12"),"点句跳转未绑定时间与范围");
+  click(s,button(s,"从头播放"));
+  check(ClientPlayNetworking.last instanceof Request r&&r.action()==Action.SEEK_BEGIN&&r.first().equals("0"),"重新播放未跳到开头");
+  ClientPlayNetworking.last=null;
+  NetMusicClient.current=new NetMusicClient.State(true,"room:12",1,1,tracks.getFirst());
+  s.mouseClicked(tap,false);check(ClientPlayNetworking.last==null,"旧行点击覆盖了更新的进度");
+  NetMusicClient.current=state;
+  set(s,"view",view(0,false));call(s,"rebuild");draw(s);
+  s.mouseClicked(tap,false);check(ClientPlayNetworking.last==null&&!button(s,"从头播放").active,"绕过了进度权限");
+  check(s.mouseScrolled(hit.x()+1,hit.y()+1,0,-1)&&lines.browsing(),"无跳转权限时不能浏览");
+  NetMusicClient.current=new NetMusicClient.State(true,"room:12",2,0,tracks.getFirst());
+  s.tick();draw(s);check(!lines.browsing(),"同曲重播未重置浏览位置");
+  NetMusicClient.current=state;
+  MusicHudPresentation.timeline=original;
+  var compact=screen(320,240);click(compact,button(compact,"查看全屏歌词"));draw(compact);
+  check(!button(compact,"隐藏译文").active&&compact.registered.stream().noneMatch(w->w.getMessage().getString().equals("纯歌词模式")),
+       "单语窄窗口显示多余的模式操作");
+  System.out.println("封面与纯歌词布局、译文开关、浏览与跟随、点句定位、同曲重播和进度权限通过。");
+ }
+ static void lyricDetails()throws Exception {
+  var colors=LyricBackdrop.Colors.sample(new byte[]{(byte)255,0,0,-1, 0,0,-1,-1, 0,-1,0,-1, 0,0,0,0},2,2);
+  check(colors.upper()==0xffff0000&&colors.lower()==0xff00ff00&&colors.right()==0xff0000ff,"取色顺序错误");
+  check(LyricBackdrop.Colors.sample(new byte[4],1,1).upper()!=0,"透明像素没有回退到默认颜色");
+  var back=new LyricBackdrop();
+  long now=10_000_000_000L;var a=new Canvas();var b=new Canvas();var c=new Canvas();
+  back.draw(a,854,480,colors,false,true,now);
+  back.draw(b,854,480,colors,false,true,now+900_000_000L);
+  back.draw(c,854,480,colors,true,true,now+1_000_000_000L);
+  check(a.blits.equals(b.blits)&&!b.blits.equals(c.blits),"暂停未冻结背景或播放后未恢复");
+  var after=new Canvas();var changed=new Canvas();
+  back.draw(after,854,480,null,false,true,now+1_100_000_000L);
+  back.draw(changed,854,480,null,false,true,now+1_900_000_000L);
+  check(after.blits.equals(c.blits)&&!changed.blits.equals(c.blits),"封面换色未从上一帧渐变");
+  String first="一二三四五六七八九十",second="甲乙丙丁戊己";
+  var t=LyricTimeline.preferTimed("[0,2000](0,1000,0)"+first+"(1000,1000,0)"+second,"","","");
+  var output=new Canvas(){
+   final List<Integer> highlights=new ArrayList<>();
+   @Override public void enableScissor(int x,int y,int r,int b){if(scissors==1)highlights.add(r-x);super.enableScissor(x,y,r,b);}
+  };
+  var lines=new LyricViewerLines();
+  var area=new LyricViewerLayout(0,0,0,0,0,110,160,false,1,1,100,0);
+  lines.draw(output,Minecraft.getInstance().font,area,t,1500,2000,1,true,now,-1,-1,true);
+  check(text(output,first).y()<text(output,second).y()&&output.highlights.equals(List.of(100,30)),"折行前后逐字裁剪错位");
+  check(lines.timeAt(text(output,second).y()+3)==0,"折行命中丢失原句时间");
+  var single=LyricTimeline.preferTimed("[0,2000](0,2000,0)"+first+second,"","","");
+  output.highlights.clear();
+  lines.draw(output,Minecraft.getInstance().font,area,single,1000,2000,1,true,now,-1,-1,true);
+  check(output.highlights.equals(List.of(80)),"跨行的单个计时段在两行同时高亮");
+  var intro=new Canvas();
+  var opening=LyricTimeline.parse("[00:10]首句");
+  lines.draw(intro,Minecraft.getInstance().font,area,opening,0,20000,1,false,now,-1,-1,true);
+  check(intro.shapes.size()==3&&text(intro,"首句").y()>area.centerY(),"前奏进度或首句预览错误");
+  double last=text(intro,"首句").y();
+  for(int i=0;i<30;i++){
+   var g=new Canvas();
+   lines.draw(g,Minecraft.getInstance().font,area,opening,10000+i*16,20000,1,true,now+i*16_000_000L,-1,-1,true);
+   double y=text(g,"首句").y();
+   check(y<=last+0.001&&last-y<3,"前奏结束后首句没有平滑移入");last=y;
+  }
+  check(Math.abs(last+4.5-area.centerY())<0.01,"首句未停在中心");
+  var wrapped=LyricTimeline.parse("[00:00]原文\n[00:10]后一句").withTranslation("","[00:00]"+first+second);
+  for(int i=1;i<=100;i++){
+   var g=new Canvas();
+   lines.draw(g,Minecraft.getInstance().font,area,wrapped,0,20000,i/100f,true,now,-1,-1,true);
+   var lower=g.boxes.stream().filter(box->box.text().endsWith(second.substring(3))).findFirst().orElseThrow();
+   check(lower.y()+lower.h()<text(g,"后一句").y(),"双行译文收起时覆盖下一句");
+  }
+  System.out.println("缩略图取色、背景暂停与过渡、前奏圆点、折行时间和逐字高亮通过。");
  }
  static void favoriteGroups()throws Exception {
   GuiAnimationController.animated=false;
@@ -1131,7 +1327,7 @@ public class MusicMenuChecks {
   covers();
   for(var palette:List.of(YzuiPalette.LIGHT,YzuiPalette.DARK)){YzuiTheme.colors=palette;geometry();}
   compactTabs();songFades();turn();
-  for(var palette:List.of(YzuiPalette.LIGHT,YzuiPalette.DARK)){YzuiTheme.colors=palette;lyrics();viewerMotion();bilingual();}
+  for(var palette:List.of(YzuiPalette.LIGHT,YzuiPalette.DARK)){YzuiTheme.colors=palette;lyrics();viewerMotion();bilingual();lyricInteractions();lyricDetails();lyricAnimations();}
   favoritesLogin();favoriteGroups();waiting();ripples();interactions();artists();overlays();menuReturn();
  }
 }
@@ -1152,6 +1348,7 @@ def main():
                   'netmusic/MusicDialogScreen.java', 'netmusic/MusicLoginDialog.java', 'netmusic/MusicKeyDialog.java', 'netmusic/MusicMenuForm.java',
                   'netmusic/MusicPlayerPicker.java', 'netmusic/MusicCovers.java', 'netmusic/MusicHudRenderer.java',
                   'netmusic/LyricTimeline.java', 'netmusic/LyricMotion.java', 'netmusic/LyricViewerMotion.java', 'netmusic/LyricViewerLines.java',
+                  'netmusic/LyricBackdrop.java', 'netmusic/LyricViewerLayout.java',
                   'animation/YzuiSpring.java', 'animation/YzuiMotion.java', 'animation/YzuiPopupAnimation.java',
                   'screen/widget/ConfirmationDialog.java', 'screen/widget/WidgetFocus.java', 'render/YzuiDialog.java', 'render/YzuiScrollbar.java', 'screen/YzuiMenuScreen.java',
                   'screen/widget/YzuiScrollButton.java', 'animation/YzuiScroll.java', 'animation/YzuiPageMotion.java',
