@@ -72,7 +72,8 @@ public final class OnlineUuidLoginClient {
         }).completeOnTimeout(null, TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
-    private static boolean isOfflineUser(User user) {
+    /** 启动器会话的本地判断，不能替代服务端正版验证。 */
+    public static boolean isOfflineUser(User user) {
         String token = user.getAccessToken();
         return token == null || token.isBlank() || "0".equals(token)
                 || "FabricMC".equalsIgnoreCase(token);

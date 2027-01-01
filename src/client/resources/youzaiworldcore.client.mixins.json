@@ -73,6 +73,7 @@
     "LevelLoadingScreenMixin",
     "ProgressScreenMixin",
     "ConnectScreenMixin",
+    "DisconnectedScreenMixin",
     "ScreenMixinForLoadingStatus",
     "ScreenAccessor",
     "GuiAnimationScreenMixin",

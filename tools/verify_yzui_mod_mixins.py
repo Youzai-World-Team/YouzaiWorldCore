@@ -49,7 +49,7 @@ def main():
             'ScrollAreaYzui', 'ScrollFrame', 'MerchantScreenYzui', 'CycleButtonYzui', 'RecipeButton', 'RecipeBookBackground', 'RecipeBookLayout', 'RecipeBookScreen', 'RecipeBookTabButton', 'AbstractButton', 'AbstractSliderButton', 'YzuiShape', 'GuiRendererPage', 'YzuiText',
             'YzuiFont', 'YzuiFontFrame', 'YzuiGlyph', 'YzuiGlyphSampler', 'YzuiGlyphStitcher', 'YzuiTrueTypeBitmap',
             'YzuiToast', 'YzuiToastMotion', 'YzuiToastLines', 'YzuiToastLabel', 'YzuiNowPlayingToast', 'YzuiTutorialToast', 'ScreenRipple', 'MultiLineEditBoxYzui', 'MultiLineEditBoxYzuiCursor', 'ImageButtonYzui', 'LoadingOverlay',
-            'GuiAnimationGuiGraphicsExtractor', 'GuiAnimationScreen', 'OptionsScreen', 'LevelLoadingScreen', 'ConnectScreen', 'ProgressScreen')]
+            'GuiAnimationGuiGraphicsExtractor', 'GuiAnimationScreen', 'OptionsScreen', 'LevelLoadingScreen', 'ConnectScreen', 'DisconnectedScreen', 'ProgressScreen')]
         files.append(CLIENT / 'mixin/client/ScreenMixinForLoadingStatus.java')
         if args.baseline:
             for index, file in enumerate(files):
@@ -73,6 +73,9 @@ def main():
         support.append(ROOT / 'src/main/java/top/csituka/youzaiworldcore/startup/StartupLoadingStatus.java')
         support += [CLIENT / ('client/screen/widget/' + name + '.java') for name in (
             'YzuiStyleOverride', 'YzuiSearchBox', 'SecretEditBox', 'PauseButtonStyle')]
+        support.extend(sorted((CLIENT / 'client/feedback').glob('*.java')))
+        support.append(CLIENT / 'client/account/OnlineUuidLoginClient.java')
+        support.append(ROOT / 'src/main/java/top/csituka/youzaiworldcore/config/ModPaths.java')
         mixins, targets, expected = [], set(), []
         for file in files:
             source = file.read_text()
@@ -114,7 +117,8 @@ def main():
             print('已复现：HEAD 的 JEI 槽位与背包主题入口均被真实 Mixin 拒绝加载。')
         else:
             subprocess.run(command, check=True)
-            transformed = os.pathsep.join([str(directory / 'transformed'), str(directory), classpath])
+            # 字形运行检查使用同一版本的 Loom 依赖，避免变换后的类与原版签名包在同一个 Java 包内混用。
+            transformed = os.pathsep.join([str(directory / 'transformed'), str(directory), *map(str, libs[1:])])
             subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-cp', transformed,
                             'yzui.audit.YzuiGlyphChecks'], check=True)
             subprocess.run([str(binary / 'java'), '-XX:-UsePerfData', '-cp', str(directory) + os.pathsep + classpath,

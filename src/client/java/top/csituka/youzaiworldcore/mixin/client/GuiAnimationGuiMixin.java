@@ -38,6 +38,10 @@ public abstract class GuiAnimationGuiMixin {
             )
     )
     private void youzaiworldcore$recordScreenChange(Screen newScreen, CallbackInfo ci) {
+        // 只在实际返回列表或标题时清理，避免连接动画尚未结束就丢失本次日志起点。
+        if (this.screen instanceof net.minecraft.client.gui.screens.TitleScreen
+                || this.screen instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen)
+            top.csituka.youzaiworldcore.client.feedback.ConnectionLogs.clear();
         GuiAnimationController.onScreenChanged(this.screen);
     }
 

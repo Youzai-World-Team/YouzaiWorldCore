@@ -1,6 +1,7 @@
 package top.csituka.youzaiworldcore.client.screen.element;
 
 import java.net.URI;
+import top.csituka.youzaiworldcore.client.feedback.FeedbackScreen;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -49,6 +50,8 @@ public final class MoreMenuElements implements MenuElementGroup {
                     ENTRIES[i], ICONS[i], () -> {
                         if (index == 0)
                             ConfirmLinkScreen.confirmLinkNow(screen, URI.create("https://mcyzw.top"));
+                        else if ("report".equals(ENTRIES[index]))
+                            FeedbackScreen.fromMenu(screen);
                         else
                             screen.showDialog(new ConfirmationDialog(
                                     I18n.get("youzaiworldcore.message.gui.not_implemented_title"),

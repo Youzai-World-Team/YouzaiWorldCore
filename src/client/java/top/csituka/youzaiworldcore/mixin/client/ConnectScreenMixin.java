@@ -1,6 +1,11 @@
 package top.csituka.youzaiworldcore.mixin.client;
 
 import io.netty.channel.ChannelFuture;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.TransferState;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import top.csituka.youzaiworldcore.client.feedback.ConnectionLogs;
+import top.csituka.youzaiworldcore.config.ModPaths;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -32,6 +37,12 @@ public class ConnectScreenMixin implements ConnectScreenCancelAccess {
     private ChannelFuture channelFuture;
     @Shadow
     private boolean aborted;
+
+    @Inject(method = "connect", at = @At("HEAD"))
+    private void youzaiworldcore$beginConnection(Minecraft client, ServerAddress address,
+            ServerData server, TransferState transfer, CallbackInfo ci) {
+        ConnectionLogs.begin(address.toString(), ModPaths.latestLogFile());
+    }
 
     /** 移除原版居中的取消按钮，连接状态改由 ESC 操作。 */
     @Inject(method = "init", at = @At("HEAD"), cancellable = true)
@@ -75,6 +86,7 @@ public class ConnectScreenMixin implements ConnectScreenCancelAccess {
     /** 执行原版取消按钮的完整连接中止流程，由 Screen 的 ESC 处理器调用。 */
     @Override
     public void youzaiworldcore$cancelConnection() {
+        ConnectionLogs.clear();
         synchronized (this) {
             this.aborted = true;
             if (this.channelFuture != null) {

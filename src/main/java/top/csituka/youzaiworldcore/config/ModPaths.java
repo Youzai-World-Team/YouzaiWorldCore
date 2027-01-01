@@ -85,6 +85,11 @@ public final class ModPaths {
         return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT;
     }
 
+    /** 原版当前运行日志，仅供客户端反馈读取。 */
+    public static Path latestLogFile() {
+        return clientLogFile().resolveSibling("latest.log");
+    }
+
     /** 模组日志与游戏日志集中在 logs/，由统一日志输出层负责轮转。 */
     public static Path clientLogFile() {
         return FabricLoader.getInstance().getGameDir().resolve("logs").resolve("youzaiworldcore-client.log");
