@@ -3,6 +3,98 @@
   "sequence": [
     {
       "type": "minecraft:condition",
+      "if_true": {
+        "type": "minecraft:biome",
+        "biome_is": "youzaiworldcore:cloud_sinkholes"
+      },
+      "then_run": {
+        "type": "minecraft:sequence",
+        "sequence": [
+          {
+            "type": "minecraft:condition",
+            "if_true": "minecraft:on_floor",
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:mist_sod"
+            }
+          },
+          {
+            "type": "minecraft:condition",
+            "if_true": "minecraft:under_floor",
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:loam"
+            }
+          },
+          {
+            "type": "minecraft:condition",
+            "if_true": {
+              "type": "minecraft:y_above",
+              "anchor": {
+                "absolute": 76
+              },
+              "surface_depth_multiplier": 0,
+              "add_stone_depth": false
+            },
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:sky_chalk"
+            }
+          },
+          {
+            "type": "minecraft:condition",
+            "if_true": {
+              "type": "minecraft:y_above",
+              "anchor": {
+                "absolute": 70
+              },
+              "surface_depth_multiplier": 0,
+              "add_stone_depth": false
+            },
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:tidal_slate"
+            }
+          },
+          {
+            "type": "minecraft:condition",
+            "if_true": {
+              "type": "minecraft:y_above",
+              "anchor": {
+                "absolute": 54
+              },
+              "surface_depth_multiplier": 0,
+              "add_stone_depth": false
+            },
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:cloudstone"
+            }
+          },
+          {
+            "type": "minecraft:condition",
+            "if_true": {
+              "type": "minecraft:y_above",
+              "anchor": {
+                "absolute": 49
+              },
+              "surface_depth_multiplier": 0,
+              "add_stone_depth": false
+            },
+            "then_run": {
+              "type": "minecraft:block",
+              "result_state": "youzaiworldcore:tidal_slate"
+            }
+          },
+          {
+            "type": "minecraft:block",
+            "result_state": "youzaiworldcore:sky_chalk"
+          }
+        ]
+      }
+    },
+    {
+      "type": "minecraft:condition",
       "if_true": "minecraft:on_floor",
       "then_run": {
         "type": "minecraft:sequence",

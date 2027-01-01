@@ -81,7 +81,7 @@ public final class CloudGateBlock extends Block {
     }
 
     /** 区块加载完成后复核整幅门面，残缺的门不能触发传送。 */
-    public static boolean complete(ServerLevel level, BlockPos anchor) {
+    public static boolean complete(BlockGetter level, BlockPos anchor) {
         BlockState base = level.getBlockState(anchor);
         if (!isAnchor(base)) return false;
         Direction right = base.getValue(FACING).getCounterClockWise();

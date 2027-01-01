@@ -5,7 +5,7 @@
     "left": -17,
     "right": {
       "type": "minecraft:mul",
-      "left": 13,
+      "left": 8,
       "right": {
         "type": "minecraft:noise",
         "noise": "youzaiworldcore:youzai/grotto",

@@ -34,16 +34,24 @@
               },
               "right": {
                 "type": "minecraft:add",
-                "left": 0.63,
+                "left": {
+                  "type": "minecraft:add",
+                  "left": 0.63,
+                  "right": {
+                    "type": "minecraft:mul",
+                    "left": 0.7,
+                    "right": {
+                      "type": "minecraft:noise",
+                      "noise": "youzaiworldcore:youzai/halls",
+                      "xz_scale": 0.85,
+                      "y_scale": 0.46
+                    }
+                  }
+                },
                 "right": {
                   "type": "minecraft:mul",
-                  "left": 0.7,
-                  "right": {
-                    "type": "minecraft:noise",
-                    "noise": "youzaiworldcore:youzai/halls",
-                    "xz_scale": 0.85,
-                    "y_scale": 0.46
-                  }
+                  "left": 0.34,
+                  "right": "youzaiworldcore:youzai/rain"
                 }
               }
             },
@@ -100,29 +108,33 @@
           }
         },
         "right": {
-          "type": "minecraft:sub",
+          "type": "minecraft:min",
           "left": {
-            "type": "minecraft:max",
+            "type": "minecraft:sub",
             "left": {
-              "type": "minecraft:abs",
-              "input": {
-                "type": "minecraft:noise",
-                "noise": "youzaiworldcore:youzai/ribbon",
-                "xz_scale": 0.92,
-                "y_scale": 1.22
+              "type": "minecraft:max",
+              "left": {
+                "type": "minecraft:abs",
+                "input": {
+                  "type": "minecraft:noise",
+                  "noise": "youzaiworldcore:youzai/ribbon",
+                  "xz_scale": 0.92,
+                  "y_scale": 1.22
+                }
+              },
+              "right": {
+                "type": "minecraft:abs",
+                "input": {
+                  "type": "minecraft:noise",
+                  "noise": "youzaiworldcore:youzai/rift",
+                  "xz_scale": 0.86,
+                  "y_scale": 1.36
+                }
               }
             },
-            "right": {
-              "type": "minecraft:abs",
-              "input": {
-                "type": "minecraft:noise",
-                "noise": "youzaiworldcore:youzai/rift",
-                "xz_scale": 0.86,
-                "y_scale": 1.36
-              }
-            }
+            "right": 0.135
           },
-          "right": 0.135
+          "right": "youzaiworldcore:youzai/deep_halls"
         }
       },
       "right": {

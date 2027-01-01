@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:max",
+    "left": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:add",
+        "left": {
+          "type": "youzaiworldcore:cloud_ring_distance",
+          "spacing": 226
+        },
+        "right": 42
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": 6,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "youzaiworldcore:youzai/ripple",
+          "xz_scale": 1.34,
+          "y_scale": 0
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": 117,
+      "right": {
+        "type": "minecraft:sub",
+        "left": -0.03,
+        "right": "youzaiworldcore:youzai/basins"
+      }
+    }
+  }
+}

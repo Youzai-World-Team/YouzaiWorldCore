@@ -1,0 +1,76 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [],
+          "axolotls": [],
+          "creature": [],
+          "misc": [],
+          "monster": [
+            {
+              "type": "youzaiworldcore:mask_sentinel",
+              "count": 1,
+              "weight": 3
+            },
+            {
+              "type": "youzaiworldcore:dusk_bloom",
+              "count": 2,
+              "weight": 10
+            },
+            {
+              "type": "youzaiworldcore:wick_wraith",
+              "count": 1,
+              "weight": 4
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#84d1e3",
+    "minecraft:visual/fog_color": "#519b94",
+    "minecraft:visual/water_fog_color": "#29877b",
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:firefly"
+          },
+          "probability": 0.0034
+        }
+      ],
+      "modifier": "append"
+    }
+  },
+  "carvers": [],
+  "downfall": 0.95,
+  "effects": {
+    "water_color": "#29877b"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "youzaiworldcore:youzai/ore_yz"
+    ],
+    [
+      "youzaiworldcore:youzai/fern_beds",
+      "youzaiworldcore:youzai/grotto_vines",
+      "youzaiworldcore:youzai/glimmer"
+    ],
+    [],
+    [],
+    []
+  ],
+  "has_precipitation": false,
+  "temperature": 0.65
+}

@@ -123,9 +123,11 @@ public final class YouzaiTravel {
 
     private static void arrive(ServerPlayer player, ServerLevel target, BlockPos origin, Passage passage) {
         boolean gate = passage == Passage.GATE;
-        BlockPos feet = gate ? CloudGates.exit(player, target, origin) : landing(player, target, origin);
-        if (feet == null && gate && target.dimension() == Level.OVERWORLD) {
-            // 即使原遗迹被拆除，也允许玩家回到对应的主世界地表，不在主世界补建门。
+        BlockPos feet;
+        if (gate) {
+            var destination = CloudGates.resolve(player, target, origin, true);
+            feet = destination == null ? null : destination.feet();
+        } else {
             feet = landing(player, target, origin);
         }
         if (feet == null) {
@@ -156,7 +158,7 @@ public final class YouzaiTravel {
 
     /** 从近到远寻找坚实地面。整片都是海时只接受上方开阔、可浮出水面的静水。 */
     @Nullable
-    private static BlockPos landing(ServerPlayer player, ServerLevel target, BlockPos origin) {
+    static BlockPos landing(ServerPlayer player, ServerLevel target, BlockPos origin) {
         BlockPos water = null;
         for (var pos : BlockPos.spiralAround(origin, 16, Direction.EAST, Direction.SOUTH)) {
             int x = pos.getX();

@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -37,8 +38,12 @@ final class CloudGates {
 
     private CloudGates() {}
 
+    /** 门底中心、可通行一侧和实际落脚点。原门消失时以主世界的安全地表为准。 */
+    record Destination(BlockPos anchor, Direction facing, BlockPos feet) {}
+
+    /** 预览与穿越走相同的选址逻辑，只有真正穿越才放置返程门。 */
     @Nullable
-    static BlockPos exit(ServerPlayer player, ServerLevel level, BlockPos origin) {
+    static Destination resolve(ServerPlayer player, ServerLevel level, BlockPos origin, boolean create) {
         // 票覆盖 3×3 区块。配对范围和建门范围相同，返程总能搜到入口所在的列。
         if (!LoadedChunks.covers(level, origin, origin, SEARCH + 3)) return null;
         var gates = new ArrayList<BlockPos>();
@@ -54,8 +59,16 @@ final class CloudGates {
         gates.sort(Comparator.comparingDouble(base -> base.distSqr(origin.atY(base.getY()))));
         for (var gate : gates) {
             if (CloudGateBlock.complete(level, gate)) {
-                return beside(player, level, gate);
+                var exit = beside(player, level, gate);
+                if (exit != null || level.dimension() != Level.OVERWORLD) return exit;
+                break;
             }
+        }
+        if (level.dimension() == Level.OVERWORLD) {
+            BlockPos feet = YouzaiTravel.landing(player, level, origin);
+            if (feet == null) return null;
+            var facing = player.level().getBlockState(origin).getValue(CloudGateBlock.FACING).getOpposite();
+            return new Destination(feet, facing, feet);
         }
         if (level.dimension() != YouzaiTravel.WORLD) return null;
 
@@ -67,6 +80,10 @@ final class CloudGates {
         }
         BlockPos floor = site(level, origin);
         if (floor == null) return null;
+        if (!create) {
+            // return_gate 模板底边中心朝南，前方第一格是栈台。
+            return new Destination(floor.above(), Direction.SOUTH, floor.above().south());
+        }
         BlockPos min = floor.offset(-2, 0, -2);
         var settings = new StructurePlaceSettings().setIgnoreEntities(true)
                 .setBoundingBox(BoundingBox.fromCorners(min, floor.offset(2, 5, 2)));
@@ -80,7 +97,7 @@ final class CloudGates {
 
     /** 两侧各留一排落点，避开门面本身及被封住的出口。 */
     @Nullable
-    private static BlockPos beside(ServerPlayer player, ServerLevel level, BlockPos base) {
+    private static Destination beside(ServerPlayer player, ServerLevel level, BlockPos base) {
         Direction front = level.getBlockState(base).getValue(CloudGateBlock.FACING);
         for (Direction side : new Direction[]{front, front.getOpposite()}) {
             for (int dx : new int[]{0, -1, 1}) {
@@ -88,7 +105,7 @@ final class CloudGates {
                 BlockPos floor = feet.below();
                 if (YouzaiTravel.safeFloor(level, floor, level.getBlockState(floor))
                         && YouzaiTravel.hasRoom(player, level, feet)) {
-                    return feet;
+                    return new Destination(base, side, feet);
                 }
             }
         }

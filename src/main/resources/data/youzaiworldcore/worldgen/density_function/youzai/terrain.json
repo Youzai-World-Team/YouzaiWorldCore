@@ -8,15 +8,19 @@
       "cell_size_y": 4,
       "input": {
         "type": "minecraft:max",
-        "left": {
-          "type": "minecraft:max",
-          "left": "youzaiworldcore:youzai/isles",
-          "right": "youzaiworldcore:youzai/arches"
-        },
+        "left": "youzaiworldcore:youzai/isles",
         "right": {
           "type": "minecraft:min",
-          "left": "youzaiworldcore:youzai/mainland",
-          "right": "youzaiworldcore:youzai/caverns"
+          "left": {
+            "type": "minecraft:max",
+            "left": "youzaiworldcore:youzai/arches",
+            "right": {
+              "type": "minecraft:min",
+              "left": "youzaiworldcore:youzai/mainland",
+              "right": "youzaiworldcore:youzai/caverns"
+            }
+          },
+          "right": "youzaiworldcore:youzai/sinkholes"
         }
       }
     }

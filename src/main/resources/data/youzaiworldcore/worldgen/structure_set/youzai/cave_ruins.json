@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:youzai/vine_cistern",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/crystal_oratory",
+      "weight": 1
+    },
+    {
+      "structure": "youzaiworldcore:youzai/ember_forge",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 82391957,
+    "spacing": 8,
+    "separation": 3
+  }
+}

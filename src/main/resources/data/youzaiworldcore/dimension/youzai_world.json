@@ -22,11 +22,11 @@
               2
             ],
             "erosion": [
-              -2,
+              0.44,
               2
             ],
             "depth": [
-              -2,
+              -0.38,
               0.5
             ],
             "weirdness": [
@@ -52,11 +52,11 @@
               2
             ],
             "erosion": [
-              -2,
+              0.44,
               2
             ],
             "depth": [
-              -2,
+              -0.38,
               0.5
             ],
             "weirdness": [
@@ -82,11 +82,11 @@
               2
             ],
             "erosion": [
-              -2,
+              0.44,
               2
             ],
             "depth": [
-              -2,
+              -0.38,
               0.5
             ],
             "weirdness": [
@@ -112,11 +112,11 @@
               2
             ],
             "erosion": [
-              -2,
+              0.44,
               2
             ],
             "depth": [
-              -2,
+              -0.38,
               0.5
             ],
             "weirdness": [
@@ -142,11 +142,11 @@
               2
             ],
             "erosion": [
-              -2,
+              0.44,
               2
             ],
             "depth": [
-              -2,
+              -0.38,
               0.5
             ],
             "weirdness": [
@@ -172,11 +172,11 @@
               2
             ],
             "erosion": [
-              -2,
+              0.44,
               2
             ],
             "depth": [
-              -2,
+              -0.38,
               0.5
             ],
             "weirdness": [
@@ -202,11 +202,11 @@
               -0.29
             ],
             "erosion": [
-              -2,
+              0.44,
               2
             ],
             "depth": [
-              -2,
+              -0.38,
               0.5
             ],
             "weirdness": [
@@ -238,6 +238,126 @@
             "depth": [
               0.5,
               2
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:cloud_sinkholes",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": [
+              -2,
+              2
+            ],
+            "erosion": [
+              -2,
+              0.44
+            ],
+            "depth": [
+              -0.38,
+              0.5
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:glowvine_grotto",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              0,
+              2
+            ],
+            "continentalness": [
+              -2,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -1.46,
+              -0.38
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:rose_crystal_caves",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              0
+            ],
+            "continentalness": [
+              -2,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -1.46,
+              -0.38
+            ],
+            "weirdness": [
+              -2,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "youzaiworldcore:inkstone_depths",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": [
+              -2,
+              2
+            ],
+            "erosion": [
+              -2,
+              2
+            ],
+            "depth": [
+              -2,
+              -1.46
             ],
             "weirdness": [
               -2,

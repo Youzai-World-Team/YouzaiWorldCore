@@ -1,0 +1,71 @@
+{
+  "type": "minecraft:mul",
+  "left": 0.16,
+  "right": {
+    "type": "minecraft:max",
+    "left": {
+      "type": "minecraft:add",
+      "left": "youzaiworldcore:youzai/sinkhole_distance",
+      "right": {
+        "type": "minecraft:add",
+        "left": {
+          "type": "minecraft:add",
+          "left": {
+            "type": "minecraft:gradient",
+            "axis": "y",
+            "from_coordinate": 66,
+            "from_value": 0,
+            "to_coordinate": 78,
+            "to_value": -5
+          },
+          "right": {
+            "type": "minecraft:add",
+            "left": {
+              "type": "minecraft:gradient",
+              "axis": "y",
+              "from_coordinate": 42,
+              "from_value": 4,
+              "to_coordinate": 48,
+              "to_value": 0
+            },
+            "right": {
+              "type": "minecraft:gradient",
+              "axis": "y",
+              "from_coordinate": 53,
+              "from_value": -4,
+              "to_coordinate": 62,
+              "to_value": 0
+            }
+          }
+        },
+        "right": {
+          "type": "minecraft:add",
+          "left": {
+            "type": "minecraft:gradient",
+            "axis": "y",
+            "from_coordinate": 29,
+            "from_value": 5,
+            "to_coordinate": 39,
+            "to_value": 0
+          },
+          "right": {
+            "type": "minecraft:gradient",
+            "axis": "y",
+            "from_coordinate": -14,
+            "from_value": -8,
+            "to_coordinate": 13,
+            "to_value": 0
+          }
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -34,
+      "from_value": 11,
+      "to_coordinate": -10,
+      "to_value": -13
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [],
+          "axolotls": [],
+          "creature": [
+            {
+              "type": "youzaiworldcore:starbell_bud",
+              "count": 3,
+              "weight": 10
+            },
+            {
+              "type": "youzaiworldcore:pearl_snail",
+              "count": 2,
+              "weight": 6
+            },
+            {
+              "type": "youzaiworldcore:cloud_ray",
+              "count": 2,
+              "weight": 2
+            }
+          ],
+          "misc": [],
+          "monster": [
+            {
+              "type": "youzaiworldcore:mask_sentinel",
+              "count": 1,
+              "weight": 5
+            },
+            {
+              "type": "youzaiworldcore:dusk_bloom",
+              "count": 2,
+              "weight": 8
+            },
+            {
+              "type": "youzaiworldcore:wick_wraith",
+              "count": 1,
+              "weight": 4
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#84d1e3",
+    "minecraft:visual/fog_color": "#b1dacd",
+    "minecraft:visual/water_fog_color": "#3eacac",
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:spore_blossom_air"
+          },
+          "probability": 0.0017
+        }
+      ],
+      "modifier": "append"
+    }
+  },
+  "carvers": [],
+  "downfall": 0.84,
+  "effects": {
+    "water_color": "#3eacac"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "youzaiworldcore:youzai/ore_yz"
+    ],
+    [
+      "youzaiworldcore:youzai/grotto_garden",
+      "youzaiworldcore:youzai/glimmer",
+      "youzaiworldcore:youzai/sinkhole_vines"
+    ],
+    [],
+    [
+      "youzaiworldcore:youzai/cloud_vine",
+      "youzaiworldcore:youzai/shaded_banks",
+      "youzaiworldcore:youzai/mistwood_trees",
+      "youzaiworldcore:youzai/mistwood_flowers",
+      "youzaiworldcore:youzai/wild_star_millet"
+    ],
+    []
+  ],
+  "has_precipitation": true,
+  "temperature": 0.6
+}

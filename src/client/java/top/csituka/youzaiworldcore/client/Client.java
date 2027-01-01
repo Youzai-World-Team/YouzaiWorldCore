@@ -157,6 +157,7 @@ public class Client implements ClientModInitializer {
         DebugLogger.CLIENT.debug("Client", "加载 YZHUD 设置...");
         top.csituka.youzaiworldcore.client.config.YzHudSettings.load();
         top.csituka.youzaiworldcore.client.map.MapClient.initialize();
+        top.csituka.youzaiworldcore.client.realm.CloudGateWindows.initialize();
         StartupLoadingStatus.beginStage("创造物品分组设置");
         top.csituka.youzaiworldcore.client.config.InventoryItemGroupsConfig.load();
         StartupLoadingStatus.beginStage("聊天配色设置");

@@ -1,0 +1,75 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [],
+          "axolotls": [],
+          "creature": [],
+          "misc": [],
+          "monster": [
+            {
+              "type": "youzaiworldcore:mask_sentinel",
+              "count": 1,
+              "weight": 7
+            },
+            {
+              "type": "youzaiworldcore:dusk_bloom",
+              "count": 2,
+              "weight": 2
+            },
+            {
+              "type": "youzaiworldcore:wick_wraith",
+              "count": 1,
+              "weight": 10
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#524f66",
+    "minecraft:visual/fog_color": "#5a424b",
+    "minecraft:visual/water_fog_color": "#3d475e",
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:white_ash"
+          },
+          "probability": 0.009
+        }
+      ],
+      "modifier": "append"
+    }
+  },
+  "carvers": [],
+  "downfall": 0.1,
+  "effects": {
+    "water_color": "#3d475e"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "youzaiworldcore:youzai/ore_yz"
+    ],
+    [
+      "youzaiworldcore:youzai/ember_stalactites",
+      "youzaiworldcore:youzai/glimmer"
+    ],
+    [],
+    [],
+    []
+  ],
+  "has_precipitation": false,
+  "temperature": 0.86
+}

@@ -24,6 +24,13 @@ FRUIT_TREES = {
 }
 RUINS = {"rain_apothecary", "moon_archive", "wind_post"}
 DUNGEONS = {"bell_crypt", "star_mine", "tide_prison"}
+SINKHOLES = "cloud_sinkholes"
+CAVE_RUINS = {
+    "vine_cistern": ("glowvine_grotto", -23, {"fern_beds", "grotto_vines"}),
+    "crystal_oratory": ("rose_crystal_caves", -23, {"crystal_spires", "crystal_pendants"}),
+    "ember_forge": ("inkstone_depths", -46, {"ember_stalactites"}),
+}
+CAVES = {biome for biome, _, _ in CAVE_RUINS.values()}
 
 
 def read(path):
@@ -165,8 +172,10 @@ def check_world():
     assert settings["material_rule"] == GEN + "strata"
     entries = generator["biome_source"]["biomes"]
     biomes = {path_of(entry["biome"]) for entry in entries}
+    assert len(entries) == len(biomes) == 12 and CAVES | {SINKHOLES} <= biomes
+    landmarks = biomes - CAVES - {SINKHOLES}
     pools = read(WORLDGEN / "structure_set/youzai/pavilions.json")["structures"]
-    assert {entry["structure"] for entry in pools} == {GEN + b for b in biomes}
+    assert {entry["structure"] for entry in pools} == {GEN + b for b in landmarks}
     templates = set()
     for biome in biomes:
         data = read(WORLDGEN / f"biome/{biome}.json")
@@ -182,6 +191,8 @@ def check_world():
                     assert [t["state"] for t in config["targets"]] == [PREFIX + "yz_ore"]
                     assert config["targets"][0]["target"]["tag"] == PREFIX + "youzai_rocks"
                     assert config["size"] <= 4
+        if biome not in landmarks:
+            continue
         structure = read(WORLDGEN / f"structure/youzai/{biome}.json")
         assert structure["biomes"] == [PREFIX + biome]
         pool = read(WORLDGEN / f"template_pool/{path_of(structure['start_pool'])}.json")
@@ -192,7 +203,7 @@ def check_world():
             raw = gzip.decompress((DATA / f"structure/{template}.nbt").read_bytes())
             assert b"youzaiworldcore:homeward_stone" in raw, template
             templates.add(template)
-    assert len(biomes) == 8 and len(templates) == 24
+    assert len(landmarks) == 8 and len(templates) == 24
     height = read(WORLDGEN / "placed_feature/youzai/ore_yz.json")["placement"]
     assert height[0] == {"type": "minecraft:rarity_filter", "chance": 2}
     assert height[2]["height"]["min_inclusive"] == {"absolute": -48}
@@ -254,12 +265,39 @@ def check_terrain():
     visit(settings["noise_router"], set())
     assert visited == set(density), set(density) - visited
     assert {"ring_distance", "arches", "buttress", "crowns", "ring_shelf", "gallery", "tideway"} <= visited
+    assert {"sinkhole_distance", "sinkholes", "deep_halls"} <= visited
+    for tree in (settings["noise_router"]["erosion"], settings["aquifers"]["exclusion"], density["sinkholes"]):
+        assert GEN + "sinkhole_distance" in json.dumps(tree)
+    check_biome_layers(settings["noise_router"]["depth"])
     ring = density["ring_distance"]["input"]["left"]
     assert ring["type"] == PREFIX + "cloud_ring_distance" and 96 <= ring["spacing"] <= 512
     assert PREFIX + "cloud_vine" in read(DATA.parent / "minecraft/tags/block/climbable.json")["values"]
     feature = read(WORLDGEN / "feature/youzai/cloud_vine.json")
     assert feature["direction"] == "down" and feature["prioritize_tip"]
     assert [layer["provider"]["properties"]["tip"] for layer in feature["layers"]] == ["false", "true"]
+
+
+def check_biome_layers(depth):
+    """在洞底、地表和云环采样，核对气候区间只命中一个群系。"""
+    def sample(node, y):
+        if node["type"] == "minecraft:add":
+            return sample(node["left"], y) + sample(node["right"], y)
+        assert node["type"] == "minecraft:gradient" and node["axis"] == "y"
+        t = (y - node["from_coordinate"]) / (node["to_coordinate"] - node["from_coordinate"])
+        return node["from_value"] + min(1, max(0, t)) * (node["to_value"] - node["from_value"])
+
+    entries = read(DATA / "dimension/youzai_world.json")["generator"]["biome_source"]["biomes"]
+    for wet in (0.4, -0.4):
+        for erosion in (-0.5, 0.8):
+            surface = SINKHOLES if erosion < 0 else ("jade_basin" if wet > 0 else "silver_meadow")
+            cave = "glowvine_grotto" if wet > 0 else "rose_crystal_caves"
+            for y, expected in [(-46, "inkstone_depths"), (-23, cave), (16, cave), (36, surface),
+                                (82, surface), (130, surface), (180, "drifting_isles")]:
+                climate = dict(depth=sample(depth, y), erosion=erosion, humidity=wet, temperature=0,
+                               continentalness=0.4, weirdness=0)
+                matches = [path_of(e["biome"]) for e in entries if all(
+                    e["parameters"][k][0] <= v <= e["parameters"][k][1] for k, v in climate.items())]
+                assert matches == [expected], (y, climate, matches)
 
 
 def check_clouds(biomes):
@@ -310,13 +348,16 @@ def check_creatures(biomes):
     for biome in biomes:
         data = read(WORLDGEN / f"biome/{biome}.json")
         spawns = data["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"]["spawns_by_category"]
-        assert {key for key, group in spawns.items() if group} == set(expected)
+        assert {key for key, group in spawns.items() if group} == ({"monster"} if biome in CAVES else set(expected))
         for category, names in expected.items():
             for group in spawns[category]:
                 name = path_of(group["type"])
                 assert name in names and group["count"] > 0 and group["weight"] > 0
                 seen.add(name)
-        assert {GEN + "cloud_vine", GEN + "shaded_banks"} <= set(data["features"][9])
+        if biome in CAVES:
+            assert not data["features"][9]
+        else:
+            assert {GEN + "cloud_vine", GEN + "shaded_banks"} <= set(data["features"][9])
     assert seen == SPIRITS | SHADES
     for key in seen:
         png = (ASSETS / f"textures/entity/youzai/{key}.png").read_bytes()
@@ -381,6 +422,9 @@ def check_routes(name, blocks, size, chests):
     for x, y, z in chests:
         assert clear(x, y + 1, z), (name, "箱盖被挡", x, y, z)
         assert any(abs(i - x) + abs(k - z) == 1 and abs(j - y) <= 1 for i, j, k in reached), (name, x, y, z)
+    if name in CAVE_RUINS:
+        w, _, d = size
+        assert {(0, 2, d // 2), (w - 1, 2, d // 2), (w // 2, 2, d - 1)} <= reached, name
 
 
 def check_expeditions(biomes):
@@ -392,15 +436,28 @@ def check_expeditions(biomes):
     assert rare["rolls"] == 1
     assert rare["entries"] == [{"type": "minecraft:empty", "weight": 998}] + [
         {"type": "minecraft:item", "weight": 1, "name": PREFIX + wand} for wand in ("67_staff", "gay_staff")]
-    for name in RUINS | DUNGEONS:
+    cave_set = read(WORLDGEN / "structure_set/youzai/cave_ruins.json")
+    assert {e["structure"] for e in cave_set["structures"]} == {GEN + s for s in CAVE_RUINS}
+    assert cave_set["placement"]["separation"] < cave_set["placement"]["spacing"]
+    for name in RUINS | DUNGEONS | CAVE_RUINS.keys():
         config = read(WORLDGEN / f"structure/youzai/{name}.json")
         assert set(map(path_of, config["biomes"])) <= biomes
-        assert config["start_pool"] == GEN + name and config["project_start_to_heightmap"] == "WORLD_SURFACE_WG"
+        assert config["start_pool"] == GEN + name
         pool = read(WORLDGEN / f"template_pool/youzai/{name}.json")
         assert [entry["element"]["location"] for entry in pool["elements"]] == [GEN + name]
         pools = read(loot / f"{name}.json")["pools"]
-        assert len(pools) == 3 and pools[-1] == {"rolls": 1, "entries": [
-            {"type": "minecraft:loot_table", "value": PREFIX + "chests/youzai/rare_wands"}]}
+        if name in CAVE_RUINS:
+            habitat, y, decorations = CAVE_RUINS[name]
+            assert config["type"] == "minecraft:jigsaw" and config["step"] == "underground_structures"
+            assert config["start_height"] == {"absolute": y} and "project_start_to_heightmap" not in config
+            assert config["biomes"] == [PREFIX + habitat]
+            assert len(pools) == 2 and all(p["rolls"] > 0 and p["entries"] for p in pools)
+            assert "rare_wands" not in json.dumps(pools)
+            check_decorations(habitat, decorations)
+        else:
+            assert config["project_start_to_heightmap"] == "WORLD_SURFACE_WG"
+            assert len(pools) == 3 and pools[-1] == {"rolls": 1, "entries": [
+                {"type": "minecraft:loot_table", "value": PREFIX + "chests/youzai/rare_wands"}]}
         template = read_template(name)
         palette = [state["id"].split(":")[1] for state in template["palette"]]
         blocks, chests, guards = {}, [], set()
@@ -424,6 +481,19 @@ def check_expeditions(biomes):
         check_routes(name, blocks, template["size"], chests)
 
 
+def check_decorations(biome, decorations):
+    features = read(WORLDGEN / f"biome/{biome}.json")["features"][7]
+    rule = "cave_strata" if biome in CAVES else "surface"
+    assert PREFIX + biome in json.dumps(read(WORLDGEN / f"material_rule/youzai/{rule}.json"))
+    for name in decorations:
+        assert GEN + name in features
+        placement = read(WORLDGEN / f"placed_feature/youzai/{name}.json")["placement"]
+        assert placement[-1] == {"type": "minecraft:biome"}
+        scan, = (p for p in placement if p["type"] == "minecraft:environment_scan")
+        assert scan["target_condition"]["tag"] == PREFIX + "youzai_rocks"
+        assert scan["allowed_search_condition"]["tag"] == "minecraft:air"
+
+
 def check_languages(blocks, biomes):
     keys = {f"block.{MOD}.{b}" for b in blocks} | {f"biome.{MOD}.{b}" for b in biomes}
     keys.update((f"dimension.{MOD}.youzai_world", f"map.{MOD}.dimension.{MOD}.youzai_world",
@@ -440,7 +510,7 @@ def check_languages(blocks, biomes):
     keys.update(f"block.{MOD}.hanging_{tree}" for tree in FRUIT_TREES)
     keys.update(f"item.{MOD}.{name}" for name in MILLET_ITEMS | {"yunfu"})
     keys.add(f"block.{MOD}.star_millet_crop")
-    keys.update(f"structure.{MOD}.youzai.{name}" for name in RUINS | DUNGEONS)
+    keys.update(f"structure.{MOD}.youzai.{name}" for name in RUINS | DUNGEONS | CAVE_RUINS.keys())
     keys.add(f"tag.block.{MOD}.youzai_habitat")
     langs = list((ASSETS / "lang").glob("*.json"))
     assert len(langs) == 10
@@ -457,8 +527,9 @@ def main():
     check_gates()
     biomes = check_world()
     check_fruit_trees(biomes)
-    check_star_millet(biomes)
+    check_star_millet(biomes - CAVES)
     check_terrain()
+    check_decorations(SINKHOLES, {"sinkhole_vines"})
     check_clouds(biomes)
     check_creatures(biomes)
     check_expeditions(biomes)
@@ -478,7 +549,7 @@ def main():
         unlock = read(DATA / "advancement/recipes/youzai" / file.name)
         assert unlock["rewards"]["recipes"] == [GEN + file.stem], file
     assert len(recipes) == 72
-    print(f"悠哉世界资源验证通过，覆盖云环地形、实体云与云浮、8 个群系、星粟草与耕作、4 种果树、6 种生物及其刷怪蛋、30 种建筑、15 个箱子、4 座云渡门、{len(blocks)} 种方块、{len(recipes)} 条配方和 10 种语言。")
+    print(f"悠哉世界资源验证通过，覆盖云环、天坑与地下洞厅、实体云与云浮、{len(biomes)} 个群系、星粟草与耕作、4 种果树、6 种生物及其刷怪蛋、33 种建筑、21 个箱子、4 座云渡门、{len(blocks)} 种方块、{len(recipes)} 条配方和 10 种语言。")
 
 
 if __name__ == "__main__":

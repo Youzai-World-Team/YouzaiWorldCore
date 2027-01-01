@@ -1,0 +1,57 @@
+{
+  "type": "minecraft:block_column",
+  "allowed_placement": {
+    "type": "minecraft:matching_block_tag",
+    "tag": "minecraft:air"
+  },
+  "direction": "up",
+  "prioritize_tip": true,
+  "layers": [
+    {
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 0,
+        "max_inclusive": 2
+      },
+      "provider": {
+        "type": "minecraft:weighted",
+        "entries": [
+          {
+            "data": "youzaiworldcore:rose_shale",
+            "weight": 4
+          },
+          {
+            "data": "minecraft:amethyst_block",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "height": 1,
+      "provider": {
+        "type": "minecraft:weighted",
+        "entries": [
+          {
+            "data": {
+              "id": "minecraft:large_amethyst_bud",
+              "properties": {
+                "facing": "up"
+              }
+            },
+            "weight": 2
+          },
+          {
+            "data": {
+              "id": "minecraft:amethyst_cluster",
+              "properties": {
+                "facing": "up"
+              }
+            },
+            "weight": 3
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package top.csituka.youzaiworldcore.network;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import top.csituka.youzaiworldcore.client.realm.CloudGateWindows;
 import top.csituka.youzaiworldcore.client.screen.LoginScreen;
 import top.csituka.youzaiworldcore.client.screen.AccountManagementScreen;
 import top.csituka.youzaiworldcore.account.util.AuthPlayerHelper;
@@ -46,6 +47,10 @@ public class ClientNetworking {
     }
 
     public static void initialize() {
+        ClientPlayNetworking.registerGlobalReceiver(CloudGatePackets.View.ID, (payload, context) ->
+                context.client().execute(() -> CloudGateWindows.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(CloudGatePackets.Column.ID, (payload, context) ->
+                context.client().execute(() -> CloudGateWindows.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(ChatPrivacyPayload.ID, (payload, context) -> {
             var connection = context.player().connection;
             context.client().execute(() -> top.csituka.youzaiworldcore.client.chat.ChatPrivacyClient.receive(context.client(), connection, payload));

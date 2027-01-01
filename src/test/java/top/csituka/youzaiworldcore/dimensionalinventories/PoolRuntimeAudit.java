@@ -3,6 +3,7 @@ package top.csituka.youzaiworldcore.dimensionalinventories;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.ChannelFutureListener;
+import io.netty.buffer.Unpooled;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.file.Files;
@@ -28,9 +29,12 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.Connection;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
@@ -87,6 +91,8 @@ import top.csituka.youzaiworldcore.block.TeleportAnchorBlock;
 import top.csituka.youzaiworldcore.block.entity.TeleportAnchorBlockEntity;
 import top.csituka.youzaiworldcore.data.TeleportAnchorManager;
 import top.csituka.youzaiworldcore.mana.ManaManager;
+import top.csituka.youzaiworldcore.network.CloudGatePackets;
+import top.csituka.youzaiworldcore.realm.CloudGateStream;
 import top.csituka.youzaiworldcore.realm.YouzaiTravel;
 import top.csituka.youzaiworldcore.pet.PetEntry;
 import top.csituka.youzaiworldcore.pet.PetGlobalState;
@@ -403,7 +409,8 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                 check(DimensionPoolSettings.YOUZAI_POOL_ID.equals(realmPool)
                         && !realmPool.equals(DimensionPoolSettings.statePoolId(Level.OVERWORLD)), "旧配置未隔离悠哉世界");
 
-                var player = connect(server, overworld, UUID.randomUUID(), "CloudAudit", new TestConnection(), false);
+                var connection = new TestConnection();
+                var player = connect(server, overworld, UUID.randomUUID(), "CloudAudit", connection, false);
                 try {
                         var hand = InteractionHand.MAIN_HAND;
                         var compass = new ItemStack(ModItems.CLOUD_COMPASS);
@@ -446,6 +453,8 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                                 .get(Identifier.fromNamespaceAndPath("youzaiworldcore", "cloud_gate/moss_court")).orElseThrow();
                         check(ruin.placeInWorld(overworld, min, min, new StructurePlaceSettings(),
                                 overworld.getRandom(), Block.UPDATE_CLIENTS), "主世界遗迹未放置");
+                        checkGatePreview(player, connection, base, realm, floor.above(2), floor);
+                        check(realm.isEmptyBlock(floor.above(2)), "仅观看就生成了回程门");
                         crossCloudGate(player, base, realm);
                         var door = player.blockPosition().north();
                         check(door.equals(floor.above(2)), "回程门没有建在云下的平地上");
@@ -454,6 +463,7 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                         check(player.getInventory().getItem(8).is(Items.BREAD) && player.getInventory().getItem(8).getCount() == 5
                                 && player.getEnderChestInventory().getItem(0).is(Items.DIAMOND) && player.experienceLevel == 7,
                                 "穿门未恢复悠哉世界状态");
+                        checkGatePreview(player, connection, door, overworld, base, base);
                         crossCloudGate(player, door, overworld);
                         check(player.blockPosition().equals(base.south()) && player.getInventory().getItem(8).is(Items.APPLE)
                                 && player.experienceLevel == 13, "返程门未回到原入口或串池");
@@ -507,6 +517,60 @@ public final class PoolRuntimeAudit implements DedicatedServerModInitializer {
                         }
                 }
                 check(blocks > 500 && ores >= 3 && ores <= 6 && exposed == 1, "云团大小、矿量或露头数量异常");
+        }
+
+        /** 从真实网络发包读取出口和中心列，检查预览、地形和两端实际传送一致。 */
+        private static void checkGatePreview(ServerPlayer player, TestConnection connection, BlockPos source,
+                                             ServerLevel target, BlockPos exit, BlockPos sample) {
+                finishCloudTravel(player);
+                var server = target.getServer();
+                var ready = target.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL,
+                        ChunkPos.containing(source), 1);
+                server.managedBlock(ready::isDone);
+                ready.join();
+                player.snapTo(Vec3.atBottomCenterOf(source.south(4)));
+                connection.packets.clear();
+                CloudGateStream.watch(player, new CloudGatePackets.Watch(source.above(), 18, true));
+                CloudGateStream.watch(player, gateRoundTrip(target, CloudGatePackets.Watch.STREAM_CODEC,
+                        new CloudGatePackets.Watch(source, 19, true)));
+                CloudGateStream.watch(player, new CloudGatePackets.Watch(source, 18, false));
+                ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(server);
+                var payloads = connection.packets.stream().filter(ClientboundCustomPayloadPacket.class::isInstance)
+                        .map(ClientboundCustomPayloadPacket.class::cast).map(ClientboundCustomPayloadPacket::payload).toList();
+                var views = payloads.stream().filter(CloudGatePackets.View.class::isInstance)
+                        .map(CloudGatePackets.View.class::cast)
+                        .map(view -> gateRoundTrip(target, CloudGatePackets.View.STREAM_CODEC, view)).toList();
+                check(views.size() == 1 && views.getFirst().token() == 19 && views.getFirst().exit().equals(exit)
+                        && views.getFirst().facing() == net.minecraft.core.Direction.SOUTH, "云渡门预览配对或朝向错误 " + views);
+                var column = payloads.stream().filter(CloudGatePackets.Column.class::isInstance)
+                        .map(CloudGatePackets.Column.class::cast).findFirst()
+                        .map(value -> gateRoundTrip(target, CloudGatePackets.Column.STREAM_CODEC, value)).orElseThrow();
+                check(column.token() == 19 && ChunkPos.containing(sample).equals(column.pos()), "未优先发送中心列");
+                var sections = column.decode(target.palettedContainerFactory());
+                var section = sections[(sample.getY() >> 4) - column.bottom()];
+                int x = sample.getX() & 15, y = sample.getY() & 15, z = sample.getZ() & 15;
+                check(section.blocks().getBlockState(x, y, z) == target.getBlockState(sample)
+                        && section.sky().get(x, y, z) == target.getBrightness(net.minecraft.world.level.LightLayer.SKY, sample)
+                        && section.block().get(x, y, z) == target.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, sample),
+                        "云渡门快照与目标方块或光照不符");
+                CloudGateStream.watch(player, new CloudGatePackets.Watch(source, 19, false));
+                connection.packets.clear();
+                ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(server);
+                check(connection.packets.stream().noneMatch(packet -> packet instanceof ClientboundCustomPayloadPacket p
+                        && (p.payload() instanceof CloudGatePackets.View || p.payload() instanceof CloudGatePackets.Column)),
+                        "取消订阅后仍发送门内景色");
+        }
+
+        private static <T> T gateRoundTrip(ServerLevel level, StreamCodec<RegistryFriendlyByteBuf, T> codec, T input) {
+                var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+                try {
+                        codec.encode(buf, input);
+                        T result = codec.decode(buf);
+                        check(!buf.isReadable(), "云渡门数据包编解码留下多余字节");
+                        return result;
+                } finally {
+                        buf.release();
+                }
         }
 
         private static void finishCloudTravel(ServerPlayer player) {

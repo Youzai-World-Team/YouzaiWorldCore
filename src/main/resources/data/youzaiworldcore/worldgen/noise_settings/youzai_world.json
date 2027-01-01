@@ -6,7 +6,11 @@
       "xz_scale": 1,
       "y_scale": 0.5
     },
-    "exclusion": -1.0,
+    "exclusion": {
+      "type": "minecraft:sub",
+      "left": 19,
+      "right": "youzaiworldcore:youzai/sinkhole_distance"
+    },
     "fluid_level_floodedness": {
       "type": "minecraft:add",
       "left": {
@@ -46,15 +50,35 @@
     "continents": "youzaiworldcore:youzai/basins",
     "temperature": "youzaiworldcore:youzai/warmth",
     "vegetation": "youzaiworldcore:youzai/rain",
-    "erosion": "youzaiworldcore:youzai/folds",
+    "erosion": {
+      "type": "minecraft:clamp",
+      "input": {
+        "type": "minecraft:mul",
+        "left": 0.04,
+        "right": "youzaiworldcore:youzai/sinkhole_distance"
+      },
+      "min": -1,
+      "max": 1
+    },
     "ridges": "youzaiworldcore:youzai/sky_current",
     "depth": {
-      "type": "minecraft:gradient",
-      "axis": "y",
-      "from_coordinate": 136,
-      "from_value": 0,
-      "to_coordinate": 154,
-      "to_value": 1
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:gradient",
+        "axis": "y",
+        "from_coordinate": -48,
+        "from_value": -1.84,
+        "to_coordinate": 44,
+        "to_value": 0
+      },
+      "right": {
+        "type": "minecraft:gradient",
+        "axis": "y",
+        "from_coordinate": 136,
+        "from_value": 0,
+        "to_coordinate": 154,
+        "to_value": 1
+      }
     },
     "chunk_surface_level": {
       "type": "minecraft:interpolated",

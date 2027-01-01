@@ -75,6 +75,12 @@ public class ModNetworking {
 
     
     public static void initialize() {
+        ServerPlayNetworking.registerGlobalReceiver(CloudGatePackets.Watch.ID, (payload, context) -> context.server().execute(() -> {
+            if (ServerPlayNetworking.canSend(context.player(), CloudGatePackets.View.ID)
+                    && ServerPlayNetworking.canSend(context.player(), CloudGatePackets.Column.ID)) {
+                top.csituka.youzaiworldcore.realm.CloudGateStream.watch(context.player(), payload);
+            }
+        }));
         ServerPlayNetworking.registerGlobalReceiver(ChatPrivacyPayload.ID, (payload, context) ->
                 context.server().execute(() -> top.csituka.youzaiworldcore.chat.privacy.ChatPrivacyServer.receive(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(ChatChannelPayload.ID, (payload, context) ->

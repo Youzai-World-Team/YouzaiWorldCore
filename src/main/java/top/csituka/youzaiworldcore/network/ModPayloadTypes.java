@@ -26,6 +26,9 @@ public final class ModPayloadTypes {
                 PayloadTypeRegistry.clientboundPlay().register(ChatPrivacyPayload.ID, ChatPrivacyPayload.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(ChatChannelPayload.ID, ChatChannelPayload.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(DimensionsPayload.ID, DimensionsPayload.STREAM_CODEC);
+                PayloadTypeRegistry.serverboundPlay().register(CloudGatePackets.Watch.ID, CloudGatePackets.Watch.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(CloudGatePackets.View.ID, CloudGatePackets.View.STREAM_CODEC);
+                PayloadTypeRegistry.clientboundPlay().register(CloudGatePackets.Column.ID, CloudGatePackets.Column.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(GuideBookPackets.Action.ID, GuideBookPackets.Action.STREAM_CODEC);
                 PayloadTypeRegistry.clientboundPlay().register(GuideBookPackets.Snapshot.ID, GuideBookPackets.Snapshot.STREAM_CODEC);
                 PayloadTypeRegistry.serverboundPlay().register(ChatLocalRecordPayload.ID, ChatLocalRecordPayload.STREAM_CODEC);

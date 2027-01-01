@@ -200,6 +200,7 @@ public class YouzaiworldCore implements ModInitializer {
         NetherPlacementFilter.register();
         CloudRingDistance.register();
         FloatingCloudFeature.register();
+        top.csituka.youzaiworldcore.realm.CloudGateStream.registerTicket();
         StartupLoadingStatus.beginStage("方块实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块实体...");
         ModBlockEntities.initialize();
@@ -266,6 +267,7 @@ public class YouzaiworldCore implements ModInitializer {
         DamageNumberHandler.initialize();
         DebugLogger.SERVER.debug("YouzaiworldCore", "初始化服务端网络接收器...");
         ModNetworking.initialize();
+        top.csituka.youzaiworldcore.realm.CloudGateStream.initialize();
         top.csituka.youzaiworldcore.chat.privacy.ChatPrivacyServer.initialize();
         top.csituka.youzaiworldcore.dimension.DimensionManager.initialize();
         top.csituka.youzaiworldcore.guidebook.GuideBookManager.initialize();

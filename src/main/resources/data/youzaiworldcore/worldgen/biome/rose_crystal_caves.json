@@ -1,0 +1,76 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [],
+          "axolotls": [],
+          "creature": [],
+          "misc": [],
+          "monster": [
+            {
+              "type": "youzaiworldcore:mask_sentinel",
+              "count": 1,
+              "weight": 8
+            },
+            {
+              "type": "youzaiworldcore:dusk_bloom",
+              "count": 2,
+              "weight": 3
+            },
+            {
+              "type": "youzaiworldcore:wick_wraith",
+              "count": 1,
+              "weight": 6
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#e4abba",
+    "minecraft:visual/fog_color": "#ab749c",
+    "minecraft:visual/water_fog_color": "#7669ba",
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:end_rod"
+          },
+          "probability": 0.00085
+        }
+      ],
+      "modifier": "append"
+    }
+  },
+  "carvers": [],
+  "downfall": 0.2,
+  "effects": {
+    "water_color": "#7669ba"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "youzaiworldcore:youzai/ore_yz"
+    ],
+    [
+      "youzaiworldcore:youzai/crystal_spires",
+      "youzaiworldcore:youzai/crystal_pendants",
+      "youzaiworldcore:youzai/glimmer"
+    ],
+    [],
+    [],
+    []
+  ],
+  "has_precipitation": false,
+  "temperature": 0.75
+}
