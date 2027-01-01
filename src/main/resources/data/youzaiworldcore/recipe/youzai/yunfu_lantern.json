@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " # ",
+    "#Y#",
+    " # "
+  ],
+  "key": {
+    "#": "youzaiworldcore:cloud_block",
+    "Y": "youzaiworldcore:yunfu"
+  },
+  "result": {
+    "id": "youzaiworldcore:yunfu_lantern",
+    "count": 4
+  }
+}

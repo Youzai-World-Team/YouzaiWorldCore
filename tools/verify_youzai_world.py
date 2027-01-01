@@ -52,8 +52,9 @@ def material_ids():
     blocks.update(c + "_sod" for c in ("jade", "apricot", "mist", "sun", "violet", "cloud"))
     blocks.update(c + "_lantern" for c in ("jade", "lotus", "moon", "honey"))
     blocks.add("cloud_vine")
+    blocks.update(("cloud_block", "yunfu_ore", "yunfu_block", "yunfu_lantern"))
     blocks.update(tree + suffix for tree in FRUIT_TREES for suffix in ("_leaves", "_sapling"))
-    assert len(blocks) == 84
+    assert len(blocks) == 88
     return blocks
 
 
@@ -72,7 +73,7 @@ def check_models(blocks):
         models.update(entry["model"] for entry in states.values())
     for key in blocks | {"cloud_compass"}:
         models.add(read(ASSETS / f"items/{key}.json")["model"]["model"])
-    for item in SPAWN_EGGS | FRUIT_TREES.keys() | MILLET_ITEMS:
+    for item in SPAWN_EGGS | FRUIT_TREES.keys() | MILLET_ITEMS | {"yunfu"}:
         name = PREFIX + "item/" + item
         assert read(ASSETS / f"items/{item}.json")["model"] == {"type": "minecraft:model", "model": name}, item
         assert read(ASSETS / f"models/item/{item}.json")["textures"]["layer0"] == name, item
@@ -261,6 +262,42 @@ def check_terrain():
     assert [layer["provider"]["properties"]["tip"] for layer in feature["layers"]] == ["false", "true"]
 
 
+def check_clouds(biomes):
+    name = GEN + "floating_cloud"
+    for biome in biomes:
+        steps = read(WORLDGEN / f"biome/{biome}.json")["features"]
+        assert [i for i, step in enumerate(steps) if name in step] == ([10] if biome == "drifting_isles" else [])
+    placed = read(WORLDGEN / "placed_feature/youzai/floating_cloud.json")
+    assert placed["feature"] == name
+    assert read(WORLDGEN / "feature/youzai/floating_cloud.json")["type"] == PREFIX + "floating_cloud"
+    rarity, square, height, biome_filter = placed["placement"]
+    assert rarity["type"] == "minecraft:rarity_filter" and rarity["chance"] > 1
+    assert square["type"] == "minecraft:in_square" and biome_filter["type"] == "minecraft:biome"
+    assert height["height"]["min_inclusive"] == {"absolute": 196}
+    assert height["height"]["max_inclusive"] == {"absolute": 236}
+
+    cloud, ore, gem, storage = (PREFIX + key for key in ("cloud_block", "yunfu_ore", "yunfu", "yunfu_block"))
+    tags = DATA.parent / "minecraft/tags/block"
+    assert cloud in read(tags / "mineable/shovel.json")["values"]
+    assert ore in read(tags / "ores.json")["values"]
+    for tag in ("mineable/pickaxe", "needs_stone_tool"):
+        assert {ore, storage} <= set(read(tags / f"{tag}.json")["values"])
+    silk, normal = read(DATA / "loot_table/blocks/yunfu_ore.json")["pools"][0]["entries"][0]["children"]
+    assert silk["condition"] == "minecraft:tool/can_silk_touch" and silk["name"] == ore
+    assert normal["name"] == gem and normal["modifier"][0]["enchantment"] == "minecraft:fortune"
+
+    lamp = read(DATA / "recipe/youzai/yunfu_lantern.json")
+    assert lamp["pattern"] == [" # ", "#Y#", " # "] and lamp["key"] == {"#": cloud, "Y": gem}
+    assert lamp["result"] == {"id": PREFIX + "yunfu_lantern", "count": 4}
+    pack = read(DATA / "recipe/youzai/yunfu_block.json")
+    unpack = read(DATA / "recipe/youzai/yunfu_from_block.json")
+    assert pack["pattern"] == ["###"] * 3 and pack["key"] == {"#": gem} and pack["result"] == {"id": storage, "count": 1}
+    assert unpack["ingredients"] == [storage] and unpack["result"] == {"id": gem, "count": 9}
+    for recipe, item in (("yunfu_block", gem), ("yunfu_lantern", gem), ("yunfu_from_block", storage)):
+        unlock = read(DATA / f"advancement/recipes/youzai/{recipe}.json")
+        assert unlock["criteria"]["has_material"]["conditions"]["items"] == [{"items": [item]}]
+
+
 def check_creatures(biomes):
     dimension = read(DATA / "dimension_type/youzai_world.json")
     assert dimension["has_skylight"] and dimension["default_clock"] == "minecraft:overworld"
@@ -401,7 +438,7 @@ def check_languages(blocks, biomes):
     keys.update(f"item.{MOD}.{egg}" for egg in SPAWN_EGGS)
     keys.update(f"item.{MOD}.{tree}" for tree in FRUIT_TREES)
     keys.update(f"block.{MOD}.hanging_{tree}" for tree in FRUIT_TREES)
-    keys.update(f"item.{MOD}.{name}" for name in MILLET_ITEMS)
+    keys.update(f"item.{MOD}.{name}" for name in MILLET_ITEMS | {"yunfu"})
     keys.add(f"block.{MOD}.star_millet_crop")
     keys.update(f"structure.{MOD}.youzai.{name}" for name in RUINS | DUNGEONS)
     keys.add(f"tag.block.{MOD}.youzai_habitat")
@@ -422,6 +459,7 @@ def main():
     check_fruit_trees(biomes)
     check_star_millet(biomes)
     check_terrain()
+    check_clouds(biomes)
     check_creatures(biomes)
     check_expeditions(biomes)
     check_languages(blocks, biomes)
@@ -436,11 +474,11 @@ def main():
         elif file.stem == "blast_furnace":
             assert result["id"] == "minecraft:blast_furnace"
         else:
-            assert path_of(result["id"]) in blocks | {"cloud_compass"}, file
+            assert path_of(result["id"]) in blocks | {"cloud_compass", "yunfu"}, file
         unlock = read(DATA / "advancement/recipes/youzai" / file.name)
         assert unlock["rewards"]["recipes"] == [GEN + file.stem], file
-    assert len(recipes) == 69
-    print("悠哉世界资源验证通过，覆盖云环地形、8 个群系、星粟草与耕作、4 种果树、6 种生物及其刷怪蛋、30 种建筑、15 个箱子、4 座云渡门、84 种可采集方块、69 条配方和 10 种语言。")
+    assert len(recipes) == 72
+    print(f"悠哉世界资源验证通过，覆盖云环地形、实体云与云浮、8 个群系、星粟草与耕作、4 种果树、6 种生物及其刷怪蛋、30 种建筑、15 个箱子、4 座云渡门、{len(blocks)} 种方块、{len(recipes)} 条配方和 10 种语言。")
 
 
 if __name__ == "__main__":

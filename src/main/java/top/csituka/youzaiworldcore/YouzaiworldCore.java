@@ -108,6 +108,7 @@ import top.csituka.youzaiworldcore.pet.command.PetCommand;
 import top.csituka.youzaiworldcore.pet.event.PetEventHandlers;
 import top.csituka.youzaiworldcore.screen.ModMenuTypes;
 import top.csituka.youzaiworldcore.worldgen.CloudRingDistance;
+import top.csituka.youzaiworldcore.worldgen.FloatingCloudFeature;
 import top.csituka.youzaiworldcore.worldgen.NetherPlacementFilter;
 import top.csituka.youzaiworldcore.worldgen.StructureLoot;
 import top.csituka.youzaiworldcore.worldgen.VillageStructureInjector;
@@ -198,6 +199,7 @@ public class YouzaiworldCore implements ModInitializer {
         DebugLogger.bootstrap().debug("YouzaiworldCore", "注册烈焰矿的下界生成条件...");
         NetherPlacementFilter.register();
         CloudRingDistance.register();
+        FloatingCloudFeature.register();
         StartupLoadingStatus.beginStage("方块实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块实体...");
         ModBlockEntities.initialize();

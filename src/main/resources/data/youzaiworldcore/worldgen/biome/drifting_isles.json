@@ -86,7 +86,9 @@
       "youzaiworldcore:youzai/drifting_isles_flowers",
       "youzaiworldcore:youzai/wild_star_millet"
     ],
-    []
+    [
+      "youzaiworldcore:youzai/floating_cloud"
+    ]
   ],
   "has_precipitation": false,
   "temperature": 0.3

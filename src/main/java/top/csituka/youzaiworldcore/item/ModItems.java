@@ -73,6 +73,9 @@ public class ModItems {
             new Item.Properties()
     );
 
+    /** 从悠哉世界的云层中采得，可直接合成云浮灯和云浮块。 */
+    public static final Item YUNFU = register("yunfu", new Item.Properties());
+
     // ===== 陨石装备 =====
     private static final TagKey<Item> REPAIRS_METEORITE = TagKey.create(Registries.ITEM,
             Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "repairs_meteorite_equipment"));
