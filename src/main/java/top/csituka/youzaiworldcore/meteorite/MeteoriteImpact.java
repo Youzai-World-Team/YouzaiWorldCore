@@ -23,12 +23,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/** 一次陨石的选址、异步预读床记录和坠落过程。所有世界读写均在服务端主线程执行。 */
+import static top.csituka.youzaiworldcore.meteorite.MeteoriteHandler.PROTECTION_RADIUS;
+
+/** 一次陨石的选址、异步预读保护位置和坠落过程。所有世界读写均在服务端主线程执行。 */
 @SuppressWarnings("null")
 final class MeteoriteImpact {
     enum Result { WAITING, CANCELLED, LANDED }
 
-    private static final int BED_RADIUS = 300;
     private static final int RADIUS = 2;
     private static final int FLIGHT_TICKS = 70;
     private static final int POI_BATCH = 64;
@@ -43,11 +44,11 @@ final class MeteoriteImpact {
     MeteoriteImpact(BlockPos center) {
         this.center = center;
         // 床的兴趣点只记录床头。多预读一格，确保床尾也在保护范围内。
-        int range = BED_RADIUS + RADIUS + 1;
+        int range = PROTECTION_RADIUS + RADIUS + 1;
         chunks = ChunkPos.rangeClosed(ChunkPos.containing(center.offset(-range, 0, -range)),
                         ChunkPos.containing(center.offset(range, 0, range)))
                 .filter(pos -> protects(new BlockPos(Math.clamp(center.getX(), pos.getMinBlockX(), pos.getMaxBlockX()),
-                        0, Math.clamp(center.getZ(), pos.getMinBlockZ(), pos.getMaxBlockZ())), BED_RADIUS + 1))
+                        0, Math.clamp(center.getZ(), pos.getMinBlockZ(), pos.getMaxBlockZ())), PROTECTION_RADIUS + 1))
                 .toList();
     }
 
@@ -123,28 +124,32 @@ final class MeteoriteImpact {
         return true;
     }
 
-    // 计算床到整个落区包围盒的水平距离，地下和空中的床也有效。
-    private boolean protects(BlockPos bed, int radius) {
-        int dx = Math.max(0, Math.abs(bed.getX() - center.getX()) - RADIUS);
-        int dz = Math.max(0, Math.abs(bed.getZ() - center.getZ()) - RADIUS);
+    // 计算保护方块到整个落区包围盒的水平距离，地下和空中也有效。
+    private boolean protects(BlockPos pos, int radius) {
+        int dx = Math.max(0, Math.abs(pos.getX() - center.getX()) - RADIUS);
+        int dz = Math.max(0, Math.abs(pos.getZ() - center.getZ()) - RADIUS);
         return dx * dx + dz * dz <= radius * radius;
     }
 
-    private boolean hasBed(ServerLevel level, boolean includeUnloaded) {
+    private boolean isProtected(ServerLevel level, boolean includeUnloaded) {
         boolean[] found = {false};
         for (ChunkPos pos : chunks) {
             var chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
             if (chunk != null) {
-                // 原版 findBlocks 先过滤区段调色板，可查到本刻刚放下的床头和床尾。
-                chunk.findBlocks(state -> state.getBlock() instanceof AbstractBedBlock || state.is(BlockTags.BEDS),
-                        (bed, state) -> found[0] |= protects(bed, BED_RADIUS));
+                // 原版 findBlocks 先过滤区段调色板，可查到本刻刚放下的床头、床尾和避陨针。
+                chunk.findBlocks(state -> state.is(ModBlocks.METEORITE_ROD)
+                                || state.getBlock() instanceof AbstractBedBlock || state.is(BlockTags.BEDS),
+                        (at, state) -> found[0] |= protects(at, PROTECTION_RADIUS));
                 if (found[0]) {
                     return true;
                 }
             } else if (includeUnloaded && level.getPoiManager().getInChunk(
-                            type -> type.is(PoiTypes.HOME) || type.is(MeteoriteHandler.STRAW_BED),
+                            type -> type.is(PoiTypes.HOME) || type.is(MeteoriteHandler.STRAW_BED)
+                                    || type.is(MeteoriteHandler.METEORITE_ROD),
                             pos, PoiManager.Occupancy.ANY)
-                    .anyMatch(home -> protects(home.getPos(), BED_RADIUS + 1))) {
+                    // 床头记录需为床尾留一格，单格避陨针按实际位置判断。
+                    .anyMatch(poi -> protects(poi.getPos(), poi.getPoiType().is(MeteoriteHandler.METEORITE_ROD)
+                            ? PROTECTION_RADIUS : PROTECTION_RADIUS + 1))) {
                 return true;
             }
         }
@@ -155,7 +160,7 @@ final class MeteoriteImpact {
         if (!pending.isDone()) {
             return Result.WAITING;
         }
-        if (pending.isCompletedExceptionally() || (cursor == 0 && hasBed(level, false))) {
+        if (pending.isCompletedExceptionally() || (cursor == 0 && isProtected(level, false))) {
             return Result.CANCELLED;
         }
         if (cursor < chunks.size()) {
@@ -168,7 +173,7 @@ final class MeteoriteImpact {
         }
         if (flight == 0 || flight == FLIGHT_TICKS) {
             if (level.players().stream().noneMatch(player -> MeteoriteHandler.nearby(player, center))
-                    || !suitable(level, center) || hasBed(level, true)) {
+                    || !suitable(level, center) || isProtected(level, true)) {
                 return Result.CANCELLED;
             }
         }

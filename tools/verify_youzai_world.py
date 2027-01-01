@@ -14,6 +14,14 @@ PREFIX = MOD + ":"
 GEN = PREFIX + "youzai/"
 SPIRITS = {"starbell_bud", "pearl_snail", "cloud_ray"}
 SHADES = {"mask_sentinel", "dusk_bloom", "wick_wraith"}
+SPAWN_EGGS = {name + "_spawn_egg" for name in SPIRITS | SHADES}
+MILLET_ITEMS = {"star_millet_seeds", "star_millet"}
+FRUIT_TREES = {
+    "cloud_peach": ("apricot", {"apricot_hills", "drifting_isles"}),
+    "jade_pear": ("jade", {"jade_basin", "silver_meadow"}),
+    "sun_orange": ("saffron", {"saffron_steps", "pearl_coast"}),
+    "dusk_plum": ("mistpine", {"dusk_vale", "mistwood"}),
+}
 RUINS = {"rain_apothecary", "moon_archive", "wind_post"}
 DUNGEONS = {"bell_crypt", "star_mine", "tide_prison"}
 
@@ -31,7 +39,7 @@ def material_ids():
     stones = read(DATA / "tags/block/youzai_rocks.json")["values"]
     assert stones == read(DATA / "tags/item/youzai_rocks.json")["values"]
     blocks = {"homeward_stone", "loam", "pearl_sand", "tide_clay", "starbell", "dawn_lily",
-              "golden_reed", "moon_fern", "snowdrop", "dusk_orchid", "silk_grass", "sea_thistle"}
+              "golden_reed", "moon_fern", "snowdrop", "dusk_orchid", "silk_grass", "sea_thistle", "wild_star_millet"}
     for stone in map(path_of, stones):
         blocks.update((stone, stone + "_bricks", stone + "_pillar", stone + "_brick_slab", "chiseled_" + stone))
     for tree in ("jade", "apricot", "saffron", "mistpine"):
@@ -44,7 +52,8 @@ def material_ids():
     blocks.update(c + "_sod" for c in ("jade", "apricot", "mist", "sun", "violet", "cloud"))
     blocks.update(c + "_lantern" for c in ("jade", "lotus", "moon", "honey"))
     blocks.add("cloud_vine")
-    assert len(blocks) == 75
+    blocks.update(tree + suffix for tree in FRUIT_TREES for suffix in ("_leaves", "_sapling"))
+    assert len(blocks) == 84
     return blocks
 
 
@@ -63,11 +72,88 @@ def check_models(blocks):
         models.update(entry["model"] for entry in states.values())
     for key in blocks | {"cloud_compass"}:
         models.add(read(ASSETS / f"items/{key}.json")["model"]["model"])
+    for item in SPAWN_EGGS | FRUIT_TREES.keys() | MILLET_ITEMS:
+        name = PREFIX + "item/" + item
+        assert read(ASSETS / f"items/{item}.json")["model"] == {"type": "minecraft:model", "model": name}, item
+        assert read(ASSETS / f"models/item/{item}.json")["textures"]["layer0"] == name, item
+        models.add(name)
+    stages = read(ASSETS / "blockstates/star_millet_crop.json")["variants"]
+    assert set(stages) == {f"age={age}" for age in range(8)}
+    for age in range(8):
+        model = stages[f"age={age}"]["model"]
+        assert model == PREFIX + f"block/star_millet_stage{age}"
+        assert read(ASSETS / f"models/{path_of(model)}.json")["textures"]["crop"] == model
+        models.add(model)
+    for tree in FRUIT_TREES:
+        states = read(ASSETS / f"blockstates/hanging_{tree}.json")["variants"]
+        assert set(states) == {"age=0", "age=1", "age=2"}
+        for age, stage in enumerate(("bloom", "green", "ripe")):
+            name = states[f"age={age}"]["model"]
+            assert name == PREFIX + f"block/hanging_{tree}_{stage}"
+            model = read(ASSETS / f"models/{path_of(name)}.json")
+            assert model["textures"]["fruit"] == PREFIX + f"block/hanging_{tree}"
+            geometry = model if "elements" in model else read(ASSETS / f"models/{path_of(model['parent'])}.json")
+            assert geometry["elements"], name
+            models.add(name)
     for name in models:
         model = read(ASSETS / f"models/{path_of(name)}.json")
         for texture in model["textures"].values():
+            if texture.startswith("#"):
+                assert texture[1:] in model["textures"], name
+                continue
             data = (ASSETS / f"textures/{path_of(texture)}.png").read_bytes()
             assert data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", data[16:24]) == (16, 16), texture
+
+
+def check_fruit_trees(biomes):
+    tags = DATA.parent / "minecraft/tags"
+    plants = {b: read(WORLDGEN / f"biome/{b}.json")["features"][9] for b in biomes}
+    for tree, (wood, habitats) in FRUIT_TREES.items():
+        assert {b for b, entries in plants.items() if GEN + tree in entries} == habitats, tree
+        placed = read(WORLDGEN / f"placed_feature/youzai/{tree}.json")
+        assert placed["feature"] == GEN + tree and {"type": "minecraft:biome"} in placed["placement"]
+        feature = read(WORLDGEN / f"feature/youzai/{tree}.json")
+        assert feature["trunk_provider"]["id"] == PREFIX + wood + "_log"
+        assert feature["foliage_provider"]["id"] == PREFIX + tree + "_leaves"
+        hanging = f"hanging_{tree}"
+        decorator, = feature["decorators"]
+        assert decorator["type"] == "minecraft:attached_to_leaves" and decorator["directions"] == ["down"]
+        assert decorator["block_provider"] == {"id": PREFIX + hanging, "properties": {"age": "2"}}
+        pool, = read(DATA / f"loot_table/blocks/{hanging}.json")["pools"]
+        entry, = pool["entries"]
+        assert entry["name"] == PREFIX + tree
+        assert entry["condition"] == {"type": "minecraft:match_block", "blocks": PREFIX + hanging, "state": {"age": "2"}}
+        leaves = read(DATA / f"loot_table/blocks/{tree}_leaves.json")["pools"]
+        assert PREFIX + tree + "_sapling" in json.dumps(leaves), tree
+        for category in ("block", "item"):
+            assert PREFIX + tree + "_sapling" in read(tags / category / "saplings.json")["values"]
+            assert PREFIX + tree + "_leaves" in read(tags / category / "leaves.json")["values"]
+        assert PREFIX + tree + "_leaves" in read(tags / "block/mineable/hoe.json")["values"]
+
+
+def check_star_millet(biomes):
+    wild, crop, seeds = (PREFIX + name for name in ("wild_star_millet", "star_millet_crop", "star_millet_seeds"))
+    for biome in biomes:
+        plants = read(WORLDGEN / f"biome/{biome}.json")["features"][9]
+        assert plants.count(GEN + "wild_star_millet") == 1, biome
+    placed = read(WORLDGEN / "placed_feature/youzai/wild_star_millet.json")
+    assert placed["feature"] == GEN + "wild_star_millet" and {"type": "minecraft:biome"} in placed["placement"]
+    assert read(WORLDGEN / "feature/youzai/wild_star_millet.json")["to_place"]["id"] == wild
+    tags = DATA.parent / "minecraft/tags/block"
+    soil = set(read(tags / "grass_blocks.json")["values"]) | {PREFIX + "loam"}
+    assert soil <= set(read(tags / "turns_into_farmland.json")["values"])
+    for tag in ("crops", "maintains_farmland"):
+        assert crop in read(tags / f"{tag}.json")["values"]
+    grass, = read(DATA / "loot_table/blocks/wild_star_millet.json")["pools"]
+    sheared, normal = grass["entries"][0]["children"]
+    assert sheared["condition"] == "minecraft:tool/can_shear" and sheared["name"] == wild
+    assert normal["name"] == seeds and "condition" not in normal
+    seed_pool, grain_pool = read(DATA / "loot_table/blocks/star_millet_crop.json")["pools"]
+    ripe, young = seed_pool["entries"][0]["children"]
+    assert ripe["name"] == young["name"] == seeds and "condition" not in young
+    assert ripe["condition"] == grain_pool["condition"] == {
+        "type": "minecraft:match_block", "blocks": crop, "state": {"age": "7"}}
+    assert grain_pool["entries"][0]["name"] == PREFIX + "star_millet"
 
 
 def check_world():
@@ -312,6 +398,11 @@ def check_languages(blocks, biomes):
                 ("wrong_dimension", "cancelled", "unavailable", "loading", "unsafe", "arrived", "returned",
                  "gate_loading", "gate_unsafe", "gate_cooldown", "gate_arrived"))
     keys.update(f"entity.{MOD}.{name}" for name in SPIRITS | SHADES)
+    keys.update(f"item.{MOD}.{egg}" for egg in SPAWN_EGGS)
+    keys.update(f"item.{MOD}.{tree}" for tree in FRUIT_TREES)
+    keys.update(f"block.{MOD}.hanging_{tree}" for tree in FRUIT_TREES)
+    keys.update(f"item.{MOD}.{name}" for name in MILLET_ITEMS)
+    keys.add(f"block.{MOD}.star_millet_crop")
     keys.update(f"structure.{MOD}.youzai.{name}" for name in RUINS | DUNGEONS)
     keys.add(f"tag.block.{MOD}.youzai_habitat")
     langs = list((ASSETS / "lang").glob("*.json"))
@@ -328,6 +419,8 @@ def main():
     check_models(blocks)
     check_gates()
     biomes = check_world()
+    check_fruit_trees(biomes)
+    check_star_millet(biomes)
     check_terrain()
     check_creatures(biomes)
     check_expeditions(biomes)
@@ -347,7 +440,7 @@ def main():
         unlock = read(DATA / "advancement/recipes/youzai" / file.name)
         assert unlock["rewards"]["recipes"] == [GEN + file.stem], file
     assert len(recipes) == 69
-    print("悠哉世界资源验证通过，覆盖 云环地形、8 个群系、6 种生物、30 种建筑、15 个箱子、4 座云渡门、75 种可采集方块、69 条配方和 10 种语言。")
+    print("悠哉世界资源验证通过，覆盖云环地形、8 个群系、星粟草与耕作、4 种果树、6 种生物及其刷怪蛋、30 种建筑、15 个箱子、4 座云渡门、84 种可采集方块、69 条配方和 10 种语言。")
 
 
 if __name__ == "__main__":

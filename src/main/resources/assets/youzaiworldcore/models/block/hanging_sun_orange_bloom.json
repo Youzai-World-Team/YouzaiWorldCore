@@ -1,0 +1,7 @@
+{
+  "parent": "youzaiworldcore:block/template_fruit_bloom",
+  "textures": {
+    "particle": "#fruit",
+    "fruit": "youzaiworldcore:block/hanging_sun_orange"
+  }
+}

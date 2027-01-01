@@ -22,7 +22,7 @@ import top.csituka.youzaiworldcore.config.EventSettings;
  * 农作物收获经验掉落事件处理器。
  * <p>
  * 当玩家破坏完全成熟的农作物时，额外掉落经验球。
- * 支持作物：小麦、胡萝卜、土豆、甜菜根、可可豆、下界疣、西瓜、南瓜。
+ * 支持星粟、小麦、胡萝卜、土豆、甜菜根、可可豆、下界疣、西瓜和南瓜。
  * </p>
  */
 @SuppressWarnings("null")
@@ -66,7 +66,7 @@ public class CropXpHandler {
     /**
      * 判断方块状态是否为完全成熟的作物。
      * <ul>
-     * <li>{@link CropBlock} 及其子类（小麦、胡萝卜、土豆、甜菜根）使用 {@code isMaxAge}</li>
+     * <li>{@link CropBlock} 及其子类（含星粟）使用 {@code isMaxAge}</li>
      * <li>{@link NetherWartBlock} 检查 AGE == MAX_AGE</li>
      * <li>{@link CocoaBlock} 检查 AGE == MAX_AGE</li>
      * <li>西瓜 / 南瓜：始终视为成熟</li>

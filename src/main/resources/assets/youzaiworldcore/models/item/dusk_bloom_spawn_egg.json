@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "youzaiworldcore:item/dusk_bloom_spawn_egg"
+  }
+}

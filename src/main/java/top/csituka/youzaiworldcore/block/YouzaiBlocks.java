@@ -5,9 +5,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.HangingMossBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -24,11 +27,13 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.item.ModItems;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /** 悠哉世界的地表、建筑材料、灯饰和可再生植被，按创造物品栏顺序注册。 */
 @SuppressWarnings("null")
@@ -41,6 +46,17 @@ public final class YouzaiBlocks {
                     .lightLevel(state -> 13).emissiveRendering(state -> true), false);
     public static final Block HOMEWARD_STONE = add("homeward_stone", HomewardStoneBlock::new,
             stone(MapColor.DIAMOND).lightLevel(state -> 15).sound(SoundType.AMETHYST));
+    /** 野生星粟草可用剪刀整株采集，普通采集获得种子。 */
+    public static final Block WILD_STAR_MILLET;
+    /** 耕地上的星粟由种子放置，沿用原版作物的八个生长阶段。 */
+    public static final CropBlock STAR_MILLET_CROP = ModBlocks.register("star_millet_crop",
+            p -> new CropBlock(p) {
+                @Override
+                protected ItemLike getBaseSeedId() {
+                    // 方块对应的物品就是星粟种子，覆盖原版默认的小麦种子。
+                    return this;
+                }
+            }, Properties.ofFullCopy(Blocks.WHEAT), false);
 
     private YouzaiBlocks() {}
 
@@ -83,6 +99,10 @@ public final class YouzaiBlocks {
         tree("apricot", MapColor.TERRACOTTA_PINK, MapColor.COLOR_PINK);
         tree("saffron", MapColor.TERRACOTTA_ORANGE, MapColor.COLOR_YELLOW);
         tree("mistpine", MapColor.TERRACOTTA_BLUE, MapColor.COLOR_LIGHT_BLUE);
+        fruitTree("cloud_peach", MapColor.COLOR_PINK, () -> ModItems.CLOUD_PEACH);
+        fruitTree("jade_pear", MapColor.COLOR_LIGHT_GREEN, () -> ModItems.JADE_PEAR);
+        fruitTree("sun_orange", MapColor.COLOR_ORANGE, () -> ModItems.SUN_ORANGE);
+        fruitTree("dusk_plum", MapColor.COLOR_PURPLE, () -> ModItems.DUSK_PLUM);
         herb("starbell", MapColor.COLOR_LIGHT_BLUE, 6);
         herb("dawn_lily", MapColor.COLOR_PINK, 0);
         herb("golden_reed", MapColor.COLOR_YELLOW, 0);
@@ -90,6 +110,7 @@ public final class YouzaiBlocks {
         herb("snowdrop", MapColor.SNOW, 0);
         herb("dusk_orchid", MapColor.COLOR_PURPLE, 7);
         herb("silk_grass", MapColor.COLOR_LIGHT_GREEN, 0);
+        WILD_STAR_MILLET = herb("wild_star_millet", MapColor.COLOR_CYAN, 0);
         herb("sea_thistle", MapColor.COLOR_BLUE, 0);
         // 云藤从岩棚底部倒挂，只有藤尖发光。悬挂、断裂和骨粉续长沿用原版垂苔。
         add("cloud_vine", HangingMossBlock::new, Properties.ofFullCopy(Blocks.PALE_HANGING_MOSS)
@@ -129,20 +150,33 @@ public final class YouzaiBlocks {
     }
 
     private static void tree(String name, MapColor wood, MapColor leaf) {
+        add(name + "_log", RotatedPillarBlock::new, Properties.ofFullCopy(Blocks.OAK_LOG).mapColor(wood));
+        add(name + "_planks", Block::new, Properties.ofFullCopy(Blocks.OAK_PLANKS).mapColor(wood));
+        canopy(name, leaf);
+    }
+
+    // 果树沿用本地木材。采摘时再取物品，避免在实体类型注册前初始化含刷怪蛋的 ModItems。
+    private static void fruitTree(String name, MapColor color, Supplier<Item> fruit) {
+        Block leaves = canopy(name, color);
+        ModBlocks.register("hanging_" + name, p -> new HangingFruitBlock(p, leaves, fruit),
+                Properties.of().mapColor(color).noCollision().noOcclusion().instabreak().randomTicks()
+                        .pushReaction(PushReaction.POPPED).sound(SoundType.SWEET_BERRY_BUSH), false);
+    }
+
+    private static Block canopy(String name, MapColor leaf) {
         var key = ResourceKey.create(Registries.FEATURE,
                 Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "youzai/" + name));
         var grower = new TreeGrower(key.identifier().toString(), WeightedList.of(key),
                 WeightedList.of(), WeightedList.of(), key);
-        add(name + "_log", RotatedPillarBlock::new, Properties.ofFullCopy(Blocks.OAK_LOG).mapColor(wood));
-        add(name + "_planks", Block::new, Properties.ofFullCopy(Blocks.OAK_PLANKS).mapColor(wood));
-        add(name + "_leaves", p -> new LeavesBlock(AmbientLeavesBlockSoundPlayer.noAmbientSound(), p),
+        Block leaves = add(name + "_leaves", p -> new LeavesBlock(AmbientLeavesBlockSoundPlayer.noAmbientSound(), p),
                 Properties.ofFullCopy(Blocks.CHERRY_LEAVES).mapColor(leaf));
         add(name + "_sapling", p -> new SaplingBlock(grower, p) {},
                 Properties.ofFullCopy(Blocks.OAK_SAPLING).mapColor(leaf));
+        return leaves;
     }
 
-    private static void herb(String name, MapColor color, int light) {
-        add(name, MeadowPlant::new, Properties.of().mapColor(color).noCollision().instabreak()
+    private static Block herb(String name, MapColor color, int light) {
+        return add(name, MeadowPlant::new, Properties.of().mapColor(color).noCollision().instabreak()
                 .sound(SoundType.GRASS).lightLevel(state -> light));
     }
 

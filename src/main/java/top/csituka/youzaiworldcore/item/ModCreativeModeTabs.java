@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.item;
 
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -8,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -65,6 +67,16 @@ public final class ModCreativeModeTabs {
     public static void initialize() {
         DebugLogger.bootstrap().entering(MODULE, "initialize");
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, YOUZAI_WORLD_KEY, YOUZAI_WORLD);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
+                .register(output -> ModItems.YOUZAI_SPAWN_EGGS.forEach(output::accept));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
+            output.accept(YouzaiBlocks.WILD_STAR_MILLET);
+            output.accept(ModItems.STAR_MILLET_SEEDS);
+        });
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> {
+            ModItems.YOUZAI_FRUITS.forEach(output::accept);
+            output.accept(ModItems.STAR_MILLET);
+        });
         DebugLogger.bootstrap().debug(MODULE, "已注册悠哉世界创造标签页：{}", YOUZAI_WORLD_KEY.identifier());
         DebugLogger.bootstrap().exiting(MODULE, "initialize");
     }
@@ -78,6 +90,7 @@ public final class ModCreativeModeTabs {
             items.accept(ModBlocks.DEEPSLATE_YZ_ORE);
             items.accept(ModBlocks.FLAME_ORE);
             items.accept(ModBlocks.METEORITE);
+            items.accept(ModBlocks.METEORITE_ROD);
             items.accept(ModBlocks.RAW_YZ_BLOCK);
             items.accept(ModBlocks.YZ_BLOCK);
             items.accept(ModBlocks.DECOMPOSITION_TABLE);
@@ -98,6 +111,10 @@ public final class ModCreativeModeTabs {
         // ===== 悠哉世界 =====
         addGroup(rebuilt, "youzai_realm", output, items -> {
             items.accept(ModItems.CLOUD_COMPASS);
+            ModItems.YOUZAI_SPAWN_EGGS.forEach(items::accept);
+            ModItems.YOUZAI_FRUITS.forEach(items::accept);
+            items.accept(ModItems.STAR_MILLET_SEEDS);
+            items.accept(ModItems.STAR_MILLET);
             YouzaiBlocks.all().forEach(items::accept);
         });
 

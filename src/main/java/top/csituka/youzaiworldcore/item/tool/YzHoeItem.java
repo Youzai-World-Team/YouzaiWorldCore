@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -88,6 +89,9 @@ public class YzHoeItem extends Item {
             BlockState aboveState = level.getBlockState(pos.above());
             return aboveState.isAir() || aboveState.canBeReplaced();
         }
-        return false;
+        // 批量翻耕扩展到可开垦的草块和泥土，避免连带翻掉田边的土径。
+        return state.is(BlockTags.TURNS_INTO_FARMLAND)
+                && (state.is(BlockTags.GRASS_BLOCKS) || state.is(BlockTags.DIRT))
+                && level.getBlockState(pos.above()).isAir();
     }
 }

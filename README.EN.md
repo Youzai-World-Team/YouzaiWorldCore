@@ -161,12 +161,13 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | **YZ Ore / Deepslate Youzai Ore**   | Overworld generation, drops 2–5 XP, requires diamond pickaxe                                                       |
 | **Flame Ore** | Replaces netherrack only in newly generated Nether chunks. Mine it with a diamond-tier pickaxe or better and smelt it in a furnace or blast furnace. A pickaxe with the Smelting enchantment drops the ingot directly. |
 | **Meteorite** | A meteorite falls in the Overworld every 40–100 game days. Mine it with a diamond-tier pickaxe or better and blast each block into one Meteorite Ingot. |
+| **Meteorite Repeller** | Prevents natural meteorite falls within a horizontal radius of 300 blocks as soon as it is placed. Works underground without redstone power. Mine it with a pickaxe to recover it and end the protection. |
 | **Raw Youzai Block / Youzai Block** | Mineral storage blocks                                                                                             |
 | **Decomposition Table**             | GUI block for decomposing items into raw materials                                                                 |
 | **Fly Beacon**                      | Grants flight within 9.56-block radius, glows when active (light 12)                                               |
 | **Teleport Anchor**                 | Right-click for teleport list after activation; supports naming/reordering/deleting/copying coordinates (light 15) |
 
-**Meteorite falls** · The Overworld shares one countdown saved with the world. Skipping nights counts toward the next fall. Once due, a meteorite looks for open terrain in loaded chunks about 32–96 blocks from a living, non-spectating player. The entire impact site must be more than 300 blocks horizontally from any bed, including beds underground. This is checked before the descent and again on landing. If there is no safe site, the event waits and retries. The next interval starts after landing.
+**Meteorite falls** · The Overworld shares one countdown saved with the world. Skipping nights counts toward the next fall. Once due, a meteorite looks for open terrain in loaded chunks about 32–96 blocks from a living, non-spectating player. The entire impact site must be more than 300 blocks horizontally from every bed and Meteorite Repeller, including those underground or in unloaded chunks. This is checked before the descent and again on landing. If there is no safe site, the event waits and retries. The next interval starts after landing.
 
 Look for a fiery trail and smoke. The impact causes no fire or blast damage. Players within 128 blocks receive coordinates. Each meteorite contains 40 blocks. With 35 ingots and 9 sticks you can craft all four armor pieces, a sword and four tools. Each armor piece gives diamond-equivalent protection, 2.5 toughness and 5% knockback resistance. Tools have 1,850 durability and mine at diamond tier. Repair any of the nine items on an anvil with Meteorite Ingots.
 
@@ -176,9 +177,15 @@ The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Yo
 
 Find **Cloud Gate Ruins** in newly generated Overworld plains, forests and other land biomes. Walk through the turquoise vortex to arrive beside a return gate. You can also use **Shift+F → Switch World → Youzai World** or a Cloud Compass. Craft the compass with a compass in the centre, four amethyst shards in the corners and four Youzai Ingots along the edges. It stays in your original inventory. Use a Homeward Stone with an empty hand in any local landmark to return. The gate, compass and stone share a five-second cooldown.
 
-Youzai World (`youzaiworldcore:youzai_world`) has terraced waterways, natural stone arches, floating rings and smaller islands above them. Climb a Cloud Vine to reach higher ground. The eight biomes have 24 landmarks, three surface ruins, three dungeons and 75 collectible blocks. Explore new chunks to find the new terrain and structures. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
+Youzai World (`youzaiworldcore:youzai_world`) has terraced waterways, natural stone arches, floating rings and smaller islands above them. Climb a Cloud Vine to reach higher ground. The eight biomes have 24 landmarks, three surface ruins, three dungeons and 84 collectible blocks. Explore new chunks to find the new terrain and structures. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
+
+[Wild Star Millet](doc/youzai-millet.png) grows on grassy ground in all eight biomes. Break it by hand for seeds or use shears to collect the whole plant. Till local sod or loam with a hoe and right-click the farmland with the seeds. When the heads turn fully gold, harvest the crop for edible Star Millet and seeds to replant.
+
+Look for [Cloud Peaches, Jade Pears, Sun Oranges and Dusk Plums](doc/youzai-fruit.png) in newly generated chunks of Youzai World. Right-click ripe fruit under the leaves to pick it, then hold the use button to eat. The blossom grows another fruit in good light. Bone meal speeds up growth, and the leaves can drop saplings.
 
 Feed a glowing plant to a Starbell Bud, Tidepearl Snail or Cloudsail Ray for regeneration, water breathing or slow falling. Splitmask Sentinels, Duskthorn Blooms and Wick Wraiths spawn at night and in dark places. Lighting up dungeon floors can suppress the spawners.
+
+Find spawn eggs for all six mobs in the Creative inventory under **Spawn Eggs** or **Youzai World → Clouds and Countryside**.
 
 [Terrain comparison](doc/youzai-terrain.png) · [Wildlife](doc/youzai-fauna.png) · [Ruins and dungeons](doc/youzai-expeditions.png) · [Travel guide and recipes (Chinese)](doc/youzai-world.md) · [Cloud Gates](doc/youzai-gates.png) · [Biomes](doc/youzai-biomes.png) · [Lowland structures](doc/youzai-vales.png) · [Coastal and sky structures](doc/youzai-heights.png) · [Block atlas](doc/youzai-blocks.png)
 
@@ -1242,6 +1249,7 @@ src/                                       # 452 Java source files (main 273 / c
 | `youzai/homeward_stone` | Shaped | 4 local rocks and one Starbell, Moon Fern or Dusk Orchid |
 | Other `youzai/` recipes | Crafting / stonecutting | [Six stone sets, three tile colours, four wood types and four lamps](doc/youzai-world.md) |
 | `meteorite_ingot_from_blasting_meteorite` | Blast furnace only | 1 Meteorite → 1 Meteorite Ingot in 10 seconds |
+| `meteorite_rod` | Shaped | Stack an Amethyst Shard, a Lightning Rod and a block of Polished Deepslate from top to bottom in one column to craft one Meteorite Repeller. |
 | `meteorite_helmet` / `meteorite_chestplate` / `meteorite_leggings` / `meteorite_boots` | Shaped | Standard armor patterns using 5, 8, 7 and 4 Meteorite Ingots respectively |
 | `meteorite_sword` / `meteorite_pickaxe` / `meteorite_axe` / `meteorite_shovel` / `meteorite_hoe` | Shaped | Standard sword and tool patterns using Meteorite Ingots and sticks |
 | `sky_star_staff` | Shaped | 1 Nether Star + 2 Amethyst Shards + 2 End Rods → 1 Sky Star Staff |

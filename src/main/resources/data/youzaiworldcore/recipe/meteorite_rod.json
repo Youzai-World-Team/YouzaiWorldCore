@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "R": "minecraft:lightning_rod",
+    "D": "minecraft:polished_deepslate"
+  },
+  "pattern": [
+    "A",
+    "R",
+    "D"
+  ],
+  "result": {
+    "id": "youzaiworldcore:meteorite_rod"
+  }
+}

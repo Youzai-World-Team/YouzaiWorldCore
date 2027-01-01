@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "youzaiworldcore:wild_star_millet",
+              "condition": "minecraft:tool/can_shear"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "youzaiworldcore:star_millet_seeds"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "random_sequence": "youzaiworldcore:blocks/wild_star_millet"
+}

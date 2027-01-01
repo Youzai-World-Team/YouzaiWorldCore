@@ -72,6 +72,10 @@ public final class ModYouzaiMobs {
         ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(name));
         var builder = FabricEntityType.Builder.createMob(factory, category, mob -> mob.defaultAttributes(attributes)
                 .spawnPlacement(SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, test));
+        // 刷怪蛋和发射器直接检查实体类型，不经过自然生成判定。
+        if (category == MobCategory.MONSTER) {
+            builder.notInPeaceful();
+        }
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
                 builder.sized(width, height).eyeHeight(eye).clientTrackingRange(8).build(key));
     }

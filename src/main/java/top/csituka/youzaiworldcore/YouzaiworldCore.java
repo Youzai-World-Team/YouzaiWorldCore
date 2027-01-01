@@ -193,14 +193,20 @@ public class YouzaiworldCore implements ModInitializer {
         StartupLoadingStatus.beginStage("方块");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块...");
         ModBlocks.initialize();
-        DebugLogger.bootstrap().debug("YouzaiworldCore", "注册陨石保护用的草床兴趣点...");
-        MeteoriteHandler.registerStrawBedPoi();
+        DebugLogger.bootstrap().debug("YouzaiworldCore", "注册草床和避陨针的陨石保护兴趣点...");
+        MeteoriteHandler.registerProtectionPois();
         DebugLogger.bootstrap().debug("YouzaiworldCore", "注册烈焰矿的下界生成条件...");
         NetherPlacementFilter.register();
         CloudRingDistance.register();
         StartupLoadingStatus.beginStage("方块实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块实体...");
         ModBlockEntities.initialize();
+        // 刷怪蛋在注册物品时就需要对应的实体类型。
+        StartupLoadingStatus.beginStage("座椅、法杖与悠哉世界生物");
+        DebugLogger.bootstrap().debug("YouzaiworldCore", "注册座椅实体...");
+        ModSeatEntities.initialize();
+        ModStaffEntities.initialize();
+        ModYouzaiMobs.initialize();
         StartupLoadingStatus.beginStage("物品");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化物品...");
         ModItems.initialize();
@@ -217,11 +223,6 @@ public class YouzaiworldCore implements ModInitializer {
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化公共网络 Payload 类型...");
         ModPayloadTypes.initialize();
         top.csituka.youzaiworldcore.guidebook.GuideDefinitions.register();
-        StartupLoadingStatus.beginStage("座椅、法杖与悠哉世界生物");
-        DebugLogger.bootstrap().debug("YouzaiworldCore", "注册座椅实体...");
-        ModSeatEntities.initialize();
-        ModStaffEntities.initialize();
-        ModYouzaiMobs.initialize();
         StartupLoadingStatus.completeStage();
 
         DebugLogger.bootstrap().exiting("YouzaiworldCore", "initializeCommonRegistrations");

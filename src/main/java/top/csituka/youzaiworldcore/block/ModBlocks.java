@@ -1,22 +1,29 @@
 package top.csituka.youzaiworldcore.block;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.Function;
 
 import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.meteorite.MeteoriteHandler;
 
 @SuppressWarnings("null")
 public class ModBlocks {
@@ -64,6 +71,18 @@ public class ModBlocks {
                     .lightLevel(state -> 4)
                     .requiresCorrectToolForDrops(),
             true
+    );
+
+    /** 放置后即保护周围区域，陨石选址时统一检查，无需方块实体或逐刻更新。 */
+    public static final Block METEORITE_ROD = register(
+            "meteorite_rod",
+            MeteoriteRodBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                    .strength(3.0F, 6.0F).sound(SoundType.COPPER).noOcclusion()
+                    .requiresCorrectToolForDrops().lightLevel(state -> 5),
+            new Item.Properties().component(DataComponents.LORE, new ItemLore(List.of(
+                    Component.translatable("block.youzaiworldcore.meteorite_rod.tooltip",
+                            MeteoriteHandler.PROTECTION_RADIUS).withStyle(ChatFormatting.AQUA))))
     );
 
     public static final Block RAW_YZ_BLOCK = register(
@@ -353,12 +372,17 @@ public class ModBlocks {
     }
 
     static <T extends Block> T register(String name, Function<BlockBehaviour.Properties, T> blockFactory, BlockBehaviour.Properties settings, boolean shouldRegisterItem) {
+        return register(name, blockFactory, settings, shouldRegisterItem ? new Item.Properties() : null);
+    }
+
+    private static <T extends Block> T register(String name, Function<BlockBehaviour.Properties, T> blockFactory,
+                                                BlockBehaviour.Properties settings, Item.@Nullable Properties itemSettings) {
         ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
         T block = blockFactory.apply(settings.setId(blockKey));
 
-        if (shouldRegisterItem) {
-            ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
-            BlockItem blockItem = new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix());
+        if (itemSettings != null) {
+            ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, blockKey.identifier());
+            BlockItem blockItem = new BlockItem(block, itemSettings.setId(itemKey).useBlockDescriptionPrefix());
             Registry.register(BuiltInRegistries.ITEM, itemKey, blockItem);
         }
 

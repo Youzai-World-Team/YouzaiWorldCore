@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "youzaiworldcore:block/star_millet_stage3"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "youzaiworldcore:item/starbell_bud_spawn_egg"
+  }
+}

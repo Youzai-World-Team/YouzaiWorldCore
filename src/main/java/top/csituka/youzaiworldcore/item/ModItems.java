@@ -1,5 +1,6 @@
 package top.csituka.youzaiworldcore.item;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 import net.minecraft.core.Registry;
@@ -11,18 +12,24 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 import top.csituka.youzaiworldcore.YouzaiworldCore;
+import top.csituka.youzaiworldcore.block.YouzaiBlocks;
 import top.csituka.youzaiworldcore.entity.staff.ModStaffEntities;
 import top.csituka.youzaiworldcore.entity.staff.TextStaffProjectile;
+import top.csituka.youzaiworldcore.entity.youzai.ModYouzaiMobs;
 import top.csituka.youzaiworldcore.item.tool.*;
 import top.csituka.youzaiworldcore.util.DebugLogger;
 
@@ -186,6 +193,28 @@ public class ModItems {
     /** 通过云渡罗盘往返悠哉世界。 */
     public static final Item CLOUD_COMPASS = registerCloudCompass();
 
+    /** 悠哉世界的鲜果，直接使用原版进食组件。 */
+    public static final Item CLOUD_PEACH = registerFruit("cloud_peach", 5, 0.3F);
+    public static final Item JADE_PEAR = registerFruit("jade_pear", 4, 0.5F);
+    public static final Item SUN_ORANGE = registerFruit("sun_orange", 4, 0.4F);
+    public static final Item DUSK_PLUM = registerFruit("dusk_plum", 3, 0.6F);
+    public static final List<Item> YOUZAI_FRUITS = List.of(CLOUD_PEACH, JADE_PEAR, SUN_ORANGE, DUSK_PLUM);
+
+    /** 野草采得的种子和成熟作物收获的谷粒分开注册，避免进食时误用留种。 */
+    public static final Item STAR_MILLET_SEEDS = registerStarMilletSeeds();
+    public static final Item STAR_MILLET = register("star_millet", new Item.Properties()
+            .food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())
+            .compostable(ContextIntProviders.COMPOSTABLE_MEDIUM));
+
+    /** 原版刷怪蛋页和悠哉世界分组共用此顺序，先精灵，后夜行生物。 */
+    public static final List<SpawnEggItem> YOUZAI_SPAWN_EGGS = List.of(
+            registerSpawnEgg(ModYouzaiMobs.STARBELL_BUD),
+            registerSpawnEgg(ModYouzaiMobs.PEARL_SNAIL),
+            registerSpawnEgg(ModYouzaiMobs.CLOUD_RAY),
+            registerSpawnEgg(ModYouzaiMobs.MASK_SENTINEL),
+            registerSpawnEgg(ModYouzaiMobs.DUSK_BLOOM),
+            registerSpawnEgg(ModYouzaiMobs.WICK_WRAITH));
+
     /**
      * 《云·原神》音乐唱片。
      * <p>
@@ -240,6 +269,19 @@ public class ModItems {
      * nutrition=6（恢复 6 点饥饿值）、saturation=0.6。
      */
     public static final Item SWEET_MADAME = registerSweetMadame("sweet_madame");
+
+    private static Item registerStarMilletSeeds() {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "star_millet_seeds"));
+        return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(YouzaiBlocks.STAR_MILLET_CROP,
+                new Item.Properties().setId(key).useItemDescriptionPrefix().compostable(ContextIntProviders.COMPOSTABLE_LOW)));
+    }
+
+    private static Item registerFruit(String name, int nutrition, float saturation) {
+        FoodProperties food = new FoodProperties.Builder()
+                .nutrition(nutrition).saturationModifier(saturation).build();
+        return register(name, new Item.Properties().food(food));
+    }
 
     private static Item register(String name, Item.Properties settings) {
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, name));
@@ -348,6 +390,12 @@ public class ModItems {
     private static Item registerCloudCompass() {
         var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "cloud_compass"));
         return Registry.register(BuiltInRegistries.ITEM, key, new CloudCompassItem(new Item.Properties().setId(key)));
+    }
+
+    private static SpawnEggItem registerSpawnEgg(EntityType<? extends Mob> type) {
+        var key = ResourceKey.create(Registries.ITEM, EntityType.getKey(type).withSuffix("_spawn_egg"));
+        var egg = new SpawnEggItem(new Item.Properties().spawnEgg(type).setId(key));
+        return Registry.register(BuiltInRegistries.ITEM, key, egg);
     }
 
     private static Item registerReturnScroll(String name, Item.Properties settings) {

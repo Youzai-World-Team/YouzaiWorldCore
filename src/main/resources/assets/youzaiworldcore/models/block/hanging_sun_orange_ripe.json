@@ -1,0 +1,68 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {"particle": "#fruit", "fruit": "youzaiworldcore:block/hanging_sun_orange"},
+  "elements": [
+    {
+      "from": [7.5, 13, 7.5], "to": [8.5, 16, 8.5],
+      "faces": {
+        "north": {"uv": [12, 8, 13, 11], "texture": "#fruit"},
+        "south": {"uv": [12, 8, 13, 11], "texture": "#fruit"},
+        "west": {"uv": [12, 8, 13, 11], "texture": "#fruit"},
+        "east": {"uv": [12, 8, 13, 11], "texture": "#fruit"}
+      }
+    },
+    {
+      "from": [8.5, 14, 7], "to": [10.5, 15, 9],
+      "faces": {
+        "north": {"uv": [8, 9, 10, 10], "texture": "#fruit"},
+        "south": {"uv": [8, 9, 10, 10], "texture": "#fruit"},
+        "east": {"uv": [8, 9, 10, 10], "texture": "#fruit"},
+        "up": {"uv": [8, 8, 10, 10], "texture": "#fruit"},
+        "down": {"uv": [8, 12, 10, 14], "texture": "#fruit"}
+      }
+    },
+    {
+      "from": [10.5, 13.5, 7.5], "to": [11.5, 14.5, 8.5],
+      "faces": {
+        "north": {"uv": [10, 10, 11, 11], "texture": "#fruit"},
+        "south": {"uv": [10, 10, 11, 11], "texture": "#fruit"},
+        "west": {"uv": [10, 10, 11, 11], "texture": "#fruit"},
+        "east": {"uv": [10, 10, 11, 11], "texture": "#fruit"},
+        "up": {"uv": [10, 10, 11, 11], "texture": "#fruit"},
+        "down": {"uv": [10, 10, 11, 11], "texture": "#fruit"}
+      }
+    },
+    {
+      "from": [5.5, 6, 5.5], "to": [10.5, 7, 10.5],
+      "faces": {
+        "north": {"uv": [0, 7, 5, 8], "texture": "#fruit"},
+        "south": {"uv": [0, 7, 5, 8], "texture": "#fruit"},
+        "west": {"uv": [0, 7, 5, 8], "texture": "#fruit"},
+        "east": {"uv": [0, 7, 5, 8], "texture": "#fruit"},
+        "down": {"uv": [8, 0, 16, 8], "texture": "#fruit"}
+      }
+    },
+    {
+      "from": [4.5, 7, 4.5], "to": [11.5, 12, 11.5],
+      "faces": {
+        "north": {"uv": [0, 2, 7, 7], "texture": "#fruit"},
+        "south": {"uv": [0, 2, 7, 7], "texture": "#fruit"},
+        "west": {"uv": [0, 2, 7, 7], "texture": "#fruit"},
+        "east": {"uv": [0, 2, 7, 7], "texture": "#fruit"},
+        "up": {"uv": [8, 0, 16, 8], "texture": "#fruit"},
+        "down": {"uv": [8, 0, 16, 8], "texture": "#fruit"}
+      }
+    },
+    {
+      "from": [5.5, 12, 5.5], "to": [10.5, 13, 10.5],
+      "faces": {
+        "north": {"uv": [0, 1, 5, 2], "texture": "#fruit"},
+        "south": {"uv": [0, 1, 5, 2], "texture": "#fruit"},
+        "west": {"uv": [0, 1, 5, 2], "texture": "#fruit"},
+        "east": {"uv": [0, 1, 5, 2], "texture": "#fruit"},
+        "up": {"uv": [8, 0, 16, 8], "texture": "#fruit"}
+      }
+    }
+  ]
+}

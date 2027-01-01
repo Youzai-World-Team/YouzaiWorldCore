@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "youzaiworldcore:block/hanging_jade_pear_bloom"
+    },
+    "age=1": {
+      "model": "youzaiworldcore:block/hanging_jade_pear_green"
+    },
+    "age=2": {
+      "model": "youzaiworldcore:block/hanging_jade_pear_ripe"
+    }
+  }
+}

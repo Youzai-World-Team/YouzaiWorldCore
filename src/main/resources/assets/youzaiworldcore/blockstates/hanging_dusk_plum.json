@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "youzaiworldcore:block/hanging_dusk_plum_bloom"
+    },
+    "age=1": {
+      "model": "youzaiworldcore:block/hanging_dusk_plum_green"
+    },
+    "age=2": {
+      "model": "youzaiworldcore:block/hanging_dusk_plum_ripe"
+    }
+  }
+}
