@@ -884,16 +884,16 @@ public record TranslatableContents(String key, java.util.List<Object> arguments)
 }
 """)
     stub("net.minecraft.network.chat.Style", """
-public record Style(boolean bold, boolean underlined, Object clickEvent) {
+public record Style(boolean bold, boolean underlined, Object clickEvent, Component.Color color) {
     public Style withFont(Object font) { return this; }
-    public Style withColor(int color) { return this; }
-    public static final Style EMPTY = new Style(false, false, null);
+    public Style withColor(int value) { return new Style(bold, underlined, clickEvent, new Component.Color(value)); }
+    public static final Style EMPTY = new Style(false, false, null, null);
     public boolean isBold() { return bold; } public boolean isUnderlined() { return underlined; }
-    public Style withBold(Boolean value) { return new Style(value, underlined, clickEvent); }
-    public Style withUnderlined(Boolean value) { return new Style(bold, value, clickEvent); }
+    public Style withBold(Boolean value) { return new Style(value, underlined, clickEvent, color); }
+    public Style withUnderlined(Boolean value) { return new Style(bold, value, clickEvent, color); }
     public Object getClickEvent() { return clickEvent; }
-    public Style withClickEvent(Object value) { return new Style(bold, underlined, value); }
-    public Component.Color getColor() { return null; }
+    public Style withClickEvent(Object value) { return new Style(bold, underlined, value, color); }
+    public Component.Color getColor() { return color; }
 }
 """)
     stub("net.minecraft.network.chat.FormattedText", """
@@ -925,7 +925,7 @@ public class Component {
         for (Component child : siblings) { result = child.visit(consumer, inherited); if (result.isPresent()) return result; }
         return java.util.Optional.empty();
     }
-    public Component withColor(int color) { return this; }
+    public Component withColor(int color) { style = style.withColor(color); return this; }
     public Component withStyle(java.util.function.UnaryOperator<Style> apply) { style = apply.apply(style); return this; }
     public Style getStyle() { return style; }
     public record Color(int value) { public int getValue() { return value; } }
@@ -1535,6 +1535,8 @@ public class VideoSettingsScreen extends OptionsSubScreen {
         super.init(width, height);
         if (headersAdded) return;
         headersAdded = true;
+        nodes.add(1, new net.minecraft.client.gui.components.StringWidget(
+                net.minecraft.network.chat.Component.translatable("options.restartRequired").withColor(0xDF5050)));
         var list = (net.minecraft.client.gui.components.OptionsList) nodes.stream().filter(net.minecraft.client.gui.components.OptionsList.class::isInstance).findFirst().orElseThrow();
         int index = 0;
         for (String key : java.util.List.of("display", "quality", "preferences")) {
@@ -1774,6 +1776,7 @@ public class YzuiTheme {
     // 绘制边界替身同步当前主题接口，不替代生产控件的状态与输入逻辑。
     public static boolean dark;
     public static boolean light() { return !dark; }
+    public static YzuiPalette palette() { return dark ? YzuiPalette.DARK : YzuiPalette.LIGHT; }
     public static int outline() { return 0; }
     public static int secondaryContainer() { return 0xFFDCEDC1; }
     public static int pageAccent() { return 0; }
@@ -2371,6 +2374,28 @@ public final class UnifiedSettingsChecks {
                 .equals(List.of("options.video.display.header", "options.video.quality.header", "options.video.preferences.header")), "theme renderer retains all video subgroup names and order");
         var videoSearch = new SettingsList(0, 0, 700, 400);
         videoSearch.setRows(rows, "", true, model.anchorRow(VideoSettingsScreen.class.getName()));
+        var restartRow = videoSearch.children().stream().filter(row -> SettingsWidgets.key(row.label, "options.restartRequired"))
+                .findFirst().orElseThrow();
+        check(!restartRow.heading && !restartRow.navigation && restartRow.widgets.isEmpty() && restartRow.label.getStyle().getColor() == null,
+                "重启提示使用独立只读行，清除原版内联颜色");
+        for (boolean dark : List.of(false, true)) {
+            top.csituka.youzaiworldcore.client.render.YzuiTheme.dark = dark;
+            var palette = top.csituka.youzaiworldcore.client.render.YzuiTheme.palette();
+            check(top.csituka.youzaiworldcore.client.render.YzuiPalette.contrast(palette.warning(), palette.warningContainer()) >= 4.5,
+                    "两种主题下警告文字与底色对比度达标");
+            var warning = new net.minecraft.client.gui.GuiGraphicsExtractor();
+            restartRow.setWidth(100);
+            restartRow.setHeight(restartRow.heightFor(100));
+            restartRow.extractContent(warning, 0, 0, false, 0);
+            var panel = top.csituka.youzaiworldcore.client.render.RoundedRect.panels.getLast();
+            check(panel.color() == palette.warningContainer() && panel.top() == panel.bottom() && warning.glyphs.size() == 1,
+                    "独立黄色卡片保留警告图标");
+            check(warning.texts.size() > 1 && warning.texts.stream().map(net.minecraft.client.gui.GuiGraphicsExtractor.Text::value)
+                    .reduce("", String::concat).equals(restartRow.label.getString()), "窄屏警告完整换行");
+        }
+        top.csituka.youzaiworldcore.client.render.YzuiTheme.dark = false;
+        videoSearch.filter("options.restartRequired");
+        check(videoSearch.children().equals(List.of(restartRow)), "重启提示不会成为相邻选项的分组名");
         videoSearch.filter("options.video.quality.header");
         check(videoSearch.children().size() == 1 && videoSearch.children().getFirst().widgets.getFirst().getMessage().getString().equals("video.section.option.1"),
                 "subgroup search still finds its associated options");

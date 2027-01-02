@@ -7,7 +7,9 @@
   "group.youzaiworldcore.inventory_item_groups.youzai_blocks": "方块",
   "group.youzaiworldcore.inventory_item_groups.youzai_tools_weapons": "工具与武器",
   "group.youzaiworldcore.inventory_item_groups.youzai_materials": "材料",
+  "group.youzaiworldcore.inventory_item_groups.youzai_food": "食物",
   "group.youzaiworldcore.inventory_item_groups.youzai_utilities": "实用物品",
+  "group.youzaiworldcore.inventory_item_groups.youzai_spawn_eggs": "刷怪蛋",
   "group.youzaiworldcore.inventory_item_groups.youzai_paintings": "画作",
   "group.youzaiworldcore.inventory_item_groups.youzai_kits": "工具包",
   "group.youzaiworldcore.inventory_item_groups.youzai_enchantments": "附魔书",
@@ -146,6 +148,5 @@
   "group.youzaiworldcore.inventory_item_groups.pottery_sherds": "陶片",
   "group.youzaiworldcore.inventory_item_groups.smithing_templates": "锻造模板",
   "group.youzaiworldcore.inventory_item_groups.enchanted_books": "附魔书",
-  "group.youzaiworldcore.inventory_item_groups.staves": "法杖",
-  "group.youzaiworldcore.inventory_item_groups.youzai_realm": "云海与山野"
+  "group.youzaiworldcore.inventory_item_groups.staves": "法杖"
 }

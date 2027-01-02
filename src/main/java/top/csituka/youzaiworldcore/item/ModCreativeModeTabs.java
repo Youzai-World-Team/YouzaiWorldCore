@@ -27,7 +27,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * 注册唯一的「悠哉世界」创造标签页，按八类依次收录全部物品。
+ * 注册唯一的「悠哉世界」创造标签页，按用途依次收录物品。
  * <p>填充标签页时同步生成内置分组索引，供客户端折叠展示复用；
  * 完整物品栈仍交给原版管理，搜索及关闭分组时均可直接取用全部变体。</p>
  */
@@ -63,7 +63,7 @@ public final class ModCreativeModeTabs {
         return itemGroups;
     }
 
-    /** 注册一个创造标签页；八个分类由客户端共用的物品分组模型展示。 */
+    /** 注册创造标签页，分类由客户端共用的物品分组模型展示。 */
     public static void initialize() {
         DebugLogger.bootstrap().entering(MODULE, "initialize");
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, YOUZAI_WORLD_KEY, YOUZAI_WORLD);
@@ -106,16 +106,9 @@ public final class ModCreativeModeTabs {
             for (var largeSign : ModBlocks.LARGE_SIGNS) {
                 items.accept(largeSign);
             }
-        });
-
-        // ===== 悠哉世界 =====
-        addGroup(rebuilt, "youzai_realm", output, items -> {
-            items.accept(ModItems.CLOUD_COMPASS);
-            ModItems.YOUZAI_SPAWN_EGGS.forEach(items::accept);
-            ModItems.YOUZAI_FRUITS.forEach(items::accept);
-            items.accept(ModItems.STAR_MILLET_SEEDS);
-            items.accept(ModItems.STAR_MILLET);
             YouzaiBlocks.all().forEach(items::accept);
+            // 作物的方块物品用种子单独注册，未包含在 YouzaiBlocks.all() 中。
+            items.accept(ModItems.STAR_MILLET_SEEDS);
         });
 
         // ===== 工具与武器 =====
@@ -150,6 +143,12 @@ public final class ModCreativeModeTabs {
             items.accept(ModItems.YUNFU);
             items.accept(ModItems.METEORITE_INGOT);
             items.accept(ModItems.PRIMOGEM);
+        });
+
+        // ===== 食物 =====
+        addGroup(rebuilt, "youzai_food", output, items -> {
+            ModItems.YOUZAI_FRUITS.forEach(items::accept);
+            items.accept(ModItems.STAR_MILLET);
             items.accept(ModItems.SWEET_MADAME);
         });
 
@@ -158,12 +157,16 @@ public final class ModCreativeModeTabs {
             items.accept(ModItems.HEART_OF_GUARDIANSHIP);
             items.accept(ModItems.INVISIBLE_ITEM_FRAME);
             items.accept(ModItems.INVISIBLE_GLOW_ITEM_FRAME);
+            items.accept(ModItems.CLOUD_COMPASS);
             items.accept(ModItems.TELEPORT_STONE);
             items.accept(ModItems.WARP_SCROLL);
             items.accept(ModItems.RETURN_SCROLL);
             items.accept(ModItems.FLASHING_INK_SAC);
             items.accept(ModItems.MUSIC_DISC_CLOUD_GENSHIN);
         });
+
+        // ===== 刷怪蛋 =====
+        addGroup(rebuilt, "youzai_spawn_eggs", output, items -> ModItems.YOUZAI_SPAWN_EGGS.forEach(items::accept));
 
         // ===== 画作 =====
         addGroup(rebuilt, "youzai_paintings", output, items -> {

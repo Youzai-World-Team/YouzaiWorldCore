@@ -5,10 +5,10 @@
   },
   "decorators": [],
   "foliage_placer": {
-    "type": "minecraft:pine_foliage_placer",
+    "type": "minecraft:spruce_foliage_placer",
     "offset": 1,
     "radius": 3,
-    "height": {
+    "trunk_height": {
       "type": "minecraft:uniform",
       "min_inclusive": 5,
       "max_inclusive": 8

@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/crystal_oratory",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/rose_shale",
         "projection": "rigid"
       },
       "weight": 1

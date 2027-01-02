@@ -32,6 +32,11 @@ public record YzuiPalette(int background, int surface, int surfaceLow, int surfa
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     }
 
+    /** 警告卡使用不透明的黄色底色，搭配本主题的警告文字与图标。 */
+    public int warningContainer() {
+        return luminance(surface) < 0.18 ? 0xFF463806 : 0xFFFFE89B;
+    }
+
     /** 将半透明表面合成到背景，用于实际可见颜色的对比度检查。 */
     public static int composite(int surface, int background, float opacity) {
         float a = Math.clamp(opacity, 0f, 1f);

@@ -3,10 +3,8 @@
     {
       "element": {
         "element_type": "minecraft:legacy_single_pool_element",
-        "location": "youzaiworldcore:villige_teleport_anchor_ruins",
-        "processors": {
-          "processors": []
-        },
+        "location": "youzaiworldcore:desert_village_teleport_anchor_ruins",
+        "processors": "youzaiworldcore:foundation/sandstone",
         "projection": "rigid"
       },
       "weight": 1

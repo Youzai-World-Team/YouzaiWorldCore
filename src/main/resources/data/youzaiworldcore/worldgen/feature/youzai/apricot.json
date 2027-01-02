@@ -8,11 +8,11 @@
     "type": "minecraft:cherry_foliage_placer",
     "corner_hole_chance": 0.25,
     "hanging_leaves_chance": 0.57,
-    "hanging_leaves_extension_chance": 0.73,
+    "hanging_leaves_extension_chance": 0.0,
     "height": 5,
     "offset": 0,
     "radius": 3,
-    "wide_bottom_layer_hole_chance": 0.25
+    "wide_bottom_layer_hole_chance": 0.0
   },
   "foliage_provider": {
     "id": "youzaiworldcore:apricot_leaves"

@@ -7,7 +7,9 @@
   "group.youzaiworldcore.inventory_item_groups.youzai_blocks": "Bloques",
   "group.youzaiworldcore.inventory_item_groups.youzai_tools_weapons": "Herramientas y armas",
   "group.youzaiworldcore.inventory_item_groups.youzai_materials": "Materiales",
+  "group.youzaiworldcore.inventory_item_groups.youzai_food": "Alimentos",
   "group.youzaiworldcore.inventory_item_groups.youzai_utilities": "Utilidades",
+  "group.youzaiworldcore.inventory_item_groups.youzai_spawn_eggs": "Huevos generadores",
   "group.youzaiworldcore.inventory_item_groups.youzai_paintings": "Cuadros",
   "group.youzaiworldcore.inventory_item_groups.youzai_kits": "Kits",
   "group.youzaiworldcore.inventory_item_groups.youzai_enchantments": "Libros encantados",
@@ -146,6 +148,5 @@
   "group.youzaiworldcore.inventory_item_groups.pottery_sherds": "Fragmentos de cerámica",
   "group.youzaiworldcore.inventory_item_groups.smithing_templates": "Plantillas de herrería",
   "group.youzaiworldcore.inventory_item_groups.enchanted_books": "Libros encantados",
-  "group.youzaiworldcore.inventory_item_groups.staves": "Báculos",
-  "group.youzaiworldcore.inventory_item_groups.youzai_realm": "Nubes y paisajes"
+  "group.youzaiworldcore.inventory_item_groups.staves": "Báculos"
 }

@@ -244,7 +244,7 @@ final class UnifiedSettingsPage {
                     && SettingsWidgets.key(widget.getMessage(), "options.accessibility.link"))) continue;
             if (widget instanceof StringWidget || sectionHeaders.contains(widget)) {
                 Component title = sectionHeaders.contains(widget) ? widget.getMessage().copy().setStyle(Style.EMPTY) : widget.getMessage();
-                rows.add(SettingsList.Row.subheading(title));
+                rows.add(SettingsList.Row.nativeHeader(title));
                 continue;
             }
             SettingsList.Row existing = option == null ? null : primary.get(option);

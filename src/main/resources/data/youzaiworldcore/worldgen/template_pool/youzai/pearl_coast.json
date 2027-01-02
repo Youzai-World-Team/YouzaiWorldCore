@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/pearl_coast/tidelight",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/tidal_slate",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/pearl_coast/pearl_shell",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/tidal_slate",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/pearl_coast/sailboat",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/tidal_slate",
         "projection": "rigid"
       },
       "weight": 1

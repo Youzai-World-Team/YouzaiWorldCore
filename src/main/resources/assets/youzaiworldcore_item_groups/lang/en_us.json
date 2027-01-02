@@ -7,7 +7,9 @@
   "group.youzaiworldcore.inventory_item_groups.youzai_blocks": "Blocks",
   "group.youzaiworldcore.inventory_item_groups.youzai_tools_weapons": "Tools & Weapons",
   "group.youzaiworldcore.inventory_item_groups.youzai_materials": "Materials",
+  "group.youzaiworldcore.inventory_item_groups.youzai_food": "Food",
   "group.youzaiworldcore.inventory_item_groups.youzai_utilities": "Utilities",
+  "group.youzaiworldcore.inventory_item_groups.youzai_spawn_eggs": "Spawn Eggs",
   "group.youzaiworldcore.inventory_item_groups.youzai_paintings": "Paintings",
   "group.youzaiworldcore.inventory_item_groups.youzai_kits": "Kits",
   "group.youzaiworldcore.inventory_item_groups.youzai_enchantments": "Enchanted Books",
@@ -146,6 +148,5 @@
   "group.youzaiworldcore.inventory_item_groups.pottery_sherds": "Pottery Sherds",
   "group.youzaiworldcore.inventory_item_groups.smithing_templates": "Smithing Templates",
   "group.youzaiworldcore.inventory_item_groups.enchanted_books": "Enchanted Books",
-  "group.youzaiworldcore.inventory_item_groups.staves": "Staves",
-  "group.youzaiworldcore.inventory_item_groups.youzai_realm": "Clouds and Countryside"
+  "group.youzaiworldcore.inventory_item_groups.staves": "Staves"
 }

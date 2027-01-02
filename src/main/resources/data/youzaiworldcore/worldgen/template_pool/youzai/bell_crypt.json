@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/bell_crypt",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/inkstone",
         "projection": "rigid"
       },
       "weight": 1

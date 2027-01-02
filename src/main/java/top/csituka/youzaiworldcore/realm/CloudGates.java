@@ -35,6 +35,7 @@ final class CloudGates {
             Identifier.fromNamespaceAndPath(YouzaiworldCore.MOD_ID, "cloud_gate_ground"));
     private static final Vec3i SIZE = new Vec3i(5, 6, 5);
     private static final int SEARCH = 12;
+    private static final int MAX_SLOPE = 4;
 
     private CloudGates() {}
 
@@ -91,8 +92,25 @@ final class CloudGates {
                 || !CloudGateBlock.complete(level, floor.above())) {
             return null;
         }
+        supportPlatform(level, floor);
         DebugLogger.SERVER.info("CloudGates", "悠哉世界返程门已生成于 {}", floor);
         return beside(player, level, floor.above());
+    }
+
+    /** 返程门可建在已探索区域。用栈台原材填坡面空隙，不挖掉植被、云块或水源。 */
+    private static void supportPlatform(ServerLevel level, BlockPos floor) {
+        for (var tile : BlockPos.betweenClosed(floor.offset(-2, 0, -2), floor.offset(2, 0, 2))) {
+            var base = tile.below();
+            while (base.getY() >= floor.getY() - MAX_SLOPE && level.isEmptyBlock(base)) {
+                base = base.below();
+            }
+            var ground = level.getBlockState(base);
+            if (!ground.is(GROUND) && !ground.is(BlockTags.LOGS) && !ground.is(BlockTags.LEAVES)
+                    && !ground.is(Blocks.WATER)) continue;
+            for (int y = base.getY() + 1; y < floor.getY(); y++) {
+                level.setBlock(tile.atY(y), level.getBlockState(tile), Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     /** 两侧各留一排落点，避开门面本身及被封住的出口。 */
@@ -123,6 +141,7 @@ final class CloudGates {
             int high = level.getMinY() - 1;
             int low = level.getMaxY();
             int penalty = 0;
+            boolean hasSupport = false;
             for (int x = pos.getX() - 2; x <= pos.getX() + 2; x++) {
                 for (int z = pos.getZ() - 2; z <= pos.getZ() + 2; z++) {
                     var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
@@ -137,16 +156,20 @@ final class CloudGates {
                         continue candidates;
                     }
                     low = Math.min(low, y);
-                    high = Math.max(high, YouzaiTravel.surfaceHeight(chunk, Heightmap.Types.WORLD_SURFACE, x, z));
-                    if (high - low > 4 || penalty + high - low >= best) continue candidates;
+                    int surface = YouzaiTravel.surfaceHeight(chunk, Heightmap.Types.WORLD_SURFACE, x, z);
+                    if (surface == y) hasSupport = true;
+                    high = Math.max(high, surface);
+                    if (high - low > MAX_SLOPE || penalty + high - low >= best) continue candidates;
                 }
             }
+            // 草丛等非承重方块占满栈台下方时，换一个位置，保留原有植被。
+            if (!hasSupport) continue;
             BlockPos floor = new BlockPos(pos.getX(), high + 1, pos.getZ());
             BlockPos min = floor.offset(-2, 0, -2);
             BlockPos max = floor.offset(2, 5, 2);
             if (level.isOutsideBuildHeight(max) || !level.getWorldBorder().isWithinBounds(min)
                     || !level.getWorldBorder().isWithinBounds(max)
-                    || !level.getEntities(null, new AABB(min).minmax(new AABB(max))).isEmpty()) continue;
+                    || !level.getEntities(null, new AABB(min.atY(low + 1)).minmax(new AABB(max))).isEmpty()) continue;
             // 低悬的云或玩家放置的云块不能被门框覆盖。
             for (var block : BlockPos.betweenClosed(min, max)) {
                 if (!level.isEmptyBlock(block)) continue candidates;

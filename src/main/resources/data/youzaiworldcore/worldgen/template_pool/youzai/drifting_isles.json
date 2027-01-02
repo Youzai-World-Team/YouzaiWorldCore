@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/drifting_isles/cloud_palace",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/drifting_isles/cloud_whale",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/drifting_isles/sky_bridge",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1

@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/apricot_hills/blossom_hall",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/rose_shale",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/apricot_hills/spring_gate",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/rose_shale",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/apricot_hills/wish_tree",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/rose_shale",
         "projection": "rigid"
       },
       "weight": 1

@@ -10,6 +10,13 @@
   },
   "start_pool": "youzaiworldcore:the_end_teleport_anchor_ruins",
   "step": "surface_structures",
-  "terrain_adaptation": "none",
-  "use_expansion_hack": false
+  "terrain_adaptation": "beard_thin",
+  "use_expansion_hack": false,
+  "terrain_height_radius_check": 1,
+  "allowed_terrain_height_range": 8,
+  "y_allowance": {
+    "min_y_allowed": 40,
+    "max_y_allowed": 110
+  },
+  "cannot_spawn_in_liquid": true
 }

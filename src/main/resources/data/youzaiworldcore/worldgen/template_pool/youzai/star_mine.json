@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/star_mine",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/ochre_stone",
         "projection": "rigid"
       },
       "weight": 1

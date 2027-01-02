@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/jade_basin/rain_gallery",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/jade_basin/teal_dragon",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/jade_basin/lily_basin",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1

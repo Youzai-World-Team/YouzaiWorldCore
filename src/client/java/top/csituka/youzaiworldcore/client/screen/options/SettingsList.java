@@ -27,6 +27,8 @@ import org.jspecify.annotations.Nullable;
 import top.csituka.youzaiworldcore.client.animation.GuiAnimationController;
 import top.csituka.youzaiworldcore.client.animation.YzuiPageMotion;
 import top.csituka.youzaiworldcore.client.config.ClientExternalSettings;
+import top.csituka.youzaiworldcore.client.render.MdiIcon;
+import top.csituka.youzaiworldcore.client.render.RoundedRect;
 import top.csituka.youzaiworldcore.client.render.YzuiListRow;
 import top.csituka.youzaiworldcore.client.render.YzuiPageWindow;
 import top.csituka.youzaiworldcore.client.render.YzuiSlider;
@@ -144,7 +146,9 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                 row.breadcrumb = Component.empty();
             }
             // 搜索可能隐藏组内任意行，圆角只取决于筛选结果，不随滚动视口变化。
-            if (!row.heading) {
+            if (row.restartWarning) {
+                previous = null;
+            } else if (!row.heading) {
                 row.first = previous == null;
                 row.last = true;
                 row.drawGroup = grouped;
@@ -365,6 +369,9 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         private static final int PADDING = YzuiListRow.PADDING;
         private static final int GAP = YzuiListRow.GAP;
         private static final int LINE_HEIGHT = 12;
+        private static final int WARNING_ICON_SIZE = 16;
+        private static final MdiIcon WARNING_ICON = MdiIcon.of("alert-outline");
+        private boolean restartWarning;
         private boolean first = true, last = true, drawGroup = true;
         private List<FormattedCharSequence> pathLines = List.of();
         private List<FormattedCharSequence> labelLines = List.of();
@@ -434,6 +441,15 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
             return row;
         }
 
+        /** 原版视频页把重启提示放在标题栏。保留原文和显隐时机，让它独立换行和参与搜索。 */
+        static Row nativeHeader(Component label) {
+            if (!SettingsWidgets.key(label, "options.restartRequired"))
+                return subheading(label);
+            Row row = text(label.copy().setStyle(Style.EMPTY), Component.empty());
+            row.restartWarning = true;
+            return row;
+        }
+
         void addSearchTerms(String terms) {
             keywords += " " + terms;
         }
@@ -469,14 +485,17 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                 controlWidth = widgets.getFirst() instanceof CheckboxButton ? Math.min(44, inner)
                         : Math.max(1, Math.min(limit, inner / 2));
             }
-            int textWidth = Math.max(1, inner - (icon == null ? 0 : 40) - (inline ? controlWidth + PADDING : 0));
+            int iconSize = icon == null ? 0 : 32;
+            if (restartWarning) iconSize = WARNING_ICON_SIZE;
+            int iconWidth = iconSize == 0 ? 0 : iconSize + PADDING;
+            int textWidth = Math.max(1, inner - iconWidth - (inline ? controlWidth + PADDING : 0));
             var font = Minecraft.getInstance().font;
             pathLines = breadcrumb.getString().isEmpty() ? List.of() : font.split(breadcrumb, inner);
             labelLines = label.getString().isEmpty() ? List.of() : font.split(label, textWidth);
             detailLines = detail.getString().isEmpty() ? List.of() : font.split(detail, textWidth);
             if (widgets.size() == 1 && widgets.getFirst() instanceof MultiLineTextWidget text)
                 text.setMaxWidth(inner).setMaxRows(Integer.MAX_VALUE);
-            int content = Math.max(icon == null ? 0 : 32, textHeight());
+            int content = Math.max(iconSize, textHeight());
             if (!widgets.isEmpty()) {
                 if (inline)
                     content = Math.max(content, controlHeight());
@@ -589,25 +608,31 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                         YzuiTheme.pageAccent(), false);
                 return;
             }
-            if (drawGroup) {
+            if (restartWarning) {
+                RoundedRect.panel(g, x, y, width, height - GAP, 8, 8, 0, YzuiTheme.palette().warningContainer());
+            } else if (drawGroup) {
                 YzuiListRow.draw(g, x, y, width, height - GAP, old == null ? first : old.first,
                         old == null ? last : old.last, 0, false, 1f);
             }
+            int color = restartWarning ? YzuiTheme.palette().warning() : YzuiTheme.text();
             int textX = x + PADDING, textY = y + PADDING;
             for (var line : path) {
-                g.text(font, line, textX, textY, YzuiTheme.textMuted(), false);
+                g.text(font, line, textX, textY, restartWarning ? color : YzuiTheme.textMuted(), false);
                 textY += LINE_HEIGHT;
             }
             int contentY = path.isEmpty() ? textY : textY + 4;
             int blockHeight = widgets.isEmpty() || inline ? y + height - GAP - PADDING - contentY
                     : Math.max(icon == null ? 0 : 32, textHeight());
-            if (icon != null) {
+            if (restartWarning) {
+                WARNING_ICON.render(g, textX, contentY + (blockHeight - WARNING_ICON_SIZE) / 2f, WARNING_ICON_SIZE, color);
+                textX += WARNING_ICON_SIZE + PADDING;
+            } else if (icon != null) {
                 g.blit(RenderPipelines.GUI_TEXTURED, icon, textX, contentY + (blockHeight - 32) / 2, 0, 0, 32, 32, 32, 32);
-                textX += 40;
+                textX += 32 + PADDING;
             }
             textY = contentY + (blockHeight - textHeight() + LINE_HEIGHT - font.lineHeight) / 2;
             for (var line : labelLines) {
-                g.text(font, line, textX, textY, YzuiTheme.text(), false);
+                g.text(font, line, textX, textY, color, false);
                 textY += LINE_HEIGHT;
             }
             for (var line : detailLines) {

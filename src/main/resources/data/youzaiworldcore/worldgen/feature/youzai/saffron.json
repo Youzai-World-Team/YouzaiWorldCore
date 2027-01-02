@@ -7,7 +7,7 @@
   "foliage_placer": {
     "type": "minecraft:acacia_foliage_placer",
     "offset": 0,
-    "radius": 3
+    "radius": 2
   },
   "foliage_provider": {
     "id": "youzaiworldcore:saffron_leaves"

@@ -24,7 +24,7 @@
   "foliage_placer": {
     "type": "minecraft:cherry_foliage_placer",
     "corner_hole_chance": 0.18,
-    "wide_bottom_layer_hole_chance": 0.12,
+    "wide_bottom_layer_hole_chance": 0.0,
     "hanging_leaves_chance": 0.09,
     "hanging_leaves_extension_chance": 0.0,
     "height": 4,

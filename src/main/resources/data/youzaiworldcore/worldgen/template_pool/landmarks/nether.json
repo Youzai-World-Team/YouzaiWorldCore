@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/ash_ribs",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/soul_lantern",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/chain_crane",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -32,7 +32,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/scarlet_caps",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -41,7 +41,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/basalt_pipes",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -50,7 +50,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/cinder_skiff",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -59,7 +59,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/warped_bonsai",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -68,7 +68,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/ember_eye",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -77,7 +77,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/fire_lotus",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -86,7 +86,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/tusk_totem",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -95,7 +95,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/echo_chimes",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -104,7 +104,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/nether/broken_steps",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/blackstone",
         "projection": "rigid"
       },
       "weight": 1

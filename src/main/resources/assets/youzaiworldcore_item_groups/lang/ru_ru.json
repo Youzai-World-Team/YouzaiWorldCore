@@ -7,7 +7,9 @@
   "group.youzaiworldcore.inventory_item_groups.youzai_blocks": "Блоки",
   "group.youzaiworldcore.inventory_item_groups.youzai_tools_weapons": "Инструменты и оружие",
   "group.youzaiworldcore.inventory_item_groups.youzai_materials": "Материалы",
+  "group.youzaiworldcore.inventory_item_groups.youzai_food": "Еда",
   "group.youzaiworldcore.inventory_item_groups.youzai_utilities": "Полезные предметы",
+  "group.youzaiworldcore.inventory_item_groups.youzai_spawn_eggs": "Яйца призыва",
   "group.youzaiworldcore.inventory_item_groups.youzai_paintings": "Картины",
   "group.youzaiworldcore.inventory_item_groups.youzai_kits": "Наборы",
   "group.youzaiworldcore.inventory_item_groups.youzai_enchantments": "Зачарованные книги",
@@ -146,6 +148,5 @@
   "group.youzaiworldcore.inventory_item_groups.pottery_sherds": "Глиняные черепки",
   "group.youzaiworldcore.inventory_item_groups.smithing_templates": "Кузнечные шаблоны",
   "group.youzaiworldcore.inventory_item_groups.enchanted_books": "Зачарованные книги",
-  "group.youzaiworldcore.inventory_item_groups.staves": "Посохи",
-  "group.youzaiworldcore.inventory_item_groups.youzai_realm": "Облака и просторы"
+  "group.youzaiworldcore.inventory_item_groups.staves": "Посохи"
 }

@@ -269,7 +269,7 @@ public final class YzuiOptionsScreen extends Screen
 
     private static void addWidgetRow(List<SettingsList.Row> rows, AbstractWidget widget) {
         if (widget instanceof StringWidget)
-            rows.add(SettingsList.Row.subheading(widget.getMessage()));
+            rows.add(SettingsList.Row.nativeHeader(widget.getMessage()));
         else
             rows.add(SettingsList.Row.widget(widget));
     }

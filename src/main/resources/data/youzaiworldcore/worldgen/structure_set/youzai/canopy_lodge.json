@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "youzaiworldcore:youzai/canopy_lodge",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 94577189,
+    "spacing": 48,
+    "separation": 24,
+    "exclusion_zone": {
+      "other_set": "youzaiworldcore:youzai/expeditions",
+      "chunk_count": 2
+    }
+  }
+}

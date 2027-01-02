@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/moss_mill",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/blossom_pavilion",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/trail_wagon",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -32,7 +32,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/cedar_well",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -41,7 +41,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/pine_lookout",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -50,7 +50,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/amber_camp",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -59,7 +59,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/briar_arch",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -68,7 +68,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/mushroom_log",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1
@@ -77,7 +77,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:landmarks/overworld/sunny_stall",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cobblestone",
         "projection": "rigid"
       },
       "weight": 1

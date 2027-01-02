@@ -4,7 +4,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:the_end_teleport_anchor_ruins",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/end_stone",
         "projection": "rigid"
       },
       "weight": 1

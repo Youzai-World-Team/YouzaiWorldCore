@@ -110,6 +110,7 @@ import top.csituka.youzaiworldcore.screen.ModMenuTypes;
 import top.csituka.youzaiworldcore.worldgen.CloudRingDistance;
 import top.csituka.youzaiworldcore.worldgen.FloatingCloudFeature;
 import top.csituka.youzaiworldcore.worldgen.NetherPlacementFilter;
+import top.csituka.youzaiworldcore.worldgen.StructureFoundationProcessor;
 import top.csituka.youzaiworldcore.worldgen.StructureLoot;
 import top.csituka.youzaiworldcore.worldgen.VillageStructureInjector;
 import top.csituka.youzaiworldcore.startup.StartupLoadingStatus;
@@ -200,6 +201,7 @@ public class YouzaiworldCore implements ModInitializer {
         NetherPlacementFilter.register();
         CloudRingDistance.register();
         FloatingCloudFeature.register();
+        StructureFoundationProcessor.register();
         top.csituka.youzaiworldcore.realm.CloudGateStream.registerTicket();
         StartupLoadingStatus.beginStage("方块实体");
         DebugLogger.bootstrap().debug("YouzaiworldCore", "初始化方块实体...");

@@ -7,7 +7,9 @@
   "group.youzaiworldcore.inventory_item_groups.youzai_blocks": "Blocs",
   "group.youzaiworldcore.inventory_item_groups.youzai_tools_weapons": "Outils et armes",
   "group.youzaiworldcore.inventory_item_groups.youzai_materials": "Matériaux",
+  "group.youzaiworldcore.inventory_item_groups.youzai_food": "Nourriture",
   "group.youzaiworldcore.inventory_item_groups.youzai_utilities": "Objets utilitaires",
+  "group.youzaiworldcore.inventory_item_groups.youzai_spawn_eggs": "Œufs d’apparition",
   "group.youzaiworldcore.inventory_item_groups.youzai_paintings": "Tableaux",
   "group.youzaiworldcore.inventory_item_groups.youzai_kits": "Kits",
   "group.youzaiworldcore.inventory_item_groups.youzai_enchantments": "Livres enchantés",
@@ -146,6 +148,5 @@
   "group.youzaiworldcore.inventory_item_groups.pottery_sherds": "Tessons de poterie",
   "group.youzaiworldcore.inventory_item_groups.smithing_templates": "Modèles de forge",
   "group.youzaiworldcore.inventory_item_groups.enchanted_books": "Livres enchantés",
-  "group.youzaiworldcore.inventory_item_groups.staves": "Bâtons magiques",
-  "group.youzaiworldcore.inventory_item_groups.youzai_realm": "Nuages et paysages"
+  "group.youzaiworldcore.inventory_item_groups.staves": "Bâtons magiques"
 }

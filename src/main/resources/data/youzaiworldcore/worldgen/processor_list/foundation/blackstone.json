@@ -1,0 +1,8 @@
+{
+  "processors": [
+    {
+      "processor_type": "youzaiworldcore:foundation",
+      "material": "minecraft:blackstone"
+    }
+  ]
+}

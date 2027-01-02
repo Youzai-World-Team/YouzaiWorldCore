@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/dusk_vale/star_dial",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/inkstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/dusk_vale/crescent_shrine",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/inkstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/dusk_vale/night_spires",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/inkstone",
         "projection": "rigid"
       },
       "weight": 1

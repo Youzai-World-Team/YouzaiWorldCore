@@ -150,7 +150,7 @@ A new mineral and tool set equivalent to diamond tier (durability 1800, speed 8.
 | **GAY Staff**             | Right-click to fire the word `gay`. A hit gives a mob or player a rainbow hat and shirt, with `GAY` and a downward arrow overhead. The effect lasts 30 seconds and refreshes on each hit. The staff has a 0.5-second cooldown, costs no mana, deals no damage and leaves equipment intact. [Offline model preview](docs/images/gay-staff.png) |
 | **67 Staff**              | Right-click to fire `67`. The target alternately lifts each hand, palms up, with a 6 and a 7 floating above them. The gesture lasts 6.7 seconds and refreshes on each hit. In first person, held items take the place of the digits. Entities without separate arms get a pair of magical hands. The staff has a 0.5-second cooldown, costs no mana, deals no damage and leaves controls intact. [Offline animation preview](docs/images/67-staff.gif) |
 | **Teleport Stone**        | Right-click to open teleport list (shared GUI with anchors), costs XP/durability                                  |
-| **Primogem / Sweet Madame** | Genshin-themed materials (`primogem` / `sweet_madame`), in the "Youzai World → Materials" group |
+| **Primogem / Sweet Madame** | Find Primogem (`primogem`) under Materials and Sweet Madame (`sweet_madame`) under Food. |
 | **Cloud Genshin Music Disc** | Epic rarity, 47s promotional track, based on MC 26.2 `JUKEBOX_PLAYABLE` data component + `JukeboxSong` datapack registry |
 | **Meme Paintings (×12)**  | 12 custom paintings (`meme_01`–`meme_12`), Uncommon rarity, in the "Youzai World → Paintings" group |
 
@@ -177,7 +177,7 @@ The mod includes labPBR maps for teleport anchors, fly beacons, magic tables, Yo
 
 Find **Cloud Gate Ruins** in newly generated Overworld plains, forests and other land biomes. Look into a nearby gate and the turquoise vortex will reveal the landscape on the other side. Move sideways to see around the frame. Walk through to arrive beside a return gate with a view back into the Overworld. You can also use **Shift+F → Switch World → Youzai World** or a Cloud Compass. Craft the compass with a compass in the centre, four amethyst shards in the corners and four Youzai Ingots along the edges. It stays in your original inventory. Use a Homeward Stone with an empty hand in any local landmark to return. The gate, compass and stone share a five-second cooldown.
 
-Youzai World (`youzaiworldcore:youzai_world`) has terraced waterways, natural stone arches, floating rings and smaller islands above them. Climb a Cloud Vine to reach higher ground. The dimension has 12 biomes, 88 blocks and 33 structures, including 24 landmarks, three surface ruins, three dungeons and three cave ruins. Explore new chunks to find the new terrain and structures. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
+Youzai World (`youzaiworldcore:youzai_world`) has terraced waterways, natural stone arches, floating rings and smaller islands above them. Climb a Cloud Vine to reach higher ground. The dimension has 12 biomes, 88 blocks and 36 structures, including 24 landmarks, three surface ruins, three dungeons, three cave ruins, two airships and a rare treehouse. Explore new chunks to find the new terrain and structures. The only underground ore is rare Youzai Ore. Veins start between Y=-48 and 32. The default survival pool for this dimension, `youzai_world_pool`, keeps its own inventory, ender chest and experience. Craft a Homeward Pickaxe and blast furnace with local rocks and Homeward Stones to start mining.
 
 Use `/locate biome youzaiworldcore:cloud_sinkholes` in Youzai World to find a [Cloud Sinkhole](doc/youzai-caves.png). Look for the Vine Cistern in the Glowvine Grotto or the Crystal Oratory in the Rose Crystal Caves around Y=−23. The Ember Forge lies deeper in the Inkstone Depths, around Y=−46. Each ruin has two loot chests. Use `/locate structure youzaiworldcore:youzai/vine_cistern` or replace the last part with `crystal_oratory` or `ember_forge`.
 
@@ -189,7 +189,9 @@ Look for [Cloud Peaches, Jade Pears, Sun Oranges and Dusk Plums](doc/youzai-frui
 
 Feed a glowing plant to a Starbell Bud, Tidepearl Snail or Cloudsail Ray for regeneration, water breathing or slow falling. Splitmask Sentinels, Duskthorn Blooms and Wick Wraiths spawn at night and in dark places. Lighting up dungeon floors can suppress the spawners.
 
-Find spawn eggs for all six mobs in the Creative inventory under **Spawn Eggs** or **Youzai World → Clouds and Countryside**.
+The [Dawnsail Freighter, Twin Moon Airship and Sunset Treehouse](doc/youzai-sky.png) each hold two loot chests. Look above the Drifting Isles for airships. The treehouse is rarer than a dungeon. Use `/locate structure youzaiworldcore:youzai/canopy_lodge` or replace the last part with `sun_freighter` or `twin_moon_airship`.
+
+Find spawn eggs for all six mobs in the Creative inventory under **Spawn Eggs** or **Youzai World → Spawn Eggs**.
 
 [Terrain comparison](doc/youzai-terrain.png) · [Wildlife](doc/youzai-fauna.png) · [Ruins and dungeons](doc/youzai-expeditions.png) · [Travel guide and recipes (Chinese)](doc/youzai-world.md) · [Cloud Gates](doc/youzai-gates.png) · [Biomes](doc/youzai-biomes.png) · [Lowland structures](doc/youzai-vales.png) · [Coastal and sky structures](doc/youzai-heights.png) · [Block atlas](doc/youzai-blocks.png)
 
@@ -300,15 +302,16 @@ Features using `LuckPermsHelper.checkPermission` honor explicit LuckPerms grants
 
 ### 15. Creative Mode Tabs
 
-All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai_world`), with eight collapsible groups:
+All mod items share **one "Youzai World" creative tab** (`youzaiworldcore:youzai_world`), with nine collapsible groups.
 
 | Group | Contents |
 | --- | --- |
-| Blocks | Youzai ores, Flame Ore, Meteorite, functional blocks, redstone devices and all large signs |
-| Clouds and Countryside | Cloud Compass, Homeward Stone, Cloud Blocks, Yunfu Ore, Yunfu Blocks, Yunfu Lanterns and all new terrain, building and vegetation blocks |
+| Blocks | Youzai ores, Flame Ore, Meteorite, functional blocks, redstone devices, large signs, Homeward Stone, cloud and Yunfu blocks, terrain, building blocks, vegetation and Star Millet Seeds |
 | Tools & Weapons | 5 Youzai tools, 9 pieces of Meteorite gear and 5 staves |
-| Materials | Raw Youzai, Youzai Ingots, Youzai Nuggets, Flame Ingots, Yunfu, Meteorite Ingots, primogem and sweet madame |
-| Utilities | Heart of Guardianship, invisible item frames, teleport stone, warp/return scrolls, ink sac and music disc |
+| Materials | Raw Youzai, Youzai Ingots, Youzai Nuggets, Flame Ingots, Yunfu, Meteorite Ingots and Primogem |
+| Food | Four fruits, Star Millet and Sweet Madame |
+| Utilities | Heart of Guardianship, invisible item frames, Cloud Compass, teleport stone, warp/return scrolls, ink sac and music disc |
+| Spawn Eggs | Eggs for three spirits and three nocturnal mobs |
 | Paintings | 12 custom meme paintings (meme_01–meme_12) |
 | Kits | 9 preset shulker boxes, retaining their names, colours and full contents |
 | Enchanted Books | Every level of every enchantment in `ModEnchantments.ALL` |
@@ -317,7 +320,7 @@ These groups are generated from the tab's item list, so existing client settings
 
 #### Creative Item Groups
 
-Collapsible groups inspired by Inventory Item Groups work in both vanilla and YZUI creative inventories. **103 editable default rules** cover vanilla categories, alongside the **8 built-in Youzai World groups** above and **4 Sophisticated Backpacks compatibility rules**. Click a `+` / `−` group header, or hover over it and press Enter or Space, to expand or collapse it. Expanded item entries retain normal creative pickup behavior.
+Collapsible groups inspired by Inventory Item Groups work in both vanilla and YZUI creative inventories. **103 editable default rules** cover vanilla categories, alongside the **9 built-in Youzai World groups** above and **4 Sophisticated Backpacks compatibility rules**. Click a `+` / `−` group header, or hover over it and press Enter or Space, to expand or collapse it. Expanded item entries retain normal creative pickup behavior.
 
 Minecraft **26.3**'s 16 cushion colours share a **Cushions** group in Colored Blocks. This supplemental group also works with existing settings, with custom rules taking priority. New wool and concrete stairs and slabs join their respective Wool and Concrete groups; poplar items and shelf mushrooms use the existing matching categories. The default Ground Cover rule also includes red shrubs; existing rules can include `_shrub` or restore and save the defaults.
 
@@ -1193,7 +1196,7 @@ src/                                       # 452 Java source files (main 273 / c
 │   ├── event/                            # Event handlers (31: end portal, double doors, Laowu Meme, void staff, bone-meal sugar cane, charged creeper, warden, stonecutter, teleport-stone charge, leeching, wind charge, smelting, sun repair, spirit turbo, baby zombie, jukebox loop, craft sound, painting drop, anvil repair, death sound, etc.)
 │   ├── entity/seat/                      # Seat entity system
 │   ├── invisibility/                     # Invisibility system
-│   ├── item/                             # Items, tools, creative tab (1, with 8 groups), presets (9), invisible item frames
+│   ├── item/                             # Items, tools, creative tab (1, with 9 groups), presets (9), invisible item frames
 │   ├── luckperms/                        # LuckPerms integration (LuckPermsHelper unified auth)
 │   ├── mail/                             # Mail system (Mail / MailManager / MailApiClient / MailSettings / MailPermissionHelper; data lives on the Api server)
 │   ├── mana/                             # Mana system
@@ -1234,7 +1237,7 @@ src/                                       # 452 Java source files (main 273 / c
 │
 └── main/resources/
     ├── assets/youzaiworldcore/           # Textures, models, language files (10 languages), sounds (4 .ogg: cloud_genshin + laowu2/qiliang/zhanhou), painting textures (12 meme paintings)
-    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall, youzai_world), structure templates (33 Youzai World structures, 4 Cloud Gates, 36 decorative landmarks, 5 village variants and 4 ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
+    ├── data/                             # Advancements, recipes, loot tables, ore generation, dimensions (login_hall, youzai_world), structure templates (36 Youzai World structures, 4 Cloud Gates, 36 decorative landmarks, 5 village variants and 4 ruins), structure sets, template pools, enchantments (12 JSON), beginner tutorial functions (19), jukebox_song (1), trinkets slots
     └── fabric.mod.json                   # Mod metadata (declares fabric-api / placeholder-api / modmenu / moogs_structures / trinkets_updated / geckolib as hard dependencies)
 
 .github/workflows/

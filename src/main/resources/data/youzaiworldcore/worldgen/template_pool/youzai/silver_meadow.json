@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/silver_meadow/paper_kites",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/silver_meadow/bell_court",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/silver_meadow/wool_hare",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/cloudstone",
         "projection": "rigid"
       },
       "weight": 1

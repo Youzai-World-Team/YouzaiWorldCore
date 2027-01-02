@@ -7,7 +7,9 @@
   "group.youzaiworldcore.inventory_item_groups.youzai_blocks": "Blöcke",
   "group.youzaiworldcore.inventory_item_groups.youzai_tools_weapons": "Werkzeuge & Waffen",
   "group.youzaiworldcore.inventory_item_groups.youzai_materials": "Materialien",
+  "group.youzaiworldcore.inventory_item_groups.youzai_food": "Nahrung",
   "group.youzaiworldcore.inventory_item_groups.youzai_utilities": "Nützliche Gegenstände",
+  "group.youzaiworldcore.inventory_item_groups.youzai_spawn_eggs": "Spawn-Eier",
   "group.youzaiworldcore.inventory_item_groups.youzai_paintings": "Gemälde",
   "group.youzaiworldcore.inventory_item_groups.youzai_kits": "Ausrüstungssets",
   "group.youzaiworldcore.inventory_item_groups.youzai_enchantments": "Verzauberte Bücher",
@@ -146,6 +148,5 @@
   "group.youzaiworldcore.inventory_item_groups.pottery_sherds": "Töpferscherben",
   "group.youzaiworldcore.inventory_item_groups.smithing_templates": "Schmiedevorlagen",
   "group.youzaiworldcore.inventory_item_groups.enchanted_books": "Verzauberte Bücher",
-  "group.youzaiworldcore.inventory_item_groups.staves": "Zauberstäbe",
-  "group.youzaiworldcore.inventory_item_groups.youzai_realm": "Wolken und Landschaften"
+  "group.youzaiworldcore.inventory_item_groups.staves": "Zauberstäbe"
 }

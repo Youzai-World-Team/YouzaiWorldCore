@@ -5,7 +5,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/mistwood/mist_spire",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/inkstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -14,7 +14,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/mistwood/frost_antlers",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/inkstone",
         "projection": "rigid"
       },
       "weight": 1
@@ -23,7 +23,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "youzaiworldcore:youzai/mistwood/mist_archives",
-        "processors": "minecraft:empty",
+        "processors": "youzaiworldcore:foundation/inkstone",
         "projection": "rigid"
       },
       "weight": 1
